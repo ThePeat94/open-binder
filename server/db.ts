@@ -79,10 +79,26 @@ const MIGRATIONS = [
   CREATE TABLE price_days (day INTEGER PRIMARY KEY, source TEXT NOT NULL);
   CREATE TABLE price_history (card_id TEXT PRIMARY KEY, nonfoil BLOB, foil BLOB, etched BLOB);
   `,
+  `
+  CREATE TABLE decks (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    format TEXT,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ'))
+  );
+  CREATE TABLE deck_cards (
+    deck_id INTEGER NOT NULL REFERENCES decks (id) ON DELETE CASCADE,
+    section TEXT NOT NULL CHECK (section IN ('commander', 'main', 'side', 'maybe')),
+    card_id TEXT NOT NULL REFERENCES cards (id),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (deck_id, section, card_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX deck_cards_card ON deck_cards (card_id);
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
-const REFERENCED_CARDS = 'SELECT card_id FROM entries'
+const REFERENCED_CARDS = 'SELECT card_id FROM entries UNION SELECT card_id FROM deck_cards'
 
 const CHUNK_SIZE = 2000
 

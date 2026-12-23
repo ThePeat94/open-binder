@@ -9,6 +9,7 @@ import { UserError } from './errors.ts'
 import { createImporter, type Importer } from './import.ts'
 import { cardRoutes } from './routes/cards.ts'
 import { collectionRoutes } from './routes/collections.ts'
+import { deckRoutes } from './routes/decks.ts'
 import { priceRoutes } from './routes/prices.ts'
 
 export type AppOptions = {
@@ -46,6 +47,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   cardRoutes(app, db, importer)
   collectionRoutes(app, db)
   priceRoutes(app, db, backfill)
+  deckRoutes(app, db)
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })

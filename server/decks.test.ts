@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { cardSearchSchema } from '../shared/api.ts'
+import type { Section } from '../shared/decks.ts'
+import { buildApp } from './app.ts'
+import { searchCards } from './cards.ts'
+import { openDb, replaceCards } from './db.ts'
+import { changeDeck, copyDeck, createDeck, deleteDeck, getDeck, listDecks, updateDeck } from './decks.ts'
+import { insertCards, sampleCards } from './testing/cards.ts'
+
+let db: ReturnType<typeof openDb>
+
+beforeEach(() => {
+  db = openDb(':memory:')
+  insertCards(db, sampleCards())
+})
+
+const cardId = (q: string) => searchCards(db, cardSearchSchema.parse({ q })).cards[0]?.id ?? ''
+const newDeck = (name = 'Burn') => createDeck(db, { name, format: 'modern' }).id
+const add = (deck: number, q: string, quantity = 1, section: Section = 'main') =>
+  changeDeck(db, deck, [{ cardId: cardId(q), section, quantity }])
+const contents = (deck: number) =>
+  getDeck(db, deck).list.map(({ section, quantity, card }) => `${section} ${quantity} ${card.name} (${card.setCode})`)
+
+describe('decks', () => {
+  it('lists the last changed deck first, with its size and colors', () => {
+    const burn = newDeck()
+    newDeck('Leer')
+    db.exec(`UPDATE decks SET updated_at = '2020-01-01'`)
+    add(burn, 'bolt', 4)
+    add(burn, 'bloodbraid', 2, 'commander')
+    add(burn, 'delver', 4, 'side')
+    expect(listDecks(db)).toMatchObject([
+      { name: 'Burn', format: 'modern', cards: 6, colors: ['R', 'G'] },
+      { name: 'Leer', cards: 0, colors: [] },
+    ])
+  })
+
+  it('changes name and format separately', () => {
+    const deck = newDeck()
+    updateDeck(db, deck, { name: 'Rot' })
+    expect(updateDeck(db, deck, { format: null })).toMatchObject({ name: 'Rot', format: null })
+  })
+
+  it('copies a deck that then changes on its own', () => {
+    const deck = newDeck()
+    add(deck, 'bolt', 4)
+    const copy = copyDeck(db, deck)
+    expect(copy).toMatchObject({ name: 'Burn (Kopie)', format: 'modern' })
+    add(copy.id, 'bolt', -4)
+    expect([contents(deck), contents(copy.id)]).toEqual([['main 4 Lightning Bolt (clu)'], []])
+  })
+
+  it('deletes a deck with its cards', () => {
+    const deck = newDeck()
+    add(deck, 'bolt')
+    deleteDeck(db, deck)
+    expect(db.prepare('SELECT count(*) AS n FROM deck_cards').get()).toEqual({ n: 0 })
+    expect(() => getDeck(db, deck)).toThrow('Dieses Deck gibt es nicht mehr.')
+  })
+})
+
+describe('changes', () => {
+  it('adds up copies, moves them and changes the printing', () => {
+    const deck = newDeck()
+    add(deck, 'bolt', 3)
+    add(deck, 'bolt')
+    const [clu, lea] = [cardId('bolt s:clu'), cardId('bolt s:lea')]
+    changeDeck(db, deck, [
+      { cardId: clu, section: 'main', quantity: -2 },
+      { cardId: clu, section: 'side', quantity: 1 },
+      { cardId: lea, section: 'main', quantity: 1 },
+    ])
+    expect(contents(deck)).toEqual([
+      'main 1 Lightning Bolt (lea)',
+      'main 2 Lightning Bolt (clu)',
+      'side 1 Lightning Bolt (clu)',
+    ])
+  })
+
+  it('applies all changes or none', () => {
+    const deck = newDeck()
+    const changes = [
+      { cardId: cardId('sol ring'), section: 'main' as const, quantity: 1 },
+      { cardId: cardId('bolt'), section: 'main' as const, quantity: -1 },
+    ]
+    expect(() => changeDeck(db, deck, changes)).toThrow('„Lightning Bolt“ ist nicht mehr so oft im Deck.')
+    expect(contents(deck)).toEqual([])
+  })
+})
+
+it('keeps cards in decks when Scryfall drops them', async () => {
+  const deck = newDeck()
+  add(deck, 'bolt', 4)
+  add(deck, 'delver', 1, 'maybe')
+  db.exec('CREATE TABLE cards_next AS SELECT * FROM cards WHERE 0')
+  await replaceCards(db, 'cards_next')
+  expect(contents(deck)).toEqual([
+    'main 4 Lightning Bolt (clu)',
+    'maybe 1 Delver of Secrets // Insectile Aberration (isd)',
+  ])
+})
+
+describe('routes', () => {
+  const request = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
+    buildApp({ db }).inject({ method, url, payload })
+
+  it('creates, fills, renames, copies and deletes a deck', async () => {
+    const created = await request('POST', '/api/decks', { name: ' Burn ' })
+    expect([created.statusCode, created.json()]).toMatchObject([201, { id: 1, name: 'Burn', format: null }])
+    const changes = [{ cardId: cardId('bolt'), section: 'main', quantity: 4 }]
+    expect((await request('POST', '/api/decks/1/cards', { changes })).json()).toMatchObject({ cards: 4 })
+    expect((await request('PATCH', '/api/decks/1', { format: 'pauper' })).json()).toMatchObject({ format: 'pauper' })
+    expect((await request('POST', '/api/decks/1/copy')).json()).toMatchObject({ id: 2, name: 'Burn (Kopie)' })
+    expect((await request('DELETE', '/api/decks/1')).statusCode).toBe(204)
+    expect((await request('GET', '/api/decks')).json()).toMatchObject([{ id: 2, cards: 4 }])
+  })
+
+  it.each([
+    ['POST', '/api/decks', { name: ' ' }],
+    ['PATCH', '/api/decks/1', { format: 'skat' }],
+    ['POST', '/api/decks/1/cards', { changes: [{ cardId: 'x', section: 'main', quantity: 0 }] }],
+    ['POST', '/api/decks/1/cards', { changes: [{ cardId: 'x', section: 'hand', quantity: 1 }] }],
+  ] as const)('rejects %s %s with %j', async (method, url, payload) => {
+    expect((await request(method, url, payload)).statusCode).toBe(400)
+  })
+})
