@@ -1,0 +1,4 @@
+.history {
+  --chart-surface: var(--raised);
+  margin-top: 14px;
+}

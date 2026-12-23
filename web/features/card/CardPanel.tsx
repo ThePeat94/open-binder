@@ -7,6 +7,7 @@ import { cardQuery } from '../../api/queries.ts'
 import { CardImage } from '../../components/CardImage.tsx'
 import { ManaText } from '../../components/Mana.tsx'
 import { FORMAT_LABEL, formatPrice, RARITY_LABEL } from '../../format.ts'
+import { CardPriceHistory } from '../prices/CardPriceHistory.tsx'
 import classes from './CardPanel.module.css'
 import { CardTags } from './CardTags.tsx'
 import { OwnedCopies } from './OwnedCopies.tsx'
@@ -96,6 +97,7 @@ function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) 
         <Price label="Foil" value={card.eurFoil} />
         {card.eurEtched !== null && <Price label="Etched" value={card.eurEtched} />}
       </dl>
+      <CardPriceHistory card={card} />
       <Group gap="xs" mt="xs">
         {card.cardmarketUrl && (
           <Anchor href={card.cardmarketUrl} target="_blank" rel="noreferrer">

@@ -1,4 +1,3 @@
-import { Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { type KeyboardEvent, type PointerEvent, useState } from 'react'
 import { formatPrice } from '../../format.ts'
@@ -29,7 +28,7 @@ export type ChartSeries = {
 type Props = {
   /** Says what the chart shows, for screen readers. */
   label: string
-  /** ISO dates in ascending order. Missing dates are drawn as gaps. */
+  /** At least two ISO dates in ascending order. Missing dates are drawn as gaps. */
   days: string[]
   series: ChartSeries[]
   height?: number
@@ -42,50 +41,26 @@ export function PriceChart({ label, days, series, height = 200 }: Props) {
 
   return (
     <div ref={ref} className={classes.chart}>
-      {days.length < 2 ? (
-        <Empty day={dayNumbers[0]} height={height} />
-      ) : (
-        <>
-          {(series.length > 1 || hasGaps) && (
-            <ul className={classes.legend}>
-              {series.length > 1 &&
-                series.map(({ label, color }) => (
-                  <li key={label}>
-                    <span className={classes.key} style={{ background: color }} />
-                    {label}
-                  </li>
-                ))}
-              {hasGaps && (
-                <li>
-                  <span className={classes.gapKey} />
-                  Tage ohne Daten
-                </li>
-              )}
-            </ul>
+      {(series.length > 1 || hasGaps) && (
+        <ul className={classes.legend}>
+          {series.length > 1 &&
+            series.map(({ label, color }) => (
+              <li key={label}>
+                <span className={classes.key} style={{ background: color }} />
+                {label}
+              </li>
+            ))}
+          {hasGaps && (
+            <li>
+              <span className={classes.gapKey} />
+              Tage ohne Daten
+            </li>
           )}
-          <div style={{ height }}>
-            {width > 0 && <Plot label={label} days={dayNumbers} series={series} width={width} height={height} />}
-          </div>
-        </>
+        </ul>
       )}
-    </div>
-  )
-}
-
-function Empty({ day, height }: { day: number | undefined; height: number }) {
-  const today = Math.floor(Date.now() / DAY)
-  return (
-    <div className={classes.empty} style={{ minHeight: height }}>
-      <Text fw={600}>
-        {day === undefined
-          ? 'Noch keine Preise vorhanden'
-          : `Preisverlauf beginnt ${day === today ? 'heute' : `am ${formatFullDate(day)}`}`}
-      </Text>
-      {day !== undefined && (
-        <Text size="sm" c="dimmed">
-          Die Kurve erscheint, sobald ein zweiter Tag dazukommt.
-        </Text>
-      )}
+      <div style={{ height }}>
+        {width > 0 && <Plot label={label} days={dayNumbers} series={series} width={width} height={height} />}
+      </div>
     </div>
   )
 }

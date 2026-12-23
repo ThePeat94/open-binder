@@ -2,12 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { type NewEntry, newEntrySchema } from '../shared/collections.ts'
 import { type MoversSearch, moversSearchSchema } from '../shared/prices.ts'
 import { addEntry, createCollection, deleteEntry, listCollections } from './collections.ts'
-import { openDb, setMeta } from './db.ts'
-import { getPriceHistory, getPriceMovers, getValueHistory, recordPrices } from './prices.ts'
+import { openDb } from './db.ts'
+import { getPriceHistory, getPriceMovers, getValueHistory } from './prices.ts'
 import type { ScryfallCard } from './scryfall.ts'
 import { insertCards, scryfallCard } from './testing/cards.ts'
-
-type Prices = { eur?: number | null; eur_foil?: number | null }
+import { type CardPrice, recordDay } from './testing/prices.ts'
 
 const [bolt, ring, penny] = ['Bolt', 'Ring', 'Penny'].map((name) => scryfallCard({ name })) as [
   ScryfallCard,
@@ -22,13 +21,7 @@ beforeEach(() => {
   insertCards(db, [bolt, ring, penny])
 })
 
-async function record(date: string, prices: [ScryfallCard, Prices][]) {
-  for (const [card, { eur = null, eur_foil = null }] of prices) {
-    db.prepare('UPDATE cards SET eur = ?, eur_foil = ? WHERE id = ?').run(eur, eur_foil, card.id)
-  }
-  setMeta(db, 'cards_updated_at', `${date}T10:00:00Z`)
-  await recordPrices(db)
-}
+const record = (date: string, prices: CardPrice[]) => recordDay(db, date, prices)
 
 const add = (card: ScryfallCard, input: Partial<NewEntry> = {}) =>
   addEntry(db, newEntrySchema.parse({ cardId: card.id, ...input }))
@@ -59,7 +52,7 @@ describe('getValueHistory', () => {
     add(bolt, { collectionId: box.id, quantity: 3 })
     add(bolt, { collectionId: box.id, finish: 'foil' })
     add(ring, { collectionId: createCollection(db, 'Ordner').id })
-    const prices: [ScryfallCard, Prices][] = [[ring, { eur: 7 }]]
+    const prices: CardPrice[] = [[ring, { eur: 7 }]]
     await record('2026-12-20', [...prices, [bolt, { eur: 1, eur_foil: 10 }]])
     await record('2026-12-21', [...prices, [bolt, { eur: 2, eur_foil: 10 }]])
 
