@@ -1,22 +1,21 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
-import type {
-  Collection,
-  Entry,
-  EntryPage,
-  EntryPatch,
-  EntrySearch,
-  EntrySort,
-  newEntrySchema,
-  printingSwitchSchema,
+import {
+  type Collection,
+  type Entry,
+  type EntryPage,
+  type EntryPatch,
+  type EntrySearch,
+  type EntrySort,
+  type newEntrySchema,
+  type printingSwitchSchema,
+  UNSORTED,
 } from '../shared/collections.ts'
 import { toCondition } from './conditions.ts'
 import { transaction } from './db.ts'
 import { UserError } from './errors.ts'
 import type { CardRow } from './scryfall.ts'
 import { toSummary } from './summary.ts'
-
-export const DEFAULT_COLLECTION = 'Meine Sammlung'
 
 const ENTRY_PRICE = `CASE finish WHEN 'foil' THEN eur_foil WHEN 'etched' THEN eur_etched ELSE eur END`
 const ENTRY_COLUMNS = `entries.id, collection_id AS collectionId, collections.name AS collectionName,
@@ -37,7 +36,7 @@ export function listCollections(db: DatabaseSync): Collection[] {
       `SELECT collections.id, collections.name, coalesce(sum(quantity), 0) AS cards,
               count(DISTINCT card_id) AS prints, coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value
        FROM collections LEFT JOIN entries ON collection_id = collections.id LEFT JOIN cards ON cards.id = card_id
-       GROUP BY collections.id ORDER BY collections.name`,
+       GROUP BY collections.id ORDER BY collections.id = ${UNSORTED}, collections.name`,
     )
     .all() as Collection[]
 }
@@ -49,14 +48,20 @@ export function createCollection(db: DatabaseSync, name: string): Collection {
 }
 
 export function renameCollection(db: DatabaseSync, id: number, name: string): void {
+  assertIsOwn(id)
   assertNameIsFree(db, name, id)
   const { changes } = db.prepare('UPDATE collections SET name = ? WHERE id = ?').run(name, id)
   if (changes === 0) throw collectionNotFound()
 }
 
 export function deleteCollection(db: DatabaseSync, id: number): void {
+  assertIsOwn(id)
   const { changes } = db.prepare('DELETE FROM collections WHERE id = ?').run(id)
   if (changes === 0) throw collectionNotFound()
+}
+
+function assertIsOwn(id: number): void {
+  if (id === UNSORTED) throw new UserError('Der Platz für Karten ohne Kollektion bleibt, wie er ist.', 409)
 }
 
 function assertNameIsFree(db: DatabaseSync, name: string, ownId = -1): void {
@@ -161,8 +166,8 @@ function takeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): n
 }
 
 function firstCollection(db: DatabaseSync): number {
-  const first = db.prepare('SELECT id FROM collections ORDER BY id LIMIT 1').get() as { id: number } | undefined
-  return first?.id ?? createCollection(db, DEFAULT_COLLECTION).id
+  const first = db.prepare(`SELECT id FROM collections ORDER BY id = ${UNSORTED}, id LIMIT 1`).get()
+  return (first as { id: number }).id
 }
 
 /** Merges into an existing entry when the change makes both equal. */

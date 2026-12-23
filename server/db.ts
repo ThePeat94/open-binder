@@ -108,6 +108,11 @@ const MIGRATIONS = [
     PRIMARY KEY (illustration_id, look)
   ) WITHOUT ROWID;
   `,
+  `
+  INSERT INTO collections (id, name)
+    SELECT 0, iif(count(*) = 0, 'Ohne Kollektion', 'Ohne Kollektion (Scans)')
+    FROM collections WHERE name = 'Ohne Kollektion';
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */

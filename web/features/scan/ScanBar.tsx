@@ -55,7 +55,7 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
         <Popover.Target>
           <UnstyledButton
             className={classes.button}
-            aria-label={`Ziel: ${target?.name ?? 'Meine Sammlung'}. Kollektion, Sprache und Zustand wählen`}
+            aria-label={`Ziel: ${target?.name}. Kollektion, Sprache und Zustand wählen`}
             onClick={toggle('settings')}
           >
             <IconSettings size={22} />

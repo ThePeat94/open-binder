@@ -13,6 +13,9 @@ export type Language = (typeof LANGUAGES)[number]
 export const ENTRY_SORTS = ['added', 'name', 'quantity', 'cmc', 'price', 'released'] as const
 export type EntrySort = (typeof ENTRY_SORTS)[number]
 
+/** The place for cards that are in none of the user's collections. It always exists and stays as it is. */
+export const UNSORTED = 0
+
 const MAX_QUANTITY = 9999
 const quantity = z.number().int().min(1).max(MAX_QUANTITY)
 
@@ -20,7 +23,7 @@ export const collectionInputSchema = z.object({ name: z.string().trim().min(1).m
 export type CollectionInput = z.infer<typeof collectionInputSchema>
 
 export const newEntrySchema = z.object({
-  /** Without a collection the card goes into the first one, which is created when there is none. */
+  /** Without a collection the card goes into the first one, or stays unsorted when there is none. */
   collectionId: z.number().int().optional(),
   cardId: z.string(),
   finish: z.enum(FINISHES).default('nonfoil'),

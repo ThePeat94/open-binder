@@ -3,17 +3,18 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconDots, IconFileExport, IconFileImport, IconPencil, IconTrash } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { Collection } from '../../../shared/collections.ts'
+import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useDeleteCollection, useRenameCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { formatCards } from '../../format.ts'
 import { CsvImport } from './CsvImport.tsx'
 
-/** Without a collection the page shows all cards, which can't be renamed or deleted. */
+/** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
 export function CollectionHeading({ collection }: { collection: Collection | undefined }) {
   const [renaming, renameActions] = useDisclosure(false)
   const [deleting, deleteActions] = useDisclosure(false)
   const [importing, importActions] = useDisclosure(false)
+  const own = collection?.id === UNSORTED ? undefined : collection
   return (
     <Group mb="md" wrap="nowrap">
       <PageTitle back={{ to: '/sammlung', label: 'Zur Übersicht' }}>{collection?.name ?? 'Alle Karten'}</PageTitle>
@@ -24,7 +25,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          {collection && (
+          {own && (
             <Menu.Item leftSection={<IconFileImport size={16} />} onClick={importActions.open}>
               CSV importieren
             </Menu.Item>
@@ -37,7 +38,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
           >
             Als CSV exportieren
           </Menu.Item>
-          {collection && (
+          {own && (
             <>
               <Menu.Divider />
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={renameActions.open}>
@@ -50,21 +51,16 @@ export function CollectionHeading({ collection }: { collection: Collection | und
           )}
         </Menu.Dropdown>
       </Menu>
-      {collection && (
+      {own && (
         <>
-          <Modal
-            opened={importing}
-            onClose={importActions.close}
-            title={`In „${collection.name}“ importieren`}
-            size="lg"
-          >
-            <CsvImport collectionId={collection.id} onDone={importActions.close} />
+          <Modal opened={importing} onClose={importActions.close} title={`In „${own.name}“ importieren`} size="lg">
+            <CsvImport collectionId={own.id} onDone={importActions.close} />
           </Modal>
           <Modal opened={renaming} onClose={renameActions.close} title="Kollektion umbenennen">
-            <RenameForm collection={collection} onDone={renameActions.close} />
+            <RenameForm collection={own} onDone={renameActions.close} />
           </Modal>
-          <Modal opened={deleting} onClose={deleteActions.close} title={`„${collection.name}“ löschen?`}>
-            <DeleteForm collection={collection} onCancel={deleteActions.close} />
+          <Modal opened={deleting} onClose={deleteActions.close} title={`„${own.name}“ löschen?`}>
+            <DeleteForm collection={own} onCancel={deleteActions.close} />
           </Modal>
         </>
       )}

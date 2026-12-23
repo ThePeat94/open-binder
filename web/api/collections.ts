@@ -1,15 +1,21 @@
 import { notifications } from '@mantine/notifications'
-import type { Collection, CsvImportResult, Entry, EntryPatch, NewEntry } from '../../shared/collections.ts'
+import {
+  type Collection,
+  type CsvImportResult,
+  type Entry,
+  type EntryPatch,
+  type NewEntry,
+  UNSORTED,
+} from '../../shared/collections.ts'
 import { request, send, useChange } from './request.ts'
 
 export const useAddEntry = (cardName: string) =>
   useChange(
     (entry: NewEntry) => send<Entry>('POST', '/api/entries', entry),
-    (entry) =>
-      notifications.show({
-        id: `added-${entry.id}`,
-        message: `${cardName} liegt jetzt ${entry.quantity}× in „${entry.collectionName}“.`,
-      }),
+    ({ id, collectionId, collectionName, quantity }) => {
+      const place = collectionId === UNSORTED ? 'deiner Sammlung' : `„${collectionName}“`
+      notifications.show({ id: `added-${id}`, message: `${cardName} liegt jetzt ${quantity}× in ${place}.` })
+    },
   )
 
 export const useUpdateEntry = () =>

@@ -3,7 +3,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { Collection } from '../../../shared/collections.ts'
+import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useCreateCollection } from '../../api/collections.ts'
 import { moversQuery } from '../../api/prices.ts'
 import { collectionsQuery } from '../../api/queries.ts'
@@ -29,6 +29,8 @@ export function CollectionsPage() {
   )
 
   const list = collections.data ?? []
+  const own = list.filter(({ id }) => id !== UNSORTED)
+  const unsorted = list.find(({ id }) => id === UNSORTED)
   const cards = list.reduce((sum, collection) => sum + collection.cards, 0)
   const value = list.reduce((sum, collection) => sum + collection.value, 0)
 
@@ -58,10 +60,11 @@ export function CollectionsPage() {
               </Text>
             )}
             <ul className={classes.list}>
-              {list.length > 1 && <Row id="alle" collection={{ name: 'Alle Karten', cards, value }} />}
-              {list.map((collection) => (
+              {cards > 0 && <Row id="alle" collection={{ name: 'Alle Karten', cards, value }} />}
+              {own.map((collection) => (
                 <Row key={collection.id} id={String(collection.id)} collection={collection} />
               ))}
+              {unsorted && unsorted.cards > 0 && <Row id={String(UNSORTED)} collection={unsorted} />}
             </ul>
             <form
               className={classes.create}
@@ -79,7 +82,7 @@ export function CollectionsPage() {
               />
               <Button
                 type="submit"
-                variant={list.length ? 'default' : 'filled'}
+                variant={own.length ? 'default' : 'filled'}
                 leftSection={<IconPlus size={16} />}
                 disabled={!name.trim()}
                 loading={create.isPending}

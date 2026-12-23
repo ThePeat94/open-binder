@@ -97,7 +97,7 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect(page.getByRole('button', { name: 'Licht' })).toBeHidden()
 
   await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
-  await page.getByRole('button', { name: 'Ziel: Meine Sammlung' }).click()
+  await page.getByRole('button', { name: 'Ziel: Ohne Kollektion' }).click()
   const settings = page.getByRole('combobox', { name: 'Sprache' })
   await expect(settings).toBeVisible()
   await page.getByRole('button', { name: 'Tipps zum Scannen' }).click()

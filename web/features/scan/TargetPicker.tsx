@@ -25,9 +25,9 @@ export function TargetPicker({ target, values, onChange }: Props) {
             variant="default"
             justify="space-between"
             rightSection={<IconChevronDown size={16} />}
-            aria-label={`Ziel: ${target?.name ?? 'Meine Sammlung'}. Kollektion, Sprache und Zustand wählen`}
+            aria-label={`Ziel: ${target?.name}. Kollektion, Sprache und Zustand wählen`}
           >
-            {target?.name ?? 'Meine Sammlung'}
+            {target?.name}
           </Button>
         </Popover.Target>
         <Popover.Dropdown>

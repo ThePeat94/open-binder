@@ -6,6 +6,7 @@ import {
   newEntrySchema,
   type PrintingSwitch,
   printingSwitchSchema,
+  UNSORTED,
 } from '../shared/collections.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import {
@@ -37,11 +38,22 @@ const add = (q: string, input: Partial<NewEntry> = {}) =>
 const names = (q: string, options = {}) => find(q, options).map((card) => card.name)
 
 describe('collections', () => {
-  it('creates a first collection when a card is added without one', () => {
+  it('leaves cards unsorted until there is a collection', () => {
     add('bolt', { quantity: 3 })
+    const box = createCollection(db, 'Zinnkiste')
+    add('bolt')
     expect(listCollections(db)).toEqual([
-      { id: 1, name: 'Meine Sammlung', cards: 3, prints: 1, value: expect.closeTo(2.67) },
+      { id: box.id, name: 'Zinnkiste', cards: 1, prints: 1, value: expect.closeTo(0.89) },
+      { id: UNSORTED, name: 'Ohne Kollektion', cards: 3, prints: 1, value: expect.closeTo(2.67) },
     ])
+  })
+
+  it('keeps the place for unsorted cards as it is', () => {
+    add('bolt')
+    expect(() => renameCollection(db, UNSORTED, 'Box')).toThrow('bleibt, wie er ist')
+    expect(() => deleteCollection(db, UNSORTED)).toThrow('bleibt, wie er ist')
+    expect(() => createCollection(db, 'ohne kollektion')).toThrow('Es gibt schon')
+    expect(find('bolt')[0]?.owned).toBe(1)
   })
 
   it('rejects a name that is already taken, also when renaming', () => {
@@ -50,12 +62,13 @@ describe('collections', () => {
     expect(() => createCollection(db, 'ordner')).toThrow('Es gibt schon eine Kollektion „ordner“.')
     expect(() => renameCollection(db, binder.id, 'Box')).toThrow('Es gibt schon')
     renameCollection(db, binder.id, 'ORDNER')
-    expect(listCollections(db).map((collection) => collection.name)).toEqual(['Box', 'ORDNER'])
+    expect(listCollections(db).map((collection) => collection.name)).toEqual(['Box', 'ORDNER', 'Ohne Kollektion'])
   })
 
   it('deletes a collection with its entries', () => {
-    const { collectionId } = add('bolt')
-    deleteCollection(db, collectionId)
+    const box = createCollection(db, 'Box')
+    add('bolt', { collectionId: box.id })
+    deleteCollection(db, box.id)
     expect(find('bolt')[0]?.owned).toBe(0)
   })
 })
@@ -160,7 +173,7 @@ describe('owned cards in the search', () => {
     ['owned>=4', ['Lightning Bolt']],
     ['owned<4 mv=1', ['Delver of Secrets // Insectile Aberration', 'Sol Ring']],
     ['owned:0 c:u', ['Delver of Secrets // Insectile Aberration']],
-    ['in:sammlung', ['Lightning Bolt', 'Sol Ring']],
+    ['in:ohne', ['Lightning Bolt', 'Sol Ring']],
   ])('%s', (query, expected) => {
     expect(names(query)).toEqual(expected)
   })

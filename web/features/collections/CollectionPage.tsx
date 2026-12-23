@@ -1,7 +1,7 @@
 import { Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import type { EntrySort } from '../../../shared/collections.ts'
+import { type EntrySort, UNSORTED } from '../../../shared/collections.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { collectionsQuery, entriesQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -81,7 +81,8 @@ export function CollectionPage() {
             onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
           />
           {isEmpty && q && <Text>In dieser Kollektion passt keine Karte zur Suche.</Text>}
-          {isEmpty && !q && (
+          {isEmpty && !q && id === UNSORTED && <Text>Hier ist nichts mehr zu sortieren.</Text>}
+          {isEmpty && !q && id !== UNSORTED && (
             <Text>
               Noch keine Karten. Such eine in der <Link to="/karten">Kartensuche</Link> und füge sie dort hinzu.
             </Text>

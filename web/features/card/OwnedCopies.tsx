@@ -2,7 +2,7 @@ import { ActionIcon, Button, Group, Popover, Text, Title } from '@mantine/core'
 import { IconChevronDown, IconPencil, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import type { CardDetail } from '../../../shared/api.ts'
-import type { Entry } from '../../../shared/collections.ts'
+import { type Entry, UNSORTED } from '../../../shared/collections.ts'
 import { useAddEntry, useUpdateEntry } from '../../api/collections.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
@@ -45,7 +45,7 @@ export function OwnedCopies({ card, variant }: Props) {
           loading={addEntry.isPending}
           onClick={add}
         >
-          {target ? `Zu „${target.name}“ hinzufügen` : 'Zur Sammlung hinzufügen'}
+          {target && target.id !== UNSORTED ? `Zu „${target.name}“ hinzufügen` : 'Zur Sammlung hinzufügen'}
         </Button>
         <Popover width={300} position="bottom-end" trapFocus shadow="md">
           <Popover.Target>
