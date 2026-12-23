@@ -1,3 +1,41 @@
+import { z } from 'zod'
+import type { CardSummary } from '../api.ts'
+import { HASH_BITS } from './hash.ts'
+
+export const MAX_HASHES = 64
+
+export const scanInputSchema = z.object({
+  /** Hashes of the same photo with slightly different corners, as written by `formatHash`. */
+  hashes: z
+    .array(z.string().regex(new RegExp(`^[0-9a-f]{${HASH_BITS / 4}}$`)))
+    .min(1)
+    .max(MAX_HASHES),
+})
+export type ScanInput = z.infer<typeof scanInputSchema>
+
+export type ScanPrinting = CardSummary & {
+  releasedAt: string
+  /** False when the picture belongs to this printing, but sits in a different frame than on the photo. */
+  sameLook: boolean
+}
+
+export type ScanCandidate = {
+  oracleId: string
+  name: string
+  /** Bits that differ from the photo: 0 is the same picture, unrelated pictures are around 128. */
+  distance: number
+  /** Which of the sent hashes fits best. */
+  hash: number
+  /** Printings with this picture, those that look like the photo first. */
+  printings: ScanPrinting[]
+}
+
+export type ScanResult = {
+  /** `sure`: far closer than chance allows and no other card is similar. `unsure`: ask the person. */
+  confidence: 'sure' | 'unsure' | 'none'
+  candidates: ScanCandidate[]
+}
+
 export type ArtworkStatus = {
   state: 'idle' | 'running' | 'failed'
   percent: number

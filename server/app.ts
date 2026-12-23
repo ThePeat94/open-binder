@@ -52,7 +52,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   collectionRoutes(app, db)
   priceRoutes(app, db, backfill)
   deckRoutes(app, db)
-  scanRoutes(app, artworks)
+  scanRoutes(app, db, artworks)
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })
