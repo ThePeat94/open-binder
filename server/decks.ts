@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
 import { COLORS, type Format } from '../shared/api.ts'
 import { checkDeck } from '../shared/deckRules.ts'
+import { deckStats } from '../shared/deckStats.ts'
 import {
   type Deck,
   type DeckCard,
@@ -24,7 +25,7 @@ const deckNotFound = () => new UserError('Dieses Deck gibt es nicht mehr.', 404)
 export function listDecks(db: DatabaseSync): DeckSummary[] {
   const decks = db.prepare('SELECT id FROM decks ORDER BY updated_at DESC, id DESC').all() as { id: number }[]
   return decks.map(({ id }) => {
-    const { list: _, ...summary } = getDeck(db, id)
+    const { list: _list, stats: _stats, ...summary } = getDeck(db, id)
     return summary
   })
 }
@@ -39,6 +40,7 @@ export function getDeck(db: DatabaseSync, id: number): DeckDetail {
     colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
     problems: checkDeck(deck.format, list),
     list,
+    stats: deckStats(list),
   }
 }
 

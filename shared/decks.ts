@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { type CardSummary, type Color, FORMATS, type Format } from './api.ts'
+import { type CardSummary, COLORS, type Color, FORMATS, type Format } from './api.ts'
 
 export const SECTIONS = ['commander', 'main', 'side', 'maybe'] as const
 export type Section = (typeof SECTIONS)[number]
@@ -64,6 +64,38 @@ export type DeckProblem = {
   oracleId: string | null
 }
 
+export const MANA = [...COLORS, 'C'] as const
+export type Mana = (typeof MANA)[number]
+
+export const CARD_TYPES = [
+  'creature',
+  'planeswalker',
+  'battle',
+  'instant',
+  'sorcery',
+  'artifact',
+  'enchantment',
+  'land',
+  'other',
+] as const
+export type CardType = (typeof CARD_TYPES)[number]
+
+/** Counts the commander and the main deck. Only the price includes the sideboard. */
+export type DeckStats = {
+  /** Cards without lands per mana value. The last number stands for seven and more. */
+  curve: number[]
+  averageManaValue: number | null
+  /** Colored symbols in the mana costs. A hybrid symbol counts for both colors. */
+  symbols: Record<Mana, number>
+  /** Cards that can make this mana, where lands that fetch a land count for what they can find. */
+  sources: Record<Mana, { lands: number; others: number }>
+  /** Every card counts once, a creature that is also an artifact as a creature. */
+  types: Record<CardType, number>
+  price: number
+  /** Copies whose printing has no price. */
+  withoutPrice: number
+}
+
 export type DeckSummary = Deck & {
   /** Commander and main deck. */
   cards: number
@@ -71,4 +103,4 @@ export type DeckSummary = Deck & {
   problems: DeckProblem[]
 }
 
-export type DeckDetail = DeckSummary & { list: DeckCard[] }
+export type DeckDetail = DeckSummary & { list: DeckCard[]; stats: DeckStats }
