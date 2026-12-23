@@ -43,6 +43,26 @@ code {
   vertical-align: baseline;
 }
 
+@media (pointer: coarse) {
+  .mantine-ActionIcon-root,
+  .mantine-Button-root,
+  .mantine-Input-input,
+  .mantine-Menu-item,
+  .mantine-Modal-close {
+    min-height: 40px;
+  }
+
+  .mantine-ActionIcon-root,
+  .mantine-Button-root,
+  .mantine-Modal-close {
+    min-width: 40px;
+  }
+
+  .mantine-Notifications-root[data-position="bottom-center"] {
+    bottom: 72px;
+  }
+}
+
 @media (hover: none) {
   .mantine-Tooltip-tooltip {
     display: none;

@@ -19,6 +19,10 @@
   font-family: inherit;
   text-align: center;
 
+  @media (pointer: coarse) {
+    width: 40px;
+  }
+
   &:focus-visible {
     outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: -1px;

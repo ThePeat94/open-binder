@@ -66,7 +66,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
       <AppShell.Header>
         {filters && (
           <Tooltip label="Filter (F)">
-            <Indicator disabled={!filtersActive || filtersVisible} size={9} offset={6}>
+            <Indicator disabled={!filtersActive || filtersVisible} size={9} offset={8}>
               <ActionIcon aria-label="Filter" aria-expanded={filtersVisible} onClick={toggleFilters}>
                 <IconAdjustmentsHorizontal size={22} />
               </ActionIcon>
