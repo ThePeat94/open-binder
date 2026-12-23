@@ -3,7 +3,7 @@ import { cardSearchSchema } from '../shared/api.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import type { Section } from '../shared/decks.ts'
 import { buildApp } from './app.ts'
-import { searchCards } from './cards.ts'
+import { getCard, searchCards } from './cards.ts'
 import { addEntry } from './collections.ts'
 import { openDb, replaceCards } from './db.ts'
 import { changeDeck, copyDeck, createDeck, deleteDeck, getDeck, listDecks, updateDeck } from './decks.ts'
@@ -126,6 +126,19 @@ describe('owned and missing cards', () => {
     })
     expect(need(zoo, 'Lightning Bolt')).toMatchObject({ missing: 0, borrowed: 2 })
     expect(listDecks(db).map(({ name, borrowed }) => [name, borrowed])).toContainEqual(['Burn', 2])
+  })
+
+  it('tells for a card in which decks it is', () => {
+    const [burn, zoo] = [newDeck(), newDeck('Zoo')]
+    add(burn, 'bolt s:clu', 3)
+    add(burn, 'bolt s:lea', 1)
+    add(burn, 'bolt', 2, 'side')
+    add(zoo, 'bolt', 4, 'maybe')
+    expect(getCard(db, cardId('bolt'))?.decks).toEqual([
+      { id: burn, name: 'Burn', section: 'main', quantity: 4 },
+      { id: burn, name: 'Burn', section: 'side', quantity: 2 },
+      { id: zoo, name: 'Zoo', section: 'maybe', quantity: 4 },
+    ])
   })
 
   it('ignores the price of printings that are not allowed in tournaments', () => {

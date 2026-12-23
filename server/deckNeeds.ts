@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { DeckCard, DeckNeed } from '../shared/decks.ts'
+import type { CardDeck, DeckCard, DeckNeed } from '../shared/decks.ts'
 import { PRICE } from './summary.ts'
 
 type CardFacts = { owned: number; price: number | null }
@@ -63,4 +63,15 @@ export function deckNeeds(
       price,
     }
   })
+}
+
+export function listCardDecks(db: DatabaseSync, oracleId: string): CardDeck[] {
+  return db
+    .prepare(
+      `SELECT decks.id, decks.name, section, sum(quantity) AS quantity
+       FROM cards JOIN deck_cards ON card_id = cards.id JOIN decks ON decks.id = deck_id
+       WHERE oracle_id = ?
+       GROUP BY decks.id, section ORDER BY decks.name, decks.id, section`,
+    )
+    .all(oracleId) as CardDeck[]
 }

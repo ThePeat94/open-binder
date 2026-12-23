@@ -111,6 +111,9 @@ export type DeckStats = {
   withoutPrice: number
 }
 
+/** A deck that contains a card in any printing. */
+export type CardDeck = { id: number; name: string; section: Section; quantity: number }
+
 /** How many copies of a card the deck needs outside of "maybe", compared with the copies in all collections. */
 export type DeckNeed = {
   oracleId: string

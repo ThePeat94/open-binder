@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Entry, Finish } from './collections.ts'
+import type { CardDeck } from './decks.ts'
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export type Color = (typeof COLORS)[number]
@@ -108,6 +109,7 @@ export type CardDetail = Printing & {
   tags: string[]
   /** Entries of every printing of this card. */
   entries: Entry[]
+  decks: CardDeck[]
 }
 
 export type SetInfo = { code: string; name: string; releasedAt: string; cards: number; owned: number }

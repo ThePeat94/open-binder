@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort } from '../shared/api.ts'
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
+import { listCardDecks } from './deckNeeds.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
@@ -86,6 +87,7 @@ export function getCard(db: DatabaseSync, id: string): CardDetail | null {
     printings,
     tags: listCardTags(db, row.oracle_id),
     entries,
+    decks: listCardDecks(db, row.oracle_id),
   }
 }
 
