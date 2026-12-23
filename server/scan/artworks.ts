@@ -142,8 +142,9 @@ function countArtworks(db: DatabaseSync): { artworks: number; hashed: number } {
 
 function loadHashes(db: DatabaseSync): HashIndex<Artwork> {
   const index = createHashIndex<Artwork>()
-  const rows = db.prepare('SELECT illustration_id AS illustrationId, look, hash FROM artwork_hashes').iterate()
-  for (const { hash, ...artwork } of rows as Iterable<Artwork & { hash: Uint8Array }>) {
+  // Not iterate(): Node 23 may drop the statement while its rows are still being read.
+  const rows = db.prepare('SELECT illustration_id AS illustrationId, look, hash FROM artwork_hashes').all()
+  for (const { hash, ...artwork } of rows as (Artwork & { hash: Uint8Array })[]) {
     index.add(artwork, new Uint32Array(Uint8Array.from(hash).buffer))
   }
   return index
