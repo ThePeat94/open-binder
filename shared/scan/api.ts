@@ -3,6 +3,8 @@ import type { CardSummary } from '../api.ts'
 import { HASH_BITS } from './hash.ts'
 
 export const MAX_HASHES = 64
+/** Folder with worker, program and language data of the text recognition. */
+export const OCR_FILES = '/api/scan/ocr/'
 
 export const scanInputSchema = z.object({
   /** Hashes of the same photo with slightly different corners, as written by `formatHash`. */

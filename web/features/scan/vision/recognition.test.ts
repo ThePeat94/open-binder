@@ -5,6 +5,7 @@ import { DIFFICULTIES, GUIDE, takePhoto } from '../../../../bench/scan/scene.ts'
 import { createHashIndex, type Nearest } from '../../../../server/scan/nearest.ts'
 import type { Point, Quad } from '../../../../shared/scan/geometry.ts'
 import { hashArtwork, type Pixels } from '../../../../shared/scan/hash.ts'
+import { cutCollectorLine } from './collectorLine.ts'
 import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
 import { createSteadyCheck } from './steady.ts'
 import { findViews, type View } from './views.ts'
@@ -26,7 +27,7 @@ async function toSearchImage(photo: Pixels): Promise<Pixels> {
 }
 
 describe('a photo of a card', () => {
-  it('leads to the right artwork and the corners', async () => {
+  it('leads to the right artwork, the corners and the collector line', async () => {
     const card = makeCard(1)
     const picture = await drawCard(card)
     const index = createHashIndex<number>()
@@ -50,6 +51,12 @@ describe('a photo of a card', () => {
       return Math.hypot(x - corner.x, y - corner.y)
     })
     expect(Math.max(...errors)).toBeLessThan(25)
+
+    const line = cutCollectorLine(photo, found, 'corner')
+    const levels = line.data.filter((_, position) => position % 4 === 0)
+    const dark = levels.filter((level) => level < 100).length / levels.length
+    expect(dark).toBeGreaterThan(0.02)
+    expect(dark).toBeLessThan(0.3)
   })
 })
 
