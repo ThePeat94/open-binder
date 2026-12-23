@@ -16,6 +16,7 @@ import { SessionList } from './SessionList.tsx'
 import type { Camera } from './useCamera.ts'
 import { useCardScanner } from './useCardScanner.ts'
 import type { ScanResults } from './useScanResults.ts'
+import { useWholeScreen } from './useWholeScreen.ts'
 import { fitVideo } from './viewfinder.ts'
 
 type Props = {
@@ -33,6 +34,7 @@ type Props = {
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
   const isWide = useIsWide()
   const guide = useRef<HTMLDivElement>(null)
+  useWholeScreen(camera.state === 'running')
   const isListOpen = sheet === 'cards'
   const { isFound, error } = useCardScanner(camera, guide, {
     /** Beside the camera the list does not hide anything. */
@@ -73,7 +75,12 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
         </div>
 
         <div className={classes.top}>
-          <UnstyledButton className={classes.close} aria-label="Scanner schließen" onClick={onLeave}>
+          <UnstyledButton
+            className={classes.close}
+            aria-label="Scanner schließen"
+            data-leaves-scanner
+            onClick={onLeave}
+          >
             <IconX size={22} />
           </UnstyledButton>
           <ScanBar light={camera.light} results={results} sheet={sheet} onOpen={onOpen} onCloseSheet={onCloseSheet} />

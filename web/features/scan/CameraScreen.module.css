@@ -10,6 +10,12 @@
   background: var(--mantine-color-dark-9);
   color: var(--ink);
   color-scheme: dark;
+
+  @media (max-width: 61.99em) {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
 }
 
 .video {

@@ -92,6 +92,8 @@ test('fills the screen and closes one thing after another when going back', asyn
   const camera = page.getByRole('region', { name: 'Kamera' })
   await expect.poll(() => camera.boundingBox()).toEqual({ x: railWidth, y: 0, width: width - railWidth, height })
   await expect(page.getByRole('contentinfo')).toBeHidden()
+  const isWithoutBars = () => page.evaluate(() => document.fullscreenElement !== null)
+  await expect.poll(isWithoutBars).toBe(isMobile)
   await expect(page.getByRole('button', { name: 'Licht' })).toBeHidden()
 
   await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
@@ -117,6 +119,7 @@ test('fills the screen and closes one thing after another when going back', asyn
 
   await page.getByRole('button', { name: 'Scanner schließen' }).click()
   await expect(page).toHaveURL(/\/sets$/)
+  await expect.poll(isWithoutBars).toBe(false)
 })
 
 test('closes to the collection when the scanner was the first page', async ({ page, db }) => {
