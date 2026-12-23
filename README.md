@@ -52,10 +52,11 @@ Datenbank ändern: neue Migration ans Ende von `MIGRATIONS` in `server/db.ts` an
 1. ✅ Kartendatenbank, Suche und Filter
 2. ✅ Kollektionen, Tags, „Hab ich / Fehlt mir“, Import und Export als CSV
 3. Deck Building mit Liste fehlender Karten
-4. Price Charts
+4. ✅ Preisverlauf je Karte, Wert der Sammlung über die Zeit, größte Preisänderungen
 5. Scanner
 
 ---
 
-Kartendaten und Bilder: [Scryfall](https://scryfall.com). Inoffizieller Fan-Inhalt nach der Fan Content Policy, nicht
-von Wizards of the Coast genehmigt oder unterstützt.
+Kartendaten, Bilder und Preise: [Scryfall](https://scryfall.com), ältere Preise auf Wunsch von
+[MTGJSON](https://mtgjson.com). Inoffizieller Fan-Inhalt nach der Fan Content Policy, nicht von Wizards of the Coast
+genehmigt oder unterstützt.
