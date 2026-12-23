@@ -127,6 +127,23 @@ export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySch
   return getEntry(db, id)
 }
 
+/** Takes copies back out, for example after a wrong scan. Does nothing when they are already gone. */
+export function removeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): void {
+  transaction(db, () => {
+    const entry = db
+      .prepare(
+        `SELECT id, quantity FROM entries
+         WHERE collection_id = ? AND card_id = ? AND finish = ? AND language = ? AND condition = ?`,
+      )
+      .get(input.collectionId ?? null, input.cardId, input.finish, input.language, input.condition) as
+      | { id: number; quantity: number }
+      | undefined
+    if (!entry) return
+    if (entry.quantity <= input.quantity) deleteEntry(db, entry.id)
+    else db.prepare('UPDATE entries SET quantity = quantity - ? WHERE id = ?').run(input.quantity, entry.id)
+  })
+}
+
 function firstCollection(db: DatabaseSync): number {
   const first = db.prepare('SELECT id FROM collections ORDER BY id LIMIT 1').get() as { id: number } | undefined
   return first?.id ?? createCollection(db, DEFAULT_COLLECTION).id

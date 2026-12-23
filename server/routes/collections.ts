@@ -16,6 +16,7 @@ import {
   deleteCollection,
   deleteEntry,
   listCollections,
+  removeCopies,
   renameCollection,
   searchEntries,
   updateEntry,
@@ -83,6 +84,14 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     { schema: { body: newEntrySchema } },
     (request, reply) => {
       reply.code(201).send(addEntry(db, request.body))
+    },
+  )
+  app.delete<{ Body: z.output<typeof newEntrySchema> }>(
+    '/api/entries',
+    { schema: { body: newEntrySchema } },
+    (request, reply) => {
+      removeCopies(db, request.body)
+      reply.code(204).send()
     },
   )
   app.patch<WithId & { Body: EntryPatch }>(

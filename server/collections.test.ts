@@ -7,6 +7,7 @@ import {
   createCollection,
   deleteCollection,
   listCollections,
+  removeCopies,
   renameCollection,
   searchEntries,
   updateEntry,
@@ -75,6 +76,27 @@ describe('entries', () => {
     const entry = add('bolt')
     expect(updateEntry(db, entry.id, { quantity: 0 })).toBeNull()
     expect(find('is:owned')).toEqual([])
+  })
+
+  it('takes single copies back out, but only of exactly the same kind', () => {
+    const { collectionId } = add('bolt', { quantity: 2 })
+    add('bolt', { finish: 'foil' })
+    const takeOut = (input: Partial<NewEntry> = {}) =>
+      removeCopies(db, newEntrySchema.parse({ cardId: cardId('bolt'), collectionId, ...input }))
+    takeOut()
+    takeOut({ language: 'de' })
+    takeOut({ collectionId: createCollection(db, 'Box').id })
+    expect(
+      searchEntries(db, entrySearchSchema.parse({})).entries.map(({ finish, quantity }) => [finish, quantity]),
+    ).toEqual(
+      expect.arrayContaining([
+        ['nonfoil', 1],
+        ['foil', 1],
+      ]),
+    )
+    takeOut()
+    takeOut()
+    expect(find('bolt')[0]?.owned).toBe(1)
   })
 
   it('searches inside one collection with the same syntax', () => {
