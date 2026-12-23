@@ -39,6 +39,12 @@ export const printingSwitchSchema = newEntrySchema.extend({
 })
 export type PrintingSwitch = z.input<typeof printingSwitchSchema>
 
+/** `quantity` copies go from one collection to another. */
+export const moveSchema = newEntrySchema.extend({ collectionId: z.number().int(), to: z.number().int() })
+export type Move = z.output<typeof moveSchema>
+export const movesInputSchema = z.object({ moves: z.array(moveSchema) })
+export const moveAllInputSchema = z.object({ to: z.number().int() })
+
 export const entryPatchSchema = z
   .object({
     collectionId: z.number().int(),

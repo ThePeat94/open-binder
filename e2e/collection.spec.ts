@@ -1,3 +1,5 @@
+import { addEntry } from '../server/collections.ts'
+import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 test('collects cards from the search to the collection page', async ({ page }) => {
@@ -26,6 +28,27 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await page.getByRole('textbox', { name: 'Lightning Bolt: Anzahl' }).fill('8')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main').getByText(/^9 Karten/)).toBeVisible()
+})
+
+test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {
+  const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
+  addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))
+  await page.goto('/sammlung')
+  await page.getByRole('link', { name: /Ohne Kollektion/ }).click()
+  await page.getByRole('button', { name: 'Alle zu Kollektion hinzufügen' }).click()
+  const dialog = page.getByRole('dialog', { name: '3 Karten hinzufügen' })
+  await dialog.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
+  await dialog.getByRole('button', { name: 'Anlegen und hinzufügen' }).click()
+  await expect(page.getByText('3 Karten zu „Ordner“ hinzugefügt')).toBeVisible()
+  await expect(page.getByText('Hier ist nichts mehr zu sortieren.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(page.getByRole('button', { name: 'Alle zu Kollektion hinzufügen' })).toBeVisible()
+  await page.getByRole('button', { name: 'Alle zu Kollektion hinzufügen' }).click()
+  await dialog.getByRole('button', { name: /Ordner/ }).click()
+  await goTo(page, 'Sammlung')
+  await expect(page.getByRole('link', { name: /Ordner/ })).toContainText('3 Karten')
+  await expect(page.getByRole('link', { name: /Ohne Kollektion/ })).toBeHidden()
 })
 
 test('creates, renames and deletes a collection', async ({ page }) => {

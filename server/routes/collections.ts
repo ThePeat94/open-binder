@@ -8,6 +8,9 @@ import {
   type EntrySearch,
   entryPatchSchema,
   entrySearchSchema,
+  type Move,
+  moveAllInputSchema,
+  movesInputSchema,
   newEntrySchema,
   printingSwitchSchema,
 } from '../../shared/collections.ts'
@@ -17,6 +20,8 @@ import {
   deleteCollection,
   deleteEntry,
   listCollections,
+  moveAll,
+  moveCopies,
   removeCopies,
   renameCollection,
   searchEntries,
@@ -52,6 +57,14 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     deleteCollection(db, request.params.id)
     reply.code(204).send()
   })
+
+  app.post<WithId & { Body: z.infer<typeof moveAllInputSchema> }>(
+    '/api/collections/:id/move',
+    { schema: { params: idParams, body: moveAllInputSchema } },
+    (request, reply) => {
+      reply.send(moveAll(db, request.params.id, request.body.to))
+    },
+  )
 
   app.addContentTypeParser('text/csv', { parseAs: 'string', bodyLimit: MAX_CSV_BYTES }, (_request, body, done) =>
     done(null, body),
@@ -101,6 +114,13 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     { schema: { body: printingSwitchSchema } },
     (request, reply) => {
       reply.send(switchPrinting(db, request.body))
+    },
+  )
+  app.post<{ Body: { moves: Move[] } }>(
+    '/api/entries/move',
+    { schema: { body: movesInputSchema } },
+    (request, reply) => {
+      reply.send(moveCopies(db, request.body.moves))
     },
   )
   app.patch<WithId & { Body: EntryPatch }>(

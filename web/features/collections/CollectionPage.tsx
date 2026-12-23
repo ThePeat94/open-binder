@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { type EntrySort, UNSORTED } from '../../../shared/collections.ts'
 import { parseQuery } from '../../../shared/query.ts'
+import { useAddAllToCollection } from '../../api/collections.ts'
 import { collectionsQuery, entriesQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
@@ -14,7 +15,9 @@ import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
+import { AddToCollection } from './AddToCollection.tsx'
 import { CollectionHeading } from './CollectionHeading.tsx'
+import classes from './CollectionPage.module.css'
 import { CollectionValue } from './CollectionValue.tsx'
 import { EntryTable } from './EntryTable.tsx'
 
@@ -39,6 +42,7 @@ export function CollectionPage() {
   const collections = useQuery(collectionsQuery)
   const collection = collections.data?.find((candidate) => candidate.id === id)
   const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
+  const addAll = useAddAllToCollection(UNSORTED)
   const entries = results.data?.pages.flatMap((page) => page.entries) ?? []
   const summary = results.data?.pages[0]
   const { selectedId, open, panel } = useCardPanel(entries.map((entry) => entry.cardId))
@@ -72,6 +76,18 @@ export function CollectionPage() {
       ) : (
         <>
           <CollectionHeading collection={collection} />
+          {id === UNSORTED && collection && collection.cards > 0 && (
+            <div className={classes.unsorted}>
+              <Text>Diese Karten gehören dir, liegen aber noch in keiner Kollektion.</Text>
+              <AddToCollection
+                cards={collection.cards}
+                loading={addAll.isPending}
+                onChoose={(to) => addAll.mutate({ to })}
+              >
+                Alle zu Kollektion hinzufügen
+              </AddToCollection>
+            </div>
+          )}
           {!(isEmpty && !q) && <CollectionValue collection={id} />}
           <ResultToolbar
             summary={`${formatCards(summary?.cards ?? 0)}, ${formatPrice(summary?.value ?? 0)}`}

@@ -81,16 +81,3 @@
     grid-row: 1;
   }
 }
-
-.create {
-  display: flex;
-  gap: 8px;
-
-  > :first-child {
-    flex: 1;
-  }
-
-  @media (max-width: 48em) {
-    flex-direction: column;
-  }
-}

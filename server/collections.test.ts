@@ -14,6 +14,8 @@ import {
   createCollection,
   deleteCollection,
   listCollections,
+  moveAll,
+  moveCopies,
   removeCopies,
   renameCollection,
   searchEntries,
@@ -146,6 +148,56 @@ describe('entries', () => {
     expect(() => change({ to: { cardId: 'gone', finish: 'foil' } })).toThrow('Diese Karte gibt es nicht.')
     expect(change({ quantity: 5 })).toMatchObject({ quantity: 4 })
     expect(list()).toEqual([['Sol Ring', 'foil', 'de', 4]])
+  })
+
+  it('moves copies to a collection and exactly the same ones back', () => {
+    const box = createCollection(db, 'Box')
+    add('bolt', { collectionId: box.id, quantity: 3 })
+    add('bolt', { collectionId: UNSORTED, quantity: 2 })
+    add('sol ring', { collectionId: UNSORTED, quantity: 4, finish: 'foil' })
+    db.exec("UPDATE entries SET added_at = '2020-01-01' WHERE finish = 'foil'")
+    const list = () =>
+      db
+        .prepare('SELECT collection_id AS place, finish, quantity FROM entries ORDER BY collection_id, finish DESC')
+        .all()
+        .map((entry) => Object.values(entry))
+    const before = list()
+    const copy = { collectionId: UNSORTED, language: 'en', condition: 'near_mint', to: box.id } as const
+
+    const moved = moveCopies(db, [
+      { ...copy, cardId: cardId('bolt'), finish: 'nonfoil', quantity: 1 },
+      { ...copy, cardId: cardId('sol ring'), finish: 'foil', quantity: 9 },
+      { ...copy, cardId: cardId('sol ring'), finish: 'nonfoil', quantity: 1 },
+    ])
+    expect(moved.map(({ finish, quantity }) => [finish, quantity])).toEqual([
+      ['nonfoil', 1],
+      ['foil', 4],
+    ])
+    expect(list()).toEqual([
+      [UNSORTED, 'nonfoil', 1],
+      [box.id, 'nonfoil', 4],
+      [box.id, 'foil', 4],
+    ])
+    expect(db.prepare("SELECT added_at FROM entries WHERE finish = 'foil'").get()).toEqual({ added_at: '2020-01-01' })
+
+    moveCopies(
+      db,
+      moved.map((move) => ({ ...move, collectionId: move.to, to: move.collectionId })),
+    )
+    expect(list()).toEqual(before)
+  })
+
+  it('moves everything at once, or nothing when the collection is gone', () => {
+    add('bolt', { quantity: 2 })
+    add('sol ring')
+    const cardsIn = (id: number) => listCollections(db).find((collection) => collection.id === id)?.cards
+    expect(() => moveAll(db, UNSORTED, 99)).toThrow('Diese Kollektion gibt es nicht mehr.')
+    expect(cardsIn(UNSORTED)).toBe(3)
+    const box = createCollection(db, 'Box')
+    expect(moveAll(db, UNSORTED, box.id)).toHaveLength(2)
+    expect([cardsIn(UNSORTED), cardsIn(box.id)]).toEqual([0, 3])
+    expect(moveAll(db, box.id, box.id)).toHaveLength(2)
+    expect(cardsIn(box.id)).toBe(3)
   })
 
   it('searches inside one collection with the same syntax', () => {

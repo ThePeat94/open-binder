@@ -7,6 +7,7 @@ import {
   type EntryPatch,
   type EntrySearch,
   type EntrySort,
+  type Move,
   type newEntrySchema,
   type printingSwitchSchema,
   UNSORTED,
@@ -58,6 +59,10 @@ export function deleteCollection(db: DatabaseSync, id: number): void {
   assertIsOwn(id)
   const { changes } = db.prepare('DELETE FROM collections WHERE id = ?').run(id)
   if (changes === 0) throw collectionNotFound()
+}
+
+function assertExists(db: DatabaseSync, id: number): void {
+  if (!db.prepare('SELECT 1 FROM collections WHERE id = ?').get(id)) throw collectionNotFound()
 }
 
 function assertIsOwn(id: number): void {
@@ -121,7 +126,7 @@ export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySch
     throw new UserError('Diese Karte gibt es nicht.', 404)
   }
   const collectionId = input.collectionId ?? firstCollection(db)
-  if (!db.prepare('SELECT 1 FROM collections WHERE id = ?').get(collectionId)) throw collectionNotFound()
+  assertExists(db, collectionId)
   const { id } = db
     .prepare(
       `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity) VALUES (?, ?, ?, ?, ?, ?)
@@ -144,6 +149,39 @@ export function switchPrinting(db: DatabaseSync, { to, ...from }: z.output<typeo
     if (quantity === 0) throw entryNotFound()
     return insertEntry(db, { ...from, ...to, quantity })
   })
+}
+
+/** Moves what is still there and answers it, so that exactly this can be moved back. The cards keep their date. */
+export function moveCopies(db: DatabaseSync, moves: Move[]): Move[] {
+  const copy = db.prepare(
+    `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity, added_at)
+     SELECT :to, card_id, finish, language, condition, min(quantity, :quantity), added_at FROM entries
+     WHERE collection_id = :collectionId AND card_id = :cardId
+       AND finish = :finish AND language = :language AND condition = :condition
+     ON CONFLICT (collection_id, card_id, finish, language, condition)
+     DO UPDATE SET quantity = quantity + excluded.quantity`,
+  )
+  return transaction(db, () =>
+    moves.flatMap((move) => {
+      assertExists(db, move.to)
+      copy.run(move)
+      const quantity = takeCopies(db, move)
+      return quantity > 0 ? [{ ...move, quantity }] : []
+    }),
+  )
+}
+
+export function moveAll(db: DatabaseSync, from: number, to: number): Move[] {
+  const copies = db
+    .prepare(
+      `SELECT collection_id AS collectionId, card_id AS cardId, finish, language, condition, quantity FROM entries
+       WHERE collection_id = ?`,
+    )
+    .all(from) as Omit<Move, 'to'>[]
+  return moveCopies(
+    db,
+    copies.map((copy) => ({ ...copy, to })),
+  )
 }
 
 /** Returns how many copies there were to take. */
@@ -188,7 +226,7 @@ export function updateEntry(db: DatabaseSync, id: number, patch: EntryPatch): En
       | { id: number; quantity: number }
       | undefined
     if (twin) deleteEntry(db, twin.id)
-    if (!db.prepare('SELECT 1 FROM collections WHERE id = ?').get(next.collectionId)) throw collectionNotFound()
+    assertExists(db, next.collectionId)
     db.prepare(
       'UPDATE entries SET collection_id = ?, finish = ?, language = ?, condition = ?, quantity = ? WHERE id = ?',
     ).run(next.collectionId, next.finish, next.language, next.condition, next.quantity + (twin?.quantity ?? 0), id)
