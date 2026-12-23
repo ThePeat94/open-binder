@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Format } from '../shared/api.ts'
 import type { DeckLine } from '../shared/deckText.ts'
 import { normalizeName } from './scryfall.ts'
+import { PRICE } from './summary.ts'
 
 type Printing = { id: string; name: string }
 export type FoundCard = Printing & {
@@ -14,7 +15,7 @@ type Finder = {
   suggest(name: string): Printing | null
 }
 
-/** Without a printing it prefers one the user owns, then one that is allowed in the format. */
+/** Without a printing it takes one that is allowed in the format, if possible one the user owns or one with a price. */
 export function createCardFinder(db: DatabaseSync, format: Format | null): Finder {
   const byNumber = db.prepare(
     'SELECT id, name FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
@@ -30,7 +31,7 @@ export function createCardFinder(db: DatabaseSync, format: Format | null): Finde
       .prepare(
         `SELECT id, name, set_code FROM cards WHERE oracle_id IN (${oracleIds.map(() => '?').join(', ')})
          ORDER BY set_code = ? DESC, is_extra, json_extract(legalities, ?) IN ('legal', 'restricted') DESC,
-                  EXISTS (SELECT 1 FROM entries WHERE card_id = cards.id) DESC, preference DESC
+                  EXISTS (SELECT 1 FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL, preference DESC
          LIMIT 1`,
       )
       .get(...oracleIds, setCode, `$.${format ?? 'vintage'}`) as Printing & { set_code: string }

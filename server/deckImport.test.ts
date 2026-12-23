@@ -85,11 +85,14 @@ describe('importing a deck list', () => {
     expect(contents(id)).toEqual(['main 1 Lightning Bolt (clu)', 'main 1 Sol Ring (blc)'])
   })
 
-  it('prefers a printing you own and one that is allowed in the format', () => {
+  it('prefers a printing that is allowed in the format, then one you own, then one with a price', () => {
     db.exec(`UPDATE cards SET legalities = '{"oldschool":"legal"}' WHERE set_code = 'lea'`)
     expect(contents(create('Lightning Bolt', { format: 'oldschool' }).id)).toEqual(['main 1 Lightning Bolt (lea)'])
     db.exec(`UPDATE cards SET legalities = '{}'`)
     expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (clu)'])
+    db.exec(`UPDATE cards SET eur = NULL, eur_foil = NULL WHERE set_code = 'clu'`)
+    expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (lea)'])
+    db.exec(`UPDATE cards SET eur = NULL WHERE set_code = 'lea'`)
     const lea = searchCards(db, cardSearchSchema.parse({ q: 'bolt s:lea' })).cards[0]?.id
     addEntry(db, newEntrySchema.parse({ cardId: lea }))
     expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (lea)'])
