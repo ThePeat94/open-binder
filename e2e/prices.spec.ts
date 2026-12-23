@@ -1,8 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { addEntry, createCollection } from '../server/collections.ts'
+import { IDENTIFIERS_URL } from '../server/mtgjson.ts'
 import { recordDay } from '../server/testing/prices.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, panel, test } from './fixtures.ts'
+
+const OFFER = 'Preise der letzten 90 Tage laden'
 
 const printing = (db: DatabaseSync, set: string) =>
   db.prepare('SELECT id FROM cards WHERE set_code = ?').get(set) as { id: string }
@@ -88,4 +91,59 @@ test('explains why there is no curve on the first day', async ({ page, db }) => 
   await expect(page.getByText('Bisher sind nur die Preise vom 23.12.2026 gespeichert.')).toBeVisible()
   await expect(page.getByRole('slider')).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Größte Preisänderungen' })).toBeHidden()
+})
+
+test('says why older prices could not be loaded', async ({ page, db }) => {
+  collect(db)
+  await recordDay(db, '2026-12-23')
+  await page.goto('/sammlung')
+  await expect(page.getByText('Optional: Cardmarket-Preise von MTGJSON, einmalig rund 150 MB.')).toBeVisible()
+  await page.getByRole('button', { name: OFFER }).click()
+  await expect(page.getByRole('alert')).toHaveText('MTGJSON ist nicht erreichbar. Prüfe die Internetverbindung.')
+  await expect(page.getByRole('button', { name: OFFER })).toBeEnabled()
+})
+
+test.describe('older prices', () => {
+  let download = Promise.withResolvers<void>()
+  test.beforeEach(() => {
+    download = Promise.withResolvers()
+  })
+
+  test.use({
+    mtgjson: async ({ db }, use) => {
+      const { id } = printing(db, 'clu')
+      const days = Array.from({ length: 90 }, (_, index) => new Date(Date.UTC(2026, 8, 24 + index)))
+      const normal = Object.fromEntries(days.map((day) => [day.toISOString().slice(0, 10), 0.5]))
+      const prices = JSON.stringify({
+        meta: {},
+        data: { bolt: { paper: { cardmarket: { currency: 'EUR', retail: { normal } } } } },
+      })
+      const half = prices.length / 2
+      await use(async (url) => {
+        if (String(url) === IDENTIFIERS_URL) return new Response(`scryfallId,uuid\n${id},bolt`)
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            controller.enqueue(Buffer.from(prices.slice(0, half)))
+            await download.promise
+            controller.enqueue(Buffer.from(prices.slice(half)))
+            controller.close()
+          },
+        })
+        return new Response(body, { headers: { 'content-length': String(prices.length) } })
+      })
+    },
+  })
+
+  test('are loaded on request and turn the first day into a curve', async ({ page, db }) => {
+    collect(db)
+    await recordDay(db, '2026-12-23')
+    await page.goto('/sammlung')
+    await page.getByRole('button', { name: OFFER }).click()
+    await expect(page.getByText('Preise werden geladen: 50 %.')).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: 'Preise werden geladen' })).toBeVisible()
+    download.resolve()
+    await expect(page.getByText('Der Preisverlauf reicht jetzt bis zum 24.09.2026 zurück.')).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Wertverlauf' })).toBeVisible()
+    await expect(page.getByRole('button', { name: OFFER })).toBeHidden()
+  })
 })

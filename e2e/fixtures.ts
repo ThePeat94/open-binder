@@ -2,13 +2,14 @@ import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { test as base, type Page } from '@playwright/test'
 import { buildApp } from '../server/app.ts'
+import { createBackfill } from '../server/backfill.ts'
 import { openDb } from '../server/db.ts'
 import type { Importer } from '../server/import.ts'
 import { insertCards, sampleCards } from '../server/testing/cards.ts'
 
 const webRoot = join(import.meta.dirname, '..', 'dist')
 
-type Fixtures = { db: DatabaseSync; importer: Importer | undefined; baseURL: string }
+type Fixtures = { db: DatabaseSync; importer: Importer | undefined; mtgjson: typeof fetch; baseURL: string }
 
 /** Every test gets its own server and database. */
 export const test = base.extend<Fixtures>({
@@ -20,8 +21,13 @@ export const test = base.extend<Fixtures>({
     db.close()
   },
   importer: undefined,
-  baseURL: async ({ db, importer }, use) => {
-    const app = buildApp({ db, webRoot, ...(importer && { importer }) })
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+  mtgjson: async ({}, use) =>
+    use(async () => {
+      throw new TypeError('fetch failed')
+    }),
+  baseURL: async ({ db, importer, mtgjson }, use) => {
+    const app = buildApp({ db, webRoot, backfill: createBackfill(db, mtgjson), ...(importer && { importer }) })
     await use(await app.listen({ port: 0, host: '127.0.0.1' }))
     await app.close()
   },

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { formatDate } from '../../format.ts'
+import { BackfillOffer } from './BackfillOffer.tsx'
 import { LazyPriceChart } from './LazyPriceChart.tsx'
 import { Note } from './Note.tsx'
 
@@ -9,9 +10,12 @@ export function PriceCurve(props: ComponentProps<typeof LazyPriceChart>) {
   if (!first) return null
   if (second) return <LazyPriceChart {...props} />
   return (
-    <Note>
-      Bisher sind nur die Preise vom {formatDate(first)} gespeichert. Die Kurve beginnt mit dem nächsten Preis-Update,
-      meistens morgen.
-    </Note>
+    <>
+      <Note>
+        Bisher sind nur die Preise vom {formatDate(first)} gespeichert. Die Kurve beginnt mit dem nächsten Preis-Update,
+        meistens morgen.
+      </Note>
+      <BackfillOffer />
+    </>
   )
 }
