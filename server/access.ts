@@ -7,7 +7,7 @@ const ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ'
 const KEY_LENGTH = 12
 const MAX_FAILURES = 20
 const FAILURE_WINDOW = 60_000
-const PUBLIC_FILES = /^\/(manifest\.webmanifest|icon[\w-]*\.(svg|png))$/
+const PUBLIC_FILES = /^\/(manifest\.webmanifest|icon[\w-]*\.(svg|png)|deck-tracker\.crt)$/
 
 export function createAccessKey(): string {
   return Array.from({ length: KEY_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')

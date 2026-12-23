@@ -1,3 +1,4 @@
+import { X509Certificate } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import fastifyStatic from '@fastify/static'
@@ -20,7 +21,7 @@ export type AppOptions = {
   backfill?: Backfill
   artworks?: ArtworkIndex
   webRoot?: string
-  https?: { key: string; cert: string }
+  https?: { key: string; cert: string; authority: string }
   accessKey?: string
 }
 
@@ -53,6 +54,15 @@ export function buildApp(options: AppOptions): FastifyInstance {
   priceRoutes(app, db, backfill)
   deckRoutes(app, db)
   scanRoutes(app, db, artworks)
+  if (https) {
+    const authority = new X509Certificate(https.authority).raw
+    app.get('/deck-tracker.crt', (_request, reply) => {
+      reply
+        .type('application/x-x509-ca-cert')
+        .header('content-disposition', 'attachment; filename="deck-tracker.crt"')
+        .send(authority)
+    })
+  }
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })

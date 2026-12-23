@@ -1,52 +1,59 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { networkInterfaces } from 'node:os'
+import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
-import { generate } from 'selfsigned'
 import { createAccessKey } from './access.ts'
+import { type Certificate, createAuthority, createServerCertificate, isHomeAddress } from './certificates.ts'
 
-const VALID_DAYS = 365
 const RENEW_BEFORE_DAYS = 30
 const DAY = 24 * 60 * 60 * 1000
 
-type Certificate = { addresses: string[]; expires: number; key: string; cert: string }
-
-export type PhoneSetup = { accessKey: string; addresses: string[]; https: { key: string; cert: string } }
+export type PhoneSetup = {
+  accessKey: string
+  addresses: string[]
+  /** With `authority` a phone can trust this server, which it has to before it installs the app. */
+  https: { key: string; cert: string; authority: string }
+}
 
 export async function loadPhoneSetup(dir: string, addresses = localAddresses()): Promise<PhoneSetup> {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const keyFile = join(dir, 'access-key.txt')
   if (!existsSync(keyFile)) writePrivate(keyFile, createAccessKey())
-  const certificate = await loadCertificate(join(dir, 'certificate.json'), addresses)
+  const authority = await loadAuthority(join(dir, 'authority.json'))
+  const names = ['localhost', ...localNames(), ...addresses.filter(isHomeAddress)]
+  const { key, cert } = await loadCertificate(join(dir, 'certificate.json'), authority, names)
   return {
     accessKey: readFileSync(keyFile, 'utf8').trim(),
     addresses,
-    https: { key: certificate.key, cert: certificate.cert },
+    https: { key, cert, authority: authority.cert },
   }
 }
 
-async function loadCertificate(file: string, addresses: string[]): Promise<Certificate> {
-  if (existsSync(file)) {
-    const saved = JSON.parse(readFileSync(file, 'utf8')) as Certificate
-    const covers = addresses.every((address) => saved.addresses.includes(address))
-    if (covers && saved.expires - Date.now() > RENEW_BEFORE_DAYS * DAY) return saved
-  }
-  const expires = Date.now() + VALID_DAYS * DAY
-  const { private: key, cert } = await generate([{ name: 'commonName', value: 'Deck Tracker' }], {
-    keySize: 2048,
-    algorithm: 'sha256',
-    notAfterDate: new Date(expires),
-    extensions: [
-      { name: 'extKeyUsage', serverAuth: true },
-      {
-        name: 'subjectAltName',
-        altNames: [{ type: 2, value: 'localhost' }, ...addresses.map((ip) => ({ type: 7 as const, ip }))],
-      },
-    ],
-  })
-  const certificate = { addresses, expires, key, cert }
-  writePrivate(file, JSON.stringify(certificate))
+/** Kept as long as possible, because every phone has to trust a new one by hand. */
+async function loadAuthority(file: string): Promise<Certificate> {
+  const saved = readJson<Certificate>(file)
+  if (saved && isFresh(saved)) return saved
+  const authority = await createAuthority()
+  writePrivate(file, JSON.stringify(authority))
+  return authority
+}
+
+async function loadCertificate(file: string, authority: Certificate, names: string[]): Promise<Certificate> {
+  const saved = readJson<Certificate & { names?: string[] }>(file)
+  const covers = names.every((name) => saved?.names?.includes(name))
+  if (saved && covers && isFresh(saved) && saved.cert.endsWith(authority.cert)) return saved
+  const certificate = await createServerCertificate(authority, names)
+  writePrivate(file, JSON.stringify({ ...certificate, names }))
   return certificate
 }
+
+const isFresh = ({ expires }: Certificate) => expires - Date.now() > RENEW_BEFORE_DAYS * DAY
+
+function readJson<T>(file: string): T | null {
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : null
+}
+
+/** Macs announce such a name in the network. It stays when the address changes. */
+export const localNames = (name = hostname()) => (/^[a-z\d-]+\.local$/i.test(name) ? [name.toLowerCase()] : [])
 
 function writePrivate(file: string, content: string): void {
   writeFileSync(file, content, { mode: 0o600 })
