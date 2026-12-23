@@ -5,11 +5,23 @@ import { buildApp } from '../server/app.ts'
 import { createBackfill } from '../server/backfill.ts'
 import { openDb } from '../server/db.ts'
 import type { Importer } from '../server/import.ts'
+import { createArtworkIndex } from '../server/scan/artworks.ts'
 import { insertCards, sampleCards } from '../server/testing/cards.ts'
 
 const webRoot = join(import.meta.dirname, '..', 'dist')
 
-type Fixtures = { db: DatabaseSync; importer: Importer | undefined; mtgjson: typeof fetch; baseURL: string }
+type Fixtures = {
+  db: DatabaseSync
+  importer: Importer | undefined
+  mtgjson: typeof fetch
+  /** Answers the server's requests for card pictures. */
+  pictures: typeof fetch
+  baseURL: string
+}
+
+const offline: typeof fetch = async () => {
+  throw new TypeError('fetch failed')
+}
 
 /** Every test gets its own server and database. */
 export const test = base.extend<Fixtures>({
@@ -22,12 +34,13 @@ export const test = base.extend<Fixtures>({
   },
   importer: undefined,
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
-  mtgjson: async ({}, use) =>
-    use(async () => {
-      throw new TypeError('fetch failed')
-    }),
-  baseURL: async ({ db, importer, mtgjson }, use) => {
-    const app = buildApp({ db, webRoot, backfill: createBackfill(db, mtgjson), ...(importer && { importer }) })
+  mtgjson: async ({}, use) => use(offline),
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+  pictures: async ({}, use) => use(offline),
+  baseURL: async ({ db, importer, mtgjson, pictures }, use) => {
+    const backfill = createBackfill(db, mtgjson)
+    const artworks = createArtworkIndex(db, pictures, 0)
+    const app = buildApp({ db, webRoot, backfill, artworks, ...(importer && { importer }) })
     await use(await app.listen({ port: 0, host: '127.0.0.1' }))
     await app.close()
   },

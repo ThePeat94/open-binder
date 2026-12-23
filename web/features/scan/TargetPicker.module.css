@@ -1,0 +1,17 @@
+.target {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+
+.finish {
+  flex: none;
+  margin-left: auto;
+
+  @media (min-width: 62em) {
+    margin-left: 0;
+  }
+
+  label {
+    padding-block: 9px;
+  }
+}

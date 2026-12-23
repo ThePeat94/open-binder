@@ -1,0 +1,55 @@
+.box {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--mantine-primary-color-filled);
+  border-radius: 10px;
+  background: var(--raised);
+
+  /* The answer has to be within reach of the thumb, also when the camera fills the screen. */
+  @media (max-width: 61.99em) {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--app-shell-footer-height) + 8px);
+    left: 8px;
+    z-index: 2;
+    margin: 0;
+  }
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.candidates {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 12px 0 0;
+  padding: 2px;
+  list-style: none;
+
+  li {
+    flex: 0 0 104px;
+  }
+}
+
+.candidate {
+  width: 100%;
+  font-size: 10px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.name {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+}

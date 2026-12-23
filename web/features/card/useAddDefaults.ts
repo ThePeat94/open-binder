@@ -11,3 +11,7 @@ export function useAddDefaults() {
     getInitialValueInEffect: false,
   })
 }
+
+/** The wanted finish if the printing exists in it, otherwise the one it has. */
+export const pickFinish = (finishes: Finish[], wanted: Finish): Finish =>
+  finishes.includes(wanted) ? wanted : (finishes[0] ?? 'nonfoil')

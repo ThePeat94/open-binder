@@ -15,13 +15,15 @@ export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string
   return request<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
-const isNotImport = ([area]: QueryKey) => area !== 'import'
+/** Work on the server that no change of the user affects. */
+const JOBS: unknown[] = ['import', 'artworks']
+const isUserData = ([area]: QueryKey) => !JOBS.includes(area)
 
 /** Most changes affect counts and values in many places, so all data is reloaded afterwards. */
 export function useChange<Input, Result>(
   mutationFn: (input: Input) => Promise<Result>,
   onSuccess?: (result: Result, input: Input) => void,
-  isAffected: (key: QueryKey) => boolean = isNotImport,
+  isAffected: (key: QueryKey) => boolean = isUserData,
 ) {
   const client = useQueryClient()
   return useMutation({

@@ -1,0 +1,48 @@
+import { Button, Title, UnstyledButton } from '@mantine/core'
+import { QuantityStepper } from '../../components/QuantityStepper.tsx'
+import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
+import classes from './SessionList.module.css'
+import { type SessionRow, totalsOf } from './session.ts'
+
+type Props = {
+  rows: SessionRow[]
+  selectedId: string
+  onOpen: (cardId: string) => void
+  onChange: (row: SessionRow, quantity: number) => void
+  onClear: () => void
+}
+
+export function SessionList({ rows, selectedId, onOpen, onChange, onClear }: Props) {
+  const { cards, value } = totalsOf(rows)
+  return (
+    <section className={classes.session} aria-label="Gescannte Karten">
+      <div className={classes.head}>
+        <Title order={2} size="h5">
+          {formatCards(cards)}, {formatPrice(value)}
+        </Title>
+        <Button h={40} variant="subtle" onClick={onClear}>
+          Liste leeren
+        </Button>
+      </div>
+      <ul className={classes.rows}>
+        {rows.map((row) => (
+          <li key={Object.values(row.copy).join()} data-selected={row.card.id === selectedId || undefined}>
+            <QuantityStepper
+              value={row.quantity}
+              label={row.card.name}
+              onChange={(quantity) => onChange(row, quantity)}
+            />
+            <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
+              <span className={classes.name}>{row.card.name}</span>
+              <span className={classes.details}>
+                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)},{' '}
+                {row.collectionName}
+              </span>
+            </UnstyledButton>
+            <span className={`${classes.price} mono`}>{formatPrice(row.price)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

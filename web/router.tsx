@@ -47,6 +47,14 @@ const cardsRoute = createRoute({
   component: SearchPage,
 })
 
+const scanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/scannen',
+  validateSearch: z.object({ card }),
+  search: { middlewares: [stripSearchParams({ card: '' })] },
+  component: lazyRouteComponent(() => import('./features/scan/ScanPage.tsx'), 'ScanPage'),
+})
+
 const collectionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sammlung',
@@ -121,6 +129,7 @@ export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
     cardsRoute,
+    scanRoute,
     collectionsRoute,
     collectionRoute,
     decksRoute,

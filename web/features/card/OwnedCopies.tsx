@@ -10,7 +10,7 @@ import { describeCopy, describeCopyShort, formatCount } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { EntryFields } from './EntryFields.tsx'
 import classes from './OwnedCopies.module.css'
-import { useAddDefaults } from './useAddDefaults.ts'
+import { pickFinish, useAddDefaults } from './useAddDefaults.ts'
 
 type Props = { card: CardDetail; variant: 'filled' | 'default' }
 
@@ -19,7 +19,7 @@ export function OwnedCopies({ card, variant }: Props) {
   const [defaults, setDefaults] = useAddDefaults()
   const addEntry = useAddEntry(card.name)
   const { finishes } = card
-  const finish = finishes.includes(defaults.finish) ? defaults.finish : (finishes[0] ?? 'nonfoil')
+  const finish = pickFinish(finishes, defaults.finish)
   const target = collections.find((collection) => collection.id === defaults.collectionId) ?? collections[0]
   const add = () => addEntry.mutate({ ...defaults, finish, collectionId: target?.id, cardId: card.id })
   useShortcuts({ '+': add })
