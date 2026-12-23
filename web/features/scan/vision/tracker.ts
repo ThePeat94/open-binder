@@ -1,0 +1,49 @@
+const CONFIRMATIONS = 2
+/** So long a card has to be out of sight before it counts as a new one. */
+const FORGET_AFTER = 700
+
+export type Tracker = {
+  /** Call for every camera image with the surely recognised card, or null. True means: this card is new. */
+  see(card: string | null, time: number): boolean
+  /** The card that lies in front of the camera and was already reported. */
+  readonly current: string | null
+  reset(): void
+}
+
+/** Reports every card once, no matter how long it stays in view. */
+export function createTracker(): Tracker {
+  let current: string | null = null
+  let lastSeen = 0
+  let candidate: string | null = null
+  let confirmations = 0
+
+  const reset = () => {
+    current = null
+    candidate = null
+    confirmations = 0
+  }
+
+  return {
+    get current() {
+      return current
+    },
+    reset,
+    see(card, time) {
+      if (current && card === current) {
+        lastSeen = time
+        candidate = null
+        confirmations = 0
+        return false
+      }
+      if (current && time - lastSeen > FORGET_AFTER) current = null
+      confirmations = card !== null && card === candidate ? confirmations + 1 : 1
+      candidate = card
+      if (card === null || confirmations < CONFIRMATIONS) return false
+      current = card
+      lastSeen = time
+      candidate = null
+      confirmations = 0
+      return true
+    },
+  }
+}
