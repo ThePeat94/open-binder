@@ -20,7 +20,9 @@ import {
   searchEntries,
   updateEntry,
 } from '../collections.ts'
+import { exportCsv, importCsv } from '../csv.ts'
 
+const MAX_CSV_BYTES = 20 * 1024 * 1024
 const idParams = z.object({ id: z.coerce.number().int() })
 type WithId = { Params: z.infer<typeof idParams> }
 
@@ -47,6 +49,27 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     deleteCollection(db, request.params.id)
     reply.code(204).send()
   })
+
+  app.addContentTypeParser('text/csv', { parseAs: 'string', bodyLimit: MAX_CSV_BYTES }, (_request, body, done) =>
+    done(null, body),
+  )
+  app.post<WithId & { Body: string }>(
+    '/api/collections/:id/import',
+    { schema: { params: idParams }, bodyLimit: MAX_CSV_BYTES },
+    (request, reply) => {
+      reply.send(importCsv(db, request.params.id, request.body))
+    },
+  )
+  app.get<{ Querystring: { collection?: number } }>(
+    '/api/export',
+    { schema: { querystring: z.object({ collection: z.coerce.number().int().optional() }) } },
+    (request, reply) => {
+      reply
+        .type('text/csv; charset=utf-8')
+        .header('Content-Disposition', 'attachment; filename="sammlung.csv"')
+        .send(exportCsv(db, request.query.collection))
+    },
+  )
 
   app.get<{ Querystring: EntrySearch }>(
     '/api/entries',

@@ -39,6 +39,27 @@ test('creates, renames and deletes a collection', async ({ page }) => {
   await expect(page.getByText('Leg eine Kollektion an')).toBeVisible()
 })
 
+test('imports and exports a CSV file', async ({ page }) => {
+  await page.goto('/sammlung')
+  await page.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
+  await page.getByRole('button', { name: 'Kollektion anlegen' }).click()
+  await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
+  await page.getByRole('menuitem', { name: 'CSV importieren' }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'karten.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Quantity,Name\n4,Sol Ring\n1,Sol Rign'),
+  })
+  await expect(page.getByText('4 Karten importiert')).toBeVisible()
+  await expect(page.getByText('Zeile 3')).toBeVisible()
+  await page.getByRole('button', { name: 'Fertig' }).click()
+  await expect(inMain(page, '4 Karten, 4,40 €')).toBeVisible()
+  await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Als CSV exportieren' }).click()
+  expect((await download).suggestedFilename()).toContain('.csv')
+})
+
 test('tags a card and finds it by its tag', async ({ page }) => {
   await page.goto('/karten?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()

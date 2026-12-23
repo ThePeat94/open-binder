@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications'
-import type { Collection, Entry, EntryPatch, NewEntry } from '../../shared/collections.ts'
-import { send, useChange } from './request.ts'
+import type { Collection, CsvImportResult, Entry, EntryPatch, NewEntry } from '../../shared/collections.ts'
+import { request, send, useChange } from './request.ts'
 
 export const useAddEntry = (cardName: string) =>
   useChange(
@@ -26,3 +26,12 @@ export const useDeleteCollection = (onDone: () => void) =>
 
 export const useSetTags = (oracleId: string) =>
   useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))
+
+export const useImportCsv = (collectionId: number) =>
+  useChange(async (file: File) =>
+    request<CsvImportResult>(`/api/collections/${collectionId}/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/csv' },
+      body: await file.text(),
+    }),
+  )
