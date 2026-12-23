@@ -1,4 +1,5 @@
-import { Button, Title, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
+import { IconX } from '@tabler/icons-react'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
 import classes from './SessionList.module.css'
@@ -10,9 +11,11 @@ type Props = {
   onOpen: (cardId: string) => void
   onChange: (row: SessionRow, quantity: number) => void
   onClear: () => void
+  /** For a list that can be closed. */
+  onClose?: () => void
 }
 
-export function SessionList({ rows, selectedId, onOpen, onChange, onClear }: Props) {
+export function SessionList({ rows, selectedId, onOpen, onChange, onClear, onClose }: Props) {
   const { cards, value } = totalsOf(rows)
   return (
     <section className={classes.session} aria-label="Gescannte Karten">
@@ -20,10 +23,18 @@ export function SessionList({ rows, selectedId, onOpen, onChange, onClear }: Pro
         <Title order={2} size="h5">
           {formatCards(cards)}, {formatPrice(value)}
         </Title>
-        <Button h={40} variant="subtle" onClick={onClear}>
-          Liste leeren
-        </Button>
+        {rows.length > 0 && (
+          <Button h={40} variant="subtle" onClick={onClear}>
+            Liste leeren
+          </Button>
+        )}
+        {onClose && (
+          <ActionIcon size={40} aria-label="Liste schließen" onClick={onClose}>
+            <IconX size={20} />
+          </ActionIcon>
+        )}
       </div>
+      {rows.length === 0 && <Text c="dimmed">Hier stehen die Karten, die du gescannt hast.</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
           <li key={Object.values(row.copy).join()} data-selected={row.card.id === selectedId || undefined}>

@@ -1,9 +1,9 @@
-import { Button, Popover, SegmentedControl, VisuallyHidden } from '@mantine/core'
+import { Button, Popover, VisuallyHidden } from '@mantine/core'
 import { IconChevronDown } from '@tabler/icons-react'
-import { type Collection, FINISHES, type Finish } from '../../../shared/collections.ts'
-import { FINISH_LABEL } from '../../format.ts'
+import { type Collection, FINISHES } from '../../../shared/collections.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
 import type { AddDefaults } from '../card/useAddDefaults.ts'
+import { FinishSwitch } from './FinishSwitch.tsx'
 import classes from './TargetPicker.module.css'
 
 type Props = {
@@ -11,8 +11,6 @@ type Props = {
   values: AddDefaults
   onChange: (patch: Partial<AddDefaults>) => void
 }
-
-const QUICK_FINISHES: Finish[] = ['nonfoil', 'foil']
 
 /** Where the scanned cards go and what kind they are. It stays the same for the whole stack. */
 export function TargetPicker({ target, values, onChange }: Props) {
@@ -36,13 +34,7 @@ export function TargetPicker({ target, values, onChange }: Props) {
           <EntryFields values={{ ...values, collectionId: target?.id }} finishes={[...FINISHES]} onChange={onChange} />
         </Popover.Dropdown>
       </Popover>
-      <SegmentedControl
-        className={classes.finish}
-        aria-label="Ausführung"
-        data={QUICK_FINISHES.map((finish) => ({ value: finish, label: FINISH_LABEL[finish] }))}
-        value={values.finish}
-        onChange={(finish) => onChange({ finish: finish as Finish })}
-      />
+      <FinishSwitch className={classes.finish} value={values.finish} onChange={onChange} />
     </>
   )
 }

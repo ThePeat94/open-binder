@@ -1,12 +1,32 @@
 import { type Rectangle, searchArea } from './vision/locate.ts'
 
-/** Short side of the camera image that is needed to read the small print. */
-const NEEDED_PIXELS = 1200
-const MAX_ZOOM = 2
+/** So wide the card should be in the camera image. The small print was read just as often with 700 as with 840. */
+const CARD_PIXELS = 800
+/** Filling more of the camera's short side would force the person closer to the card than most phones can focus. */
+const MAX_CARD_SHARE = 0.65
 
-/** With more detail than needed the image is enlarged, so the card is held farther away and gets sharper. */
-export function zoomFor({ videoWidth, videoHeight }: HTMLVideoElement): number {
-  return Math.min(MAX_ZOOM, Math.max(1, Math.min(videoWidth, videoHeight) / NEEDED_PIXELS))
+type Video = Pick<HTMLVideoElement, 'videoWidth' | 'videoHeight' | 'offsetWidth' | 'offsetHeight'>
+
+/** Enlarges the camera image, so a card that fills the guide is as far away as its small print allows. */
+export function zoomFor({ videoWidth, videoHeight, offsetWidth, offsetHeight }: Video, guideWidth: number): number {
+  const scale = Math.max(offsetWidth / videoWidth, offsetHeight / videoHeight)
+  const cardPixels = Math.min(CARD_PIXELS, MAX_CARD_SHARE * Math.min(videoWidth, videoHeight))
+  return Math.max(1, guideWidth / scale / cardPixels)
+}
+
+/** Also moves the middle of the camera image, where most cameras focus, towards the guide. */
+export function fitVideo(video: HTMLVideoElement, guide: HTMLElement): void {
+  if (!video.videoWidth || !video.parentElement) return
+  const zoom = zoomFor(video, guide.offsetWidth)
+  const view = video.parentElement.getBoundingClientRect()
+  const frame = guide.getBoundingClientRect()
+  const move = (from: number, to: number, size: number) => {
+    const reserve = ((zoom - 1) / 2) * size
+    return Math.max(-reserve, Math.min(reserve, to - from))
+  }
+  const x = move(view.x + view.width / 2, frame.x + frame.width / 2, view.width)
+  const y = move(view.y + view.height / 2, frame.y + frame.height / 2, view.height)
+  video.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`
 }
 
 /** The search for the card's edges is sometimes lucky only at another size, mostly with crooked cards. */
@@ -18,6 +38,7 @@ export async function takeImage(
   guide: HTMLElement,
   attempt: number,
 ): Promise<{ image: ImageBitmap; guide: Rectangle }> {
+  fitVideo(video, guide)
   const box = video.getBoundingClientRect()
   const frame = guide.getBoundingClientRect()
   const scale = Math.max(box.width / video.videoWidth, box.height / video.videoHeight)

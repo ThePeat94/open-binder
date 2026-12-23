@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createArtworkIndex } from '../server/scan/artworks.ts'
 import { insertCards } from '../server/testing/cards.ts'
 import { madeUpCard, madeUpPictures, writeFilm } from './cardPictures.ts'
 import { test as base, expect, goTo, panel } from './fixtures.ts'
@@ -23,7 +24,7 @@ const test = base.extend<object, { film: string }>({
         [OLD, 2.5],
         [null, 20],
       ]
-      await writeFilm(film, scenes, project.name === 'desktop')
+      await writeFilm(film, scenes, project.name === 'desktop' ? 'desktop' : 'phone')
       await use(film)
       rmSync(directory, { recursive: true })
     },
@@ -63,7 +64,6 @@ test('reads the card pictures once, then collects every card in front of the cam
   await expect(status).toContainText('Halosul Halnor')
   await expect(status).toContainText('1XK #197')
   await expect(status).toContainText('Fenel Nortor')
-  await expect(page.getByRole('heading', { name: '3 Karten, 4,50 €' })).toBeVisible()
   await page.waitForTimeout(2500)
   const entries = db.prepare(
     'SELECT name, set_code, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY name',
@@ -74,8 +74,50 @@ test('reads the card pictures once, then collects every card in front of the cam
     { name: 'Ossardra Elquil', set_code: 'vc2', quantity: 1 },
   ])
 
-  await goTo(page, 'Sammlung')
-  await goTo(page, 'Scannen')
-  await page.getByRole('region', { name: 'Gescannte Karten' }).getByText('Halosul Halnor').click()
+  await page.getByRole('button', { name: '3 Karten gescannt' }).click()
+  const list = page.getByRole('region', { name: 'Gescannte Karten' })
+  await expect(list.getByRole('heading', { name: '3 Karten, 4,50 €' })).toBeVisible()
+  await list.getByText('Halosul Halnor').click()
   await expect(panel(page).getByRole('heading', { name: '1× in deiner Sammlung' })).toBeVisible()
+})
+
+test('fills the screen and closes one thing after another when going back', async ({ page, db, isMobile }) => {
+  insertCards(db, [madeUpCard(UNSEEN)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/sets')
+  await goTo(page, 'Scannen')
+
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  const railWidth = isMobile ? 0 : 76
+  const camera = page.getByRole('region', { name: 'Kamera' })
+  await expect.poll(() => camera.boundingBox()).toEqual({ x: railWidth, y: 0, width: width - railWidth, height })
+  await expect(page.getByRole('contentinfo')).toBeHidden()
+
+  await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
+  await page.getByRole('button', { name: 'Ziel: Meine Sammlung' }).click()
+  const settings = page.getByRole('combobox', { name: 'Sprache' })
+  await expect(settings).toBeVisible()
+  await page.goBack()
+  await expect(settings).toBeHidden()
+
+  const list = page.getByRole('region', { name: 'Gescannte Karten' })
+  const openList = page.getByRole('button', { name: '0 Karten gescannt' })
+  await openList.click()
+  await expect(list).toBeVisible()
+  await page.goBack()
+  await expect(list).toBeHidden()
+  await openList.click()
+  await page.getByRole('button', { name: 'Liste schließen' }).click()
+  await expect(list).toBeHidden()
+
+  await page.getByRole('button', { name: 'Scanner schließen' }).click()
+  await expect(page).toHaveURL(/\/sets$/)
+})
+
+test('closes to the collection when the scanner was the first page', async ({ page, db }) => {
+  insertCards(db, [madeUpCard(UNSEEN)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/scannen')
+  await page.getByRole('button', { name: 'Scanner schließen' }).click()
+  await expect(page).toHaveURL(/\/sammlung$/)
 })

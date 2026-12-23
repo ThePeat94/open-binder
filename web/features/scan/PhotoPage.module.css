@@ -1,0 +1,27 @@
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.problem {
+  margin-bottom: 24px;
+
+  p {
+    margin-top: 6px;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.question {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--mantine-primary-color-filled);
+  border-radius: 10px;
+  background: var(--raised);
+}

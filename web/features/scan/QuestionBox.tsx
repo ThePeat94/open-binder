@@ -1,4 +1,4 @@
-import { Button, Text, Title, UnstyledButton } from '@mantine/core'
+import { Title, UnstyledButton } from '@mantine/core'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { CardImage } from '../../components/CardImage.tsx'
 import classes from './QuestionBox.module.css'
@@ -13,19 +13,15 @@ type Props = {
 
 export function QuestionBox({ question, count, onAnswer, onDismiss }: Props) {
   return (
-    <section className={classes.box} aria-label="Unsicher erkannt">
+    <section aria-label="Unsicher erkannt">
       <div className={classes.head}>
-        <div>
-          <Title order={2} size="h5">
-            Welche Karte ist das?
-          </Title>
-          <Text size="sm" c="dimmed">
-            {count > 1 ? `Nicht sicher erkannt, noch ${count} offen` : 'Nicht sicher erkannt'}
-          </Text>
-        </div>
-        <Button h={40} variant="default" onClick={onDismiss}>
+        <Title order={2} size="h5">
+          Welche Karte ist das?
+          {count > 1 && <span className={classes.count}> Noch {count} offen</span>}
+        </Title>
+        <UnstyledButton className={classes.dismiss} onClick={onDismiss}>
           Keine davon
-        </Button>
+        </UnstyledButton>
       </div>
       <ul className={classes.candidates}>
         {question.candidates.map((candidate) => {

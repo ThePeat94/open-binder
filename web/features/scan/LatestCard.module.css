@@ -1,29 +1,65 @@
 .latest {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
+  min-height: 52px;
+}
 
-  > button {
+.text {
+  flex: 1;
+  min-width: 0;
+
+  &:empty {
     flex: none;
   }
 }
 
-.text {
+.title {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
+  gap: 12px;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 17px;
 }
 
-.name {
+.name,
+.details {
   overflow: hidden;
-  font-weight: 700;
-  font-size: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .details {
+  display: block;
   color: var(--muted);
+  font-size: 13.5px;
+}
+
+.guess {
+  color: var(--missing);
+}
+
+.undo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+
+  &:hover {
+    background: var(--line);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.hint {
+  flex: 1;
+  margin: 0;
   font-size: 14px;
 }

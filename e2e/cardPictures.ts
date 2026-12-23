@@ -1,7 +1,7 @@
 import { closeSync, openSync, writeSync } from 'node:fs'
 import sharp from 'sharp'
 import { type CardSpec, drawCard, drawThumb, makeCard } from '../bench/scan/card.ts'
-import { DIFFICULTIES, takePhoto } from '../bench/scan/scene.ts'
+import { DIFFICULTIES, FRAME_HEIGHT, FRAME_WIDTH, GUIDE, takePhoto } from '../bench/scan/scene.ts'
 import type { ScryfallCard } from '../server/scryfall.ts'
 import { scryfallCard } from '../server/testing/cards.ts'
 import type { Pixels } from '../shared/scan/hash.ts'
@@ -47,26 +47,36 @@ export async function photoOf(card: CardSpec | null, seed: number): Promise<Buff
   return encode(photo).jpeg({ quality: 75 }).toBuffer()
 }
 
-/** What a webcam sees of the same scene: more to the left and right, and the card is smaller. */
-const asWebcamImage = (photo: Buffer) =>
-  sharp(photo)
-    .resize({ height: 988 })
-    .extract({ left: 0, top: 134, width: 556, height: 720 })
-    .extend({ left: 362, right: 362, extendWith: 'copy' })
-    .jpeg({ quality: 80 })
+type Camera = { width: number; height: number; card: { width: number; x: number; y: number } }
+/** Somebody holds every card into the frame of the app, which is not in the middle on the desktop. */
+const CAMERAS = {
+  phone: { width: 1080, height: 1920, card: { width: 702, x: 540, y: 960 } },
+  desktop: { width: 1280, height: 720, card: { width: 374, x: 640, y: 327 } },
+} satisfies Record<string, Camera>
+
+async function seenBy({ width, height, card }: Camera, photo: Buffer): Promise<Buffer> {
+  const scale = card.width / GUIDE.width
+  const scaled = { width: Math.round(FRAME_WIDTH * scale), height: Math.round(FRAME_HEIGHT * scale) }
+  const wide = await sharp(photo)
+    .resize(scaled)
+    .extend({ top: height, bottom: height, left: width, right: width, extendWith: 'copy' })
     .toBuffer()
+  const left = Math.round(width + scaled.width / 2 - card.x)
+  const top = Math.round(height + scaled.height / 2 - card.y)
+  return sharp(wide).extract({ left, top, width, height }).jpeg({ quality: 80 }).toBuffer()
+}
 
 /** Writes a film in which the given cards, or just the table for null, are shown one after another. */
 export async function writeFilm(
   path: string,
   scenes: [seed: number | null, seconds: number][],
-  isWebcam: boolean,
+  camera: keyof typeof CAMERAS,
 ): Promise<void> {
   const file = openSync(path, 'w')
   try {
     for (const [index, [seed, seconds]] of scenes.entries()) {
       const photo = await photoOf(seed === null ? null : makeCard(seed), seed === null ? PLAIN_TABLE : index)
-      const image = isWebcam ? await asWebcamImage(photo) : photo
+      const image = await seenBy(CAMERAS[camera], photo)
       for (let count = 0; count < seconds * IMAGES_PER_SECOND; count++) writeSync(file, image)
     }
   } finally {

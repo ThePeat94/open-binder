@@ -13,7 +13,8 @@ import { StatusBar } from './StatusBar.tsx'
 import { runUndo } from './undo.tsx'
 
 type Props = {
-  header: ReactNode
+  /** Without a header the content fills everything beside the rail, on phones the whole screen. */
+  header?: ReactNode
   /** Shown beside the content on wide screens and as a full page on phones. */
   filters?: ReactNode
   filtersActive?: boolean
@@ -43,21 +44,22 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
   const toggleFilters = () => (isWide ? setFiltersOpen(!filtersOpen) : mobileFilterActions.toggle())
   useShortcuts({ f: () => filters && toggleFilters(), z: runUndo, '?': helpActions.open })
 
+  const isFullScreen = header === undefined
   const ColorSchemeIcon = colorScheme === 'dark' ? IconSun : IconMoon
   const colorSchemeLabel = colorScheme === 'dark' ? 'Helles Design' : 'Dunkles Design'
 
   return (
     <AppShell
       layout={isWide ? 'alt' : 'default'}
-      header={{ height: 60 }}
+      header={isFullScreen ? undefined : { height: 60 }}
       navbar={{
         width: RAIL_WIDTH + (filters && filtersOpen ? FILTER_WIDTH : 0),
         breakpoint: 'md',
         collapsed: { mobile: !mobileFilters || !filters },
       }}
       aside={{ width: 380, breakpoint: 'md', collapsed: { mobile: !aside, desktop: !aside } }}
-      footer={{ height: { base: 60, md: 32 } }}
-      padding="md"
+      footer={isFullScreen ? undefined : { height: { base: 60, md: 32 } }}
+      padding={isFullScreen ? 0 : 'md'}
       classNames={{
         header: classes.header,
         navbar: classes.navbar,
@@ -65,18 +67,20 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
         footer: classes.footer,
       }}
     >
-      <AppShell.Header>
-        {filters && (
-          <Tooltip label="Filter (F)">
-            <Indicator disabled={!filtersActive || filtersVisible} size={9} offset={8}>
-              <ActionIcon aria-label="Filter" aria-expanded={filtersVisible} onClick={toggleFilters}>
-                <IconAdjustmentsHorizontal size={22} />
-              </ActionIcon>
-            </Indicator>
-          </Tooltip>
-        )}
-        {header}
-      </AppShell.Header>
+      {!isFullScreen && (
+        <AppShell.Header>
+          {filters && (
+            <Tooltip label="Filter (F)">
+              <Indicator disabled={!filtersActive || filtersVisible} size={9} offset={8}>
+                <ActionIcon aria-label="Filter" aria-expanded={filtersVisible} onClick={toggleFilters}>
+                  <IconAdjustmentsHorizontal size={22} />
+                </ActionIcon>
+              </Indicator>
+            </Tooltip>
+          )}
+          {header}
+        </AppShell.Header>
+      )}
 
       <AppShell.Navbar>
         <Box className={classes.rail} visibleFrom="md">
@@ -115,15 +119,17 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
 
       <AppShell.Main>{children}</AppShell.Main>
       <AppShell.Aside>{aside}</AppShell.Aside>
-      <AppShell.Footer>
-        {isWide ? (
-          <StatusBar status={cardImport.status} onUpdate={cardImport.start} />
-        ) : (
-          <div className={classes.tabs}>
-            <NavigationLinks />
-          </div>
-        )}
-      </AppShell.Footer>
+      {!isFullScreen && (
+        <AppShell.Footer>
+          {isWide ? (
+            <StatusBar status={cardImport.status} onUpdate={cardImport.start} />
+          ) : (
+            <div className={classes.tabs}>
+              <NavigationLinks />
+            </div>
+          )}
+        </AppShell.Footer>
+      )}
       <HelpModal opened={help} onClose={helpActions.close} />
     </AppShell>
   )

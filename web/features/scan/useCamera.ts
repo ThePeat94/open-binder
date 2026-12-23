@@ -1,7 +1,9 @@
 import { useDocumentVisibility } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 
-export type CameraState = 'starting' | 'running' | 'insecure' | 'denied' | 'missing' | 'failed'
+export type CameraProblem = 'insecure' | 'denied' | 'missing' | 'failed'
+export type CameraState = 'starting' | 'running' | CameraProblem
+export type Camera = ReturnType<typeof useCamera>
 
 /** Much detail lets the person keep some distance, where most phones focus better, and still read the small print. */
 const WANTED: MediaTrackConstraints = {
@@ -10,7 +12,7 @@ const WANTED: MediaTrackConstraints = {
   height: { ideal: 2160 },
 }
 
-const PROBLEMS: Record<string, CameraState> = {
+const PROBLEMS: Record<string, CameraProblem> = {
   NotAllowedError: 'denied',
   SecurityError: 'denied',
   NotFoundError: 'missing',
@@ -20,17 +22,13 @@ const PROBLEMS: Record<string, CameraState> = {
 /** Runs the camera while `isWanted` and the tab is visible, and releases it otherwise. */
 export function useCamera(isWanted: boolean) {
   const video = useRef<HTMLVideoElement>(null)
-  const [state, setState] = useState<CameraState>('starting')
+  const [state, setState] = useState<CameraState>(navigator.mediaDevices ? 'starting' : 'insecure')
   const [attempt, setAttempt] = useState(0)
   const isOn = useDocumentVisibility() === 'visible' && isWanted
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another attempt starts the camera again
   useEffect(() => {
-    if (!isOn) return
-    if (!navigator.mediaDevices) {
-      setState('insecure')
-      return
-    }
+    if (!isOn || !navigator.mediaDevices) return
     let isActive = true
     let stream: MediaStream | null = null
     const release = () => {
@@ -40,7 +38,8 @@ export function useCamera(isWanted: boolean) {
     const start = async () => {
       stream = await navigator.mediaDevices.getUserMedia({ video: WANTED, audio: false })
       const element = video.current
-      if (!isActive || !element) return release()
+      if (!isActive) return release()
+      if (!element) throw new Error('There is no place for the camera image.')
       stream.getVideoTracks()[0]?.addEventListener('ended', () => isActive && setState('failed'))
       element.srcObject = stream
       await element.play()
