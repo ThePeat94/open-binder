@@ -25,6 +25,21 @@ test('explains the installation and says what to do when the computer is off', a
   await expect(page.getByRole('heading', { name: 'Dein Rechner ist nicht erreichbar' })).toBeVisible()
 })
 
+test('phones point to the installation until the hint is closed', async ({ page, isMobile }) => {
+  await page.goto('/sammlung')
+  const hint = page.getByRole('complementary', { name: 'Installation' })
+  await expect(hint).toBeVisible({ visible: isMobile })
+  if (!isMobile) return
+  await hint.getByRole('link', { name: 'Installieren' }).click()
+  await expect(page).toHaveURL(/\/installieren$/)
+  await expect(hint).toBeHidden()
+  await page.goBack()
+  await hint.getByRole('button', { name: 'Hinweis schließen' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Sammlung' })).toBeVisible()
+  await expect(hint).toBeHidden()
+})
+
 test.describe('while the phone does not trust the computer', () => {
   test.use({ ignoreHTTPSErrors: true })
 

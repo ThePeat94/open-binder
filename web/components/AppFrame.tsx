@@ -9,6 +9,7 @@ import { useInstall } from '../install.ts'
 import { useIsWide } from '../useIsWide.ts'
 import { useShortcuts } from '../useShortcuts.ts'
 import classes from './AppFrame.module.css'
+import { InstallHint } from './InstallHint.tsx'
 import { NAVIGATION } from './navigation.ts'
 import { StatusBar } from './StatusBar.tsx'
 import { runUndo } from './undo.tsx'
@@ -124,7 +125,10 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
         )}
       </AppShell.Navbar>
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main>
+        {!isWide && !isFullScreen && <InstallHint />}
+        {children}
+      </AppShell.Main>
       <AppShell.Aside>{aside}</AppShell.Aside>
       {!isFullScreen && (
         <AppShell.Footer>

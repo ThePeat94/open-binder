@@ -85,5 +85,5 @@ test('fills a set and shows what is missing', async ({ page }) => {
   await page.getByText('Fehlt mir').click()
   await expect(page.getByText('Hier fehlt dir keine Karte mehr.')).toBeVisible()
   await goTo(page, 'Sets')
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
+  await expect(page.getByRole('main').getByRole('link', { name: / von / })).toHaveCount(1)
 })
