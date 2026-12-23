@@ -49,3 +49,16 @@ test('tags a card and finds it by its tag', async ({ page }) => {
   await search(page).fill('tag:trade')
   await expect(inMain(page, '1 Karte')).toBeVisible()
 })
+
+test('fills a set and shows what is missing', async ({ page }) => {
+  await page.goto('/sets')
+  await page.getByRole('textbox', { name: 'Set suchen' }).fill('innistrad')
+  await page.getByRole('link', { name: /Innistrad/ }).click()
+  await expect(inMain(page, '0 von 1')).toBeVisible()
+  await page.getByRole('button', { name: /Delver of Secrets.* hinzufügen/ }).click()
+  await expect(inMain(page, '1 von 1')).toBeVisible()
+  await page.getByText('Fehlt mir').click()
+  await expect(page.getByText('Hier fehlt dir keine Karte mehr.')).toBeVisible()
+  await goTo(page, 'Sets')
+  await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
+})

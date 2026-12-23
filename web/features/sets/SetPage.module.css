@@ -1,0 +1,24 @@
+.toolbar {
+  display: flex;
+  gap: 12px 24px;
+  align-items: center;
+  margin-bottom: 16px;
+
+  > :first-child {
+    flex: 1;
+    max-width: 420px;
+  }
+
+  > :last-child {
+    margin-left: auto;
+  }
+
+  @media (max-width: 48em) {
+    flex-direction: column;
+    align-items: stretch;
+
+    > :last-child {
+      margin-left: 0;
+    }
+  }
+}

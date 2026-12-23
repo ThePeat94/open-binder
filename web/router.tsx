@@ -65,8 +65,24 @@ const collectionRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
 })
 
+const setsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sets',
+  validateSearch: z.object({ q, all: withDefault(z.boolean(), false) }),
+  search: { middlewares: [stripSearchParams({ q: '', all: false })] },
+  component: lazyRouteComponent(() => import('./features/sets/SetsPage.tsx'), 'SetsPage'),
+})
+
+const setRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sets/$code',
+  validateSearch: z.object({ show: withDefault(z.enum(['all', 'owned', 'missing']), 'all'), card }),
+  search: { middlewares: [stripSearchParams({ show: 'all', card: '' })] },
+  component: lazyRouteComponent(() => import('./features/sets/SetPage.tsx'), 'SetPage'),
+})
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, cardsRoute, collectionsRoute, collectionRoute]),
+  routeTree: rootRoute.addChildren([indexRoute, cardsRoute, collectionsRoute, collectionRoute, setsRoute, setRoute]),
   defaultPreload: 'intent',
   scrollRestoration: true,
 })
