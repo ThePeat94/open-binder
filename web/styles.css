@@ -29,6 +29,10 @@
   --chart-3: light-dark(#008b74, #2fa79b);
 }
 
+:root[data-mantine-color-scheme] {
+  --mantine-color-dimmed: var(--muted);
+}
+
 body {
   background: var(--page);
   color: var(--ink);
@@ -44,6 +48,10 @@ code {
   margin: 0 1px;
   font-size: 0.85em;
   vertical-align: baseline;
+}
+
+.mantine-Progress-root {
+  background: var(--line);
 }
 
 .mantine-SegmentedControl-root {
