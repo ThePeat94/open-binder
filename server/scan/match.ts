@@ -28,28 +28,25 @@ export function matchScan(db: DatabaseSync, index: HashIndex<Artwork>, hashes: H
   const printingsOf = db.prepare(
     `SELECT cards.*, coalesce(owned_prints.quantity, 0) AS owned
      FROM cards LEFT JOIN owned_prints ON owned_prints.card_id = cards.id
-     WHERE illustration_id = ? ORDER BY released_at DESC, set_code, id`,
+     WHERE illustration_id = ? ORDER BY is_extra, released_at DESC, set_code, id`,
   )
   const candidates = new Map<string, ScanCandidate>()
-  const seen = new Set<string>()
+  const listed = new Set<string>()
   for (const { key, distance, hash } of index.nearest(hashes, MAX_DISTANCE, NEAREST_ARTWORKS)) {
-    const isNewIllustration = !seen.has(key.illustrationId)
-    seen.add(key.illustrationId)
     const rows = printingsOf.all(key.illustrationId) as OwnedCardRow[]
-    const card = rows[0]
-    if (!card) continue
-    const candidate = candidates.get(card.oracle_id) ?? {
-      oracleId: card.oracle_id,
-      name: card.name,
-      distance,
-      hash,
-      printings: [],
+    for (const [oracleId, sameLook] of cardsWith(key.look, rows)) {
+      const { name } = sameLook[0] as OwnedCardRow
+      const candidate = candidates.get(oracleId) ?? { oracleId, name, distance, hash, printings: [] }
+      candidates.set(oracleId, candidate)
+      const listKey = `${oracleId} ${key.illustrationId}`
+      if (!listed.has(listKey)) {
+        candidate.printings.push(...rows.filter((row) => row.oracle_id === oracleId).map(toScanPrinting))
+        listed.add(listKey)
+      }
+      if (distance > candidate.distance + SAME_LOOK_SLACK) continue
+      const ids = new Set(sameLook.map(({ id }) => id))
+      for (const printing of candidate.printings) printing.sameLook ||= ids.has(printing.id)
     }
-    candidates.set(card.oracle_id, candidate)
-    if (isNewIllustration) candidate.printings.push(...rows.map(toScanPrinting))
-    if (distance > candidate.distance + SAME_LOOK_SLACK) continue
-    const sameLook = new Set(rows.filter((row) => row.look === key.look).map((row) => row.id))
-    for (const printing of candidate.printings) printing.sameLook ||= sameLook.has(printing.id)
   }
 
   const found = [...candidates.values()].slice(0, MAX_CANDIDATES)
@@ -58,6 +55,13 @@ export function matchScan(db: DatabaseSync, index: HashIndex<Artwork>, hashes: H
     confidence: rateMatch(found[0]?.distance ?? Infinity, found[1]?.distance ?? Infinity),
     candidates: found,
   }
+}
+
+/** Art cards and tokens reuse pictures of real cards. They only count when no real card looks like this. */
+function cardsWith(look: string, rows: OwnedCardRow[]): Map<string, OwnedCardRow[]> {
+  const sameLook = rows.filter((row) => row.look === look)
+  const real = sameLook.filter((row) => !row.is_extra)
+  return Map.groupBy(real.length ? real : sameLook, (row) => row.oracle_id)
 }
 
 function toScanPrinting(row: OwnedCardRow): ScanPrinting {

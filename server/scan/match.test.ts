@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { newEntrySchema } from '../../shared/collections.ts'
+import type { ScanCandidate } from '../../shared/scan/api.ts'
 import { buildApp } from '../app.ts'
 import { addEntry } from '../collections.ts'
 import { openDb } from '../db.ts'
@@ -59,6 +60,24 @@ describe('/api/scan', () => {
     const result = await scan([cardWithPicture(1, { name: 'Bolt' }), twin], 1)
     expect(result.confidence).toBe('unsure')
     expect(result.candidates.map(({ name }: { name: string }) => name).sort()).toEqual(['Bolt', 'Zwilling'])
+  })
+
+  it('tells cards apart that share the same illustration', async () => {
+    const result = await scan([cardWithPicture(1, { name: 'Bolt' }), cardWithPicture(1, { name: 'Zwilling' })], 1)
+    expect(result.confidence).toBe('unsure')
+    expect(result.candidates.map(({ name, printings }: ScanCandidate) => [name, printings.length]).sort()).toEqual([
+      ['Bolt', 1],
+      ['Zwilling', 1],
+    ])
+  })
+
+  it('prefers the real card to an art card with its picture', async () => {
+    const artCard = cardWithPicture(1, { name: 'Bolt // Bolt', layout: 'art_series', released_at: '2025-01-01' })
+    const result = await scan([artCard, cardWithPicture(1, { name: 'Bolt' })], 1)
+    expect(result).toMatchObject({
+      confidence: 'sure',
+      candidates: [{ name: 'Bolt', printings: [{ sameLook: true }] }],
+    })
   })
 
   it('finds nothing for an unknown picture', async () => {
