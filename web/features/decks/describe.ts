@@ -14,5 +14,8 @@ export function describeBorrowed({ borrowed, otherDecks }: DeckNeed): string {
   return `${borrowed} davon ${borrowed === 1 ? 'steckt' : 'stecken'} in ${decks}`
 }
 
-export const describeEdit = (cardName: string, quantity: number) =>
-  `${Math.abs(quantity)}× ${cardName} ${quantity > 0 ? 'hinzugefügt' : 'entfernt'}`
+/** Outside of the deck page the name of the deck tells where the card went. */
+export function describeEdit(cardName: string, quantity: number, deckName?: string): string {
+  const where = deckName ? ` zu „${deckName}“` : ''
+  return `${Math.abs(quantity)}× ${cardName}${where} ${quantity > 0 ? 'hinzugefügt' : 'entfernt'}`
+}

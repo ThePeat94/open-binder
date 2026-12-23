@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { createDeckFromText } from '../server/deckImport.ts'
 import { updateDeck } from '../server/decks.ts'
 import { newDeckSchema } from '../shared/decks.ts'
-import { expect, goTo, inMain, search, test } from './fixtures.ts'
+import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 const addDeck = (db: DatabaseSync, name: string, text = '') =>
   createDeckFromText(db, newDeckSchema.parse({ name, format: 'modern', text })).id
@@ -168,4 +168,37 @@ test('copies a deck as text, duplicates it and brings it back after deleting', a
   await page.getByRole('link', { name: /Burn 4 Karten R Modern Gebaut/ }).click()
   await expect(page.getByRole('button', { name: 'Lightning Bolt: 3, Anzahl eingeben' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Sideboard 2' })).toBeVisible()
+})
+
+test('adds an open card to a deck, moves it and changes its printing', async ({ page, db }) => {
+  const burn = addDeck(db, 'Burn', '4 Lightning Bolt (LEA)')
+  const zoo = addDeck(db, 'Zoo')
+  await page.goto('/karten?q=bolt')
+  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await expect(panel(page).getByRole('heading', { name: 'In 1 Deck' })).toBeVisible()
+  await expect(panel(page).getByText('4× Hauptdeck, Idee')).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Zu „Zoo“ hinzufügen' }).click()
+  await expect(panel(page).getByRole('heading', { name: 'In 2 Decks' })).toBeVisible()
+  await page.keyboard.press('d')
+  await expect(panel(page).getByText('2× Hauptdeck, Idee')).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Anderes Deck wählen' }).click()
+  await page.getByRole('menuitem', { name: 'Burn' }).click()
+  await expect(page.getByText('1× Lightning Bolt zu „Burn“ hinzugefügt')).toBeVisible()
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(panel(page).getByText('4× Hauptdeck, Idee')).toBeVisible()
+
+  await panel(page).getByRole('link', { name: 'Burn' }).click()
+  await expect(page).toHaveURL(new RegExp(`/decks/${burn}$`))
+  await page.getByRole('button', { name: 'Lightning Bolt', exact: true }).click()
+  await expect(panel(page).getByRole('heading', { name: '4× in „Burn“' })).toBeVisible()
+  await panel(page).getByRole('combobox', { name: 'Bereich für Lightning Bolt' }).click()
+  await page.getByRole('option', { name: 'Sideboard' }).click()
+  await expect(page.getByText('4× Lightning Bolt verschoben: Sideboard')).toBeVisible()
+  await panel(page)
+    .getByRole('button', { name: /Ravnica: Clue Edition/ })
+    .click()
+  await panel(page).getByRole('button', { name: 'Im Deck diesen Druck nehmen' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Im Deck diesen Druck nehmen' })).toBeHidden()
+  await panel(page).getByRole('link', { name: 'Zoo' }).click()
+  await expect(page).toHaveURL(new RegExp(`/decks/${zoo}$`))
 })

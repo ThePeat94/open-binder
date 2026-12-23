@@ -1,10 +1,13 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import type { DeckDetail } from '../../../shared/decks.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { CardPanel } from './CardPanel.tsx'
 
+type CardPanelControl = { selectedId: string; open: (id: string) => void; panel: ReactNode }
+
 /** Keeps the opened card in the URL, so the back button closes it and links can point to it. */
-export function useCardPanel(ids: string[]): { selectedId: string; open: (id: string) => void; panel: ReactNode } {
+export function useCardPanel(ids: string[], deck?: DeckDetail): CardPanelControl {
   const { card: selectedId = '' } = useSearch({ strict: false })
   const navigate = useNavigate()
   const select = (card: string, replace: boolean) =>
@@ -32,7 +35,14 @@ export function useCardPanel(ids: string[]): { selectedId: string; open: (id: st
     selectedId,
     open,
     panel: selectedId ? (
-      <CardPanel id={selectedId} onClose={close} onSelect={open} onPrevious={neighbor(-1)} onNext={neighbor(1)} />
+      <CardPanel
+        id={selectedId}
+        deck={deck}
+        onClose={close}
+        onSelect={open}
+        onPrevious={neighbor(-1)}
+        onNext={neighbor(1)}
+      />
     ) : null,
   }
 }

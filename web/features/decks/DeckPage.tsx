@@ -6,10 +6,8 @@ import { parseQuery } from '../../../shared/query.ts'
 import { deckQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
-import { runUndo } from '../../components/undo.tsx'
 import { formatCards } from '../../format.ts'
 import { useIsWide } from '../../useIsWide.ts'
-import { useShortcuts } from '../../useShortcuts.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
@@ -33,9 +31,9 @@ export function DeckPage() {
   const isSearching = tab === 'search'
   const { selectedId, open, panel } = useCardPanel(
     isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? []),
+    deck,
   )
   const [importing, importActions] = useDisclosure(false)
-  useShortcuts({ z: runUndo })
 
   if (!deck || error) {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>

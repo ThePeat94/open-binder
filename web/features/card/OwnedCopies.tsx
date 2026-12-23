@@ -12,7 +12,9 @@ import { EntryFields } from './EntryFields.tsx'
 import classes from './OwnedCopies.module.css'
 import { useAddDefaults } from './useAddDefaults.ts'
 
-export function OwnedCopies({ card }: { card: CardDetail }) {
+type Props = { card: CardDetail; variant: 'filled' | 'default' }
+
+export function OwnedCopies({ card, variant }: Props) {
   const collections = useQuery(collectionsQuery).data ?? []
   const [defaults, setDefaults] = useAddDefaults()
   const addEntry = useAddEntry(card.name)
@@ -36,12 +38,18 @@ export function OwnedCopies({ card }: { card: CardDetail }) {
         </ul>
       )}
       <Group gap={2} wrap="nowrap">
-        <Button className={classes.add} leftSection={<IconPlus size={16} />} loading={addEntry.isPending} onClick={add}>
+        <Button
+          className={classes.add}
+          variant={variant}
+          leftSection={<IconPlus size={16} />}
+          loading={addEntry.isPending}
+          onClick={add}
+        >
           {target ? `Zu „${target.name}“ hinzufügen` : 'Zur Sammlung hinzufügen'}
         </Button>
         <Popover width={300} position="bottom-end" trapFocus shadow="md">
           <Popover.Target>
-            <Button className={classes.options} aria-label="Ausführung, Sprache und Zustand wählen">
+            <Button className={classes.options} variant={variant} aria-label="Ausführung, Sprache und Zustand wählen">
               <IconChevronDown size={16} />
             </Button>
           </Popover.Target>

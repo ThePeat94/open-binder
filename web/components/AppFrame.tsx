@@ -10,6 +10,7 @@ import { useShortcuts } from '../useShortcuts.ts'
 import classes from './AppFrame.module.css'
 import { NAVIGATION } from './navigation.ts'
 import { StatusBar } from './StatusBar.tsx'
+import { runUndo } from './undo.tsx'
 
 type Props = {
   header: ReactNode
@@ -40,7 +41,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
 
   const filtersVisible = isWide ? filtersOpen : mobileFilters
   const toggleFilters = () => (isWide ? setFiltersOpen(!filtersOpen) : mobileFilterActions.toggle())
-  useShortcuts({ f: () => filters && toggleFilters(), '?': helpActions.open })
+  useShortcuts({ f: () => filters && toggleFilters(), z: runUndo, '?': helpActions.open })
 
   const ColorSchemeIcon = colorScheme === 'dark' ? IconSun : IconMoon
   const colorSchemeLabel = colorScheme === 'dark' ? 'Helles Design' : 'Dunkles Design'

@@ -1,8 +1,21 @@
-import { ActionIcon, Anchor, Button, Group, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Box,
+  Button,
+  Group,
+  Skeleton,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core'
 import { IconChevronLeft, IconChevronRight, IconRefresh, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type CardDetail, FORMATS, type Printing } from '../../../shared/api.ts'
+import type { DeckDetail } from '../../../shared/decks.ts'
 import { cardQuery } from '../../api/queries.ts'
 import { CardImage } from '../../components/CardImage.tsx'
 import { ManaText } from '../../components/Mana.tsx'
@@ -10,17 +23,20 @@ import { FORMAT_LABEL, formatPrice, RARITY_LABEL } from '../../format.ts'
 import { CardPriceHistory } from '../prices/CardPriceHistory.tsx'
 import classes from './CardPanel.module.css'
 import { CardTags } from './CardTags.tsx'
+import { DeckCopies } from './DeckCopies.tsx'
 import { OwnedCopies } from './OwnedCopies.tsx'
 
 type Props = {
   id: string
+  /** The deck whose page is open. */
+  deck: DeckDetail | undefined
   onClose: () => void
   onSelect: (id: string) => void
   onPrevious?: () => void
   onNext?: () => void
 }
 
-export function CardPanel({ id, onClose, onSelect, onPrevious, onNext }: Props) {
+export function CardPanel({ id, deck, onClose, onSelect, onPrevious, onNext }: Props) {
   const { data: card, isError } = useQuery(cardQuery(id))
 
   return (
@@ -45,7 +61,7 @@ export function CardPanel({ id, onClose, onSelect, onPrevious, onNext }: Props) 
       {isError ? (
         <Text>Diese Karte ist nicht in der Datenbank.</Text>
       ) : card ? (
-        <Details key={card.id} card={card} onSelect={onSelect} />
+        <Details key={card.id} card={card} deck={deck} onSelect={onSelect} />
       ) : (
         <Skeleton height={420} />
       )}
@@ -53,7 +69,9 @@ export function CardPanel({ id, onClose, onSelect, onPrevious, onNext }: Props) 
   )
 }
 
-function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) => void }) {
+type DetailsProps = Pick<Props, 'deck' | 'onSelect'> & { card: CardDetail }
+
+function Details({ card, deck, onSelect }: DetailsProps) {
   const [side, setSide] = useState(0)
   const stats = card.loyalty ? `Loyalität ${card.loyalty}` : card.power && `${card.power}/${card.toughness}`
 
@@ -92,6 +110,12 @@ function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) 
         </Text>
       )}
 
+      {deck && (
+        <Box mt="lg">
+          <DeckCopies card={card} deck={deck} />
+        </Box>
+      )}
+
       <dl className={classes.prices}>
         <Price label="Normal" value={card.eur} />
         <Price label="Foil" value={card.eurFoil} />
@@ -112,7 +136,8 @@ function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) 
       </Group>
 
       <Stack mt="lg" gap="lg">
-        <OwnedCopies card={card} />
+        <OwnedCopies card={card} variant={deck ? 'default' : 'filled'} />
+        {!deck && <DeckCopies card={card} deck={undefined} />}
         <CardTags card={card} />
       </Stack>
 
