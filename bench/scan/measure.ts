@@ -16,6 +16,8 @@ import { DIFFICULTIES, GUIDE, takePhoto } from './scene.ts'
 /** Everything here is computer-made. The numbers show whether a change helps, not how well real cards are recognised. */
 const PHOTOS = Number(process.argv[2] ?? 300)
 const ARTWORKS = Number(process.argv[3] ?? 50_000)
+/** Another start gives cards, tables and light that no threshold was ever adjusted to. */
+const FIRST_SEED = Number(process.argv[4] ?? 1)
 /** Every tenth photo shows only the table. */
 const EMPTY_EVERY = 10
 const LEVELS = ['easy', 'normal', 'hard'] as const
@@ -32,7 +34,7 @@ type Row = {
   readTime: number
 }
 
-await defineTask('hash', () => (index) => hashArtwork(drawPlainThumb(makeCard(index + 1))))
+await defineTask('hash', () => (index) => hashArtwork(drawPlainThumb(makeCard(FIRST_SEED + index))))
 
 await defineTask('photo', async (shared) => {
   const words = new Uint32Array(shared)
@@ -46,9 +48,9 @@ await defineTask('photo', async (shared) => {
   return async (number): Promise<Row> => {
     const level = LEVELS[number % LEVELS.length] as Row['level']
     const isEmpty = number % EMPTY_EVERY === EMPTY_EVERY - 1
-    const card = makeCard(number + 1)
+    const card = makeCard(FIRST_SEED + number)
     const picture = await drawCard(card)
-    const { photo } = await takePhoto(isEmpty ? null : picture, DIFFICULTIES[level], number)
+    const { photo } = await takePhoto(isEmpty ? null : picture, DIFFICULTIES[level], FIRST_SEED - 1 + number)
 
     const area = searchArea(GUIDE)
     const image = await cutSearchImage(photo, area)
@@ -79,7 +81,7 @@ await defineTask('photo', async (shared) => {
     const readTime = performance.now() - readStart
     const right = { id: 'right', setCode: card.setCode.toLowerCase(), collectorNumber: card.number }
     const others = Array.from({ length: 5 }, (_, offset) => {
-      const { setCode, number: collectorNumber } = makeCard(number + 1 + (offset + 1) * 1000)
+      const { setCode, number: collectorNumber } = makeCard(FIRST_SEED + number + (offset + 1) * 1000)
       return { id: 'wrong', setCode: setCode.toLowerCase(), collectorNumber }
     })
     const choice = choosePrinting([...others, right], data.text)
@@ -98,7 +100,9 @@ if (isMainThread) {
   const rows = await parallel<Row>(import.meta.filename, 'photo', PHOTOS, words.buffer)
   const cards = rows.filter(({ isEmpty }) => !isEmpty)
   const empty = rows.filter(({ isEmpty }) => isEmpty)
-  console.log(`\n${cards.length} synthetic photos of cards, ${ARTWORKS} artworks in the index`)
+  console.log(
+    `\n${cards.length} synthetic photos of cards, ${ARTWORKS} artworks in the index, seeds from ${FIRST_SEED}`,
+  )
   console.table(
     Object.fromEntries(
       LEVELS.map((level) => {

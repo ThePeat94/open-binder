@@ -4,14 +4,17 @@ const THREADS = Number(process.env.THREADS ?? 3)
 
 type Job = { task: string; offset: number; step: number; count: number; shared: SharedArrayBuffer | undefined }
 
-/** Runs a task of the file for every number below `count`, spread over a few threads. */
+/** Runs a task of the file for every number below `count`, spread over a few threads with the same arguments. */
 export async function parallel<T>(file: string, task: string, count: number, shared?: SharedArrayBuffer): Promise<T[]> {
   const step = Math.min(count, THREADS)
   const results = new Array<T>(count)
   let missing = count
   await Promise.all(
     Array.from({ length: step }, (_, offset) => {
-      const worker = new Worker(file, { workerData: { task, offset, step, count, shared } satisfies Job })
+      const worker = new Worker(file, {
+        workerData: { task, offset, step, count, shared } satisfies Job,
+        argv: process.argv.slice(2),
+      })
       return new Promise<void>((resolve, reject) => {
         worker.on('message', ({ index, result }: { index: number; result: T }) => {
           results[index] = result
