@@ -1,0 +1,80 @@
+import { projectionOnto, type Quad, quadOf, type Region, rectangle } from './geometry.ts'
+
+export type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number }
+
+/** Inside the illustration on every regular frame since 1993, away from title, frame and text box. */
+const ARTWORK: Region = { left: 0.13, top: 0.13, right: 0.87, bottom: 0.52 }
+const GRID = 32
+const SAMPLES = 3
+export const HASH_BITS = 256
+export const HASH_WORDS = HASH_BITS / 32
+
+export type Hash = Uint32Array
+
+const FREQUENCIES = lowestFrequencies(HASH_BITS)
+const MAX_FREQUENCY = Math.max(...FREQUENCIES.flat())
+const COSINES = Array.from({ length: MAX_FREQUENCY + 1 }, (_, frequency) =>
+  Float32Array.from({ length: GRID }, (_, index) => Math.cos((Math.PI * frequency * (index + 0.5)) / GRID)),
+)
+
+/** Low frequencies first: they survive blur and small shifts best. The brightness (0, 0) is left out. */
+function lowestFrequencies(count: number): [number, number][] {
+  const all = Array.from({ length: GRID * GRID }, (_, index): [number, number] => [
+    index % GRID,
+    Math.floor(index / GRID),
+  ])
+  return all.sort(([ax, ay], [bx, by]) => ax * ax + ay * ay - bx * bx - by * by || ax - bx).slice(1, count + 1)
+}
+
+export function hashArtwork(image: Pixels, card: Quad = rectangle(0, 0, image.width, image.height)): Hash {
+  const grid = sampleBrightness(image, quadOf(projectionOnto(card), ARTWORK))
+  const rows = COSINES.map((cosine) => {
+    const row = new Float32Array(GRID)
+    for (let y = 0; y < GRID; y++) {
+      let sum = 0
+      for (let x = 0; x < GRID; x++) sum += (grid[y * GRID + x] as number) * (cosine[x] as number)
+      row[y] = sum
+    }
+    return row
+  })
+  const hash = new Uint32Array(HASH_WORDS)
+  FREQUENCIES.forEach(([fx, fy], bit) => {
+    const row = rows[fx] as Float32Array
+    const cosine = COSINES[fy] as Float32Array
+    let sum = 0
+    for (let y = 0; y < GRID; y++) sum += (row[y] as number) * (cosine[y] as number)
+    if (sum > 0) hash[bit >>> 5] = (hash[bit >>> 5] as number) | (1 << (bit & 31))
+  })
+  return hash
+}
+
+function sampleBrightness({ data, width, height }: Pixels, area: Quad): Float32Array {
+  const project = projectionOnto(area)
+  const grid = new Float32Array(GRID * GRID)
+  for (let index = 0; index < grid.length; index++) {
+    const column = index % GRID
+    const row = Math.floor(index / GRID)
+    let sum = 0
+    for (let sample = 0; sample < SAMPLES * SAMPLES; sample++) {
+      const u = (column + ((sample % SAMPLES) + 0.5) / SAMPLES) / GRID
+      const v = (row + (Math.floor(sample / SAMPLES) + 0.5) / SAMPLES) / GRID
+      const { x, y } = project(u, v)
+      const px = Math.min(width - 1, Math.max(0, Math.floor(x)))
+      const py = Math.min(height - 1, Math.max(0, Math.floor(y)))
+      const offset = (py * width + px) * 4
+      sum += (data[offset] ?? 0) * 0.299 + (data[offset + 1] ?? 0) * 0.587 + (data[offset + 2] ?? 0) * 0.114
+    }
+    grid[index] = sum
+  }
+  return grid
+}
+
+export function formatHash(hash: Hash): string {
+  return Array.from(hash, (word) => word.toString(16).padStart(8, '0')).join('')
+}
+
+export function parseHash(text: string): Hash {
+  return Uint32Array.from({ length: HASH_WORDS }, (_, index) =>
+    Number.parseInt(text.slice(index * 8, index * 8 + 8), 16),
+  )
+}

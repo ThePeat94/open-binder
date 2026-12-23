@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
 
-const HEADERS = { 'User-Agent': 'MtgDeckTracker/0.1', Accept: 'application/json;q=0.9,*/*;q=0.8' }
+export const HEADERS = { 'User-Agent': 'MtgDeckTracker/0.1', Accept: 'application/json;q=0.9,*/*;q=0.8' }
 
 /** Requests files of one service, which is named in every error message. */
 export function createDownloader(service: string, fetchImpl: typeof fetch) {

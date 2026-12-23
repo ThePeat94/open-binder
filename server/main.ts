@@ -5,6 +5,7 @@ import { createBackfill } from './backfill.ts'
 import { openDb } from './db.ts'
 import { createImporter } from './import.ts'
 import { loadPhoneSetup } from './phone.ts'
+import { createArtworkIndex } from './scan/artworks.ts'
 
 const root = join(import.meta.dirname, '..')
 const port = Number(process.env.PORT ?? 4600)
@@ -13,7 +14,8 @@ const HOUR = 60 * 60 * 1000
 
 const db = openDb(process.env.DB_PATH ?? join(root, 'data', 'cards.db'))
 const importer = createImporter(db)
-const options = { db, importer, backfill: createBackfill(db), webRoot: join(root, 'dist') }
+const artworks = createArtworkIndex(db)
+const options = { db, importer, backfill: createBackfill(db), artworks, webRoot: join(root, 'dist') }
 
 await buildApp(options).listen({ port, host: '127.0.0.1' })
 console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)

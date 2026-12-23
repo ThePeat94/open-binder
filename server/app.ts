@@ -11,18 +11,22 @@ import { cardRoutes } from './routes/cards.ts'
 import { collectionRoutes } from './routes/collections.ts'
 import { deckRoutes } from './routes/decks.ts'
 import { priceRoutes } from './routes/prices.ts'
+import { scanRoutes } from './routes/scan.ts'
+import { type ArtworkIndex, createArtworkIndex } from './scan/artworks.ts'
 
 export type AppOptions = {
   db: DatabaseSync
   importer?: Importer
   backfill?: Backfill
+  artworks?: ArtworkIndex
   webRoot?: string
   https?: { key: string; cert: string }
   accessKey?: string
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
-  const { db, importer = createImporter(db), backfill = createBackfill(db), webRoot, https, accessKey } = options
+  const { db, webRoot, https, accessKey } = options
+  const { importer = createImporter(db), backfill = createBackfill(db), artworks = createArtworkIndex(db) } = options
   const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
   if (accessKey) requireAccessKey(app, accessKey)
 
@@ -48,6 +52,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   collectionRoutes(app, db)
   priceRoutes(app, db, backfill)
   deckRoutes(app, db)
+  scanRoutes(app, artworks)
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })
