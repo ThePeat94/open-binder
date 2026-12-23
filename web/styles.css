@@ -46,6 +46,10 @@ code {
   vertical-align: baseline;
 }
 
+.mantine-SegmentedControl-root {
+  background: light-dark(#e9e6f3, #181624);
+}
+
 @media (pointer: coarse) {
   .mantine-ActionIcon-root,
   .mantine-Button-root,
@@ -59,6 +63,11 @@ code {
   .mantine-Button-root,
   .mantine-Modal-close {
     min-width: 40px;
+  }
+
+  .mantine-SegmentedControl-label {
+    align-content: center;
+    min-height: 40px;
   }
 
   .mantine-Notifications-root[data-position="bottom-center"] {

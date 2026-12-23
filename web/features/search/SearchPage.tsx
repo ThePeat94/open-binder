@@ -16,14 +16,9 @@ import { CardGrid } from './CardGrid.tsx'
 import { CardTable } from './CardTable.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { QueryInput } from './QueryInput.tsx'
+import { SORT_OPTIONS } from './sortOptions.ts'
 
 const route = getRouteApi('/karten')
-const SORT_OPTIONS: { value: Sort; label: string; descFirst?: boolean }[] = [
-  { value: 'released', label: 'Neueste', descFirst: true },
-  { value: 'name', label: 'Name' },
-  { value: 'cmc', label: 'Manawert' },
-  { value: 'price', label: 'Preis', descFirst: true },
-]
 
 export function SearchPage() {
   const { q, sort, desc, prints, view } = route.useSearch()

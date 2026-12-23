@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { createDeckFromText } from '../server/deckImport.ts'
+import { updateDeck } from '../server/decks.ts'
 import { newDeckSchema } from '../shared/decks.ts'
-import { expect, goTo, inMain, test } from './fixtures.ts'
+import { expect, goTo, inMain, search, test } from './fixtures.ts'
 
 const addDeck = (db: DatabaseSync, name: string, text = '') =>
   createDeckFromText(db, newDeckSchema.parse({ name, format: 'modern', text })).id
@@ -81,4 +82,42 @@ test('replaces a deck with a pasted list and takes it back', async ({ page, db }
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(page.getByRole('heading', { name: 'Hauptdeck 4' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
+})
+
+test('finds fitting cards and adds them while the deck stays in reach', async ({ page, db, isMobile }) => {
+  const id = addDeck(db, 'Burn', '1 Sol Ring')
+  await page.goto(`/decks/${id}`)
+  if (isMobile) await page.getByText('Suche', { exact: true }).click()
+  await search(page).fill('t:instant')
+  await expect(inMain(page, '1 Karte')).toBeVisible()
+  await page.getByRole('button', { name: 'Lightning Bolt hinzufügen' }).click()
+  await page.getByRole('button', { name: 'Lightning Bolt hinzufügen' }).click()
+  await expect(page.getByRole('button', { name: /2× ?Lightning Bolt/ })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Karten hinzufügen' }).click()
+  await page.getByRole('option', { name: 'Ins Sideboard' }).click()
+  await page.getByRole('button', { name: 'Lightning Bolt hinzufügen' }).click()
+  await expect(page.getByRole('button', { name: /3× ?Lightning Bolt/ })).toBeVisible()
+
+  await search(page).fill('sol ring')
+  await expect(page.getByText('Keine Karte passt zu dieser Suche.')).toBeVisible()
+  await page.getByRole('checkbox', { name: /Nur passende/ }).uncheck()
+  await expect(page.getByRole('button', { name: /1× ?Sol Ring/ })).toBeVisible()
+  await expect(page).toHaveURL(/q=sol\+ring/)
+
+  if (isMobile) await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Hauptdeck 3' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
+})
+
+test('looks for a commander first', async ({ page, db }) => {
+  db.exec(`UPDATE cards SET legalities = '{"commander":"legal"}'`)
+  const id = addDeck(db, 'Lim-Dûl')
+  updateDeck(db, id, { format: 'commander' })
+  await page.goto(`/decks/${id}`)
+  await page.getByRole('button', { name: 'Commander suchen' }).click()
+  await expect(page.getByRole('combobox', { name: 'Karten hinzufügen' })).toHaveValue('Als Commander')
+  await page.getByRole('button', { name: 'Lim-Dûl the Necromancer hinzufügen' }).click()
+  await expect(page.getByRole('combobox', { name: 'Karten hinzufügen' })).toHaveValue('Ins Hauptdeck')
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Commander 1' })).toBeVisible()
 })

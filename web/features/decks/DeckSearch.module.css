@@ -1,0 +1,28 @@
+.options {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  > :last-child {
+    flex: none;
+    width: 170px;
+    margin-left: auto;
+  }
+}
+
+.checkbox {
+  @media (pointer: coarse) {
+    padding: 10px 0;
+  }
+}
+
+.fit {
+  color: var(--muted);
+  font-size: 13px;
+
+  @media (max-width: 62em) {
+    display: none;
+  }
+}

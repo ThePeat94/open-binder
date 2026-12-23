@@ -1,4 +1,4 @@
-import { queryOptions, useQueryClient } from '@tanstack/react-query'
+import { type QueryKey, queryOptions, useQueryClient } from '@tanstack/react-query'
 import type {
   Deck,
   DeckChange,
@@ -18,11 +18,14 @@ export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => req
 export const deckQuery = (id: number) =>
   queryOptions({ queryKey: ['decks', id], queryFn: () => request<DeckDetail>(`/api/decks/${id}`) })
 
+/** Search results do not depend on decks, and loading them again would slow down adding many cards. */
+const isDeckData = ([area, kind]: QueryKey) => area === 'decks' || (area === 'cards' && kind === 'detail')
+
 export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void) =>
-  useChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated)
+  useChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated, isDeckData)
 
 export const useUpdateDeck = (id: number, onDone?: () => void) =>
-  useChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone)
+  useChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone, isDeckData)
 
 /** Without a message the change itself is an undo, which ends the offer to undo. */
 type Edit = { changes: DeckChange[]; message?: string }
@@ -36,6 +39,7 @@ export function useEditDeck(id: number) {
       if (message) showUndo(message, () => edit.mutate({ changes: negate(changes) }))
       else hideUndo()
     },
+    isDeckData,
   )
   return edit
 }
@@ -50,6 +54,7 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
       }
       onDone(result)
     },
+    isDeckData,
   )
 }
 

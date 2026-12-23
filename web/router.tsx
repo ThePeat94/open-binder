@@ -9,6 +9,7 @@ import {
 import { z } from 'zod'
 import { SORTS } from '../shared/api.ts'
 import { ENTRY_SORTS } from '../shared/collections.ts'
+import { SECTIONS } from '../shared/decks.ts'
 import { MOVER_PERIODS } from '../shared/prices.ts'
 import { SearchPage } from './features/search/SearchPage.tsx'
 
@@ -81,8 +82,22 @@ const decksRoute = createRoute({
 const deckRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/decks/$deckId',
-  validateSearch: z.object({ card }),
-  search: { middlewares: [stripSearchParams({ card: '' })] },
+  validateSearch: z.object({
+    tab: withDefault(z.enum(['deck', 'search']), 'deck'),
+    q,
+    sort: withDefault(z.enum(SORTS), 'released'),
+    desc: withDefault(z.boolean(), true),
+    /** Also cards that the format or the commander does not allow. */
+    all: withDefault(z.boolean(), false),
+    /** Where the search adds cards. */
+    to: withDefault(z.enum(SECTIONS), 'main'),
+    card,
+  }),
+  search: {
+    middlewares: [
+      stripSearchParams({ tab: 'deck', q: '', sort: 'released', desc: true, all: false, to: 'main', card: '' }),
+    ],
+  },
   component: lazyRouteComponent(() => import('./features/decks/DeckPage.tsx'), 'DeckPage'),
 })
 

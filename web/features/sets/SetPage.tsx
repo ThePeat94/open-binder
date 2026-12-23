@@ -1,10 +1,10 @@
-import { ActionIcon, SegmentedControl, Text } from '@mantine/core'
-import { IconPlus } from '@tabler/icons-react'
+import { SegmentedControl, Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { CardSummary } from '../../../shared/api.ts'
 import { useAddEntry } from '../../api/collections.ts'
 import { cardsQuery, setsQuery } from '../../api/queries.ts'
+import { AddButton } from '../../components/AddButton.tsx'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
@@ -84,14 +84,10 @@ function QuickAdd({ card }: { card: CardSummary }) {
   const [defaults] = useAddDefaults()
   const addEntry = useAddEntry(card.name)
   return (
-    <ActionIcon
-      variant="default"
-      radius="xl"
+    <AddButton
+      label={`${card.name} hinzufügen`}
       loading={addEntry.isPending}
-      aria-label={`${card.name} hinzufügen`}
       onClick={() => addEntry.mutate({ ...defaults, finish: card.finishes[0], cardId: card.id })}
-    >
-      <IconPlus size={18} />
-    </ActionIcon>
+    />
   )
 }

@@ -1,5 +1,5 @@
 import { notifications } from '@mantine/notifications'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
@@ -15,16 +15,19 @@ export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string
   return request<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
-/** Everything the user can change affects counts and values in many places, so all data is reloaded afterwards. */
+const isNotImport = ([area]: QueryKey) => area !== 'import'
+
+/** Most changes affect counts and values in many places, so all data is reloaded afterwards. */
 export function useChange<Input, Result>(
   mutationFn: (input: Input) => Promise<Result>,
   onSuccess?: (result: Result, input: Input) => void,
+  isAffected: (key: QueryKey) => boolean = isNotImport,
 ) {
   const client = useQueryClient()
   return useMutation({
     mutationFn,
     onSuccess: (result, input) => {
-      void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'import' })
+      void client.invalidateQueries({ predicate: ({ queryKey }) => isAffected(queryKey) })
       onSuccess?.(result, input)
     },
     onError: (error) => notifications.show({ color: 'red', message: error.message }),

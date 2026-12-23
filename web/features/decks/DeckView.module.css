@@ -1,0 +1,47 @@
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.format {
+  width: 170px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.missing {
+  color: var(--missing);
+}
+
+.complete {
+  color: var(--muted);
+}
+
+.problems {
+  margin: 0 0 20px;
+  padding: 0;
+  color: var(--problem);
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 2px 0;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.switch {
+  padding: 10px 0;
+}

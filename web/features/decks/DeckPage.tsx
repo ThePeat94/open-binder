@@ -1,100 +1,92 @@
-import { Button, Switch, Text } from '@mantine/core'
+import { SegmentedControl } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconAlertTriangle, IconClipboardText } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { DeckDetail } from '../../../shared/decks.ts'
-import { deckQuery, useUpdateDeck } from '../../api/decks.ts'
+import { parseQuery } from '../../../shared/query.ts'
+import { deckQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { runUndo } from '../../components/undo.tsx'
-import { formatCards, formatPrice } from '../../format.ts'
+import { formatCards } from '../../format.ts'
+import { useIsWide } from '../../useIsWide.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
+import { FilterPanel } from '../search/FilterPanel.tsx'
+import { QueryInput } from '../search/QueryInput.tsx'
 import { DeckHeading } from './DeckHeading.tsx'
-import { DeckList } from './DeckList.tsx'
 import classes from './DeckPage.module.css'
-import { describeMissing } from './describe.ts'
-import { FormatSelect } from './FormatSelect.tsx'
+import { DeckSearch } from './DeckSearch.tsx'
+import { DeckView } from './DeckView.tsx'
 import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
+import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const route = getRouteApi('/decks/$deckId')
 
 export function DeckPage() {
   const id = Number(route.useParams().deckId)
+  const { tab, q, update } = useDeckUrl()
+  const isWide = useIsWide()
   const { data: deck, error, refetch } = useQuery(deckQuery(id))
-  const { selectedId, open, panel } = useCardPanel(deck ? shownCardIds(deck.list) : [])
+  const { cards, total } = useDeckSearch(deck)
+  const isSearching = tab === 'search'
+  const { selectedId, open, panel } = useCardPanel(
+    isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? []),
+  )
   const [importing, importActions] = useDisclosure(false)
   useShortcuts({ z: runUndo })
 
+  if (!deck) {
+    return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>
+  }
+
+  const heading = <DeckHeading deck={deck} onImport={importActions.open} />
+  const search = (
+    <QueryInput
+      value={q}
+      onChange={(next) => update({ q: next, tab: 'search' })}
+      placeholder="Karten für das Deck suchen"
+    />
+  )
+  const tabs = (
+    <SegmentedControl
+      aria-label="Ansicht"
+      fullWidth={!isWide}
+      value={tab}
+      onChange={(next) => update({ tab: next as typeof tab, card: '' })}
+      data={[
+        { value: 'deck', label: 'Deck' },
+        { value: 'search', label: 'Suche' },
+      ]}
+    />
+  )
+  const view = (
+    <DeckView deck={deck} beside={isSearching} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
+  )
+
   return (
-    <AppFrame header={deck && <DeckHeading deck={deck} onImport={importActions.open} />} aside={panel}>
-      {error ? (
-        <LoadError error={error} onRetry={() => void refetch()} />
-      ) : (
-        deck && (
+    <AppFrame
+      header={
+        isWide ? (
           <>
-            <Settings deck={deck} />
-            <Problems deck={deck} />
-            {deck.list.length > 0 ? (
-              <DeckList deck={deck} selectedId={selectedId} onSelect={open} />
-            ) : (
-              <EmptyDeck onImport={importActions.open} />
-            )}
-            <ImportListModal deck={deck} opened={importing} onClose={importActions.close} />
+            {search}
+            {tabs}
           </>
+        ) : isSearching ? (
+          search
+        ) : (
+          heading
         )
-      )}
+      }
+      filters={isSearching && <FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
+      filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
+      showResults={`${formatCards(total)} zeigen`}
+      aside={panel ?? (isWide && isSearching && <section aria-label="Deck">{view}</section>)}
+    >
+      {!isWide && <div className={classes.tabs}>{tabs}</div>}
+      {isWide && !isSearching && <div className={classes.heading}>{heading}</div>}
+      {isSearching ? <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} /> : view}
+      <ImportListModal deck={deck} opened={importing} onClose={importActions.close} />
     </AppFrame>
-  )
-}
-
-function EmptyDeck({ onImport }: { onImport: () => void }) {
-  return (
-    <>
-      <Text mb="md">Noch keine Karten in diesem Deck.</Text>
-      <Button leftSection={<IconClipboardText size={16} />} onClick={onImport}>
-        Liste einfügen
-      </Button>
-    </>
-  )
-}
-
-function Settings({ deck }: { deck: DeckDetail }) {
-  const update = useUpdateDeck(deck.id)
-  const { cards, missing, stats } = deck
-  return (
-    <div className={classes.settings}>
-      <FormatSelect value={deck.format} onChange={(format) => update.mutate({ format })} />
-      <Switch
-        label="Gebaut"
-        classNames={{ body: classes.switch }}
-        checked={deck.built}
-        onChange={(event) => update.mutate({ built: event.currentTarget.checked })}
-      />
-      {cards > 0 && (
-        <Text className={classes.summary}>
-          {formatCards(cards)}, {formatPrice(stats.price)}
-          <span className={missing.cards > 0 ? classes.missing : undefined}>{describeMissing(missing)}</span>
-        </Text>
-      )}
-    </div>
-  )
-}
-
-/** Problems of single cards are shown next to the card. */
-function Problems({ deck }: { deck: DeckDetail }) {
-  const problems = deck.problems.filter(({ oracleId }) => oracleId === null)
-  if (!problems.length || !deck.list.length) return null
-  return (
-    <ul className={classes.problems}>
-      {problems.map(({ message }) => (
-        <li key={message}>
-          <IconAlertTriangle size={16} aria-hidden />
-          {message}
-        </li>
-      ))}
-    </ul>
   )
 }
