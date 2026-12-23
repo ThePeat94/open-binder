@@ -98,10 +98,15 @@ function listOwnedPrices(db: DatabaseSync, collection: number | undefined, days:
       `SELECT entries.card_id AS cardId, finish, sum(quantity) AS quantity,
               CASE finish WHEN 'foil' THEN foil WHEN 'etched' THEN etched ELSE nonfoil END AS bytes
        FROM entries LEFT JOIN price_history ON price_history.card_id = entries.card_id
-       WHERE ?1 IS NULL OR collection_id = ?1
+       WHERE :collection IS NULL OR collection_id = :collection
        GROUP BY entries.card_id, finish`,
     )
-    .all(collection ?? null) as { cardId: string; finish: Finish; quantity: number; bytes: Uint8Array | null }[]
+    .all({ collection: collection ?? null }) as {
+    cardId: string
+    finish: Finish
+    quantity: number
+    bytes: Uint8Array | null
+  }[]
   return rows.map(({ bytes, ...row }) => ({ ...row, cents: pricesOn(unpackPrices(bytes), days) }))
 }
 
