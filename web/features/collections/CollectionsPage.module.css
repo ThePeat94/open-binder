@@ -4,8 +4,12 @@
   padding-top: 12px;
 }
 
+.overview {
+  margin-bottom: 28px;
+}
+
 .total {
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   color: var(--muted);
 
   strong {

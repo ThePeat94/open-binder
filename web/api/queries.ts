@@ -13,7 +13,7 @@ import { request, send } from './request.ts'
 
 const PAGE_SIZE = 60
 
-const toParams = (values: Record<string, string | number | boolean | undefined>) =>
+export const toParams = (values: Record<string, string | number | boolean | undefined>) =>
   new URLSearchParams(
     Object.entries(values)
       .filter(([, value]) => value !== undefined)

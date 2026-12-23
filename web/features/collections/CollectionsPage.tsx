@@ -1,19 +1,27 @@
 import { Button, Text, TextInput } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { useCreateCollection } from '../../api/collections.ts'
+import { moversQuery } from '../../api/prices.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
+import { useCardPanel } from '../card/useCardPanel.tsx'
+import { PriceMovers } from '../prices/PriceMovers.tsx'
+import { ValueHistory } from '../prices/ValueHistory.tsx'
 import classes from './CollectionsPage.module.css'
 
+const route = getRouteApi('/sammlung')
+const MOVERS_PER_LIST = 8
+
 export function CollectionsPage() {
-  const navigate = useNavigate()
+  const { days, by } = route.useSearch()
+  const navigate = route.useNavigate()
   const collections = useQuery(collectionsQuery)
   const [name, setName] = useState('')
   const create = useCreateCollection(({ id }) =>
@@ -24,16 +32,24 @@ export function CollectionsPage() {
   const cards = list.reduce((sum, collection) => sum + collection.cards, 0)
   const value = list.reduce((sum, collection) => sum + collection.value, 0)
 
+  const { data: movers } = useQuery({ ...moversQuery({ days, by, limit: MOVERS_PER_LIST }), enabled: cards > 0 })
+  const { selectedId, open, panel } = useCardPanel(
+    movers ? [...movers.gains, ...movers.losses].map(({ card }) => card.id) : [],
+  )
+
   return (
-    <AppFrame header={<PageTitle>Sammlung</PageTitle>}>
+    <AppFrame header={<PageTitle>Sammlung</PageTitle>} aside={panel}>
       <div className={classes.page}>
         {collections.isError && <LoadError error={collections.error} onRetry={() => void collections.refetch()} />}
         {collections.isSuccess && (
           <>
             {cards > 0 && (
-              <p className={classes.total}>
-                <strong className="mono">{formatPrice(value)}</strong> für {formatCards(cards)}
-              </p>
+              <div className={classes.overview}>
+                <p className={classes.total}>
+                  <strong className="mono">{formatPrice(value)}</strong> für {formatCards(cards)}
+                </p>
+                <ValueHistory height={200} />
+              </div>
             )}
             {cards === 0 && (
               <Text mb="lg">
@@ -71,6 +87,22 @@ export function CollectionsPage() {
                 Kollektion anlegen
               </Button>
             </form>
+            {cards > 0 && movers && (
+              <PriceMovers
+                movers={movers}
+                days={days}
+                by={by}
+                onChange={(patch) =>
+                  void navigate({
+                    search: (previous) => ({ ...previous, ...patch }),
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+                selectedId={selectedId}
+                onSelect={open}
+              />
+            )}
           </>
         )}
       </div>

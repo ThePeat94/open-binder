@@ -42,3 +42,38 @@ test('shows how the price of a card has changed', async ({ page, db }) => {
   await curve.press('ArrowLeft')
   await expect(curve).toHaveAttribute('aria-valuetext', /^16\. Dez\. 2026, Normal 1,00\s€, Foil 5,00\s€$/)
 })
+
+test('shows the value over time and the biggest price changes', async ({ page, db }) => {
+  await recordMonth(db)
+  await page.goto('/sammlung')
+  const value = page.getByRole('slider', { name: 'Wertverlauf' })
+  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Wert 23,00\s€$/)
+  await value.press('Home')
+  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Nov\. 2026, Wert 34,00\s€$/)
+
+  const movers = page.getByRole('region', { name: 'Größte Preisänderungen' })
+  await expect(movers.getByText('Preis pro Karte am 16.12.2026 und am 23.12.2026')).toBeVisible()
+  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('+50,0 %')
+  await expect(movers.getByRole('button', { name: /Sol Ring/ })).toContainText('-20,0 %')
+
+  await movers.getByText('30 Tage').click()
+  await movers.getByText('Euro', { exact: true }).click()
+  await expect(page).toHaveURL(/\/sammlung\?days=30&by=amount$/)
+  await page.reload()
+  await expect(movers.getByText('Preis pro Karte am 23.11.2026 und am 23.12.2026')).toBeVisible()
+  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('-0,50 €')
+  await movers.getByRole('button', { name: /Sol Ring/ }).click()
+  await expect(panel(page).getByRole('slider', { name: 'Preisverlauf von Sol Ring' })).toBeVisible()
+  await page.goBack()
+  await expect(panel(page)).toBeHidden()
+  await expect(page).toHaveURL(/\/sammlung\?days=30&by=amount$/)
+})
+
+test('explains why there is no curve on the first day', async ({ page, db }) => {
+  collect(db)
+  await recordDay(db, '2026-12-23')
+  await page.goto('/sammlung')
+  await expect(page.getByText('Bisher sind nur die Preise vom 23.12.2026 gespeichert.')).toBeVisible()
+  await expect(page.getByRole('slider')).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Größte Preisänderungen' })).toBeHidden()
+})

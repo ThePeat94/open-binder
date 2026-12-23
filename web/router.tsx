@@ -9,6 +9,7 @@ import {
 import { z } from 'zod'
 import { SORTS } from '../shared/api.ts'
 import { ENTRY_SORTS } from '../shared/collections.ts'
+import { MOVER_PERIODS } from '../shared/prices.ts'
 import { SearchPage } from './features/search/SearchPage.tsx'
 
 /** A wrong value in the URL falls back to the default instead of breaking the page. */
@@ -48,6 +49,12 @@ const cardsRoute = createRoute({
 const collectionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sammlung',
+  validateSearch: z.object({
+    days: withDefault(z.literal(MOVER_PERIODS), 7),
+    by: withDefault(z.enum(['percent', 'amount']), 'percent'),
+    card,
+  }),
+  search: { middlewares: [stripSearchParams({ days: 7, by: 'percent', card: '' })] },
   component: lazyRouteComponent(() => import('./features/collections/CollectionsPage.tsx'), 'CollectionsPage'),
 })
 
