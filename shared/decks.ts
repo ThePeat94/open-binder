@@ -36,6 +36,8 @@ export const deckChangesSchema = z.object({
 /** Moving a card or choosing another printing is one removal and one addition. The negated changes undo it. */
 export type DeckChange = z.infer<typeof deckChangesSchema>['changes'][number]
 
+export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
+
 export type Deck = { id: number; name: string; format: Format | null; updatedAt: string }
 
 export type DeckCard = {
@@ -45,12 +47,28 @@ export type DeckCard = {
   card: CardSummary
   manaValue: number
   colorIdentity: Color[]
+  /** Creatures, and the Vehicles and Spacecraft that can be a commander. */
+  hasPower: boolean
+  /** Whether the chosen printing may be played in the format of the deck, null without a format. */
+  legality: Legality | null
+  /** Only differs from `legality` in Old School, where it depends on the printing. */
+  legalInOtherPrinting: boolean
+  /** Only looked up for Pauper Commander, where it decides who can be the commander. */
+  printedAsUncommon: boolean
+}
+
+export type DeckProblem = {
+  kind: 'size' | 'sideboard' | 'copies' | 'legality' | 'commander' | 'identity'
+  message: string
+  /** The card the message is about, null when it is about the whole deck. */
+  oracleId: string | null
 }
 
 export type DeckSummary = Deck & {
   /** Commander and main deck. */
   cards: number
   colors: Color[]
+  problems: DeckProblem[]
 }
 
 export type DeckDetail = DeckSummary & { list: DeckCard[] }

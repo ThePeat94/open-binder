@@ -124,3 +124,38 @@ describe('routes', () => {
     expect((await request(method, url, payload)).statusCode).toBe(400)
   })
 })
+
+describe('rules', () => {
+  it('names what is wrong with the deck in its format', () => {
+    const deck = newDeck()
+    add(deck, 'bolt', 60)
+    add(deck, 'sol ring')
+    expect(getDeck(db, deck).problems.map(({ message }) => message)).toEqual([
+      '„Lightning Bolt“ ist 60-mal im Deck, erlaubt sind 4.',
+      '„Sol Ring“ ist in Modern nicht erlaubt.',
+    ])
+    expect(listDecks(db)[0]?.problems).toHaveLength(2)
+    updateDeck(db, deck, { format: null })
+    expect(getDeck(db, deck).problems).toEqual([])
+  })
+
+  it('knows that old printings are allowed in Old School', () => {
+    db.exec(`UPDATE cards SET legalities = '{"oldschool":"legal"}' WHERE set_code = 'lea'`)
+    const deck = createDeck(db, { name: 'Alt', format: 'oldschool' }).id
+    add(deck, 'bolt s:clu')
+    expect(getDeck(db, deck).problems.at(-1)?.message).toContain('nur in anderen Auflagen erlaubt')
+    changeDeck(db, deck, [
+      { cardId: cardId('bolt s:clu'), section: 'main', quantity: -1 },
+      { cardId: cardId('bolt s:lea'), section: 'main', quantity: 1 },
+    ])
+    expect(getDeck(db, deck).problems.map(({ kind }) => kind)).toEqual(['size'])
+  })
+
+  it('finds out whether a Pauper commander was ever printed as uncommon', () => {
+    const deck = createDeck(db, { name: 'Elf', format: 'paupercommander' }).id
+    add(deck, 'bloodbraid', 1, 'commander')
+    expect(getDeck(db, deck).problems.map(({ kind }) => kind)).toEqual(['size'])
+    db.exec(`UPDATE cards SET rarity = 'rare' WHERE name = 'Bloodbraid Elf'`)
+    expect(getDeck(db, deck).problems.map(({ kind }) => kind)).toEqual(['commander', 'size'])
+  })
+})

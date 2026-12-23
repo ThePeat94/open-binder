@@ -3,6 +3,7 @@ import type { Entry, Finish } from './collections.ts'
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export type Color = (typeof COLORS)[number]
+export const COLOR_LABEL: Record<Color, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' }
 
 export const RARITIES = ['common', 'uncommon', 'rare', 'mythic', 'special', 'bonus'] as const
 export type Rarity = (typeof RARITIES)[number]
@@ -22,6 +23,20 @@ export const FORMATS = [
   'oldschool',
 ] as const
 export type Format = (typeof FORMATS)[number]
+export const FORMAT_LABEL: Record<Format, string> = {
+  standard: 'Standard',
+  pioneer: 'Pioneer',
+  modern: 'Modern',
+  legacy: 'Legacy',
+  vintage: 'Vintage',
+  commander: 'Commander',
+  pauper: 'Pauper',
+  paupercommander: 'Pauper Commander',
+  brawl: 'Brawl',
+  oathbreaker: 'Oathbreaker',
+  premodern: 'Premodern',
+  oldschool: 'Old School',
+}
 
 export const SORTS = ['name', 'cmc', 'price', 'released', 'number'] as const
 export type Sort = (typeof SORTS)[number]

@@ -1,5 +1,7 @@
-import type { Format, Rarity } from '../shared/api.ts'
+import type { Rarity } from '../shared/api.ts'
 import type { Condition, Finish, Language } from '../shared/collections.ts'
+
+export { FORMAT_LABEL } from '../shared/api.ts'
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const euroChange = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' })
@@ -26,21 +28,6 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   mythic: 'Mythic',
   special: 'Special',
   bonus: 'Bonus',
-}
-
-export const FORMAT_LABEL: Record<Format, string> = {
-  standard: 'Standard',
-  pioneer: 'Pioneer',
-  modern: 'Modern',
-  legacy: 'Legacy',
-  vintage: 'Vintage',
-  commander: 'Commander',
-  pauper: 'Pauper',
-  paupercommander: 'Pauper Commander',
-  brawl: 'Brawl',
-  oathbreaker: 'Oathbreaker',
-  premodern: 'Premodern',
-  oldschool: 'Old School',
 }
 
 export const FINISH_LABEL: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched Foil' }

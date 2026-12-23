@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
-import { COLORS } from '../shared/api.ts'
+import { COLORS, type Format } from '../shared/api.ts'
+import { checkDeck } from '../shared/deckRules.ts'
 import {
   type Deck,
   type DeckCard,
@@ -8,6 +9,7 @@ import {
   type DeckDetail,
   type DeckPatch,
   type DeckSummary,
+  type Legality,
   type newDeckSchema,
   SECTIONS,
   type Section,
@@ -29,12 +31,13 @@ export function listDecks(db: DatabaseSync): DeckSummary[] {
 
 export function getDeck(db: DatabaseSync, id: number): DeckDetail {
   const deck = findDeck(db, id)
-  const list = readCards(db, id)
+  const list = readCards(db, deck)
   const played = list.filter(({ section }) => section === 'commander' || section === 'main')
   return {
     ...deck,
     cards: played.reduce((sum, { quantity }) => sum + quantity, 0),
     colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
+    problems: checkDeck(deck.format, list),
     list,
   }
 }
@@ -45,7 +48,7 @@ export function findDeck(db: DatabaseSync, id: number): Deck {
   return deck as Deck
 }
 
-function readCards(db: DatabaseSync, deckId: number): DeckCard[] {
+function readCards(db: DatabaseSync, { id: deckId, format }: Deck): DeckCard[] {
   const rows = db
     .prepare(
       `SELECT cards.*, section, quantity FROM deck_cards JOIN cards ON cards.id = card_id WHERE deck_id = ?
@@ -53,6 +56,7 @@ function readCards(db: DatabaseSync, deckId: number): DeckCard[] {
     )
     .all(deckId) as (CardRow & { section: Section; quantity: number })[]
   const owned = db.prepare('SELECT quantity FROM owned_cards WHERE oracle_id = ?')
+  const uncommon = db.prepare(`SELECT 1 FROM cards WHERE oracle_id = ? AND rarity = 'uncommon'`)
   return rows
     .map((row) => ({
       section: row.section,
@@ -63,8 +67,22 @@ function readCards(db: DatabaseSync, deckId: number): DeckCard[] {
       },
       manaValue: row.cmc,
       colorIdentity: colorsFromMask(row.color_identity),
+      hasPower: row.power !== null,
+      legality: format && legalityOf(row, format),
+      legalInOtherPrinting: format === 'oldschool' && isLegalInAnyPrinting(db, row.oracle_id, format),
+      printedAsUncommon: format === 'paupercommander' && uncommon.get(row.oracle_id) !== undefined,
     }))
     .sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section))
+}
+
+const legalityOf = (row: CardRow, format: Format) =>
+  (JSON.parse(row.legalities) as Partial<Record<Format, Legality>>)[format] ?? 'not_legal'
+
+function isLegalInAnyPrinting(db: DatabaseSync, oracleId: string, format: Format): boolean {
+  const printing = db
+    .prepare(`SELECT 1 FROM cards WHERE oracle_id = ? AND json_extract(legalities, ?) IN ('legal', 'restricted')`)
+    .get(oracleId, `$.${format}`)
+  return printing !== undefined
 }
 
 export function createDeck(db: DatabaseSync, { name, format }: z.output<typeof newDeckSchema>): Deck {

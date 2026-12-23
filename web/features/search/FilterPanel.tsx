@@ -14,7 +14,7 @@ import {
 import { useDebouncedCallback } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
+import { COLOR_LABEL, COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
 import { findTerms, setTerms } from '../../../shared/query.ts'
 import { setsQuery, tagsQuery } from '../../api/queries.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
@@ -46,7 +46,6 @@ const CARD_TYPES = [
   'Battle',
   'Legendary',
 ]
-const COLOR_LABEL = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' }
 const MAIN_RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'mythic']
 
 type Props = {
