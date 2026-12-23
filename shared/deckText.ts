@@ -136,7 +136,8 @@ function readMtgoXml(content: string): (Entry & { section: Section }) | null {
 }
 
 function readEntry(entry: string): Entry & { ownSection: Section | null } {
-  const [, amount, counted] = entry.match(/^(\d{1,3})\s*[x×]?\s+(.+)$/i) ?? []
+  // "1 X (UST) 137" is one copy of the card X.
+  const [, amount, counted] = entry.match(/^(\d{1,3})(?:\s*[x×](?=\s+[^\s(]))?\s+(.+)$/i) ?? []
   const fullName = counted ?? entry
   const withoutTags = fullName
     .replace(/\s\^[^^]*\^\s*$/, '')

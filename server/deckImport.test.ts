@@ -136,5 +136,7 @@ it.each([
   ['completely different', null],
   ['', null],
 ])('finds the name closest to %j', (wanted, expected) => {
-  expect(findClosest(wanted, ['lightning bolt', 'atraxa praetors voice', 'arcana', 'sol ring'])).toBe(expected)
+  expect(findClosest(wanted, ['lightning bolt', 'atraxas fall', 'atraxa praetors voice', 'arcana', 'sol ring'])).toBe(
+    expected,
+  )
 })

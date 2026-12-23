@@ -81,16 +81,13 @@ function readNames(db: DatabaseSync): Map<string, string[]> {
   return names
 }
 
-const MIN_PREFIX = 4
-
 export function findClosest(wanted: string, names: Iterable<string>): string | null {
   if (!wanted) return null
   let closest: string | null = null
   let limit = Math.ceil(wanted.length / 3) + 1
   let longer: string | null = null
   for (const name of names) {
-    if (wanted.length >= MIN_PREFIX && name.startsWith(wanted) && (!longer || name.length < longer.length))
-      longer = name
+    if (name.startsWith(`${wanted} `) && (!longer || name.length < longer.length)) longer = name
     if (Math.abs(name.length - wanted.length) >= limit) continue
     const distance = editDistance(wanted, name, limit)
     if (distance < limit) {
@@ -103,18 +100,20 @@ export function findClosest(wanted: string, names: Iterable<string>): string | n
 
 /** Stops at `limit`, since only the closest name matters. */
 function editDistance(a: string, b: string, limit: number): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
+  const row = new Uint8Array(b.length + 1).map((_, index) => index)
   for (let i = 1; i <= a.length; i++) {
-    const current = [i]
+    let diagonal = i - 1
     let smallest = i
+    row[0] = i
     for (let j = 1; j <= b.length; j++) {
-      const change = (previous[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1)
-      const value = Math.min(change, (previous[j] as number) + 1, (current[j - 1] as number) + 1)
-      current.push(value)
+      const above = row[j] as number
+      const changed = diagonal + (a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1)
+      const value = Math.min(changed, above + 1, (row[j - 1] as number) + 1)
+      row[j] = value
+      diagonal = above
       if (value < smallest) smallest = value
     }
     if (smallest >= limit) return limit
-    previous = current
   }
-  return previous[b.length] as number
+  return row[b.length] as number
 }
