@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { CardDeck, DeckCard, DeckNeed } from '../shared/decks.ts'
 import { PRICE } from './summary.ts'
 
-type CardFacts = { owned: number; price: number | null }
+export type CardFacts = { owned: number; price: number | null }
 
 /** Looks up copies in all collections and the lowest price of any printing, once per card. */
 export function cardFacts(db: DatabaseSync): (oracleId: string) => CardFacts {

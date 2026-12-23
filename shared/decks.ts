@@ -65,7 +65,10 @@ export type Deck = {
 export type DeckCard = {
   section: Section
   quantity: number
-  /** The chosen printing with its own price, while `owned` counts copies of any printing. */
+  /**
+   * The chosen printing. Without a price of its own it gets the lowest one of the other printings, and `owned` counts
+   * copies of any printing.
+   */
   card: CardSummary
   manaValue: number
   colorIdentity: Color[]
@@ -114,7 +117,7 @@ export type DeckStats = {
   /** Every card counts once, a creature that is also an artifact as a creature. */
   types: Record<CardType, number>
   price: number
-  /** Copies whose printing has no price. */
+  /** Copies of cards that have no price in any printing. */
   withoutPrice: number
 }
 

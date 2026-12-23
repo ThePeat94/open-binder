@@ -14,7 +14,7 @@ import {
   type Section,
 } from '../shared/decks.ts'
 import { transaction } from './db.ts'
-import { cardFacts, deckNeeds, readDeckUses } from './deckNeeds.ts'
+import { type CardFacts, cardFacts, deckNeeds, readDeckUses } from './deckNeeds.ts'
 import { UserError } from './errors.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { toSummary } from './summary.ts'
@@ -43,7 +43,7 @@ function deckReader(db: DatabaseSync): (deck: Deck) => DeckDetail {
   const factsOf = cardFacts(db)
   const uses = readDeckUses(db)
   return (deck) => {
-    const list = readCards(db, deck, (oracleId) => factsOf(oracleId).owned)
+    const list = readCards(db, deck, factsOf)
     const played = list.filter(({ section }) => section === 'commander' || section === 'main')
     const needs = deckNeeds(deck.id, list, factsOf, uses)
     return {
@@ -76,7 +76,7 @@ export function findDeck(db: DatabaseSync, id: number): Deck {
 function readCards(
   db: DatabaseSync,
   { id: deckId, format }: Deck,
-  ownedCopies: (oracleId: string) => number,
+  factsOf: (oracleId: string) => CardFacts,
 ): DeckCard[] {
   const rows = db
     .prepare(
@@ -85,11 +85,16 @@ function readCards(
     )
     .all(deckId) as (CardRow & { section: Section; quantity: number })[]
   const uncommon = db.prepare(`SELECT 1 FROM cards WHERE oracle_id = ? AND rarity = 'uncommon'`)
+  const summary = (row: CardRow) => {
+    const { owned, price } = factsOf(row.oracle_id)
+    const card = toSummary(row)
+    return { ...card, owned, price: card.price ?? price }
+  }
   return rows
     .map((row) => ({
       section: row.section,
       quantity: row.quantity,
-      card: { ...toSummary(row), owned: ownedCopies(row.oracle_id) },
+      card: summary(row),
       manaValue: row.cmc,
       colorIdentity: colorsFromMask(row.color_identity),
       hasPower: row.power !== null,

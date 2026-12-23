@@ -152,6 +152,13 @@ describe('owned and missing cards', () => {
     expect(getDeck(db, deck).missing).toEqual({ cards: 1, withoutPrice: 1, price: 0 })
   })
 
+  it('counts a printing without a price with the lowest price of the card', () => {
+    db.exec(`UPDATE cards SET eur = NULL, eur_foil = NULL WHERE set_code = 'clu'`)
+    const deck = newDeck()
+    add(deck, 'bolt s:clu', 2)
+    expect(getDeck(db, deck).stats).toMatchObject({ price: 825, withoutPrice: 0 })
+  })
+
   it('does not count basic lands as missing', () => {
     db.exec(`UPDATE cards SET type_line = 'Basic Land — Mountain' WHERE name = 'Sol Ring'`)
     const deck = newDeck()
