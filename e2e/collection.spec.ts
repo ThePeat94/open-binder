@@ -21,6 +21,10 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await expect(inMain(page, '3 Karten, 3,18 €')).toBeVisible()
   await page.getByRole('button', { name: 'Lightning Bolt: eine weniger' }).click()
   await expect(inMain(page, '2 Karten, 2,29 €')).toBeVisible()
+  await page.getByRole('button', { name: 'Lightning Bolt: 1, Anzahl eingeben' }).first().click()
+  await page.getByRole('textbox', { name: 'Lightning Bolt: Anzahl' }).fill('8')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main').getByText(/^9 Karten/)).toBeVisible()
 })
 
 test('creates, renames and deletes a collection', async ({ page }) => {
