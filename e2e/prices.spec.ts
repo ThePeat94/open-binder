@@ -69,6 +69,18 @@ test('shows the value over time and the biggest price changes', async ({ page, d
   await expect(page).toHaveURL(/\/sammlung\?days=30&by=amount$/)
 })
 
+test('unfolds the value over time of one collection and keeps it open', async ({ page, db }) => {
+  const id = await recordMonth(db)
+  await page.goto(`/sammlung/${id}`)
+  const value = page.getByRole('slider', { name: 'Wertverlauf' })
+  await expect(page.getByRole('button', { name: 'Wertverlauf' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(value).toBeHidden()
+  await page.getByRole('button', { name: 'Wertverlauf' }).click()
+  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Wert 23,00\s€$/)
+  await page.reload()
+  await expect(value).toBeVisible()
+})
+
 test('explains why there is no curve on the first day', async ({ page, db }) => {
   collect(db)
   await recordDay(db, '2026-12-23')

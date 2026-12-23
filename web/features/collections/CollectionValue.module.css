@@ -1,0 +1,27 @@
+.value {
+  margin-bottom: 12px;
+  border-block: 1px solid var(--line);
+}
+
+.toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  font-weight: 600;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.content {
+  max-width: 900px;
+  padding: 8px 0 16px;
+}

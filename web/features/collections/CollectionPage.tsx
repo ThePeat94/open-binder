@@ -15,6 +15,7 @@ import { CardGrid } from '../search/CardGrid.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
 import { CollectionHeading } from './CollectionHeading.tsx'
+import { CollectionValue } from './CollectionValue.tsx'
 import { EntryTable } from './EntryTable.tsx'
 
 const route = getRouteApi('/sammlung/$collectionId')
@@ -71,6 +72,7 @@ export function CollectionPage() {
       ) : (
         <>
           <CollectionHeading collection={collection} />
+          {!(isEmpty && !q) && <CollectionValue collection={id} />}
           <ResultToolbar
             summary={`${formatCards(summary?.cards ?? 0)}, ${formatPrice(summary?.value ?? 0)}`}
             sort={sort}
