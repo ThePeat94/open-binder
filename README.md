@@ -1,77 +1,131 @@
 # Deck Tracker
 
-Verwaltet Magic-Karten: suchen, sammeln, Decks bauen, Preise verfolgen.
+A self-hosted web app for Magic: The Gathering collections. Hold a card in front of the phone camera, and it lands in your
+collection. Search all 111,000 printings, build decks, see which cards are missing and how prices move.
 
-## Starten
+It runs on your own computer, needs no account and keeps everything in one SQLite file. The interface is German, the code
+is English. [Zur deutschen Anleitung](docs/anleitung.md)
 
-Benötigt Node 24 oder neuer.
+![A Modern deck with card groups, missing cards, mana curve and colors](docs/images/deck.webp)
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner fills the phone screen, with the number of scanned cards at the top right"></td>
+    <td width="33%"><img src="docs/images/collection-phone.webp" alt="The value of the collection over the last 90 days"></td>
+    <td width="33%"><img src="docs/images/deck-phone.webp" alt="Deck statistics on the phone"></td>
+  </tr>
+</table>
+
+The collection and its price history are made up for these pictures. The card in the scanner is computer-made, like
+all cards in the scanner tests.
+
+## What it does
+
+- **Scan** cards with the phone camera or from a photo. If the app is unsure, it asks instead of guessing the card.
+- **Search** with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text, so they never disagree.
+- **Collect** in any number of collections, with tags, condition, language and foil. CSV import and export.
+- **Build decks** with rule checks per format, statistics, import from Arena, Moxfield and MTGO lists, and a shopping list
+  of the missing cards.
+- **Follow prices** per printing and for the whole collection, recorded once a day.
+
+![Search results for cheap red goblins, with the matching filters set](docs/images/search.webp)
+
+## Getting started
+
+Needs Node 24 or newer.
 
 ```sh
 npm ci
-npm start
+npm start        # on this computer: http://localhost:4600
+npm run phone    # on the phone too: scan the QR code in the terminal
 ```
 
-Danach http://localhost:4600 öffnen und einmal **Alle Karten laden** klicken. Die Daten liegen in `data/cards.db`.
-Solange der Server läuft, holt er danach einmal am Tag selbst neue Kartendaten und merkt sich die Preise für den Preisverlauf.
+Then click **Alle Karten laden** once to download the card data. For the scanner, click **Kartenbilder einlesen** once
+on the scan page.
 
-## Auf dem Handy
+## How the scanner recognises a card
 
-```sh
-npm run phone
+```mermaid
+flowchart LR
+  subgraph Browser
+    A[Camera image] --> B[Find the card by its edges]
+    B --> C[256-bit fingerprint of the artwork]
+    F[Read number, set and language]
+  end
+  subgraph Server
+    D[Closest known artwork]
+    G[Exact printing]
+  end
+  C --> D --> F --> G
 ```
 
-Den QR-Code im Terminal mit dem Handy scannen, beide Geräte im selben WLAN. Der Browser warnt einmal vor dem
-selbst erstellten Zertifikat: „Erweitert“ und dann „Weiter“ (iPhone: „Details einblenden“, „Website öffnen“). Danach
-im Browser-Menü „Zum Home-Bildschirm“ wählen, dann startet die App wie eine normale App. Schlüssel und Zertifikat liegen in `data/phone/`.
-Löschst du den Ordner, müssen sich alle Geräte neu verbinden.
+The server reads every card picture once and keeps only a 256-bit perceptual hash of the artwork. A camera image is hashed
+the same way, and the card with the fewest different bits wins. There is no model trained on cards. Only the small
+print goes through text recognition (Tesseract), which runs in the browser. Photos never leave your network.
 
-## Karten scannen
+The limits are chosen so that a wrong card is worse than a question. Measured on 360 computer-made photos that were
+not used for tuning, against 50,000 computer-made artworks:
 
-1. Unter **Scannen** einmal **Kartenbilder einlesen** klicken. Die App lädt dabei jedes Kartenbild einmal von Scryfall und
-   speichert einen kurzen Fingerabdruck davon, mit dem sie später das Kamerabild vergleicht. Das passiert nur einmal, danach
-   kommen nur die Bilder neuer Karten dazu. Du kannst währenddessen schon scannen, neue Karten sind zuerst dran.
-2. Auf dem Handy über `npm run phone` öffnen. Ohne diese gesicherte Verbindung gibt der Browser die Kamera nicht frei, ein
-   Foto auswählen geht trotzdem.
-3. Kollektion, Sprache und Zustand über das Zahnrad einstellen, Normal oder Foil unter dem Rahmen.
-4. Karte in den Rahmen halten. Erkannte Karten landen sofort in der Kollektion, unten stehen Name, Druck und Preis.
+| Photos                       | easy   | medium | hard   |
+| ---------------------------- | ------ | ------ | ------ |
+| Right card, added by itself  | 92.5 % | 90.8 % | 82.5 % |
+| Right card, but the app asks | 2.5 %  | 3.3 %  | 3.3 %  |
+| Wrong card, added by itself  | 0 %    | 0 %    | 0 %    |
 
-Liest die App das Kleingedruckte nicht, steht dort „Druck geraten“ und du tippst auf den richtigen Druck. Ist sie sich bei
-der Karte selbst nicht sicher, fragt sie und trägt nichts ein. Tipps für gute Bilder stehen in der App hinter dem Zahnrad.
-Wie die Erkennung funktioniert und was noch nicht geprüft ist: [docs/decisions/0003](docs/decisions/0003-card-scanner.md).
+**These numbers do not say how well real cards work.** That test is still open, and so are iPhones, sleeves and foils.
+`npm run scan:measure` repeats the measurement, [decision 0003](docs/decisions/0003-card-scanner.md) lists its limits.
 
-## Entwickeln
+## Design decisions
 
-| Befehl                 | Zweck                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev`          | Server und Oberfläche mit Live-Reload auf http://localhost:4601                       |
-| `npm run check`        | Lint, Typen und Unit-Tests                                                            |
-| `npm run e2e`          | Browser-Tests für Desktop und Handy (`CHROMIUM_PATH` für einen vorhandenen Browser)   |
-| `npm run format`       | Code formatieren                                                                      |
-| `npm run scan:measure` | Erkennungsrate des Scanners mit künstlichen Kartenfotos messen, dauert einige Minuten |
+- **Few moving parts.** Node runs the TypeScript directly and brings SQLite along, so there is no build step for the server
+  and no database to install.
+- **One schema for both sides.** Zod schemas, the search parser and the deck rules live in `shared/` and are used by the
+  server and the interface.
+- **Prices as packed lists.** One row per printing instead of one per change: 72 MB instead of 451 MB for a year of
+  prices. [Decision 0002](docs/decisions/0002-price-history.md)
+- **A small chart of its own.** 3 kB instead of 128 kB for the chart package, with visible gaps where data is missing.
+- **Mantine as the UI toolkit**, picked after measuring four toolkits with the same ten components.
+  [Decision 0001](docs/decisions/0001-frontend-stack.md)
 
-`PORT`, `PHONE_PORT` und `DB_PATH` lassen sich als Umgebungsvariablen setzen. Ohne `npm run phone` ist der Server nur auf
-dem eigenen Rechner erreichbar.
+The decision records are in German.
 
-## Aufbau
+## Built with AI
 
-- `shared/` – API-Typen, Such-Parser und Deck-Regeln, von Server und Oberfläche genutzt
-- `server/` – Fastify, SQLite (in Node eingebaut), Import von Scryfall
-- `web/` – React, ein Ordner je Feature unter `web/features/`
-- `e2e/` – Playwright-Tests mit eigenem Testserver
-- `docs/decisions/` – warum etwas so gebaut ist
+The code, tests and documents were written by Claude Code. A person set the goals, tried the app on a phone and
+corrected the course. All five parts of the app date from 23 December 2026.
 
-Datenbank ändern: neue Migration ans Ende von `MIGRATIONS` in `server/db.ts` anhängen, bestehende nie ändern.
+- **Parallel work:** decks, prices and the scanner were built by three agents at the same time, each in its own git worktree.
+  A main session planned, reviewed and merged.
+- **Commits that stand alone:** every commit is one finished change. The main branch only moves when lint, types, unit tests
+  and browser tests in desktop and phone size pass. That rule came after it had once moved with failing browser tests.
+- **Real data finds what tests miss:** the lookup of owned cards took 28 seconds with the full card database and takes
+  about 0.15 now. Some cards seemed to cost 2 cents, because one old set has placeholder prices.
+- **Measurements need checking too:** a scanner test with "new" photos silently used the old ones, because its threads
+  ignored the arguments. The table above comes from the corrected run.
 
-## Fahrplan
+## Development
 
-1. ✅ Kartendatenbank, Suche und Filter
-2. ✅ Kollektionen, Tags, „Hab ich / Fehlt mir“, Import und Export als CSV
-3. ✅ Decks mit Regelprüfung, Statistik und Liste fehlender Karten
-4. ✅ Preisverlauf je Karte, Wert der Sammlung über die Zeit, größte Preisänderungen
-5. ✅ Scanner für Karten mit Kamera oder Foto
+| Command                | Purpose                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`          | Server and interface with live reload on http://localhost:4601                |
+| `npm run check`        | Lint, types and unit tests                                                    |
+| `npm run e2e`          | Browser tests for desktop and phone (`CHROMIUM_PATH` for an existing browser) |
+| `npm run format`       | Format the code                                                               |
+| `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes            |
+
+`PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
+reach the server.
+
+- `shared/`: API types, search parser, deck rules and fingerprints
+- `server/`: Fastify, SQLite, imports from Scryfall and MTGJSON
+- `web/`: React, one folder per feature in `web/features/`
+- `e2e/`: Playwright tests with their own test server
+- `bench/scan/`: computer-made cards and photos for measuring the scanner
+
+To change the database, append a migration to `MIGRATIONS` in `server/db.ts` and never edit an existing one.
 
 ---
 
-Kartendaten, Bilder und Preise: [Scryfall](https://scryfall.com), ältere Preise auf Wunsch von
-[MTGJSON](https://mtgjson.com). Inoffizieller Fan-Inhalt nach der Fan Content Policy, nicht von Wizards of the Coast
-genehmigt oder unterstützt.
+Card data, images and prices come from [Scryfall](https://scryfall.com), older prices on request from
+[MTGJSON](https://mtgjson.com). Unofficial fan content under the Fan Content Policy, not approved or endorsed by Wizards of
+the Coast.
