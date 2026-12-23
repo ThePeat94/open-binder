@@ -23,7 +23,7 @@ type CardFinder = {
   suggest(name: string): Printing | null
 }
 
-/** Without a printing it takes one that is allowed in the format, if possible one the user owns or one with a price. */
+/** Without a printing it takes one that is allowed in the format, if possible the one the user owns most of or one with a price. */
 export function createCardFinder(db: DatabaseSync, format: Format | null = null): CardFinder {
   const byId = db.prepare('SELECT id, name, finishes FROM cards WHERE id = ?')
   const byNumber = db.prepare(
@@ -33,7 +33,8 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
     `SELECT id, name, finishes, (set_code = :set COLLATE NOCASE OR set_name = :set COLLATE NOCASE) AS inSet FROM cards
      WHERE oracle_id IN (SELECT value FROM json_each(:oracleIds))
      ORDER BY inSet DESC, is_extra, json_extract(legalities, :format) IN ('legal', 'restricted') DESC,
-              EXISTS (SELECT 1 FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL, preference DESC
+              (SELECT coalesce(sum(quantity), 0) FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL,
+              preference DESC
      LIMIT 1`,
   )
   let knownNames: Map<string, string[]> | null = null

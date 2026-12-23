@@ -97,6 +97,16 @@ describe('importing a deck list', () => {
     expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (lea)'])
   })
 
+  it('prefers the printing you own most of', () => {
+    const own = (set: string, quantity: number) => {
+      const cardId = searchCards(db, cardSearchSchema.parse({ q: `bolt s:${set}` })).cards[0]?.id
+      addEntry(db, newEntrySchema.parse({ cardId, quantity }))
+    }
+    own('clu', 1)
+    own('lea', 3)
+    expect(contents(create('4 Lightning Bolt').id)).toEqual(['main 4 Lightning Bolt (lea)'])
+  })
+
   it('names the deck after the list and creates none without a known card', () => {
     expect(create('About\nName Burn\n\nDeck\n4 Lightning Bolt').name).toBe('Burn')
     expect(create('4 Lightning Bolt', { name: 'Rot' }).name).toBe('Rot')
