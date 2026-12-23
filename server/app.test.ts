@@ -26,6 +26,17 @@ it.each(['sort=color', 'limit=5000', 'offset=-1', 'desc=vielleicht'])('rejects %
   expect((await app.inject(`/api/cards?${query}`)).statusCode).toBe(400)
 })
 
+it.each(['movers?days=8', 'movers?min=-1', 'value?collection=x'])('rejects prices/%s', async (path) => {
+  const { app } = setup()
+  expect((await app.inject(`/api/prices/${path}`)).statusCode).toBe(400)
+})
+
+it('compares prices over a week unless asked otherwise', async () => {
+  const { app } = setup()
+  expect((await app.inject('/api/prices/movers')).json()).toEqual({ from: null, to: null, gains: [], losses: [] })
+  expect((await app.inject('/api/prices/movers?days=90&by=amount&min=0.5')).statusCode).toBe(200)
+})
+
 it('answers 404 for an unknown card', async () => {
   const { app } = setup()
   expect((await app.inject('/api/cards/nope')).statusCode).toBe(404)
