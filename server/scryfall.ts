@@ -1,6 +1,6 @@
 import { COLORS, type Color } from '../shared/api.ts'
 
-type ImageUris = Partial<Record<'grid' | 'display' | 'normal' | 'large', string>>
+type ImageUris = Partial<Record<'thumb' | 'small' | 'grid' | 'display' | 'normal' | 'large', string>>
 
 type ScryfallFace = {
   oracle_id?: string
@@ -14,6 +14,7 @@ type ScryfallFace = {
   toughness?: string
   loyalty?: string
   artist?: string
+  illustration_id?: string
   image_uris?: ImageUris
 }
 
@@ -36,6 +37,9 @@ export type ScryfallCard = ScryfallFace & {
   promo?: boolean
   full_art?: boolean
   border_color?: string
+  frame?: string
+  frame_effects?: string[]
+  image_status?: string
   scryfall_uri?: string
   purchase_uris?: Record<string, string>
   card_faces?: ScryfallFace[]
@@ -73,6 +77,9 @@ export type CardRow = {
   scryfall_url: string | null
   cardmarket_url: string | null
   preference: string
+  illustration_id: string | null
+  look: string | null
+  image_thumb: string | null
 }
 
 const EXTRA_LAYOUTS = new Set([
@@ -130,6 +137,7 @@ export function toCardRow(card: ScryfallCard): CardRow | null {
     const value = card.prices?.[key]
     return value ? Number(value) : null
   }
+  const hasRealImage = card.image_status !== 'missing' && card.image_status !== 'placeholder'
   const isPlain = !card.promo && !card.full_art && card.border_color !== 'borderless' && card.set_type !== 'promo'
 
   return {
@@ -164,5 +172,21 @@ export function toCardRow(card: ScryfallCard): CardRow | null {
     scryfall_url: card.scryfall_uri ?? null,
     cardmarket_url: card.purchase_uris?.cardmarket ?? null,
     preference: `${frontImages ? 1 : 0}${card.lang === 'en' ? 1 : 0}${isPlain ? 1 : 0}${card.released_at}${card.id}`,
+    illustration_id: card.illustration_id ?? front?.illustration_id ?? card.id,
+    look: lookOf(card),
+    image_thumb: hasRealImage ? (frontImages?.thumb ?? frontImages?.small ?? null) : null,
   }
+}
+
+const FRAME_LOOK: Record<string, string> = { 1993: 'old', 1997: 'old', future: 'future' }
+
+/** Printings with the same illustration and the same look show the same picture at the same place. */
+function lookOf(card: ScryfallCard): string {
+  const variant = [
+    card.border_color === 'borderless' && 'borderless',
+    card.full_art && 'fullart',
+    card.frame_effects?.includes('extendedart') && 'extended',
+    card.frame_effects?.includes('showcase') && 'showcase',
+  ]
+  return [FRAME_LOOK[card.frame ?? ''] ?? 'modern', ...variant].filter(Boolean).join(' ')
 }

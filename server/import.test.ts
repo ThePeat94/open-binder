@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openDb, setMeta } from './db.ts'
+import { lacksIllustrations, openDb, setMeta } from './db.ts'
 import { createImporter } from './import.ts'
 import { type PriceChange, toDay, unpackPrices } from './priceSeries.ts'
 import type { ScryfallCard } from './scryfall.ts'
@@ -66,6 +66,14 @@ describe('createImporter', () => {
     await importer.run()
     await importer.run()
     expect(scryfall).toHaveBeenCalledTimes(3)
+  })
+
+  it('loads the same data again when some cards lack their illustrations', async () => {
+    const importer = createImporter(db, fakeScryfall(jsonl(sampleCards())))
+    await importer.run()
+    db.exec("UPDATE cards SET illustration_id = NULL WHERE name = 'Sol Ring'")
+    await importer.run()
+    expect(lacksIllustrations(db)).toBe(false)
   })
 
   it('keeps the old cards when the download is cut off', async () => {
@@ -152,6 +160,30 @@ describe('refresh', () => {
     await importer.refresh()
     expect(nextDay).toHaveBeenCalledTimes(2)
     expect(recordedDays()).toBe(2)
+  })
+
+  it('downloads the data of today again while cards lack their illustrations', async () => {
+    const cards = jsonl(sampleCards())
+    await createImporter(db, fakeScryfall(cards, '2026-12-24T07:00:00Z')).run()
+    db.exec('UPDATE cards SET illustration_id = NULL, look = NULL, image_thumb = NULL')
+    const scryfall = fakeScryfall(cards, '2026-12-24T07:00:00Z')
+    const importer = createImporter(db, scryfall)
+    await importer.refresh()
+    expect(lacksIllustrations(db)).toBe(false)
+    await importer.refresh()
+    expect(scryfall).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not wait for the illustration of an owned card that Scryfall has dropped', async () => {
+    insertCards(db, [scryfallCard({ id: 'dropped' })])
+    db.exec("INSERT INTO collections (name) VALUES ('Box'); UPDATE cards SET illustration_id = NULL")
+    db.exec(`INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity)
+      VALUES (1, 'dropped', 'nonfoil', 'en', 'NM', 1)`)
+    const scryfall = fakeScryfall(jsonl(sampleCards()), '2026-12-24T07:00:00Z')
+    const importer = createImporter(db, scryfall)
+    await importer.run()
+    await importer.refresh()
+    expect(scryfall).toHaveBeenCalledTimes(2)
   })
 
   it('stays silent when offline, but not when the user starts the update', async () => {

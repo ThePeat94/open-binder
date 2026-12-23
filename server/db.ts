@@ -96,6 +96,18 @@ const MIGRATIONS = [
   ) WITHOUT ROWID;
   CREATE INDEX deck_cards_card ON deck_cards (card_id);
   `,
+  `
+  ALTER TABLE cards ADD COLUMN illustration_id TEXT;
+  ALTER TABLE cards ADD COLUMN look TEXT;
+  ALTER TABLE cards ADD COLUMN image_thumb TEXT;
+  CREATE INDEX cards_illustration ON cards (illustration_id, look);
+  CREATE TABLE artwork_hashes (
+    illustration_id TEXT NOT NULL,
+    look TEXT NOT NULL,
+    hash BLOB NOT NULL,
+    PRIMARY KEY (illustration_id, look)
+  ) WITHOUT ROWID;
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
@@ -112,6 +124,12 @@ export async function replaceCards(db: DatabaseSync, sourceTable: string): Promi
     await setImmediate()
   }
   db.exec(`DELETE FROM cards WHERE id NOT IN (SELECT id FROM ${sourceTable}) AND id NOT IN (${REFERENCED_CARDS})`)
+}
+
+/** True for card data from before the scanner existed, also when loading it again stopped halfway. */
+export function lacksIllustrations(db: DatabaseSync): boolean {
+  const missing = `SELECT 1 FROM cards WHERE illustration_id IS NULL AND id NOT IN (${REFERENCED_CARDS}) LIMIT 1`
+  return db.prepare(missing).get() !== undefined
 }
 
 export function openDb(path: string): DatabaseSync {

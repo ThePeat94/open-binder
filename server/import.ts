@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ImportStatus } from '../shared/api.ts'
-import { getMeta, replaceCards, setMeta, transaction } from './db.ts'
+import { getMeta, lacksIllustrations, replaceCards, setMeta, transaction } from './db.ts'
 import { createDownloader } from './download.ts'
 import { toDay } from './priceSeries.ts'
 import { isRecorded, recordPrices } from './prices.ts'
@@ -34,8 +34,10 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     const bulk = (await (await scryfall.request(BULK_URL)).json()) as BulkObject
     if (!bulk.jsonl_download_uri) throw new Error('Scryfall liefert keinen Download-Link für die Kartendaten.')
     const updatedAt = getMeta(db, 'cards_updated_at')
-    if (bulk.updated_at === updatedAt) return
-    if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return
+    if (!lacksIllustrations(db)) {
+      if (bulk.updated_at === updatedAt) return
+      if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return
+    }
 
     const lines = createInterface({
       input: await scryfall.open(bulk.jsonl_download_uri, (received) => {
@@ -107,11 +109,12 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       const updatedAt = getMeta(db, 'cards_updated_at')
       if (current || !updatedAt) return
       const seeded = isRecorded(db, toDay(updatedAt))
-      if (seeded && toDay(updatedAt) >= toDay(new Date())) return
+      const outdated = toDay(updatedAt) < toDay(new Date()) || lacksIllustrations(db)
+      if (seeded && !outdated) return
       silent = true
       await start(async () => {
         if (!seeded) await recordPrices(db)
-        if (toDay(updatedAt) < toDay(new Date())) await load()
+        if (outdated) await load()
       })
     },
   }
