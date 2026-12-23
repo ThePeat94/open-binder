@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "vite build && node server/main.ts",
+    "phone": "vite build && node server/main.ts --phone",
     "dev": "concurrently -k -n server,web \"node --watch server/main.ts\" \"vite\"",
     "test": "vitest run",
     "typecheck": "tsc -p .",
@@ -26,14 +27,17 @@
     "@tanstack/react-router": "^1.172.0",
     "fastify": "^5.12.10",
     "mana-font": "^1.18.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "selfsigned": "^5.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

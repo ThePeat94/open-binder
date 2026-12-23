@@ -13,6 +13,17 @@ npm start
 
 Danach http://localhost:4600 öffnen und einmal **Alle Karten laden** klicken. Die Daten liegen in `data/cards.db`.
 
+## Auf dem Handy
+
+```sh
+npm run phone
+```
+
+Den QR-Code im Terminal mit dem Handy scannen, beide Geräte im selben WLAN. Der Browser warnt einmal vor dem
+selbst erstellten Zertifikat: „Erweitert“ und dann „Weiter“ (iPhone: „Details einblenden“, „Website öffnen“). Danach
+im Browser-Menü „Zum Home-Bildschirm“ wählen, dann startet die App wie eine normale App. Schlüssel und Zertifikat liegen in `data/phone/`.
+Löschst du den Ordner, müssen sich alle Geräte neu verbinden.
+
 ## Entwickeln
 
 | Befehl           | Zweck                                                                               |
@@ -22,8 +33,8 @@ Danach http://localhost:4600 öffnen und einmal **Alle Karten laden** klicken. D
 | `npm run e2e`    | Browser-Tests für Desktop und Handy (`CHROMIUM_PATH` für einen vorhandenen Browser) |
 | `npm run format` | Code formatieren                                                                    |
 
-`PORT`, `HOST` und `DB_PATH` lassen sich als Umgebungsvariablen setzen. Es gibt keine Anmeldung, deshalb ist der
-Server ohne `HOST` nur auf dem eigenen Rechner erreichbar.
+`PORT`, `PHONE_PORT` und `DB_PATH` lassen sich als Umgebungsvariablen setzen. Ohne `npm run phone` ist der Server nur auf
+dem eigenen Rechner erreichbar.
 
 ## Aufbau
 
@@ -41,7 +52,7 @@ Datenbank ändern: neue Migration ans Ende von `MIGRATIONS` in `server/db.ts` an
 2. Kollektionen, Tags und „Hab ich / Fehlt mir“
 3. Deck Building mit Liste fehlender Karten
 4. Price Charts
-5. Scanner, dafür HTTPS und Installation auf dem Handy
+5. Scanner
 
 ---
 

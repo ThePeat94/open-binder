@@ -1,0 +1,66 @@
+import { X509Certificate } from 'node:crypto'
+import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { buildApp } from './app.ts'
+import { openDb } from './db.ts'
+import { loadPhoneSetup, localAddresses } from './phone.ts'
+
+const KEY = 'ABCDEFGH2345'
+const app = () => buildApp({ db: openDb(':memory:'), accessKey: KEY })
+
+describe('access key', () => {
+  it('blocks devices without the key', async () => {
+    expect((await app().inject('/api/cards')).statusCode).toBe(401)
+    const page = await app().inject('/karten')
+    expect(page.statusCode).toBe(401)
+    expect(page.body).toContain('Gerät verbinden')
+  })
+
+  it('connects a device once and recognizes it afterwards', async () => {
+    const server = app()
+    const connect = await server.inject(`/?key=${KEY}`)
+    expect(connect.headers.location).toBe('/')
+    const cookie = String(connect.headers['set-cookie']).split(';')[0]
+    expect((await server.inject({ url: '/api/cards', headers: { cookie } })).statusCode).toBe(200)
+  })
+
+  it('accepts the key as typed by hand', async () => {
+    expect((await app().inject('/?key=abcd-efgh%202345')).statusCode).toBe(302)
+  })
+
+  it('stops accepting keys after too many wrong ones', async () => {
+    const server = app()
+    for (let attempt = 0; attempt < 20; attempt++) await server.inject('/?key=WRONG')
+    expect((await server.inject(`/?key=${KEY}`)).statusCode).toBe(401)
+  })
+})
+
+describe('loadPhoneSetup', () => {
+  let dir: string
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'phone-'))
+  })
+  afterEach(() => rmSync(dir, { recursive: true }))
+
+  it('keeps key and certificate until the address changes', async () => {
+    const first = await loadPhoneSetup(dir, ['192.168.1.5'])
+    expect(await loadPhoneSetup(dir, ['192.168.1.5'])).toEqual(first)
+    const moved = await loadPhoneSetup(dir, ['10.0.0.7'])
+    expect(moved.accessKey).toBe(first.accessKey)
+    expect(new X509Certificate(moved.https.cert).checkIP('10.0.0.7')).toBe('10.0.0.7')
+    expect(statSync(join(dir, 'access-key.txt')).mode & 0o777).toBe(0o600)
+  })
+})
+
+it('prefers Wi-Fi over VPN addresses', () => {
+  const entry = { netmask: '', mac: '', cidr: null, family: 'IPv4' as const, internal: false }
+  expect(
+    localAddresses({
+      utun3: [{ ...entry, address: '10.8.0.2' }],
+      lo0: [{ ...entry, address: '127.0.0.1', internal: true }],
+      en0: [{ ...entry, address: '192.168.1.5' }],
+    }),
+  ).toEqual(['192.168.1.5', '10.8.0.2'])
+})

@@ -4,12 +4,22 @@ import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { ZodType } from 'zod'
 import { type CardSearch, cardSearchSchema } from '../shared/api.ts'
+import { requireAccessKey } from './access.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import { createImporter, type Importer } from './import.ts'
 
-export function buildApp(options: { db: DatabaseSync; importer?: Importer; webRoot?: string }): FastifyInstance {
-  const { db, importer = createImporter(db), webRoot } = options
-  const app = Fastify()
+export type AppOptions = {
+  db: DatabaseSync
+  importer?: Importer
+  webRoot?: string
+  https?: { key: string; cert: string }
+  accessKey?: string
+}
+
+export function buildApp(options: AppOptions): FastifyInstance {
+  const { db, importer = createImporter(db), webRoot, https, accessKey } = options
+  const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
+  if (accessKey) requireAccessKey(app, accessKey)
 
   app.setValidatorCompiler<ZodType>(({ schema }) => (data) => {
     const result = schema.safeParse(data)
