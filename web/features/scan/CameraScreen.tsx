@@ -1,6 +1,6 @@
 import { Drawer, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { useIsWide } from '../../useIsWide.ts'
@@ -18,6 +18,8 @@ import { useCardScanner } from './useCardScanner.ts'
 import type { ScanResults } from './useScanResults.ts'
 import { useWholeScreen } from './useWholeScreen.ts'
 import { fitVideo } from './viewfinder.ts'
+import { ZoomControl } from './ZoomControl.tsx'
+import { useZoom } from './zoom.ts'
 
 type Props = {
   camera: Camera
@@ -34,9 +36,15 @@ type Props = {
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
   const isWide = useIsWide()
   const guide = useRef<HTMLDivElement>(null)
+  const zoom = useZoom()
   useWholeScreen(camera.state === 'running')
+
+  const { video } = camera
+  const placeImage = () => video.current && guide.current && fitVideo(video.current, guide.current, zoom.value)
+  useEffect(() => void placeImage())
   const isListOpen = sheet === 'cards'
   const { isFound, error } = useCardScanner(camera, guide, {
+    zoom: zoom.value,
     /** Beside the camera the list does not hide anything. */
     isPaused: results.isReadingPhoto || (sheet !== null && !(isListOpen && isWide)),
     onCard: results.onCard,
@@ -61,14 +69,15 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
   return (
     <AppFrame aside={isWide && isListOpen ? list : undefined}>
-      <section className={classes.screen} aria-label="Kamera">
+      <section className={classes.screen} aria-label="Kamera" {...zoom.pinch}>
         <VisuallyHidden component="h1">Scannen</VisuallyHidden>
         <video
-          ref={camera.video}
+          ref={video}
           className={classes.video}
           muted
           playsInline
-          onLoadedMetadata={({ currentTarget }) => guide.current && fitVideo(currentTarget, guide.current)}
+          onLoadedMetadata={placeImage}
+          onResize={placeImage}
         />
         <div className={classes.space}>
           <div ref={guide} className={classes.guide} data-found={isFound || undefined} />
@@ -88,7 +97,10 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
         <div className={classes.bottom}>
           {notice && <p className={classes.notice}>{notice}</p>}
-          <FinishSwitch className={classes.finish} value={defaults.finish} onChange={results.changeDefaults} />
+          <div className={classes.controls}>
+            <FinishSwitch className={classes.finish} value={defaults.finish} onChange={results.changeDefaults} />
+            <ZoomControl zoom={zoom} />
+          </div>
           <div className={classes.result} data-question={question !== undefined || undefined}>
             {question ? (
               <QuestionBox
@@ -101,7 +113,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
             ) : (
               <LatestCard
                 row={rows[0]}
-                hint="Halte eine Karte in den Rahmen. Wird es unscharf, geh etwas weiter weg."
+                hint="Halte eine Karte in den Rahmen. Mit dem Zoom passt du ihre Größe an."
                 onUndo={results.undo}
                 isUndoing={results.isUndoing}
                 onChoosePrinting={results.choosePrinting}

@@ -34,7 +34,11 @@ const DECK_TERMS = [
 ]
 
 const SCAN_TIPS = [
-  ['Abstand', 'Die Karte soll den Rahmen ausfüllen. Wird es unscharf, geh etwas weiter weg statt näher ran.'],
+  ['Abstand', 'Die Karte soll den Rahmen ausfüllen. Wird es unscharf, geh etwas weiter weg und stell den Zoom höher.'],
+  [
+    'Halterung',
+    'Hängt das Handy fest, stell den Zoom so ein, dass die Karte genau in den Rahmen passt. Die App merkt sich das.',
+  ],
   ['Licht', 'Hell und ohne Spiegelung. Bei Foils und Hüllen hilft es, die Karte leicht zu kippen.'],
   ['Untergrund', 'Einfarbig, am besten deutlich heller oder dunkler als der Kartenrand.'],
   [

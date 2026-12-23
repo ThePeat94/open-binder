@@ -50,7 +50,7 @@ export async function photoOf(card: CardSpec | null, seed: number): Promise<Buff
 type Camera = { width: number; height: number; card: { width: number; x: number; y: number } }
 /** Somebody holds every card into the frame of the app, which is not in the middle on the desktop. */
 const CAMERAS = {
-  phone: { width: 1080, height: 1920, card: { width: 702, x: 540, y: 960 } },
+  phone: { width: 1080, height: 1920, card: { width: 830, x: 540, y: 880 } },
   desktop: { width: 1280, height: 720, card: { width: 374, x: 640, y: 327 } },
 } satisfies Record<string, Camera>
 

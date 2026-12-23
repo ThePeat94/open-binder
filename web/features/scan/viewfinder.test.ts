@@ -1,30 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { zoomFor } from './viewfinder.ts'
+import { placeVideo } from './viewfinder.ts'
 
-/** How wide the card is in the camera image when it fills the guide, and how much of the short side that is. */
-function cardIn([videoWidth, videoHeight]: number[], [offsetWidth, offsetHeight]: number[], guideWidth: number) {
-  const video = { videoWidth, videoHeight, offsetWidth, offsetHeight } as HTMLVideoElement
-  const scale = Math.max(video.offsetWidth / video.videoWidth, video.offsetHeight / video.videoHeight)
-  const pixels = guideWidth / scale / zoomFor(video, guideWidth)
-  return { pixels: Math.round(pixels), share: pixels / Math.min(video.videoWidth, video.videoHeight) }
-}
+const camera = { videoWidth: 1080, videoHeight: 1920 }
+const phone = { x: 0, y: 0, width: 400, height: 800 }
+const guide = { x: 20, y: 140, width: 360, height: 500 }
+const middleOf = ({ x, y, width, height }: typeof phone) => [x + width / 2, y + height / 2]
 
-describe('zoom', () => {
-  it('keeps the card at a distance on a sharp camera, on small and on tall phones', () => {
-    for (const [screen, guide] of [
-      [[360, 640], 315],
-      [[412, 915], 375],
-    ] as const) {
-      expect(cardIn([2160, 3840], [...screen], guide)).toEqual({ pixels: 800, share: expect.closeTo(0.37) })
-    }
+describe('the camera image', () => {
+  it('covers the whole view and no more', () => {
+    expect(placeVideo(camera, phone, guide, 1)).toEqual({ x: -25, y: 0, width: 450, height: 800 })
   })
 
-  it('does not force the card closer on a camera with less detail, but keeps the small print readable', () => {
-    expect(cardIn([1080, 1920], [360, 640], 315)).toEqual({ pixels: 702, share: expect.closeTo(0.65) })
+  it('moves its middle to the guide once it is enlarged', () => {
+    const place = placeVideo(camera, phone, guide, 1.5)
+    expect([place.width, place.height]).toEqual([675, 1200])
+    expect(middleOf(place)).toEqual(middleOf(guide))
   })
 
-  it('never shrinks the image', () => {
-    const webcam = { videoWidth: 1280, videoHeight: 720, offsetWidth: 1204, offsetHeight: 720 }
-    expect(zoomFor(webcam, 370)).toBe(1)
+  it('leaves no gap at the edge, even when the guide is far from the middle', () => {
+    expect(placeVideo(camera, phone, { ...guide, y: 0, height: 200 }, 1.1).y).toBeCloseTo(-80)
+  })
+
+  it('shows more than the view when it is made smaller', () => {
+    const place = placeVideo(camera, phone, guide, 0.8)
+    expect(place.width).toBeCloseTo(360)
+    expect(place.height).toBeCloseTo(640)
+    expect(middleOf(place)[0]).toBeCloseTo(200)
+    expect(place.y).toBeGreaterThanOrEqual(0)
   })
 })

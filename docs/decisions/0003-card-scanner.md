@@ -25,8 +25,10 @@ nicht.
 - Ohne lesbares Kleingedrucktes gilt der Druck, den dieselbe Karte in dieser Sitzung schon hatte, sonst der neueste
   normale Druck in der gewählten Ausführung. Die App schreibt „Druck geraten“ dazu und bietet die anderen an.
 - Foil erkennt der Scanner nicht, das stellt man selbst um.
-- Die Kamera wird so vergrößert, dass die Karte etwa 800 Bildpunkte breit ist, aber höchstens 65 % der kurzen Bildseite
-  einnimmt. So muss man nicht näher ran, als viele Handys scharf stellen können.
+- Das Kamerabild erscheint ohne Vergrößerung. Der Zoom lässt sich mit zwei Fingern oder −/+ von 0,5- bis 4-fach
+  einstellen, jedes Gerät merkt sich seinen Wert. Anfangs vergrößerte die App von selbst auf etwa 800 Bildpunkte
+  Kartenbreite, damit man nicht näher ran muss, als viele Handys scharf stellen. Für Handys in einer festen Halterung
+  passte das nicht. Für die Erkennung wird die Karte weiterhin auf höchstens etwa 800 Bildpunkte verkleinert.
 
 ## Messwerte
 

@@ -23,7 +23,7 @@ Zertifikat: „Erweitert“ und dann „Weiter“ (iPhone: „Details einblenden
 
 ### Als App installieren
 
-Auf dem Handy unter **Karten**, Filter, ganz unten **Als App installieren** antippen. Die Seite zeigt die Schritte für dein
+Auf dem Handy oben auf **Installieren** tippen, oder unter **Karten**, Filter, ganz unten auf **Als App installieren**. Die Seite zeigt die Schritte für dein
 Gerät:
 
 1. Einmal das Zertifikat laden und ihm in den Einstellungen des Handys vertrauen. Ohne das erlaubt Android keine
@@ -42,7 +42,9 @@ Ordner, müssen sich alle Geräte neu verbinden und dem neuen Zertifikat vertrau
 2. Auf dem Handy über `npm run phone` öffnen. Ohne diese gesicherte Verbindung gibt der Browser die Kamera nicht frei, ein
    Foto auswählen geht trotzdem.
 3. Kollektion, Sprache und Zustand über das Zahnrad einstellen, Normal oder Foil unter dem Rahmen.
-4. Karte in den Rahmen halten. Erkannte Karten landen sofort in der Kollektion, unten stehen Name, Druck und Preis.
+4. Karte in den Rahmen halten. Passt ihre Größe nicht, stell den Zoom mit −/+ oder zwei Fingern ein. Das hilft vor allem,
+   wenn das Handy in einer Halterung hängt.
+5. Erkannte Karten landen sofort in der Kollektion, unten stehen Name, Druck und Preis.
 
 Liest die App das Kleingedruckte nicht, steht dort „Druck geraten“ und du tippst auf den richtigen Druck. Ist sie sich bei
 der Karte selbst nicht sicher, fragt sie und trägt nichts ein. Tipps für gute Bilder stehen in der App hinter dem Zahnrad.

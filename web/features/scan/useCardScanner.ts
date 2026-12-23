@@ -7,6 +7,7 @@ import { createTracker } from './vision/tracker.ts'
 import { startVision } from './vision/vision.ts'
 
 type Options = {
+  zoom: number
   isPaused: boolean
   onCard: (card: FoundCard, answered: Question | null) => void
   onQuestion: (question: Question) => void
@@ -23,12 +24,12 @@ const lastCard = createTracker()
 export function useCardScanner(
   { video, state }: Camera,
   guide: RefObject<HTMLElement | null>,
-  { isPaused, ...events }: Options,
+  { zoom, isPaused, ...events }: Options,
 ) {
   const [isFound, setFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const latest = useRef(events)
-  latest.current = events
+  const latest = useRef({ ...events, zoom })
+  latest.current = { ...events, zoom }
   const isScanning = state === 'running' && !isPaused
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function useCardScanner(
         ...sensesWith(vision),
         async look(onlyChanges, misses) {
           if (!video.current || !guide.current) return []
-          const { image, guide: area } = await takeImage(video.current, guide.current, misses)
+          const { image, guide: area } = await takeImage(video.current, guide.current, latest.current.zoom, misses)
           return vision.look(image, area, onlyChanges)
         },
       },
