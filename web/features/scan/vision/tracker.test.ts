@@ -19,6 +19,15 @@ it.each([
   expect(play(images)).toBe(reported)
 })
 
+it('does not count a card again because one image was blurred after a long pause', () => {
+  const tracker = createTracker()
+  tracker.see('a', 0)
+  tracker.see('a', 100)
+  tracker.see(null, 2000)
+  tracker.see('a', 2100)
+  expect(tracker.see('a', 2200)).toBe(false)
+})
+
 it('starts over after a reset', () => {
   const tracker = createTracker()
   tracker.see('a', 0)

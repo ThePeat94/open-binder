@@ -65,6 +65,13 @@ export function choosePrinting<T extends Printing>(printings: T[], text: string)
   }
 }
 
+/** For cards whose small print is unreadable. The server lists the newest printings first. */
+export function guessPrinting<T extends Printing & { sameLook: boolean }>(printings: T[]): T {
+  const alike = printings.filter(({ sameLook }) => sameLook)
+  const likely = alike.length ? alike : printings
+  return likely.find(isRegular) ?? (likely[0] as T)
+}
+
 /** Promos carry the number of the regular card, reprints on "The List" also its set: "12s" and "MM2-12". */
 function printedNumber({ collectorNumber }: Printing): string {
   return String(Number(/(\d+)\D*$/.exec(collectorNumber)?.[1] ?? Number.NaN))
