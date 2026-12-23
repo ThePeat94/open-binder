@@ -21,13 +21,15 @@ import { toSummary } from './summary.ts'
 
 const deckNotFound = () => new UserError('Dieses Deck gibt es nicht mehr.', 404)
 
-const DECKS = 'SELECT id, name, format, updated_at AS updatedAt FROM decks'
+const DECKS = 'SELECT id, name, format, built, updated_at AS updatedAt FROM decks'
+type DeckRow = Omit<Deck, 'built'> & { built: number }
+const toDeck = (row: DeckRow): Deck => ({ ...row, built: row.built === 1 })
 
 export function listDecks(db: DatabaseSync): DeckSummary[] {
-  const decks = db.prepare(`${DECKS} ORDER BY updated_at DESC, id DESC`).all() as Deck[]
+  const decks = db.prepare(`${DECKS} ORDER BY updated_at DESC, id DESC`).all() as DeckRow[]
   const read = deckReader(db)
   return decks.map((deck) => {
-    const { list: _list, needs: _needs, stats: _stats, ...summary } = read(deck)
+    const { list: _list, needs: _needs, stats: _stats, ...summary } = read(toDeck(deck))
     return summary
   })
 }
@@ -66,9 +68,9 @@ const sum = <Item>(items: Item[], value: (item: Item) => number) =>
   items.reduce((total, item) => total + value(item), 0)
 
 export function findDeck(db: DatabaseSync, id: number): Deck {
-  const deck = db.prepare(`${DECKS} WHERE id = ?`).get(id)
+  const deck = db.prepare(`${DECKS} WHERE id = ?`).get(id) as DeckRow | undefined
   if (!deck) throw deckNotFound()
-  return deck as Deck
+  return toDeck(deck)
 }
 
 function readCards(
@@ -114,8 +116,8 @@ export function createDeck(db: DatabaseSync, { name, format }: Pick<Deck, 'name'
 }
 
 export function updateDeck(db: DatabaseSync, id: number, patch: DeckPatch): Deck {
-  const { name, format } = { ...findDeck(db, id), ...patch }
-  db.prepare('UPDATE decks SET name = ?, format = ? WHERE id = ?').run(name, format, id)
+  const { name, format, built } = { ...findDeck(db, id), ...patch }
+  db.prepare('UPDATE decks SET name = ?, format = ?, built = ? WHERE id = ?').run(name, format, Number(built), id)
   touch(db, id)
   return findDeck(db, id)
 }

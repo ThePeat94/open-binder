@@ -25,7 +25,7 @@ export const deckImportSchema = z.object({
 })
 export type DeckImport = z.input<typeof deckImportSchema>
 
-export const deckPatchSchema = z.object({ name: deckName, format: deckFormat }).partial()
+export const deckPatchSchema = z.object({ name: deckName, format: deckFormat, built: z.boolean() }).partial()
 export type DeckPatch = z.infer<typeof deckPatchSchema>
 
 const MAX_CHANGE = 999
@@ -53,7 +53,14 @@ export type DeckChange = z.infer<typeof deckChangesSchema>['changes'][number]
 
 export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
 
-export type Deck = { id: number; name: string; format: Format | null; updatedAt: string }
+export type Deck = {
+  id: number
+  name: string
+  format: Format | null
+  /** The deck exists in sleeves and uses its cards. Otherwise it is only an idea. */
+  built: boolean
+  updatedAt: string
+}
 
 export type DeckCard = {
   section: Section
@@ -112,7 +119,7 @@ export type DeckStats = {
 }
 
 /** A deck that contains a card in any printing. */
-export type CardDeck = { id: number; name: string; section: Section; quantity: number }
+export type CardDeck = { id: number; name: string; built: boolean; section: Section; quantity: number }
 
 /** How many copies of a card the deck needs outside of "maybe", compared with the copies in all collections. */
 export type DeckNeed = {
@@ -123,8 +130,9 @@ export type DeckNeed = {
   owned: number
   /** Copies to buy. Always 0 for the five basic lands, which hardly anyone keeps track of. */
   missing: number
-  /** Owned copies this deck needs although other decks already use them. */
+  /** Owned copies this deck needs although other built decks already use them. */
   borrowed: number
+  /** Built decks with this card. */
   otherDecks: { id: number; name: string; quantity: number }[]
   /** Lowest price for one copy in any printing. */
   price: number | null

@@ -18,6 +18,7 @@ beforeEach(() => {
 
 const cardId = (q: string) => searchCards(db, cardSearchSchema.parse({ q })).cards[0]?.id ?? ''
 const newDeck = (name = 'Burn') => createDeck(db, { name, format: 'modern' }).id
+const builtDeck = (name?: string) => updateDeck(db, newDeck(name), { built: true }).id
 const add = (deck: number, q: string, quantity = 1, section: Section = 'main') =>
   changeDeck(db, deck, [{ cardId: cardId(q), section, quantity }])
 const contents = (deck: number) =>
@@ -37,17 +38,18 @@ describe('decks', () => {
     ])
   })
 
-  it('changes name and format separately', () => {
+  it('changes name, format and whether it is built separately', () => {
     const deck = newDeck()
     updateDeck(db, deck, { name: 'Rot' })
-    expect(updateDeck(db, deck, { format: null })).toMatchObject({ name: 'Rot', format: null })
+    expect(updateDeck(db, deck, { format: null })).toMatchObject({ name: 'Rot', format: null, built: false })
+    expect(updateDeck(db, deck, { built: true })).toMatchObject({ name: 'Rot', format: null, built: true })
   })
 
   it('copies a deck that then changes on its own', () => {
-    const deck = newDeck()
+    const deck = builtDeck()
     add(deck, 'bolt', 4)
     const copy = copyDeck(db, deck)
-    expect(copy).toMatchObject({ name: 'Burn (Kopie)', format: 'modern' })
+    expect(copy).toMatchObject({ name: 'Burn (Kopie)', format: 'modern', built: false })
     add(copy.id, 'bolt', -4)
     expect([contents(deck), contents(copy.id)]).toEqual([['main 4 Lightning Bolt (clu)'], []])
   })
@@ -113,31 +115,31 @@ describe('owned and missing cards', () => {
     expect(getDeck(db, deck).list[0]?.card).toMatchObject({ name: 'Bloodbraid Elf', owned: 0 })
   })
 
-  it('names other decks that use the same copies', () => {
-    const [burn, zoo] = [newDeck(), newDeck('Zoo')]
+  it('names other built decks that use the same copies', () => {
+    const [burn, zoo] = [newDeck(), builtDeck('Zoo')]
     own('bolt', 5)
     add(burn, 'bolt', 4)
     add(zoo, 'bolt s:lea', 3)
-    add(newDeck('Idee'), 'bolt', 4, 'maybe')
+    add(builtDeck('Vielleicht'), 'bolt', 4, 'maybe')
     expect(need(burn, 'Lightning Bolt')).toMatchObject({
       missing: 0,
       borrowed: 2,
       otherDecks: [{ id: zoo, name: 'Zoo', quantity: 3 }],
     })
-    expect(need(zoo, 'Lightning Bolt')).toMatchObject({ missing: 0, borrowed: 2 })
+    expect(need(zoo, 'Lightning Bolt')).toMatchObject({ missing: 0, borrowed: 0, otherDecks: [] })
     expect(listDecks(db).map(({ name, borrowed }) => [name, borrowed])).toContainEqual(['Burn', 2])
   })
 
   it('tells for a card in which decks it is', () => {
-    const [burn, zoo] = [newDeck(), newDeck('Zoo')]
+    const [burn, zoo] = [builtDeck(), newDeck('Zoo')]
     add(burn, 'bolt s:clu', 3)
     add(burn, 'bolt s:lea', 1)
     add(burn, 'bolt', 2, 'side')
     add(zoo, 'bolt', 4, 'maybe')
     expect(getCard(db, cardId('bolt'))?.decks).toEqual([
-      { id: burn, name: 'Burn', section: 'main', quantity: 4 },
-      { id: burn, name: 'Burn', section: 'side', quantity: 2 },
-      { id: zoo, name: 'Zoo', section: 'maybe', quantity: 4 },
+      { id: burn, name: 'Burn', built: true, section: 'main', quantity: 4 },
+      { id: burn, name: 'Burn', built: true, section: 'side', quantity: 2 },
+      { id: zoo, name: 'Zoo', built: false, section: 'maybe', quantity: 4 },
     ])
   })
 

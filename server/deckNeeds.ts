@@ -21,12 +21,13 @@ export function cardFacts(db: DatabaseSync): (oracleId: string) => CardFacts {
 
 type DeckUse = { oracleId: string; id: number; name: string; quantity: number }
 
+/** Only built decks use their cards. */
 export function readDeckUses(db: DatabaseSync): Map<string, DeckUse[]> {
   const uses = db
     .prepare(
       `SELECT cards.oracle_id AS oracleId, decks.id, decks.name, sum(quantity) AS quantity
        FROM deck_cards JOIN cards ON cards.id = card_id JOIN decks ON decks.id = deck_id
-       WHERE section != 'maybe'
+       WHERE built AND section != 'maybe'
        GROUP BY cards.oracle_id, decks.id ORDER BY decks.name, decks.id`,
     )
     .all() as DeckUse[]
@@ -66,12 +67,13 @@ export function deckNeeds(
 }
 
 export function listCardDecks(db: DatabaseSync, oracleId: string): CardDeck[] {
-  return db
+  const decks = db
     .prepare(
-      `SELECT decks.id, decks.name, section, sum(quantity) AS quantity
+      `SELECT decks.id, decks.name, built, section, sum(quantity) AS quantity
        FROM cards JOIN deck_cards ON card_id = cards.id JOIN decks ON decks.id = deck_id
        WHERE oracle_id = ?
        GROUP BY decks.id, section ORDER BY decks.name, decks.id, section`,
     )
-    .all(oracleId) as CardDeck[]
+    .all(oracleId) as (Omit<CardDeck, 'built'> & { built: number })[]
+  return decks.map((deck) => ({ ...deck, built: deck.built === 1 }))
 }
