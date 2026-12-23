@@ -18,10 +18,21 @@ Solange der Server läuft, holt er danach einmal am Tag selbst neue Kartendaten 
 npm run phone
 ```
 
-Den QR-Code im Terminal mit dem Handy scannen, beide Geräte im selben WLAN. Der Browser warnt einmal vor dem
-selbst erstellten Zertifikat: „Erweitert“ und dann „Weiter“ (iPhone: „Details einblenden“, „Website öffnen“). Danach
-im Browser-Menü „Zum Home-Bildschirm“ wählen, dann startet die App wie eine normale App. Schlüssel und Zertifikat liegen in `data/phone/`.
-Löschst du den Ordner, müssen sich alle Geräte neu verbinden.
+Den QR-Code im Terminal mit dem Handy scannen, beide Geräte im selben WLAN. Der Browser warnt vor dem selbst erstellten
+Zertifikat: „Erweitert“ und dann „Weiter“ (iPhone: „Details einblenden“, „Website öffnen“).
+
+### Als App installieren
+
+Auf dem Handy unter **Karten**, Filter, ganz unten **Als App installieren** antippen. Die Seite zeigt die Schritte für dein
+Gerät:
+
+1. Einmal das Zertifikat laden und ihm in den Einstellungen des Handys vertrauen. Ohne das erlaubt Android keine
+   Installation. Danach verschwindet auch die Warnung im Browser.
+2. Die Seite neu öffnen und **Installieren** antippen, auf dem iPhone Teilen und „Zum Home-Bildschirm“.
+
+Das Zertifikat gilt nur für Adressen im Heimnetz und für Namen, die auf `.local` enden. Brauchst du es nicht mehr, lösch
+„Deck Tracker“ in den Einstellungen des Handys wieder. Schlüssel und Zertifikat liegen in `data/phone/`. Löschst du den
+Ordner, müssen sich alle Geräte neu verbinden und dem neuen Zertifikat vertrauen.
 
 ## Karten scannen
 

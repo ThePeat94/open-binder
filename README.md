@@ -26,6 +26,7 @@ all cards in the scanner tests.
 - **Collect** in any number of collections, with tags, condition, language and foil. CSV import and export.
 - **Build decks** with rule checks per format, statistics, import from Arena, Moxfield and MTGO lists, and a shopping list
   of the missing cards.
+- **Install it** on the phone as an app. While scanning, the camera fills the whole screen.
 - **Follow prices** per printing and for the whole collection, recorded once a day.
 
 ![Search results for cheap red goblins, with the matching filters set](docs/images/search.webp)

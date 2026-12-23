@@ -1,5 +1,7 @@
-import { Kbd, Modal, Stack, Table, Title } from '@mantine/core'
+import { Button, Kbd, Modal, Stack, Table, Title } from '@mantine/core'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useInstall } from '../../install.ts'
 
 const SYNTAX = [
   ['bolt', 'Name enthält „bolt“'],
@@ -59,9 +61,21 @@ const SHORTCUTS = [
 ]
 
 export function HelpModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  const { isInstalled } = useInstall()
   return (
     <Modal opened={opened} onClose={onClose} title="Hilfe" size="lg">
       <Stack gap="md">
+        {!isInstalled && (
+          <Button
+            variant="default"
+            component={Link}
+            to="/installieren"
+            onClick={onClose}
+            style={{ alignSelf: 'start' }}
+          >
+            Als App installieren
+          </Button>
+        )}
         <Section
           title="Suchfelder"
           rows={SYNTAX.map(([example, meaning]) => [<code key={example}>{example}</code>, meaning])}

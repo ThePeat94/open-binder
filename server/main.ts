@@ -35,6 +35,7 @@ if (process.argv.includes('--phone')) {
     console.log(`\nMit dem Handy im selben WLAN scannen:\n`)
     console.log(await QRCode.toString(`${main}/?key=${accessKey}`, { type: 'terminal', small: true }))
     console.log(`Oder öffnen: ${main}\nSchlüssel: ${accessKey}`)
+    console.log('Als App installieren: auf dem Handy unter Karten, Filter, ganz unten.')
     if (others.length) console.log(`Klappt das nicht, probiere: ${others.join(', ')}`)
   } else {
     console.log('Keine Netzwerkverbindung gefunden. Verbinde den Rechner mit dem WLAN und starte neu.')

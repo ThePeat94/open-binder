@@ -2,9 +2,10 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 0 12px;
+  padding: env(safe-area-inset-top) 12px 0;
   border-color: var(--line);
-  background: var(--raised);
+  /* iPhones write the time in white over this part. */
+  background: linear-gradient(#262438 env(safe-area-inset-top), var(--raised) 0);
 }
 
 .navbar {
@@ -92,8 +93,9 @@
 .mobileInfo {
   margin-top: 24px;
 
-  > button {
-    margin-right: 8px;
+  > button,
+  > a {
+    margin: 0 8px 8px 0;
   }
 }
 

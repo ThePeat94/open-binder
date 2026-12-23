@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useImport } from '../api/queries.ts'
 import { HelpModal } from '../features/help/HelpModal.tsx'
+import { useInstall } from '../install.ts'
 import { useIsWide } from '../useIsWide.ts'
 import { useShortcuts } from '../useShortcuts.ts'
 import classes from './AppFrame.module.css'
@@ -39,6 +40,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
   const [help, helpActions] = useDisclosure(false)
   const { colorScheme, toggleColorScheme } = useMantineColorScheme()
   const cardImport = useImport()
+  const { isInstalled } = useInstall()
 
   const filtersVisible = isWide ? filtersOpen : mobileFilters
   const toggleFilters = () => (isWide ? setFiltersOpen(!filtersOpen) : mobileFilterActions.toggle())
@@ -51,7 +53,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
   return (
     <AppShell
       layout={isWide ? 'alt' : 'default'}
-      header={isFullScreen ? undefined : { height: 60 }}
+      header={isFullScreen ? undefined : { height: 'calc(60px + env(safe-area-inset-top))' }}
       navbar={{
         width: RAIL_WIDTH + (filters && filtersOpen ? FILTER_WIDTH : 0),
         breakpoint: 'md',
@@ -111,6 +113,11 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
               <Button variant="default" size="xs" onClick={helpActions.open}>
                 Hilfe
               </Button>
+              {!isInstalled && (
+                <Button variant="default" size="xs" component={Link} to="/installieren">
+                  Als App installieren
+                </Button>
+              )}
               <StatusBar status={cardImport.status} onUpdate={cardImport.start} />
             </Box>
           </section>

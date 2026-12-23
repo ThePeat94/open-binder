@@ -125,6 +125,12 @@ const setRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/sets/SetPage.tsx'), 'SetPage'),
 })
 
+const installRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/installieren',
+  component: lazyRouteComponent(() => import('./features/install/InstallPage.tsx'), 'InstallPage'),
+})
+
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
@@ -136,6 +142,7 @@ export const router = createRouter({
     deckRoute,
     setsRoute,
     setRoute,
+    installRoute,
   ]),
   defaultPreload: 'intent',
   scrollRestoration: true,
