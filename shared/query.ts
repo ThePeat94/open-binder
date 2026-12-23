@@ -1,0 +1,178 @@
+import { COLORS, FORMATS, type Format, RARITIES, type Rarity } from './api.ts'
+
+export const TERM_KINDS = [
+  'name',
+  'type',
+  'text',
+  'color',
+  'identity',
+  'mv',
+  'rarity',
+  'set',
+  'format',
+  'include',
+] as const
+export type TermKind = (typeof TERM_KINDS)[number]
+export type Operator = ':' | '=' | '<' | '>' | '<=' | '>='
+
+export type Term = {
+  kind: TermKind | 'unknown'
+  operator: Operator
+  value: string
+  negated: boolean
+  start: number
+  end: number
+  /** Where the value begins, so the search bar can color key and value differently. */
+  valueStart: number
+  problem?: string
+}
+
+const KEYS: Record<string, TermKind> = {
+  name: 'name',
+  n: 'name',
+  type: 'type',
+  t: 'type',
+  oracle: 'text',
+  o: 'text',
+  color: 'color',
+  c: 'color',
+  identity: 'identity',
+  id: 'identity',
+  ci: 'identity',
+  mv: 'mv',
+  cmc: 'mv',
+  rarity: 'rarity',
+  r: 'rarity',
+  set: 'set',
+  s: 'set',
+  e: 'set',
+  format: 'format',
+  f: 'format',
+  include: 'include',
+}
+
+const SHORT_KEY: Record<TermKind, string> = {
+  name: 'name',
+  type: 't',
+  text: 'o',
+  color: 'c',
+  identity: 'id',
+  mv: 'mv',
+  rarity: 'r',
+  set: 's',
+  format: 'f',
+  include: 'include',
+}
+
+const COLOR_NAMES: Record<string, string> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+  colorless: '',
+  c: '',
+  azorius: 'WU',
+  dimir: 'UB',
+  rakdos: 'BR',
+  gruul: 'RG',
+  selesnya: 'WG',
+  orzhov: 'WB',
+  izzet: 'UR',
+  golgari: 'BG',
+  boros: 'WR',
+  simic: 'UG',
+  esper: 'WUB',
+  grixis: 'UBR',
+  jund: 'BRG',
+  naya: 'WRG',
+  bant: 'WUG',
+  abzan: 'WBG',
+  jeskai: 'WUR',
+  sultai: 'UBG',
+  mardu: 'WBR',
+  temur: 'URG',
+}
+
+const RARITY_LETTERS: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' }
+
+const TERM = /(-?)(?:([a-z]+)(<=|>=|[:=<>]))?("[^"]*"?|[^\s"]+)/gi
+
+export function parseQuery(query: string): Term[] {
+  return [...query.matchAll(TERM)].map((match) => {
+    const [whole, minus = '', key, operator, raw = ''] = match
+    const start = match.index
+    const kind = key ? (KEYS[key.toLowerCase()] ?? 'unknown') : 'name'
+    const term: Term = {
+      kind,
+      operator: (operator as Operator | undefined) ?? ':',
+      value: raw.replaceAll('"', ''),
+      negated: minus === '-',
+      start,
+      end: start + whole.length,
+      valueStart: start + whole.length - raw.length,
+    }
+    const problem = kind === 'unknown' ? `„${key}“ ist kein Suchfeld.` : findProblem(term)
+    return problem ? { ...term, problem } : term
+  })
+}
+
+function findProblem({ kind, value }: Term): string | undefined {
+  switch (kind) {
+    case 'color':
+    case 'identity':
+      return parseColors(value) === null ? `„${value}“ ist keine Farbe. Nutze w, u, b, r, g oder c.` : undefined
+    case 'mv':
+      return Number.isNaN(Number(value)) ? `„${value}“ ist kein Manawert.` : undefined
+    case 'rarity':
+      return parseRarities(value) === null ? `„${value}“ ist keine Seltenheit.` : undefined
+    case 'format':
+      return parseFormat(value) === null ? `„${value}“ ist kein Format.` : undefined
+    case 'include':
+      return value === 'extras' ? undefined : 'Möglich ist nur include:extras.'
+    default:
+      return undefined
+  }
+}
+
+/** Returns letters in WUBRG order, an empty string for colorless, or null when invalid. */
+export function parseColors(value: string): string | null {
+  const lower = value.toLowerCase()
+  const named = COLOR_NAMES[lower]
+  if (named !== undefined) return named
+  const letters = new Set(lower.toUpperCase())
+  if (!letters.size || [...letters].some((letter) => !COLORS.includes(letter as never))) return null
+  return COLORS.filter((color) => letters.has(color)).join('')
+}
+
+export function parseRarities(value: string): Rarity[] | null {
+  const rarities = value
+    .toLowerCase()
+    .split(',')
+    .map((part) => RARITY_LETTERS[part] ?? part)
+  return rarities.every((rarity): rarity is Rarity => RARITIES.includes(rarity as Rarity)) ? rarities : null
+}
+
+export function parseFormat(value: string): Format | null {
+  const lower = value.toLowerCase()
+  if (lower === 'edh') return 'commander'
+  return FORMATS.find((format) => format === lower) ?? null
+}
+
+export type NewTerm = { operator?: Operator; value: string }
+
+/** Replaces all non-negated terms of one kind and leaves the rest of the query as typed. */
+export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
+  let rest = query
+  for (const term of parseQuery(query).reverse()) {
+    if (term.kind === kind && !term.negated) rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
+  }
+  const added = terms.map(({ operator = ':', value }) => {
+    return `${SHORT_KEY[kind]}${operator}${/\s/.test(value) ? `"${value}"` : value}`
+  })
+  return [rest.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
+}
+
+export function findTerms(query: string, kind: TermKind): Term[] {
+  return parseQuery(query).filter((term) => term.kind === kind && !term.negated && !term.problem)
+}

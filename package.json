@@ -1,0 +1,50 @@
+{
+  "name": "mtg-deck-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "vite build && node server/main.ts",
+    "dev": "concurrently -k -n server,web \"node --watch server/main.ts\" \"vite\"",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fontsource-variable/recursive": "^5.3.1",
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.61.0",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-router": "^1.172.0",
+    "fastify": "^5.12.10",
+    "mana-font": "^1.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "happy-dom": "^21.0.4",
+    "postcss": "^8.5.35",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

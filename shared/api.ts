@@ -1,0 +1,98 @@
+import { z } from 'zod'
+
+export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
+export type Color = (typeof COLORS)[number]
+
+export const RARITIES = ['common', 'uncommon', 'rare', 'mythic', 'special', 'bonus'] as const
+export type Rarity = (typeof RARITIES)[number]
+
+export const FORMATS = [
+  'standard',
+  'pioneer',
+  'modern',
+  'legacy',
+  'vintage',
+  'commander',
+  'pauper',
+  'paupercommander',
+  'brawl',
+  'oathbreaker',
+  'premodern',
+  'oldschool',
+] as const
+export type Format = (typeof FORMATS)[number]
+
+export const SORTS = ['name', 'cmc', 'price', 'released'] as const
+export type Sort = (typeof SORTS)[number]
+
+const flag = z.stringbool().default(false)
+
+export const cardSearchSchema = z.object({
+  q: z.string().max(500).default(''),
+  sort: z.enum(SORTS).default('name'),
+  desc: flag,
+  prints: flag,
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(200).default(60),
+})
+export type CardSearch = z.infer<typeof cardSearchSchema>
+
+export type CardSummary = {
+  id: string
+  oracleId: string
+  name: string
+  manaCost: string
+  typeLine: string
+  oracleText: string
+  rarity: Rarity
+  setCode: string
+  setName: string
+  collectorNumber: string
+  colors: Color[]
+  image: string | null
+  price: number | null
+  printings: number
+}
+
+export type CardPage = { total: number; cards: CardSummary[] }
+
+export type Printing = {
+  id: string
+  setCode: string
+  setName: string
+  collectorNumber: string
+  releasedAt: string
+  rarity: Rarity
+  finishes: string[]
+  eur: number | null
+  eurFoil: number | null
+  eurEtched: number | null
+}
+
+export type CardDetail = Printing & {
+  oracleId: string
+  name: string
+  manaCost: string
+  typeLine: string
+  oracleText: string
+  colors: Color[]
+  power: string | null
+  toughness: string | null
+  loyalty: string | null
+  artist: string | null
+  legalities: Record<string, string>
+  images: string[]
+  scryfallUrl: string | null
+  cardmarketUrl: string | null
+  printings: Printing[]
+}
+
+export type SetInfo = { code: string; name: string; releasedAt: string; cards: number }
+
+export type ImportStatus = {
+  state: 'idle' | 'running' | 'failed'
+  percent: number
+  error: string | null
+  cards: number
+  dataFrom: string | null
+}
