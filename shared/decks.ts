@@ -13,6 +13,7 @@ export const newDeckSchema = z.object({
   /** Without a name the one from the text is used. */
   name: deckName.optional(),
   format: deckFormat.default(null),
+  built: z.boolean().default(false),
   /** A deck list to start with. */
   text: deckText.default(''),
 })

@@ -141,3 +141,31 @@ test('shows statistics and copies the missing cards for a shop', async ({ page, 
     '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets // Insectile Aberration\n',
   )
 })
+
+test('copies a deck as text, duplicates it and brings it back after deleting', async ({ page, db, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const id = addDeck(db, 'Burn', '3 Lightning Bolt (LEA)\n1 Lightning Bolt (CLU)\n\nSideboard\n2 Sol Ring')
+  updateDeck(db, id, { built: true })
+  const choose = async (item: string) => {
+    await page.getByRole('button', { name: 'Deck bearbeiten' }).click()
+    await page.getByRole('menuitem', { name: item, exact: true }).click()
+  }
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.goto(`/decks/${id}`)
+  await choose('Liste kopieren')
+  await expect.poll(clipboard).toMatch(/Sideboard\n2 Sol Ring \(/)
+  await choose('Liste nur mit Namen kopieren')
+  await expect.poll(clipboard).toContain('Sideboard\n2 Sol Ring\n')
+
+  await choose('Deck duplizieren')
+  await expect(page.getByRole('heading', { name: 'Burn (Kopie)' })).toBeVisible()
+  await choose('Löschen')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('link', { name: /Burn/ }).click()
+  await choose('Löschen')
+  await expect(page.getByText('Gib deinem ersten Deck einen')).toBeVisible()
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await page.getByRole('link', { name: /Burn 4 Karten R Modern Gebaut/ }).click()
+  await expect(page.getByRole('button', { name: 'Lightning Bolt: 3, Anzahl eingeben' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sideboard 2' })).toBeVisible()
+})

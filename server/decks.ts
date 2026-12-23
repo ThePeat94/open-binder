@@ -115,8 +115,12 @@ function isLegalInAnyPrinting(db: DatabaseSync, oracleId: string, format: Format
   return printing !== undefined
 }
 
-export function createDeck(db: DatabaseSync, { name, format }: Pick<Deck, 'name' | 'format'>): Deck {
-  const { lastInsertRowid } = db.prepare('INSERT INTO decks (name, format) VALUES (?, ?)').run(name, format)
+type NewDeckRow = Pick<Deck, 'name' | 'format'> & { built?: boolean }
+
+export function createDeck(db: DatabaseSync, { name, format, built = false }: NewDeckRow): Deck {
+  const { lastInsertRowid } = db
+    .prepare('INSERT INTO decks (name, format, built) VALUES (?, ?, ?)')
+    .run(name, format, Number(built))
   return findDeck(db, Number(lastInsertRowid))
 }
 

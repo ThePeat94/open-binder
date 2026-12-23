@@ -37,7 +37,7 @@ export function DeckPage() {
   const [importing, importActions] = useDisclosure(false)
   useShortcuts({ z: runUndo })
 
-  if (!deck) {
+  if (!deck || error) {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>
   }
 

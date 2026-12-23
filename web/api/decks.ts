@@ -9,6 +9,7 @@ import type {
   DeckSummary,
   NewDeck,
 } from '../../shared/decks.ts'
+import { formatDeckText } from '../../shared/deckText.ts'
 import { hideUndo, showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
 import { request, send, useChange } from './request.ts'
@@ -53,6 +54,21 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
         showUndo(`${formatCards(result.added)} hinzugefügt`, () => edit.mutate({ changes: negate(result.changes) }))
       }
       onDone(result)
+    },
+    isDeckData,
+  )
+}
+
+export const useCopyDeck = (id: number, onCopied: (copy: Deck) => void) =>
+  useChange((_: undefined) => send<Deck>('POST', `/api/decks/${id}/copy`), onCopied, isDeckData)
+
+export function useDeleteDeck({ id, name, format, built, list }: DeckDetail, onDeleted: () => void) {
+  const restore = useCreateDeck(() => {})
+  return useChange(
+    (_: undefined) => send('DELETE', `/api/decks/${id}`),
+    () => {
+      showUndo(`„${name}“ gelöscht`, () => restore.mutate({ name, format, built, text: formatDeckText(list) }))
+      onDeleted()
     },
     isDeckData,
   )

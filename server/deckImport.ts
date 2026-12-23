@@ -12,11 +12,11 @@ const MAX_NAME = 80
 
 export function createDeckFromText(
   db: DatabaseSync,
-  { name, format, text }: z.output<typeof newDeckSchema>,
+  { name, format, built, text }: z.output<typeof newDeckSchema>,
 ): Deck & DeckImportResult {
   const list = parseDeckText(text)
   return transaction(db, () => {
-    const deck = createDeck(db, { name: name ?? (list.name?.slice(0, MAX_NAME) || DEFAULT_NAME), format })
+    const deck = createDeck(db, { name: name ?? (list.name?.slice(0, MAX_NAME) || DEFAULT_NAME), format, built })
     const result = applyLines(db, deck, list.lines)
     if (text.trim()) assertFoundCards(result)
     return { ...deck, ...result }

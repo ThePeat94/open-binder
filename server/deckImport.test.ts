@@ -3,7 +3,6 @@ import { cardSearchSchema } from '../shared/api.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { deckImportSchema, newDeckSchema } from '../shared/decks.ts'
 import { formatDeckText } from '../shared/deckText.ts'
-import { buildApp } from './app.ts'
 import { findClosest } from './cardFinder.ts'
 import { searchCards } from './cards.ts'
 import { addEntry } from './collections.ts'
@@ -120,18 +119,15 @@ describe('importing a deck list', () => {
     expect(contents(id)).toEqual(['main 5 Lightning Bolt (clu)', 'side 1 Sol Ring (blc)'])
   })
 
-  it('exports a list that imports to the same deck', async () => {
+  it('writes a list that imports to the same deck', () => {
     const { id } = create(
       'Commander\n1 Lim-Dûl the Necromancer\n\nDeck\n3 Lightning Bolt (LEA)\n2 Lightning Bolt (CLU)\n1 Fire // Ice\nSideboard\n1 Delver of Secrets\nMaybeboard\n1 Goblin',
     )
-    const app = buildApp({ db })
-    const { body: text, headers } = await app.inject(`/api/decks/${id}/text`)
-    expect(headers['content-type']).toBe('text/plain; charset=utf-8')
-    expect(text).toBe(formatDeckText(getDeck(db, id).list))
-    const copy = await app.inject({ method: 'POST', url: '/api/decks', payload: { text } })
-    expect(copy.json()).toMatchObject({ added: 9, problems: [] })
-    expect(contents(copy.json().id)).toEqual(contents(id))
-    expect((await app.inject(`/api/decks/${id}/text?printings=false`)).body).toContain('3 Lightning Bolt\n')
+    const { list } = getDeck(db, id)
+    const copy = create(formatDeckText(list))
+    expect(copy).toMatchObject({ added: 9, problems: [] })
+    expect(contents(copy.id)).toEqual(contents(id))
+    expect(formatDeckText(list, { printings: false })).toContain('3 Lightning Bolt\n')
   })
 })
 
