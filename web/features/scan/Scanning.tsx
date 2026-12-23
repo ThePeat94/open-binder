@@ -8,7 +8,7 @@ import { prepareTextReader } from './readText.ts'
 import { useCamera } from './useCamera.ts'
 import { useScanResults } from './useScanResults.ts'
 
-export type Sheet = 'cards' | 'settings'
+export type Sheet = 'cards' | 'settings' | 'tips'
 
 /** Scans with the camera on the whole screen, or from photos on a normal page when there is no camera. */
 export function Scanning({ artworks }: { artworks: ArtworkStatus }) {

@@ -1,4 +1,4 @@
-import { Loader, Popover, UnstyledButton } from '@mantine/core'
+import { Button, Loader, Popover, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconBulb, IconBulbFilled, IconCards, IconPhoto, IconSettings } from '@tabler/icons-react'
 import { FINISHES } from '../../../shared/collections.ts'
@@ -67,6 +67,9 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
             finishes={[...FINISHES]}
             onChange={changeDefaults}
           />
+          <Button fullWidth mt="md" h={40} variant="default" onClick={toggle('tips')}>
+            Tipps zum Scannen
+          </Button>
         </Popover.Dropdown>
       </Popover>
       <UnstyledButton

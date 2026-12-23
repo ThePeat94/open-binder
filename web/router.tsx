@@ -50,7 +50,7 @@ const cardsRoute = createRoute({
 const scanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/scannen',
-  validateSearch: z.object({ sheet: withDefault(z.enum(['', 'cards', 'settings']), ''), card }),
+  validateSearch: z.object({ sheet: withDefault(z.enum(['', 'cards', 'settings', 'tips']), ''), card }),
   search: { middlewares: [stripSearchParams({ sheet: '', card: '' })] },
   component: lazyRouteComponent(() => import('./features/scan/ScanPage.tsx'), 'ScanPage'),
 })

@@ -5,6 +5,7 @@ import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { useIsWide } from '../../useIsWide.ts'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
+import { ScanTipsModal } from '../help/HelpModal.tsx'
 import classes from './CameraScreen.module.css'
 import { FinishSwitch } from './FinishSwitch.tsx'
 import { LatestCard } from './LatestCard.tsx'
@@ -35,7 +36,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   const isListOpen = sheet === 'cards'
   const { isFound, error } = useCardScanner(camera, guide, {
     /** Beside the camera the list does not hide anything. */
-    isPaused: results.isReadingPhoto || sheet === 'settings' || (isListOpen && !isWide),
+    isPaused: results.isReadingPhoto || (sheet !== null && !(isListOpen && isWide)),
     onCard: results.onCard,
     onQuestion: results.onQuestion,
   })
@@ -103,6 +104,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
         </div>
       </section>
 
+      <ScanTipsModal opened={sheet === 'tips'} onClose={onCloseSheet} />
       {!isWide && (
         <Drawer.Root
           opened={isListOpen}

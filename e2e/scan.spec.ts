@@ -98,7 +98,11 @@ test('fills the screen and closes one thing after another when going back', asyn
   await page.getByRole('button', { name: 'Ziel: Meine Sammlung' }).click()
   const settings = page.getByRole('combobox', { name: 'Sprache' })
   await expect(settings).toBeVisible()
+  await page.getByRole('button', { name: 'Tipps zum Scannen' }).click()
+  const tips = page.getByRole('dialog', { name: 'Tipps zum Scannen' })
+  await expect(tips).toContainText('Druck geraten')
   await page.goBack()
+  await expect(tips).toBeHidden()
   await expect(settings).toBeHidden()
 
   const list = page.getByRole('region', { name: 'Gescannte Karten' })
