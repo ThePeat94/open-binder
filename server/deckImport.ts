@@ -1,0 +1,74 @@
+import type { DatabaseSync } from 'node:sqlite'
+import type { z } from 'zod'
+import type { Deck, DeckChange, DeckImportResult, deckImportSchema, newDeckSchema } from '../shared/decks.ts'
+import { type DeckLine, parseDeckText } from '../shared/deckText.ts'
+import { createCardFinder } from './cardFinder.ts'
+import { transaction } from './db.ts'
+import { applyChanges, createDeck, findDeck } from './decks.ts'
+import { UserError } from './errors.ts'
+
+const DEFAULT_NAME = 'Neues Deck'
+const MAX_NAME = 80
+
+export function createDeckFromText(
+  db: DatabaseSync,
+  { name, format, text }: z.output<typeof newDeckSchema>,
+): Deck & DeckImportResult {
+  const list = parseDeckText(text)
+  return transaction(db, () => {
+    const deck = createDeck(db, { name: name ?? (list.name?.slice(0, MAX_NAME) || DEFAULT_NAME), format })
+    const result = addLines(db, deck, list.lines)
+    if (text.trim()) assertFoundCards(result)
+    return { ...deck, ...result }
+  })
+}
+
+export function importDeckText(
+  db: DatabaseSync,
+  id: number,
+  { text, replace }: z.output<typeof deckImportSchema>,
+): DeckImportResult {
+  const { lines } = parseDeckText(text)
+  return transaction(db, () => {
+    const deck = findDeck(db, id)
+    if (replace) db.prepare('DELETE FROM deck_cards WHERE deck_id = ?').run(id)
+    const result = addLines(db, deck, lines)
+    if (replace) assertFoundCards(result)
+    return result
+  })
+}
+
+/** Thrown inside the transaction, so a wrong paste neither creates an empty deck nor clears a full one. */
+function assertFoundCards({ added }: DeckImportResult): void {
+  if (added === 0) throw new UserError('In diesem Text steht keine bekannte Karte.')
+}
+
+function addLines(db: DatabaseSync, deck: Deck, lines: DeckLine[]): DeckImportResult {
+  const finder = createCardFinder(db, deck.format)
+  const result: DeckImportResult = { added: 0, problems: [] }
+  const changes: DeckChange[] = []
+  for (const wanted of lines) {
+    const { line, text, section, quantity } = wanted
+    if (quantity === 0) {
+      result.problems.push({ line, text, message: 'Die Anzahl ist 0.', added: false, suggestion: null })
+      continue
+    }
+    const card = finder.find(wanted)
+    if (card) {
+      changes.push({ cardId: card.id, section, quantity })
+      result.added += quantity
+      if (card.note) result.problems.push({ line, text, message: card.note, added: true, suggestion: null })
+      continue
+    }
+    const similar = finder.suggest(wanted.name)
+    result.problems.push({
+      line,
+      text,
+      message: similar ? `Unbekannte Karte. Meintest du „${similar.name}“?` : 'Unbekannte Karte.',
+      added: false,
+      suggestion: similar && { cardId: similar.id, section, quantity, name: similar.name },
+    })
+  }
+  applyChanges(db, deck.id, changes)
+  return result
+}

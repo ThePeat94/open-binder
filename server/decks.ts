@@ -1,5 +1,4 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { z } from 'zod'
 import { COLORS, type Format } from '../shared/api.ts'
 import { checkDeck } from '../shared/deckRules.ts'
 import { deckStats } from '../shared/deckStats.ts'
@@ -11,7 +10,6 @@ import {
   type DeckPatch,
   type DeckSummary,
   type Legality,
-  type newDeckSchema,
   SECTIONS,
   type Section,
 } from '../shared/decks.ts'
@@ -110,7 +108,7 @@ function isLegalInAnyPrinting(db: DatabaseSync, oracleId: string, format: Format
   return printing !== undefined
 }
 
-export function createDeck(db: DatabaseSync, { name, format }: z.output<typeof newDeckSchema>): Deck {
+export function createDeck(db: DatabaseSync, { name, format }: Pick<Deck, 'name' | 'format'>): Deck {
   const { lastInsertRowid } = db.prepare('INSERT INTO decks (name, format) VALUES (?, ?)').run(name, format)
   return findDeck(db, Number(lastInsertRowid))
 }

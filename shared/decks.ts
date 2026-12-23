@@ -7,8 +7,23 @@ export type Section = (typeof SECTIONS)[number]
 const deckName = z.string().trim().min(1).max(80)
 const deckFormat = z.enum(FORMATS).nullable()
 
-export const newDeckSchema = z.object({ name: deckName, format: deckFormat.default(null) })
+const deckText = z.string().max(200_000)
+
+export const newDeckSchema = z.object({
+  /** Without a name the one from the text is used. */
+  name: deckName.optional(),
+  format: deckFormat.default(null),
+  /** A deck list to start with. */
+  text: deckText.default(''),
+})
 export type NewDeck = z.input<typeof newDeckSchema>
+
+export const deckImportSchema = z.object({
+  text: deckText.min(1),
+  /** Replaces the whole deck instead of adding to it. */
+  replace: z.boolean().default(false),
+})
+export type DeckImport = z.input<typeof deckImportSchema>
 
 export const deckPatchSchema = z.object({ name: deckName, format: deckFormat }).partial()
 export type DeckPatch = z.infer<typeof deckPatchSchema>
@@ -123,3 +138,15 @@ export type DeckSummary = Deck & {
 }
 
 export type DeckDetail = DeckSummary & { list: DeckCard[]; needs: DeckNeed[]; stats: DeckStats }
+
+export type DeckImportProblem = {
+  line: number
+  text: string
+  message: string
+  /** False when the line is missing in the deck. Otherwise only the printing differs or the name was unknown. */
+  added: boolean
+  /** The change that adds the card with the most similar name. */
+  suggestion: (DeckChange & { name: string }) | null
+}
+
+export type DeckImportResult = { added: number; problems: DeckImportProblem[] }
