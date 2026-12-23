@@ -1,13 +1,11 @@
-import { Kbd, Tooltip, UnstyledButton, useMantineColorScheme } from '@mantine/core'
-import type { ImportStatus } from '../../../shared/api.ts'
-import { formatCount, formatDate } from '../../format.ts'
+import { Tooltip, UnstyledButton } from '@mantine/core'
+import type { ImportStatus } from '../../shared/api.ts'
+import { formatCount, formatDate } from '../format.ts'
 import classes from './StatusBar.module.css'
 
-type Props = { status: ImportStatus | undefined; onUpdate: () => void; onHelp: () => void }
+type Props = { status: ImportStatus | undefined; onUpdate: () => void }
 
-export function StatusBar({ status, onUpdate, onHelp }: Props) {
-  const { colorScheme, toggleColorScheme } = useMantineColorScheme()
-
+export function StatusBar({ status, onUpdate }: Props) {
   return (
     <div className={classes.bar}>
       {status && status.cards > 0 && (
@@ -32,12 +30,6 @@ export function StatusBar({ status, onUpdate, onHelp }: Props) {
       >
         <span className={classes.legal}>Daten: Scryfall</span>
       </Tooltip>
-      <UnstyledButton className={classes.action} onClick={onHelp}>
-        Hilfe <Kbd visibleFrom="md">?</Kbd>
-      </UnstyledButton>
-      <UnstyledButton hiddenFrom="md" className={classes.action} onClick={toggleColorScheme}>
-        {colorScheme === 'dark' ? 'Helles Design' : 'Dunkles Design'}
-      </UnstyledButton>
     </div>
   )
 }

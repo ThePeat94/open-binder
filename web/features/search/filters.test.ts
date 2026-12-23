@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { readColors, readManaValue, readRarities, writeColors, writeManaValue, writeRarities } from './filters.ts'
+import {
+  readColors,
+  readManaValue,
+  readOwnership,
+  readRarities,
+  writeColors,
+  writeManaValue,
+  writeOwnership,
+  writeRarities,
+} from './filters.ts'
 
 describe('colors', () => {
   it.each(['c:wu', 'c=rg', 'id:ub', 'c:c', 'id:c'])('reads %s and writes it back unchanged', (query) => {
@@ -34,4 +43,8 @@ describe('mana value', () => {
 
 it('combines rarities in one term', () => {
   expect(writeRarities('r:c', [...readRarities('r:c'), 'mythic'])).toBe('r:common,mythic')
+})
+
+it.each(['owned', 'missing', 'all'] as const)('switches the ownership filter to %s', (ownership) => {
+  expect(readOwnership(writeOwnership('elf -is:owned', ownership))).toBe(ownership)
 })

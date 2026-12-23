@@ -1,0 +1,13 @@
+.stepper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.value {
+  min-width: 26px;
+  font-weight: 700;
+  text-align: center;
+}

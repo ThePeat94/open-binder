@@ -2,6 +2,7 @@ import {
   Button,
   Checkbox,
   Input,
+  MultiSelect,
   RangeSlider,
   SegmentedControl,
   Select,
@@ -15,19 +16,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
 import { findTerms, setTerms } from '../../../shared/query.ts'
-import { setsQuery } from '../../api/queries.ts'
+import { setsQuery, tagsQuery } from '../../api/queries.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
 import { FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import classes from './FilterPanel.module.css'
 import {
   type ColorMode,
   MV_MAX,
+  type Ownership,
   readColors,
   readFormat,
   readManaValue,
+  readOwnership,
   readRarities,
   writeColors,
   writeManaValue,
+  writeOwnership,
   writeRarities,
 } from './filters.ts'
 
@@ -48,17 +52,34 @@ const MAIN_RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'mythic']
 type Props = {
   query: string
   onQueryChange: (query: string) => void
-  prints: boolean
-  onPrintsChange: (prints: boolean) => void
+  /** Only for the search over all cards, not inside a collection. */
+  prints?: boolean
+  onPrintsChange?: (prints: boolean) => void
 }
 
-export function FilterPanel({ query, onQueryChange, prints, onPrintsChange }: Props) {
+export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChange }: Props) {
   const sets = useQuery(setsQuery)
+  const tags = useQuery(tagsQuery).data ?? []
+  const selectedTags = findTerms(query, 'tag').map((term) => term.value)
   const color = readColors(query)
   const rarities = readRarities(query)
 
   return (
     <Stack gap="md">
+      {onPrintsChange && (
+        <SegmentedControl
+          fullWidth
+          aria-label="Sammlung"
+          value={readOwnership(query)}
+          onChange={(value) => onQueryChange(writeOwnership(query, value as Ownership))}
+          data={[
+            { value: 'all', label: 'Alle' },
+            { value: 'owned', label: 'Hab ich' },
+            { value: 'missing', label: 'Fehlt mir' },
+          ]}
+        />
+      )}
+
       <Input.Wrapper role="group" aria-label="Farbe" label="Farbe" labelElement="div">
         <div className={classes.mana}>
           {COLORS.map((letter) => {
@@ -159,7 +180,7 @@ export function FilterPanel({ query, onQueryChange, prints, onPrintsChange }: Pr
         nothingFoundMessage="Kein Set gefunden"
         data={(sets.data ?? []).map((set) => ({ value: set.code, label: `${set.name} (${set.code.toUpperCase()})` }))}
         value={findTerms(query, 'set')[0]?.value.toLowerCase() ?? null}
-        onChange={(value) => onQueryChange(setTerms(query, 'set', value ? [{ value }] : []))}
+        onChange={(value) => onQueryChange(setTerms(query, 'set', value ? [{ operator: '=', value }] : []))}
       />
 
       <Select
@@ -171,20 +192,42 @@ export function FilterPanel({ query, onQueryChange, prints, onPrintsChange }: Pr
         onChange={(value) => onQueryChange(setTerms(query, 'format', value ? [{ value }] : []))}
       />
 
-      <Stack gap="xs">
-        <Checkbox
-          label="Jeden Druck einzeln zeigen"
-          checked={prints}
-          onChange={(event) => onPrintsChange(event.currentTarget.checked)}
-        />
-        <Checkbox
-          label="Tokens und Extras zeigen"
-          checked={findTerms(query, 'include').length > 0}
-          onChange={(event) =>
-            onQueryChange(setTerms(query, 'include', event.currentTarget.checked ? [{ value: 'extras' }] : []))
+      {(tags.length > 0 || selectedTags.length > 0) && (
+        <MultiSelect
+          label="Tags"
+          placeholder={selectedTags.length ? undefined : 'Alle Tags'}
+          searchable
+          clearable
+          data={[...new Set([...tags.map((tag) => tag.name), ...selectedTags])]}
+          value={selectedTags}
+          onChange={(values) =>
+            onQueryChange(
+              setTerms(
+                query,
+                'tag',
+                values.map((value) => ({ value })),
+              ),
+            )
           }
         />
-      </Stack>
+      )}
+
+      {onPrintsChange && (
+        <Stack gap="xs">
+          <Checkbox
+            label="Jeden Druck einzeln zeigen"
+            checked={prints}
+            onChange={(event) => onPrintsChange(event.currentTarget.checked)}
+          />
+          <Checkbox
+            label="Tokens und Extras zeigen"
+            checked={findTerms(query, 'include').length > 0}
+            onChange={(event) =>
+              onQueryChange(setTerms(query, 'include', event.currentTarget.checked ? [{ value: 'extras' }] : []))
+            }
+          />
+        </Stack>
+      )}
 
       <Button variant="default" disabled={!query && !prints} onClick={() => onQueryChange('')}>
         Filter zurücksetzen

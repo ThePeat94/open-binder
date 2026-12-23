@@ -1,15 +1,24 @@
+import type { ReactNode } from 'react'
 import type { CardSummary } from '../../../shared/api.ts'
 import { CardImage } from '../../components/CardImage.tsx'
-import { formatPrice } from '../../format.ts'
 import classes from './CardGrid.module.css'
 
-type Props = { cards: CardSummary[]; selectedId: string; onSelect: (id: string) => void }
+export type GridItem = {
+  key: string | number
+  card: CardSummary
+  count: number
+  /** Shown on the right below the card, usually the price. */
+  note: ReactNode
+  dimmed?: boolean
+  action?: ReactNode
+}
+type Props = { items: GridItem[]; selectedId: string; onSelect: (id: string) => void }
 
-export function CardGrid({ cards, selectedId, onSelect }: Props) {
+export function CardGrid({ items, selectedId, onSelect }: Props) {
   return (
     <ul className={classes.grid}>
-      {cards.map((card) => (
-        <li key={card.id} className={classes.item}>
+      {items.map(({ key, card, count, note, dimmed, action }) => (
+        <li key={key} className={classes.item} data-dimmed={dimmed || undefined}>
           <button
             type="button"
             className={classes.button}
@@ -19,10 +28,12 @@ export function CardGrid({ cards, selectedId, onSelect }: Props) {
           >
             <CardImage src={card.image} card={card} />
             <span className={classes.caption}>
+              {count > 0 && <span className={classes.count}>{count}×</span>}
               <span className={classes.name}>{card.name}</span>
-              <span className={`${classes.price} mono`}>{formatPrice(card.price)}</span>
+              <span className={`${classes.note} mono`}>{note}</span>
             </span>
           </button>
+          {action && <span className={classes.action}>{action}</span>}
         </li>
       ))}
     </ul>

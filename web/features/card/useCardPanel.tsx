@@ -1,0 +1,38 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useShortcuts } from '../../useShortcuts.ts'
+import { CardPanel } from './CardPanel.tsx'
+
+/** Keeps the opened card in the URL, so the back button closes it and links can point to it. */
+export function useCardPanel(ids: string[]): { selectedId: string; open: (id: string) => void; panel: ReactNode } {
+  const { card: selectedId = '' } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const select = (card: string, replace: boolean) =>
+    void navigate({ to: '.', search: (previous) => ({ ...previous, card }), replace })
+  const open = (id: string) => select(id, selectedId !== '')
+  const close = () => select('', true)
+
+  const order = [...new Set(ids)]
+  const index = order.indexOf(selectedId)
+  const neighbor = (step: number) => {
+    const id = index >= 0 ? order[index + step] : undefined
+    if (!id) return undefined
+    return () => {
+      open(id)
+      document.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  useShortcuts({
+    ArrowLeft: () => neighbor(-1)?.(),
+    ArrowRight: () => neighbor(1)?.(),
+    Escape: () => selectedId && close(),
+  })
+
+  return {
+    selectedId,
+    open,
+    panel: selectedId ? (
+      <CardPanel id={selectedId} onClose={close} onSelect={open} onPrevious={neighbor(-1)} onNext={neighbor(1)} />
+    ) : null,
+  }
+}

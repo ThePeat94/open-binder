@@ -1,0 +1,39 @@
+.entries {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 5px 0;
+  }
+}
+
+.copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.add {
+  flex: 1;
+  min-width: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.options {
+  padding: 0 9px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}

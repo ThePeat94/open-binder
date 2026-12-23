@@ -1,4 +1,5 @@
 import type { CardSummary, Rarity } from '../shared/api.ts'
+import { FINISHES, type Finish } from '../shared/collections.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 
 export function toSummary(row: CardRow): CardSummary {
@@ -14,9 +15,12 @@ export function toSummary(row: CardRow): CardSummary {
     setName: row.set_name,
     collectorNumber: row.collector_number,
     colors: colorsFromMask(row.colors),
+    finishes: toFinishes(row.finishes),
     image: row.image_grid,
     price: row.eur ?? row.eur_foil ?? row.eur_etched,
     printings: 1,
     owned: 0,
   }
 }
+
+export const toFinishes = (value: string): Finish[] => FINISHES.filter((finish) => value.split(',').includes(finish))

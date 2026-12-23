@@ -1,7 +1,11 @@
 .image {
-  max-width: 340px;
+  max-width: 300px;
   margin: 0 auto;
   font-size: 1rem;
+
+  @media (max-width: 62em) {
+    max-width: 230px;
+  }
 }
 
 .rules {
@@ -71,6 +75,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.owned {
+  color: light-dark(var(--mantine-color-iris-7), var(--mantine-color-iris-3));
+  font-weight: 700;
 }
 
 .number {

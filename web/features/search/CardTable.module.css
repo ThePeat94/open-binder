@@ -36,6 +36,11 @@
   color: var(--muted);
 }
 
+.count {
+  color: light-dark(var(--mantine-color-iris-7), var(--mantine-color-iris-3));
+  font-weight: 700;
+}
+
 .price {
   text-align: right;
   white-space: nowrap;

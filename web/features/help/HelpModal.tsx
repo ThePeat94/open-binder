@@ -12,6 +12,10 @@ const SYNTAX = [
   ['s:blb', 'aus dem Set mit Kürzel BLB'],
   ['f:modern', 'spielbar in Modern'],
   ['-t:creature', 'alles außer Kreaturen'],
+  ['is:owned', 'hast du in deiner Sammlung'],
+  ['owned>=4', 'hast du mindestens viermal'],
+  ['tag:trade', 'mit deinem Tag „trade“'],
+  ['in:ordner', 'liegt in einer Kollektion mit „ordner“ im Namen'],
 ]
 
 const SHORTCUTS = [
@@ -19,6 +23,7 @@ const SHORTCUTS = [
   ['F', 'Filter ein- und ausblenden'],
   ['V', 'Bilder oder Tabelle'],
   ['← →', 'durch die Karten blättern'],
+  ['+', 'offene Karte zur Sammlung hinzufügen'],
   ['Esc', 'Karte schließen'],
   ['?', 'diese Hilfe'],
 ]

@@ -1,0 +1,5 @@
+.end {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+}

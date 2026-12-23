@@ -1,0 +1,40 @@
+import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { test as base, type Page } from '@playwright/test'
+import { buildApp } from '../server/app.ts'
+import { openDb } from '../server/db.ts'
+import type { Importer } from '../server/import.ts'
+import { insertCards, sampleCards } from '../server/testing/cards.ts'
+
+const webRoot = join(import.meta.dirname, '..', 'dist')
+
+type Fixtures = { db: DatabaseSync; importer: Importer | undefined; baseURL: string }
+
+/** Every test gets its own server and database. */
+export const test = base.extend<Fixtures>({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+  db: async ({}, use) => {
+    const db = openDb(':memory:')
+    insertCards(db, sampleCards())
+    await use(db)
+    db.close()
+  },
+  importer: undefined,
+  baseURL: async ({ db, importer }, use) => {
+    const app = buildApp({ db, webRoot, ...(importer && { importer }) })
+    await use(await app.listen({ port: 0, host: '127.0.0.1' }))
+    await app.close()
+  },
+  page: async ({ page }, use) => {
+    await page.route('https://cards.scryfall.io/**', (route) => route.abort())
+    await use(page)
+  },
+})
+
+export { expect } from '@playwright/test'
+
+export const search = (page: Page) => page.getByRole('textbox', { name: 'Karten suchen' })
+export const panel = (page: Page) => page.getByRole('region', { name: 'Kartendetails' })
+export const inMain = (page: Page, text: string) => page.getByRole('main').getByText(text, { exact: true })
+export const goTo = (page: Page, area: string) =>
+  page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: area }).click()

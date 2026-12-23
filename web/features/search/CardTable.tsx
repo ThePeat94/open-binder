@@ -43,6 +43,7 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
           <Table.Th visibleFrom="sm">Typ</Table.Th>
           <Table.Th visibleFrom="sm">Set</Table.Th>
           <Table.Th visibleFrom="md">Seltenheit</Table.Th>
+          <Table.Th visibleFrom="sm">Anzahl</Table.Th>
           {sortable('price', 'Preis')}
         </Table.Tr>
       </Table.Thead>
@@ -74,6 +75,9 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
             </Table.Td>
             <Table.Td visibleFrom="md" style={{ color: `var(--rarity-${card.rarity})` }}>
               {RARITY_LABEL[card.rarity]}
+            </Table.Td>
+            <Table.Td visibleFrom="sm" className={`${classes.count} mono`}>
+              {card.owned > 0 && `${card.owned}×`}
             </Table.Td>
             <Table.Td className={`${classes.price} mono`}>{formatPrice(card.price)}</Table.Td>
           </Table.Tr>

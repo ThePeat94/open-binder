@@ -1,19 +1,22 @@
-import { createRootRoute, createRoute, createRouter, redirect, stripSearchParams } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  redirect,
+  stripSearchParams,
+} from '@tanstack/react-router'
 import { z } from 'zod'
 import { SORTS } from '../shared/api.ts'
+import { ENTRY_SORTS } from '../shared/collections.ts'
 import { SearchPage } from './features/search/SearchPage.tsx'
 
-const defaults = { q: '', sort: 'name', desc: false, prints: false, view: 'grid', card: '' } as const
+/** A wrong value in the URL falls back to the default instead of breaking the page. */
+const withDefault = <T,>(schema: z.ZodType<T>, value: T) => schema.default(value as never).catch(value as never)
 
-const searchSchema = z.object({
-  q: z.coerce.string().default(defaults.q).catch(defaults.q),
-  sort: z.enum(SORTS).default(defaults.sort).catch(defaults.sort),
-  desc: z.boolean().default(defaults.desc).catch(defaults.desc),
-  prints: z.boolean().default(defaults.prints).catch(defaults.prints),
-  view: z.enum(['grid', 'table']).default(defaults.view).catch(defaults.view),
-  card: z.string().default(defaults.card).catch(defaults.card),
-})
-export type PageSearch = z.infer<typeof searchSchema>
+const card = withDefault(z.string(), '')
+const q = withDefault(z.coerce.string(), '')
+const view = z.enum(['grid', 'table'])
 
 const rootRoute = createRootRoute()
 
@@ -25,15 +28,48 @@ const indexRoute = createRoute({
   },
 })
 
-export const cardsRoute = createRoute({
+const cardsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/karten',
-  validateSearch: searchSchema,
-  search: { middlewares: [stripSearchParams(defaults)] },
+  validateSearch: z.object({
+    q,
+    sort: withDefault(z.enum(SORTS), 'released'),
+    desc: withDefault(z.boolean(), true),
+    prints: withDefault(z.boolean(), false),
+    view: withDefault(view, 'grid'),
+    card,
+  }),
+  search: {
+    middlewares: [stripSearchParams({ q: '', sort: 'released', desc: true, prints: false, view: 'grid', card: '' })],
+  },
   component: SearchPage,
 })
 
-export const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, cardsRoute]) })
+const collectionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sammlung',
+  component: lazyRouteComponent(() => import('./features/collections/CollectionsPage.tsx'), 'CollectionsPage'),
+})
+
+const collectionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sammlung/$collectionId',
+  validateSearch: z.object({
+    q,
+    sort: withDefault(z.enum(ENTRY_SORTS), 'added'),
+    desc: withDefault(z.boolean(), true),
+    view: withDefault(view, 'table'),
+    card,
+  }),
+  search: { middlewares: [stripSearchParams({ q: '', sort: 'added', desc: true, view: 'table', card: '' })] },
+  component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
+})
+
+export const router = createRouter({
+  routeTree: rootRoute.addChildren([indexRoute, cardsRoute, collectionsRoute, collectionRoute]),
+  defaultPreload: 'intent',
+  scrollRestoration: true,
+})
 
 declare module '@tanstack/react-router' {
   interface Register {

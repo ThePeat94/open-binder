@@ -1,0 +1,51 @@
+import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
+
+test('collects cards from the search to the collection page', async ({ page }) => {
+  await page.goto('/karten?q=bolt')
+  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await panel(page).getByRole('button', { name: 'Zur Sammlung hinzufügen' }).click()
+  await expect(panel(page).getByText('1× in deiner Sammlung')).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Lightning Bolt: eine mehr' }).click()
+  await expect(panel(page).getByText('2× in deiner Sammlung')).toBeVisible()
+
+  await panel(page).getByRole('button', { name: 'Ausführung, Sprache und Zustand wählen' }).click()
+  await page.getByRole('combobox', { name: 'Ausführung' }).click()
+  await page.getByRole('option', { name: 'Foil' }).click()
+  await page.keyboard.press('Escape')
+  await panel(page).getByRole('button', { name: 'Zu „Meine Sammlung“ hinzufügen' }).click()
+  await expect(panel(page).getByText('3× in deiner Sammlung')).toBeVisible()
+
+  await panel(page).getByRole('button', { name: 'Schließen' }).click()
+  await goTo(page, 'Sammlung')
+  await page.getByRole('link', { name: /Meine Sammlung/ }).click()
+  await expect(inMain(page, '3 Karten, 3,18 €')).toBeVisible()
+  await page.getByRole('button', { name: 'Lightning Bolt: eine weniger' }).click()
+  await expect(inMain(page, '2 Karten, 2,29 €')).toBeVisible()
+})
+
+test('creates, renames and deletes a collection', async ({ page }) => {
+  await page.goto('/sammlung')
+  await page.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
+  await page.getByRole('button', { name: 'Kollektion anlegen' }).click()
+  await expect(page.getByRole('heading', { name: 'Ordner' })).toBeVisible()
+  await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
+  await page.getByRole('menuitem', { name: 'Umbenennen' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill('Roter Ordner')
+  await page.getByRole('button', { name: 'Umbenennen' }).click()
+  await expect(page.getByRole('heading', { name: 'Roter Ordner' })).toBeVisible()
+  await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
+  await page.getByRole('menuitem', { name: 'Löschen' }).click()
+  await page.getByRole('button', { name: 'Kollektion löschen' }).click()
+  await expect(page.getByText('Leg eine Kollektion an')).toBeVisible()
+})
+
+test('tags a card and finds it by its tag', async ({ page }) => {
+  await page.goto('/karten?q=bolt')
+  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await panel(page).getByRole('combobox', { name: 'Tags' }).fill('Trade')
+  await page.keyboard.press('Enter')
+  await expect(panel(page).getByText('Trade', { exact: true })).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Schließen' }).click()
+  await search(page).fill('tag:trade')
+  await expect(inMain(page, '1 Karte')).toBeVisible()
+})

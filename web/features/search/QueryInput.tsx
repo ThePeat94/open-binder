@@ -1,13 +1,15 @@
 import { ActionIcon, Kbd } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { IconSearch, IconX } from '@tabler/icons-react'
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { parseQuery } from '../../../shared/query.ts'
+import { useShortcuts } from '../../useShortcuts.ts'
 import classes from './QueryInput.module.css'
 
-type Props = { value: string; onChange: (value: string) => void; inputRef: RefObject<HTMLInputElement | null> }
+type Props = { value: string; onChange: (value: string) => void; placeholder?: string }
 
-export function QueryInput({ value, onChange, inputRef }: Props) {
+export function QueryInput({ value, onChange, placeholder = 'Name oder z. B. t:goblin c:r mv<=2' }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(value)
   const lastSent = useRef(value)
   const highlightRef = useRef<HTMLDivElement>(null)
@@ -17,6 +19,8 @@ export function QueryInput({ value, onChange, inputRef }: Props) {
     lastSent.current = value
     setDraft(value)
   }, [value])
+
+  useShortcuts({ '/': () => inputRef.current?.focus() })
 
   const send = (next: string) => {
     lastSent.current = next
@@ -43,7 +47,7 @@ export function QueryInput({ value, onChange, inputRef }: Props) {
           enterKeyHint="search"
           aria-label="Karten suchen"
           aria-describedby={problem ? 'query-problem' : undefined}
-          placeholder="Name oder z. B. t:goblin c:r mv<=2"
+          placeholder={placeholder}
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"

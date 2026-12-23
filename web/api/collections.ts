@@ -1,0 +1,28 @@
+import { notifications } from '@mantine/notifications'
+import type { Collection, Entry, EntryPatch, NewEntry } from '../../shared/collections.ts'
+import { send, useChange } from './request.ts'
+
+export const useAddEntry = (cardName: string) =>
+  useChange(
+    (entry: NewEntry) => send<Entry>('POST', '/api/entries', entry),
+    (entry) =>
+      notifications.show({
+        id: `added-${entry.id}`,
+        message: `${cardName} liegt jetzt ${entry.quantity}× in „${entry.collectionName}“.`,
+      }),
+  )
+
+export const useUpdateEntry = () =>
+  useChange(({ id, ...patch }: EntryPatch & { id: number }) => send<Entry | null>('PATCH', `/api/entries/${id}`, patch))
+
+export const useCreateCollection = (onCreated: (collection: Collection) => void) =>
+  useChange((name: string) => send<Collection>('POST', '/api/collections', { name }), onCreated)
+
+export const useRenameCollection = (onDone: () => void) =>
+  useChange(({ id, name }: { id: number; name: string }) => send('PATCH', `/api/collections/${id}`, { name }), onDone)
+
+export const useDeleteCollection = (onDone: () => void) =>
+  useChange((id: number) => send('DELETE', `/api/collections/${id}`), onDone)
+
+export const useSetTags = (oracleId: string) =>
+  useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))

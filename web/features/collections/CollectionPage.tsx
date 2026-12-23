@@ -1,0 +1,107 @@
+import { Text } from '@mantine/core'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import type { EntrySort } from '../../../shared/collections.ts'
+import { parseQuery } from '../../../shared/query.ts'
+import { collectionsQuery, entriesQuery } from '../../api/queries.ts'
+import { AppFrame } from '../../components/AppFrame.tsx'
+import { LoadError } from '../../components/LoadError.tsx'
+import { LoadMore } from '../../components/LoadMore.tsx'
+import { ResultToolbar } from '../../components/ResultToolbar.tsx'
+import { ViewToggle } from '../../components/ViewToggle.tsx'
+import { FINISH_LABEL, formatCards, formatPrice } from '../../format.ts'
+import { useCardPanel } from '../card/useCardPanel.tsx'
+import { CardGrid } from '../search/CardGrid.tsx'
+import { FilterPanel } from '../search/FilterPanel.tsx'
+import { QueryInput } from '../search/QueryInput.tsx'
+import { CollectionHeading } from './CollectionHeading.tsx'
+import { EntryTable } from './EntryTable.tsx'
+
+const route = getRouteApi('/sammlung/$collectionId')
+const SORT_OPTIONS: { value: EntrySort; label: string; descFirst?: boolean }[] = [
+  { value: 'added', label: 'Zuletzt dazu', descFirst: true },
+  { value: 'name', label: 'Name' },
+  { value: 'price', label: 'Preis', descFirst: true },
+  { value: 'quantity', label: 'Anzahl', descFirst: true },
+  { value: 'cmc', label: 'Manawert' },
+  { value: 'released', label: 'Neueste', descFirst: true },
+]
+
+export function CollectionPage() {
+  const { collectionId } = route.useParams()
+  const { q, sort, desc, view } = route.useSearch()
+  const navigate = route.useNavigate()
+  const update = (patch: Partial<{ q: string; sort: EntrySort; desc: boolean; view: 'grid' | 'table' }>) =>
+    void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true })
+
+  const id = collectionId === 'alle' ? undefined : Number(collectionId)
+  const collections = useQuery(collectionsQuery)
+  const collection = collections.data?.find((candidate) => candidate.id === id)
+  const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
+  const entries = results.data?.pages.flatMap((page) => page.entries) ?? []
+  const summary = results.data?.pages[0]
+  const { selectedId, open, panel } = useCardPanel(entries.map((entry) => entry.cardId))
+
+  const isEmpty = summary?.total === 0
+  const isMissing = id !== undefined && collections.isSuccess && !collection
+
+  return (
+    <AppFrame
+      header={
+        <>
+          <QueryInput
+            value={q}
+            onChange={(next) => update({ q: next })}
+            placeholder={`In „${collection?.name ?? 'Alle Karten'}“ suchen`}
+          />
+          <ViewToggle view={view} onChange={(next) => update({ view: next })} />
+        </>
+      }
+      filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
+      filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
+      showResults={`${formatCards(summary?.cards ?? 0)} zeigen`}
+      aside={panel}
+    >
+      {isMissing ? (
+        <Text>
+          Diese Kollektion gibt es nicht mehr. <Link to="/sammlung">Zur Übersicht</Link>
+        </Text>
+      ) : results.isError ? (
+        <LoadError error={results.error} onRetry={() => void results.refetch()} />
+      ) : (
+        <>
+          <CollectionHeading collection={collection} />
+          <ResultToolbar
+            summary={`${formatCards(summary?.cards ?? 0)}, ${formatPrice(summary?.value ?? 0)}`}
+            sort={sort}
+            desc={desc}
+            options={SORT_OPTIONS}
+            onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
+          />
+          {isEmpty && q && <Text>In dieser Kollektion passt keine Karte zur Suche.</Text>}
+          {isEmpty && !q && (
+            <Text>
+              Noch keine Karten. Such eine in der <Link to="/karten">Kartensuche</Link> und füge sie dort hinzu.
+            </Text>
+          )}
+          {!isEmpty &&
+            (view === 'grid' ? (
+              <CardGrid
+                items={entries.map((entry) => ({
+                  key: entry.id,
+                  card: entry.card,
+                  count: entry.quantity,
+                  note: entry.finish === 'nonfoil' ? formatPrice(entry.price) : FINISH_LABEL[entry.finish],
+                }))}
+                selectedId={selectedId}
+                onSelect={open}
+              />
+            ) : (
+              <EntryTable entries={entries} showCollection={!collection} selectedId={selectedId} onSelect={open} />
+            ))}
+          <LoadMore results={results} />
+        </>
+      )}
+    </AppFrame>
+  )
+}

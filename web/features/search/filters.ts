@@ -1,5 +1,5 @@
 import { COLORS, type Color, type Format, type Rarity } from '../../../shared/api.ts'
-import { findTerms, parseColors, parseFormat, parseRarities, setTerms } from '../../../shared/query.ts'
+import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, setTerms } from '../../../shared/query.ts'
 
 export const MV_MAX = 10
 
@@ -57,3 +57,14 @@ export const readFormat = (query: string): Format | null => {
   const term = findTerms(query, 'format')[0]
   return term ? parseFormat(term.value) : null
 }
+
+export type Ownership = 'all' | 'owned' | 'missing'
+
+export function readOwnership(query: string): Ownership {
+  const term = parseQuery(query).find(({ kind, problem }) => kind === 'is' && !problem)
+  if (!term) return 'all'
+  return term.negated ? 'missing' : 'owned'
+}
+
+export const writeOwnership = (query: string, ownership: Ownership) =>
+  setTerms(query, 'is', ownership === 'all' ? [] : [{ value: 'owned', negated: ownership === 'missing' }])

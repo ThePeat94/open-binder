@@ -86,7 +86,11 @@
     color: var(--mana-r);
   }
   &[data-kind="set"],
-  &[data-kind="include"] {
+  &[data-kind="include"],
+  &[data-kind="is"],
+  &[data-kind="owned"],
+  &[data-kind="tag"],
+  &[data-kind="collection"] {
     color: var(--mana-b);
   }
   &[data-problem] {

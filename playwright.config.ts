@@ -6,8 +6,8 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'data/test-results',
   fullyParallel: true,
-  use: { baseURL: 'http://localhost:4611', locale: 'de-DE' },
-  webServer: { command: 'vite build && node e2e/server.ts', url: 'http://localhost:4613', reuseExistingServer: false },
+  timeout: 15_000,
+  use: { locale: 'de-DE', actionTimeout: 5_000 },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'phone', use: { ...devices['Pixel 7'], launchOptions } },

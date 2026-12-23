@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Entry } from './collections.ts'
+import type { Entry, Finish } from './collections.ts'
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export type Color = (typeof COLORS)[number]
@@ -50,6 +50,7 @@ export type CardSummary = {
   setName: string
   collectorNumber: string
   colors: Color[]
+  finishes: Finish[]
   image: string | null
   price: number | null
   printings: number
@@ -66,7 +67,7 @@ export type Printing = {
   collectorNumber: string
   releasedAt: string
   rarity: Rarity
-  finishes: string[]
+  finishes: Finish[]
   eur: number | null
   eurFoil: number | null
   eurEtched: number | null

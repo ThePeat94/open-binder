@@ -3,7 +3,7 @@ import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort 
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
-import { toSummary } from './summary.ts'
+import { toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
 const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
@@ -98,7 +98,7 @@ function toPrinting(row: CardRow, owned: number): Printing {
     collectorNumber: row.collector_number,
     releasedAt: row.released_at,
     rarity: row.rarity as Rarity,
-    finishes: row.finishes.split(',').filter(Boolean),
+    finishes: toFinishes(row.finishes),
     eur: row.eur,
     eurFoil: row.eur_foil,
     eurEtched: row.eur_etched,

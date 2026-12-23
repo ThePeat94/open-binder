@@ -1,4 +1,5 @@
 import type { Format, Rarity } from '../shared/api.ts'
+import type { Condition, Finish, Language } from '../shared/collections.ts'
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const integer = new Intl.NumberFormat('de-DE')
@@ -32,3 +33,52 @@ export const FORMAT_LABEL: Record<Format, string> = {
   premodern: 'Premodern',
   oldschool: 'Old School',
 }
+
+export const FINISH_LABEL: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched Foil' }
+
+export const CONDITION_LABEL: Record<Condition, string> = {
+  mint: 'Mint',
+  near_mint: 'Near Mint',
+  excellent: 'Excellent',
+  good: 'Good',
+  light_played: 'Light Played',
+  played: 'Played',
+  poor: 'Poor',
+}
+
+export const LANGUAGE_LABEL: Record<Language, string> = {
+  en: 'Englisch',
+  de: 'Deutsch',
+  fr: 'Französisch',
+  it: 'Italienisch',
+  es: 'Spanisch',
+  pt: 'Portugiesisch',
+  ja: 'Japanisch',
+  ko: 'Koreanisch',
+  ru: 'Russisch',
+  zhs: 'Chinesisch (vereinfacht)',
+  zht: 'Chinesisch (traditionell)',
+}
+
+export const describeCopy = (copy: { finish: Finish; language: Language; condition: Condition }) =>
+  [FINISH_LABEL[copy.finish], LANGUAGE_LABEL[copy.language], CONDITION_LABEL[copy.condition]].join(', ')
+
+const CONDITION_CODE: Record<Condition, string> = {
+  mint: 'MT',
+  near_mint: 'NM',
+  excellent: 'EX',
+  good: 'GD',
+  light_played: 'LP',
+  played: 'PL',
+  poor: 'PO',
+}
+
+/** The abbreviations collectors know from Cardmarket, for example "Foil DE NM". */
+export const describeCopyShort = (copy: { finish: Finish; language: Language; condition: Condition }) =>
+  [
+    copy.finish === 'nonfoil' ? '' : copy.finish === 'foil' ? 'Foil' : 'Etched',
+    copy.language.toUpperCase(),
+    CONDITION_CODE[copy.condition],
+  ]
+    .filter(Boolean)
+    .join(' ')

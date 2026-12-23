@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Button, Group, Skeleton, Text, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Anchor, Button, Group, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconChevronLeft, IconChevronRight, IconRefresh, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -8,6 +8,8 @@ import { CardImage } from '../../components/CardImage.tsx'
 import { ManaText } from '../../components/Mana.tsx'
 import { FORMAT_LABEL, formatPrice, RARITY_LABEL } from '../../format.ts'
 import classes from './CardPanel.module.css'
+import { CardTags } from './CardTags.tsx'
+import { OwnedCopies } from './OwnedCopies.tsx'
 
 type Props = {
   id: string
@@ -94,7 +96,7 @@ function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) 
         <Price label="Foil" value={card.eurFoil} />
         {card.eurEtched !== null && <Price label="Etched" value={card.eurEtched} />}
       </dl>
-      <Group gap="md" mt="xs">
+      <Group gap="xs" mt="xs">
         {card.cardmarketUrl && (
           <Anchor href={card.cardmarketUrl} target="_blank" rel="noreferrer">
             Bei Cardmarket ansehen
@@ -106,6 +108,11 @@ function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) 
           </Anchor>
         )}
       </Group>
+
+      <Stack mt="lg" gap="lg">
+        <OwnedCopies card={card} />
+        <CardTags card={card} />
+      </Stack>
 
       <Title order={3} size="h5" mt="lg" mb="xs">
         {card.printings.length === 1 ? '1 Druck' : `${card.printings.length} Drucke`}
@@ -164,6 +171,7 @@ function PrintingRow({ printing, active, onSelect }: { printing: Printing; activ
           title={RARITY_LABEL[printing.rarity]}
         />
         <span className={classes.set}>{printing.setName}</span>
+        {printing.owned > 0 && <span className={classes.owned}>{printing.owned}×</span>}
         <span className={`${classes.number} mono`}>#{printing.collectorNumber}</span>
         <span className="mono">{formatPrice(printing.eur ?? printing.eurFoil ?? printing.eurEtched)}</span>
       </UnstyledButton>
