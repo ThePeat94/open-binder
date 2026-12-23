@@ -67,13 +67,19 @@ export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
             />
           </div>
         )}
-        <LatestCard row={latest} onUndo={results.undo} isUndoing={results.isUndoing} />
+        <LatestCard
+          row={latest}
+          onUndo={results.undo}
+          isUndoing={results.isUndoing}
+          onChoosePrinting={results.choosePrinting}
+        />
         {rows.length > 0 && (
           <SessionList
             rows={rows}
             selectedId={cardPanel.selectedId}
             onOpen={cardPanel.open}
             onChange={results.changeQuantity}
+            onChoosePrinting={results.choosePrinting}
             onClear={results.clear}
           />
         )}

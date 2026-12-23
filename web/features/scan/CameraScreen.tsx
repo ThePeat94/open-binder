@@ -50,6 +50,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
       selectedId={cardPanel.selectedId}
       onOpen={cardPanel.open}
       onChange={results.changeQuantity}
+      onChoosePrinting={results.choosePrinting}
       onClear={results.clear}
       onClose={onCloseSheet}
     />
@@ -95,6 +96,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
                 hint="Halte eine Karte in den Rahmen. Wird es unscharf, geh etwas weiter weg."
                 onUndo={results.undo}
                 isUndoing={results.isUndoing}
+                onChoosePrinting={results.choosePrinting}
               />
             )}
           </div>

@@ -1,22 +1,28 @@
 import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
+import { useState } from 'react'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
+import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
-import { type SessionRow, totalsOf } from './session.ts'
+import { type ScannedCard, type SessionRow, totalsOf } from './session.ts'
 
 type Props = {
   rows: SessionRow[]
   selectedId: string
   onOpen: (cardId: string) => void
   onChange: (row: SessionRow, quantity: number) => void
+  onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
   onClear: () => void
   /** For a list that can be closed. */
   onClose?: () => void
 }
 
-export function SessionList({ rows, selectedId, onOpen, onChange, onClear, onClose }: Props) {
+const keyOf = ({ copy }: SessionRow) => Object.values(copy).join()
+
+export function SessionList({ rows, selectedId, onOpen, onChange, onChoosePrinting, onClear, onClose }: Props) {
   const { cards, value } = totalsOf(rows)
+  const [openRow, setOpenRow] = useState<string | null>(null)
   return (
     <section className={classes.session} aria-label="Gescannte Karten">
       <div className={classes.head}>
@@ -37,7 +43,7 @@ export function SessionList({ rows, selectedId, onOpen, onChange, onClear, onClo
       {rows.length === 0 && <Text c="dimmed">Hier stehen die Karten, die du gescannt hast.</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
-          <li key={Object.values(row.copy).join()} data-selected={row.card.id === selectedId || undefined}>
+          <li key={keyOf(row)} data-selected={row.card.id === selectedId || undefined}>
             <QuantityStepper
               value={row.quantity}
               label={row.card.name}
@@ -50,7 +56,24 @@ export function SessionList({ rows, selectedId, onOpen, onChange, onClear, onClo
                 {row.collectionName}
               </span>
             </UnstyledButton>
-            <span className={`${classes.price} mono`}>{formatPrice(row.price)}</span>
+            {row.isCertain || row.printings.length < 2 ? (
+              <span className={`${classes.price} mono`}>{formatPrice(row.price)}</span>
+            ) : (
+              <UnstyledButton
+                className={classes.price}
+                aria-expanded={openRow === keyOf(row)}
+                aria-label={`Druck geraten: ${row.card.name} prüfen`}
+                onClick={() => setOpenRow(openRow === keyOf(row) ? null : keyOf(row))}
+              >
+                <span className="mono">{formatPrice(row.price)}</span>
+                <span className={classes.guess}>Druck?</span>
+              </UnstyledButton>
+            )}
+            {!row.isCertain && openRow === keyOf(row) && (
+              <div className={classes.printings}>
+                <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, row.quantity)} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

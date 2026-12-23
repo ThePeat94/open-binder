@@ -1,4 +1,4 @@
-import type { Language } from '../../../shared/collections.ts'
+import type { Finish, Language } from '../../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../../shared/scan/api.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
 import { choosePrinting, guessPrinting } from './vision/printing.ts'
@@ -18,7 +18,11 @@ export type Senses = {
 
 export type FoundCard = {
   printing: ScanPrinting
+  /** Every printing with this picture, the most likely ones first. */
+  printings: ScanPrinting[]
   isCertain: boolean
+  /** At least the number was read, so the printing is more than a guess. */
+  isRead: boolean
   /** Only when it was read from the card. */
   language: Language | null
 }
@@ -132,10 +136,24 @@ export async function readTexts(read: Senses['read'], candidates: ScanCandidate[
 export function decide({ printings }: ScanCandidate, texts: string[]): FoundCard {
   const choices = texts.flatMap((text) => choosePrinting(printings, text) ?? [])
   const choice = choices.find(({ isCertain }) => isCertain) ?? choices[0]
-  const isOnly = printings.length === 1
+  const printing = choice?.printing ?? guessPrinting(printings)
+  const likely = [printing, ...(choice?.twins ?? [])]
   return {
-    printing: choice?.printing ?? guessPrinting(printings),
-    isCertain: isOnly || (choice?.isCertain ?? false),
+    printing,
+    printings: [...likely, ...printings.filter((other) => !likely.includes(other))],
+    isCertain: printings.length === 1 || (choice?.isCertain ?? false),
+    isRead: choice !== undefined,
     language: choice?.language ?? null,
   }
+}
+
+/** The same card earlier in this session and the wanted finish tell more than the release date. */
+export function improveGuess(found: FoundCard, scannedIds: string[], finish: Finish): FoundCard {
+  if (found.isCertain || found.isRead) return found
+  const earlier = scannedIds.find((id) => found.printings.some((printing) => printing.id === id))
+  const printing =
+    found.printings.find(({ id }) => id === earlier) ??
+    found.printings.find(({ sameLook, finishes }) => sameLook && finishes.includes(finish)) ??
+    found.printing
+  return { ...found, printing, printings: [printing, ...found.printings.filter((other) => other !== printing)] }
 }

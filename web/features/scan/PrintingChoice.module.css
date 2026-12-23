@@ -1,0 +1,49 @@
+.printings {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0;
+  padding: 2px 2px 4px;
+  list-style: none;
+
+  li {
+    flex: none;
+  }
+}
+
+.printing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 140px;
+  min-width: 92px;
+  min-height: 46px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.35;
+
+  &[aria-pressed="true"] {
+    border-color: light-dark(var(--mantine-color-iris-6), var(--mantine-color-iris-3));
+    background: color-mix(in srgb, var(--mantine-color-iris-5) 22%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid light-dark(var(--mantine-color-iris-6), var(--mantine-color-iris-3));
+    outline-offset: 1px;
+  }
+}
+
+.number {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.set {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

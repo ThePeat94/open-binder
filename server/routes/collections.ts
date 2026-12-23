@@ -9,6 +9,7 @@ import {
   entryPatchSchema,
   entrySearchSchema,
   newEntrySchema,
+  printingSwitchSchema,
 } from '../../shared/collections.ts'
 import {
   addEntry,
@@ -19,6 +20,7 @@ import {
   removeCopies,
   renameCollection,
   searchEntries,
+  switchPrinting,
   updateEntry,
 } from '../collections.ts'
 import { exportCsv, importCsv } from '../csv.ts'
@@ -92,6 +94,13 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     (request, reply) => {
       removeCopies(db, request.body)
       reply.code(204).send()
+    },
+  )
+  app.post<{ Body: z.output<typeof printingSwitchSchema> }>(
+    '/api/entries/switch',
+    { schema: { body: printingSwitchSchema } },
+    (request, reply) => {
+      reply.send(switchPrinting(db, request.body))
     },
   )
   app.patch<WithId & { Body: EntryPatch }>(

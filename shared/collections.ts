@@ -30,6 +30,12 @@ export const newEntrySchema = z.object({
 })
 export type NewEntry = z.input<typeof newEntrySchema>
 
+/** Moves copies to another printing of the card, for example after a scan that guessed the wrong one. */
+export const printingSwitchSchema = newEntrySchema.extend({
+  to: z.object({ cardId: z.string(), finish: z.enum(FINISHES) }),
+})
+export type PrintingSwitch = z.input<typeof printingSwitchSchema>
+
 export const entryPatchSchema = z
   .object({
     collectionId: z.number().int(),

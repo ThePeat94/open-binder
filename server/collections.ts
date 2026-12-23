@@ -8,6 +8,7 @@ import type {
   EntrySearch,
   EntrySort,
   newEntrySchema,
+  printingSwitchSchema,
 } from '../shared/collections.ts'
 import { toCondition } from './conditions.ts'
 import { transaction } from './db.ts'
@@ -129,19 +130,34 @@ export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySch
 
 /** Takes copies back out, for example after a wrong scan. Does nothing when they are already gone. */
 export function removeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): void {
-  transaction(db, () => {
-    const entry = db
-      .prepare(
-        `SELECT id, quantity FROM entries
-         WHERE collection_id = ? AND card_id = ? AND finish = ? AND language = ? AND condition = ?`,
-      )
-      .get(input.collectionId ?? null, input.cardId, input.finish, input.language, input.condition) as
-      | { id: number; quantity: number }
-      | undefined
-    if (!entry) return
-    if (entry.quantity <= input.quantity) deleteEntry(db, entry.id)
-    else db.prepare('UPDATE entries SET quantity = quantity - ? WHERE id = ?').run(input.quantity, entry.id)
+  transaction(db, () => takeCopies(db, input))
+}
+
+export function switchPrinting(db: DatabaseSync, { to, ...from }: z.output<typeof printingSwitchSchema>): Entry {
+  return transaction(db, () => {
+    const quantity = takeCopies(db, from)
+    if (quantity === 0) throw entryNotFound()
+    return insertEntry(db, { ...from, ...to, quantity })
   })
+}
+
+/** Returns how many copies there were to take. */
+function takeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): number {
+  const entry = db
+    .prepare(
+      `SELECT id, quantity FROM entries
+       WHERE collection_id = ? AND card_id = ? AND finish = ? AND language = ? AND condition = ?`,
+    )
+    .get(input.collectionId ?? null, input.cardId, input.finish, input.language, input.condition) as
+    | { id: number; quantity: number }
+    | undefined
+  if (!entry) return 0
+  if (entry.quantity > input.quantity) {
+    db.prepare('UPDATE entries SET quantity = quantity - ? WHERE id = ?').run(input.quantity, entry.id)
+    return input.quantity
+  }
+  deleteEntry(db, entry.id)
+  return entry.quantity
 }
 
 function firstCollection(db: DatabaseSync): number {

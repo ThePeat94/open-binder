@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Condition, Entry, Finish, Language } from '../../../shared/collections.ts'
 import type { ScanPrinting } from '../../../shared/scan/api.ts'
-import type { Question } from './scanner.ts'
+import type { FoundCard, Question } from './scanner.ts'
 
 export type ScannedCopy = {
   cardId: string
@@ -10,16 +10,24 @@ export type ScannedCopy = {
   language: Language
   condition: Condition
 }
-export type ScannedCard = Pick<ScanPrinting, 'id' | 'name' | 'setCode' | 'collectorNumber' | 'image'>
+export type ScannedCard = Pick<
+  ScanPrinting,
+  'id' | 'name' | 'setCode' | 'setName' | 'collectorNumber' | 'releasedAt' | 'finishes'
+>
 
-export type SessionRow = {
-  copy: ScannedCopy
+export type Scan = {
   card: ScannedCard
+  /** Every printing with this picture, in the order in which they are offered. */
+  printings: ScannedCard[]
+  /** False when the picture was recognised, but the printing had to be guessed. */
+  isCertain: boolean
+}
+
+export type SessionRow = Scan & {
+  copy: ScannedCopy
   collectionName: string
   price: number | null
   quantity: number
-  /** False when the picture was recognised, but the printing had to be guessed. */
-  isCertain: boolean
 }
 
 export type Session = {
@@ -38,18 +46,35 @@ const isSameCopy = (a: ScannedCopy, b: ScannedCopy) =>
   a.language === b.language &&
   a.condition === b.condition
 
+const detailsOf = ({ cardId, collectionId, finish, language, condition, collectionName, price }: Entry) => ({
+  copy: { cardId, collectionId, finish, language, condition },
+  collectionName,
+  price,
+})
+
+export function toScan({ printing, printings, isCertain }: FoundCard): Scan {
+  const toCard = ({ id, name, setCode, setName, collectorNumber, releasedAt, finishes }: ScanPrinting) => ({
+    id,
+    name,
+    setCode,
+    setName,
+    collectorNumber,
+    releasedAt,
+    finishes,
+  })
+  return { card: toCard(printing), printings: printings.map(toCard), isCertain }
+}
+
 export function withCopy(
   rows: SessionRow[],
-  card: ScannedCard,
+  { card, printings, isCertain }: Scan,
   entry: Entry,
-  isCertain: boolean,
   count = 1,
 ): SessionRow[] {
-  const { cardId, collectionId, finish, language, condition, collectionName, price } = entry
-  const copy = { cardId, collectionId, finish, language, condition }
-  const before = rows.find((row) => isSameCopy(row.copy, copy))
+  const details = detailsOf(entry)
+  const before = rows.find((row) => isSameCopy(row.copy, details.copy))
   const quantity = (before?.quantity ?? 0) + count
-  return [{ copy, card, collectionName, price, quantity, isCertain }, ...rows.filter((row) => row !== before)]
+  return [{ ...details, card, printings, quantity, isCertain }, ...rows.filter((row) => row !== before)]
 }
 
 export function withoutCopy(rows: SessionRow[], copy: ScannedCopy, count = 1): SessionRow[] {
@@ -58,6 +83,27 @@ export function withoutCopy(rows: SessionRow[], copy: ScannedCopy, count = 1): S
     return row.quantity > count ? [{ ...row, quantity: row.quantity - count }] : []
   })
 }
+
+/** `entry` is where `count` copies of the row are now, because the person chose `card` as their printing. */
+export function withPrinting(
+  rows: SessionRow[],
+  copy: ScannedCopy,
+  card: ScannedCard,
+  entry: Entry,
+  count: number,
+): SessionRow[] {
+  const details = detailsOf(entry)
+  const before = rows.find((row) => isSameCopy(row.copy, details.copy))
+  return rows.flatMap((row) => {
+    if (row === before) return []
+    if (!isSameCopy(row.copy, copy)) return [row]
+    const changed = { ...row, ...details, card, isCertain: true, quantity: count + (before?.quantity ?? 0) }
+    return [changed, ...withoutCopy([row], copy, count)]
+  })
+}
+
+export const withCertainty = (rows: SessionRow[], copy: ScannedCopy): SessionRow[] =>
+  rows.map((row) => (isSameCopy(row.copy, copy) ? { ...row, isCertain: true } : row))
 
 export function totalsOf(rows: SessionRow[]): { cards: number; value: number } {
   return {
@@ -89,7 +135,9 @@ function subscribe(listener: () => void): () => void {
 
 function load(): Session {
   try {
-    return { ...EMPTY, ...(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>) }
+    const { rows = [], questions = [] } = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>
+    // Rows from before an update of the app have no printings.
+    return { rows: rows.map((row) => ({ ...row, printings: row.printings ?? [] })), questions }
   } catch {
     return EMPTY
   }

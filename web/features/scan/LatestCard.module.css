@@ -1,14 +1,13 @@
 .latest {
   display: flex;
-  gap: 8px;
   align-items: center;
-  justify-content: space-between;
   min-height: 52px;
 }
 
 .text {
   flex: 1;
   min-width: 0;
+  margin-right: 6px;
 
   &:empty {
     flex: none;
@@ -40,13 +39,17 @@
   color: var(--missing);
 }
 
-.undo {
+.action {
   display: grid;
   flex: none;
   place-items: center;
-  width: 48px;
+  width: 44px;
   height: 48px;
   border-radius: 10px;
+
+  &[aria-expanded="false"] svg {
+    transform: rotate(180deg);
+  }
 
   &:hover {
     background: var(--line);

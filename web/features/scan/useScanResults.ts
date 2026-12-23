@@ -2,21 +2,25 @@ import { useFileDialog } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { NewEntry } from '../../../shared/collections.ts'
+import type { NewEntry, PrintingSwitch } from '../../../shared/collections.ts'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { collectionsQuery } from '../../api/queries.ts'
-import { useAddCopy, useRemoveCopy } from '../../api/scan.ts'
+import { useAddCopy, useRemoveCopy, useSwitchPrinting } from '../../api/scan.ts'
 import { type AddDefaults, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
 import { scanPhoto } from './photo.ts'
-import { decide, type FoundCard, type Question } from './scanner.ts'
+import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
+  type Scan,
   type ScannedCard,
   type ScannedCopy,
   type SessionRow,
+  toScan,
   updateSession,
   useSession,
+  withCertainty,
   withCopy,
   withoutCopy,
+  withPrinting,
 } from './session.ts'
 
 const FOUND_VIBRATION = 60
@@ -32,25 +36,32 @@ export function useScanResults() {
   const target = collections?.find(({ id }) => id === defaults.collectionId) ?? collections?.[0]
   const [isReadingPhoto, setReadingPhoto] = useState(false)
 
-  const addCopy = useAddCopy<{ copy: NewEntry; card: ScannedCard; isCertain: boolean }>((entry, input) =>
-    updateSession((session) => ({
-      rows: withCopy(session.rows, input.card, entry, input.isCertain, input.copy.quantity),
-    })),
+  const addCopy = useAddCopy<{ copy: NewEntry; scan: Scan }>((entry, { scan, copy }) =>
+    updateSession((session) => ({ rows: withCopy(session.rows, scan, entry, copy.quantity) })),
   )
   const removeCopy = useRemoveCopy<{ copy: ScannedCopy & { quantity?: number } }>(({ copy }) =>
     updateSession((session) => ({ rows: withoutCopy(session.rows, copy, copy.quantity) })),
   )
 
-  const add = ({ printing, isCertain, language }: FoundCard) => {
-    const { id, name, setCode, collectorNumber, image, finishes } = printing
+  const switchPrinting = useSwitchPrinting<{
+    change: PrintingSwitch
+    copy: ScannedCopy
+    card: ScannedCard
+    quantity: number
+  }>((entry, { copy, card, quantity }) =>
+    updateSession((session) => ({ rows: withPrinting(session.rows, copy, card, entry, quantity) })),
+  )
+
+  const add = (found: FoundCard) => {
+    const scannedIds = rows.map(({ card }) => card.id)
+    const better = improveGuess(found, scannedIds, defaults.finish)
     addCopy.mutate({
-      card: { id, name, setCode, collectorNumber, image },
-      isCertain,
+      scan: toScan(better),
       copy: {
-        cardId: id,
+        cardId: better.printing.id,
         collectionId: target?.id,
-        finish: pickFinish(finishes, defaults.finish),
-        language: language ?? defaults.language,
+        finish: pickFinish(better.printing.finishes, defaults.finish),
+        language: better.language ?? defaults.language,
         condition: defaults.condition,
       },
     })
@@ -107,9 +118,19 @@ export function useScanResults() {
     },
     undo: ({ copy }: SessionRow) => removeCopy.mutate({ copy }),
     isUndoing: removeCopy.isPending,
-    changeQuantity({ card, copy, isCertain, quantity: before }: SessionRow, quantity: number) {
-      if (quantity > before) addCopy.mutate({ card, isCertain, copy: { ...copy, quantity: quantity - before } })
-      else if (quantity < before) removeCopy.mutate({ copy: { ...copy, quantity: before - quantity } })
+    changeQuantity(row: SessionRow, quantity: number) {
+      const more = quantity - row.quantity
+      if (more > 0) addCopy.mutate({ scan: row, copy: { ...row.copy, quantity: more } })
+      else if (more < 0) removeCopy.mutate({ copy: { ...row.copy, quantity: -more } })
+    },
+    /** `quantity` is the number of copies that are this printing. */
+    choosePrinting({ copy, card: before }: SessionRow, card: ScannedCard, quantity: number) {
+      if (card.id === before.id) {
+        updateSession((session) => ({ rows: withCertainty(session.rows, copy) }))
+        return
+      }
+      const to = { cardId: card.id, finish: pickFinish(card.finishes, copy.finish) }
+      switchPrinting.mutate({ change: { ...copy, quantity, to }, copy, card, quantity })
     },
     clear: () => updateSession(() => ({ rows: [] })),
     isReadingPhoto,

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { cardSearchSchema } from '../shared/api.ts'
-import { entrySearchSchema, type NewEntry, newEntrySchema } from '../shared/collections.ts'
+import {
+  entrySearchSchema,
+  type NewEntry,
+  newEntrySchema,
+  type PrintingSwitch,
+  printingSwitchSchema,
+} from '../shared/collections.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import {
   addEntry,
@@ -10,6 +16,7 @@ import {
   removeCopies,
   renameCollection,
   searchEntries,
+  switchPrinting,
   updateEntry,
 } from './collections.ts'
 import { openDb, replaceCards } from './db.ts'
@@ -97,6 +104,35 @@ describe('entries', () => {
     takeOut()
     takeOut()
     expect(find('bolt')[0]?.owned).toBe(1)
+  })
+
+  it('moves copies to another printing and changes nothing when that is not possible', () => {
+    const { collectionId } = add('bolt', { quantity: 3, language: 'de' })
+    add('sol ring', { collectionId, language: 'de', finish: 'foil' })
+    const change = (input: Partial<PrintingSwitch> = {}) =>
+      switchPrinting(
+        db,
+        printingSwitchSchema.parse({
+          cardId: cardId('bolt'),
+          collectionId,
+          language: 'de',
+          to: { cardId: cardId('sol ring'), finish: 'foil' },
+          ...input,
+        }),
+      )
+    const list = () =>
+      searchEntries(db, entrySearchSchema.parse({ sort: 'name', desc: 'false' })).entries.map(
+        ({ card, finish, language, quantity }) => [card.name, finish, language, quantity],
+      )
+    expect(change()).toMatchObject({ cardId: cardId('sol ring'), quantity: 2 })
+    expect(list()).toEqual([
+      ['Lightning Bolt', 'nonfoil', 'de', 2],
+      ['Sol Ring', 'foil', 'de', 2],
+    ])
+    expect(() => change({ language: 'fr' })).toThrow('nicht mehr in deiner Sammlung')
+    expect(() => change({ to: { cardId: 'gone', finish: 'foil' } })).toThrow('Diese Karte gibt es nicht.')
+    expect(change({ quantity: 5 })).toMatchObject({ quantity: 4 })
+    expect(list()).toEqual([['Sol Ring', 'foil', 'de', 4]])
   })
 
   it('searches inside one collection with the same syntax', () => {

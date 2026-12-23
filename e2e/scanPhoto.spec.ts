@@ -80,6 +80,48 @@ test('asks when two cards look the same and adds nothing by itself', async ({ pa
   expect(db.prepare('SELECT quantity FROM entries').all()).toEqual([{ quantity: 1 }])
 })
 
+test('corrects a guessed printing with one tap', async ({ page, db }) => {
+  insertCards(db, [
+    madeUpCard(CARD),
+    madeUpCard(CARD, { set: 'abc', set_name: 'Later Reprint', collector_number: '12', released_at: '2024-01-01' }),
+  ])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.route('**/api/scan/ocr/**', (route) => route.abort())
+  await page.goto('/scannen')
+  const status = page.getByRole('status')
+  const latest = page.getByRole('list', { name: 'Drucke von Halosul Halnor' }).first()
+  const owned = () =>
+    db.prepare('SELECT set_code, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY set_code').all()
+
+  await choosePhoto(page, CARD)
+  await expect(status).toContainText('Druck geraten: ABC #12')
+  await expect(latest.getByRole('button', { name: 'ABC #12' })).toHaveAttribute('aria-pressed', 'true')
+  await latest.getByRole('button', { name: '1XK #197' }).click()
+  await expect(status).toContainText('1XK #197')
+  await expect(status).not.toContainText('geraten')
+  await expect(latest).toBeHidden()
+  expect(owned()).toEqual([{ set_code: '1xk', quantity: 1 }])
+
+  await choosePhoto(page, CARD)
+  await expect(status).toContainText('2× Halosul Halnor')
+  await expect(status).toContainText('Druck geraten: 1XK #197')
+  await page.getByRole('button', { name: 'Druck geraten: Halosul Halnor prüfen' }).click()
+  const inList = page.getByRole('region', { name: 'Gescannte Karten' }).getByRole('list', { name: /^Drucke/ })
+  await inList.getByRole('button', { name: 'ABC #12' }).click()
+  await expect(status).toContainText('2× Halosul Halnor')
+  await expect(status).toContainText('ABC #12')
+  expect(owned()).toEqual([{ set_code: 'abc', quantity: 2 }])
+
+  await page.getByRole('button', { name: 'Anderer Druck' }).click()
+  await latest.getByRole('button', { name: '1XK #197' }).click()
+  await expect(page.getByRole('heading', { name: '2 Karten, 3,00 €' })).toBeVisible()
+  await expect(status).toContainText('1XK #197')
+  expect(owned()).toEqual([
+    { set_code: '1xk', quantity: 1 },
+    { set_code: 'abc', quantity: 1 },
+  ])
+})
+
 test('says when there is no card on the photo', async ({ page, db }) => {
   insertCards(db, [madeUpCard(CARD)])
   await createArtworkIndex(db, madeUpPictures).run()

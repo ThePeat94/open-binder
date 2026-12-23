@@ -1,4 +1,4 @@
-import type { Entry, NewEntry } from '../../shared/collections.ts'
+import type { Entry, NewEntry, PrintingSwitch } from '../../shared/collections.ts'
 import type { ArtworkStatus, ScanInput, ScanResult } from '../../shared/scan/api.ts'
 import { useJob } from './queries.ts'
 import { send, useChange } from './request.ts'
@@ -17,3 +17,7 @@ export const useRemoveCopy = <Input extends Copy>(onRemoved: (input: Input) => v
     ({ copy }: Input) => send('DELETE', '/api/entries', copy),
     (_result, input) => onRemoved(input),
   )
+
+export const useSwitchPrinting = <Input extends { change: PrintingSwitch }>(
+  onSwitched: (entry: Entry, input: Input) => void,
+) => useChange(({ change }: Input) => send<Entry>('POST', '/api/entries/switch', change), onSwitched)

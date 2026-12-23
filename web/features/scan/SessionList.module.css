@@ -19,9 +19,10 @@
   padding: 0;
   list-style: none;
 
-  li {
+  > li {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 0 10px;
     align-items: center;
     padding: 6px 0;
     border-top: 1px solid var(--line);
@@ -64,5 +65,29 @@
 }
 
 .price {
+  min-width: 44px;
   font-size: 14px;
+  text-align: right;
+
+  &:is(button) {
+    min-height: 44px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.guess {
+  display: block;
+  color: var(--missing);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.printings {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 4px 0 2px;
 }
