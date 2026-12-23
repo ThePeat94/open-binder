@@ -4,7 +4,8 @@ import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
 import type { ImportStatus } from '../shared/api.ts'
 import { getMeta, replaceCards, setMeta, transaction } from './db.ts'
-import { recordPrices } from './prices.ts'
+import { toDay } from './priceSeries.ts'
+import { isRecorded, recordPrices } from './prices.ts'
 import { type CardRow, type ScryfallCard, toCardRow } from './scryfall.ts'
 
 const BULK_URL = 'https://api.scryfall.com/bulk-data/default-cards'
@@ -18,19 +19,24 @@ export type Importer = {
   status(): ImportStatus
   /** Resolves when the import has ended, also when it failed. */
   run(): Promise<void>
+  /** Loads new prices at most once a day. Stays silent when that fails and leaves the very first import to the user. */
+  refresh(): Promise<void>
 }
 
 export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch): Importer {
   let current: Promise<void> | null = null
   let percent = 0
   let error: string | null = null
+  let silent = false
 
   const countCards = () => (db.prepare('SELECT count(*) AS n FROM cards').get() as { n: number }).n
 
   async function load(): Promise<void> {
     const bulk = (await (await request(fetchImpl, BULK_URL)).json()) as BulkObject
     if (!bulk.jsonl_download_uri) throw new Error('Scryfall liefert keinen Download-Link für die Kartendaten.')
-    if (bulk.updated_at === getMeta(db, 'cards_updated_at')) return
+    const updatedAt = getMeta(db, 'cards_updated_at')
+    if (bulk.updated_at === updatedAt) return
+    if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return
 
     const download = await request(fetchImpl, bulk.jsonl_download_uri)
     if (!download.body) throw new Error('Der Download der Kartendaten war leer.')
@@ -74,6 +80,22 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     await recordPrices(db)
   }
 
+  function start(work: () => Promise<void>): Promise<void> {
+    current ??= (async () => {
+      percent = 0
+      error = null
+      try {
+        await work()
+      } catch (cause) {
+        if (!silent) error = describe(cause)
+      } finally {
+        db.exec('DROP TABLE IF EXISTS cards_next')
+        current = null
+      }
+    })()
+    return current
+  }
+
   return {
     status: () => ({
       state: current ? 'running' : error ? 'failed' : 'idle',
@@ -83,19 +105,19 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       dataFrom: getMeta(db, 'cards_updated_at'),
     }),
     run() {
-      current ??= (async () => {
-        percent = 0
-        error = null
-        try {
-          await load()
-        } catch (cause) {
-          error = describe(cause)
-        } finally {
-          db.exec('DROP TABLE IF EXISTS cards_next')
-          current = null
-        }
-      })()
-      return current
+      silent = false
+      return start(load)
+    },
+    async refresh() {
+      const updatedAt = getMeta(db, 'cards_updated_at')
+      if (current || !updatedAt) return
+      const seeded = isRecorded(db, toDay(updatedAt))
+      if (seeded && toDay(updatedAt) >= toDay(new Date())) return
+      silent = true
+      await start(async () => {
+        if (!seeded) await recordPrices(db)
+        if (toDay(updatedAt) < toDay(new Date())) await load()
+      })
     },
   }
 }

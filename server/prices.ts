@@ -10,6 +10,10 @@ const CHUNK_SIZE = 2000
 export const SAVE_HISTORY = `INSERT INTO price_history (card_id, nonfoil, foil, etched) VALUES (?, ?, ?, ?)
   ON CONFLICT (card_id) DO UPDATE SET nonfoil = excluded.nonfoil, foil = excluded.foil, etched = excluded.etched`
 
+export function isRecorded(db: DatabaseSync, day: number): boolean {
+  return db.prepare(`SELECT 1 FROM price_days WHERE day = ? AND source = 'scryfall'`).get(day) !== undefined
+}
+
 /**
  * Adds the prices of the current card data to the history, for the day this data is from. The day only counts as
  * recorded once every card is done.

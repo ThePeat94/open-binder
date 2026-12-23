@@ -8,12 +8,17 @@ import { loadPhoneSetup } from './phone.ts'
 const root = join(import.meta.dirname, '..')
 const port = Number(process.env.PORT ?? 4600)
 const phonePort = Number(process.env.PHONE_PORT ?? 4643)
+const HOUR = 60 * 60 * 1000
 
 const db = openDb(process.env.DB_PATH ?? join(root, 'data', 'cards.db'))
-const options = { db, importer: createImporter(db), webRoot: join(root, 'dist') }
+const importer = createImporter(db)
+const options = { db, importer, webRoot: join(root, 'dist') }
 
 await buildApp(options).listen({ port, host: '127.0.0.1' })
 console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)
+
+void importer.refresh()
+setInterval(() => void importer.refresh(), HOUR)
 
 if (process.argv.includes('--phone')) {
   const { accessKey, addresses, https } = await loadPhoneSetup(join(root, 'data', 'phone'))

@@ -1,10 +1,10 @@
 import { gzipSync } from 'node:zlib'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openDb } from './db.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { openDb, setMeta } from './db.ts'
 import { createImporter } from './import.ts'
 import { type PriceChange, toDay, unpackPrices } from './priceSeries.ts'
 import type { ScryfallCard } from './scryfall.ts'
-import { sampleCards, scryfallCard } from './testing/cards.ts'
+import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 const jsonl = (cards: ScryfallCard[]) => cards.map((card) => JSON.stringify(card)).join('\n')
 
@@ -111,5 +111,59 @@ describe('createImporter', () => {
     ])
     expect(priceHistory('Ring')).toEqual([{ day: first, cents: 200 }])
     expect(db.prepare('SELECT day FROM price_days').all()).toEqual([{ day: first }, { day: last }])
+  })
+})
+
+describe('refresh', () => {
+  const recordedDays = () => db.prepare('SELECT day FROM price_days').all().length
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('leaves the first download to the user', async () => {
+    const scryfall = fakeScryfall(jsonl(sampleCards()))
+    await createImporter(db, scryfall).refresh()
+    expect(scryfall).not.toHaveBeenCalled()
+  })
+
+  it('records the prices of existing cards without a download', async () => {
+    insertCards(db, sampleCards())
+    setMeta(db, 'cards_updated_at', '2026-12-24T01:00:00Z')
+    const scryfall = fakeScryfall('')
+    await createImporter(db, scryfall).refresh()
+    expect(recordedDays()).toBe(1)
+    expect(scryfall).not.toHaveBeenCalled()
+  })
+
+  it('downloads new data once a day', async () => {
+    const cards = jsonl(sampleCards())
+    await createImporter(db, fakeScryfall(cards, '2026-12-23T10:00:00Z')).run()
+    const sameDay = fakeScryfall(cards, '2026-12-23T22:00:00Z')
+    await createImporter(db, sameDay).refresh()
+    expect(sameDay).toHaveBeenCalledOnce()
+
+    const nextDay = fakeScryfall(cards, '2026-12-24T07:00:00Z')
+    const importer = createImporter(db, nextDay)
+    await Promise.all([importer.refresh(), importer.refresh()])
+    await importer.refresh()
+    expect(nextDay).toHaveBeenCalledTimes(2)
+    expect(recordedDays()).toBe(2)
+  })
+
+  it('stays silent when offline, but not when the user starts the update', async () => {
+    insertCards(db, sampleCards())
+    setMeta(db, 'cards_updated_at', '2026-12-23T10:00:00Z')
+    const offline = vi.fn(async () => {
+      throw new TypeError('fetch failed')
+    })
+    const importer = createImporter(db, offline)
+    await importer.refresh()
+    expect(importer.status()).toMatchObject({ state: 'idle', error: null })
+    await importer.run()
+    expect(importer.status().error).toBe('Scryfall ist nicht erreichbar. Prüfe die Internetverbindung.')
   })
 })

@@ -87,6 +87,7 @@ test.describe('first start', () => {
             Object.assign(status, { state: 'idle', percent: 99, cards: 7, dataFrom: '2026-12-23T10:00:00Z' })
           }, 1200)
         },
+        refresh: async () => {},
       })
     },
   })

@@ -10,6 +10,7 @@ function setup() {
   const importer: Importer = {
     status: () => ({ state: 'idle', percent: 0, error: null, cards: 7, dataFrom: null }),
     run: vi.fn(async () => {}),
+    refresh: async () => {},
   }
   return { app: buildApp({ db, importer }), importer }
 }
