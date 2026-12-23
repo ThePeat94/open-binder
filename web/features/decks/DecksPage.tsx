@@ -1,5 +1,6 @@
 import { Button, Text, TextInput } from '@mantine/core'
-import { IconPlus } from '@tabler/icons-react'
+import { useDisclosure } from '@mantine/hooks'
+import { IconClipboardText, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -15,9 +16,11 @@ import list from '../collections/CollectionsPage.module.css'
 import classes from './DecksPage.module.css'
 import { describeMissing } from './describe.ts'
 import { FormatSelect } from './FormatSelect.tsx'
+import { NewDeckFromListModal } from './ListModals.tsx'
 
 export function DecksPage() {
   const decks = useQuery(decksQuery)
+  const [pasting, pasteActions] = useDisclosure(false)
   return (
     <AppFrame header={<PageTitle>Decks</PageTitle>}>
       <div className={list.page}>
@@ -33,10 +36,11 @@ export function DecksPage() {
             ) : (
               <Text mb="lg">
                 Hier baust du deine Decks und siehst, welche Karten dir dafür noch fehlen. Gib deinem ersten Deck einen
-                Namen.
+                Namen oder füge eine fertige Liste ein, zum Beispiel aus Moxfield oder Arena.
               </Text>
             )}
-            <CreateForm isFirst={decks.data.length === 0} />
+            <CreateForm isFirst={decks.data.length === 0} onPaste={pasteActions.open} />
+            <NewDeckFromListModal opened={pasting} onClose={pasteActions.close} />
           </>
         )}
       </div>
@@ -44,7 +48,7 @@ export function DecksPage() {
   )
 }
 
-function CreateForm({ isFirst }: { isFirst: boolean }) {
+function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => void }) {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [format, setFormat] = useState<Format | null>(null)
@@ -73,6 +77,9 @@ function CreateForm({ isFirst }: { isFirst: boolean }) {
         loading={create.isPending}
       >
         Deck anlegen
+      </Button>
+      <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onPaste}>
+        Liste einfügen
       </Button>
     </form>
   )

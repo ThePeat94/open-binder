@@ -9,7 +9,7 @@ import { searchCards } from './cards.ts'
 import { addEntry } from './collections.ts'
 import { openDb } from './db.ts'
 import { createDeckFromText, importDeckText } from './deckImport.ts'
-import { getDeck, listDecks } from './decks.ts'
+import { changeDeck, getDeck, listDecks } from './decks.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
@@ -60,14 +60,14 @@ describe('importing a deck list', () => {
       {
         line: 1,
         text: '4 Lightnig Bolt',
-        message: 'Unbekannte Karte. Meintest du „Lightning Bolt“?',
+        message: 'Unbekannte Karte.',
         added: false,
         suggestion: { cardId: bolt, section: 'main', quantity: 4, name: 'Lightning Bolt' },
       },
       {
         line: 2,
         text: '1 Sol Ring (C21) 263',
-        message: 'Auflage C21 263 nicht gefunden, eine andere gewählt.',
+        message: 'Druck C21 263 nicht gefunden, einen anderen gewählt.',
         added: true,
         suggestion: null,
       },
@@ -113,8 +113,11 @@ describe('importing a deck list', () => {
     expect(contents(id)).toEqual(['main 5 Lightning Bolt (clu)', 'side 1 Sol Ring (blc)'])
     expect(() => run('nichts davon', true)).toThrow('keine bekannte Karte')
     expect(contents(id)).toHaveLength(2)
-    run('2 Sol Ring', true)
+    const { changes } = run('2 Sol Ring', true)
     expect(contents(id)).toEqual(['main 2 Sol Ring (blc)'])
+    const undo = changes.map((change) => ({ ...change, quantity: -change.quantity }))
+    changeDeck(db, id, undo)
+    expect(contents(id)).toEqual(['main 5 Lightning Bolt (clu)', 'side 1 Sol Ring (blc)'])
   })
 
   it('exports a list that imports to the same deck', async () => {

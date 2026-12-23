@@ -17,7 +17,7 @@ export function createDeckFromText(
   const list = parseDeckText(text)
   return transaction(db, () => {
     const deck = createDeck(db, { name: name ?? (list.name?.slice(0, MAX_NAME) || DEFAULT_NAME), format })
-    const result = addLines(db, deck, list.lines)
+    const result = applyLines(db, deck, list.lines)
     if (text.trim()) assertFoundCards(result)
     return { ...deck, ...result }
   })
@@ -31,8 +31,7 @@ export function importDeckText(
   const { lines } = parseDeckText(text)
   return transaction(db, () => {
     const deck = findDeck(db, id)
-    if (replace) db.prepare('DELETE FROM deck_cards WHERE deck_id = ?').run(id)
-    const result = addLines(db, deck, lines)
+    const result = applyLines(db, deck, lines, replace ? removeAll(db, id) : [])
     if (replace) assertFoundCards(result)
     return result
   })
@@ -43,10 +42,15 @@ function assertFoundCards({ added }: DeckImportResult): void {
   if (added === 0) throw new UserError('In diesem Text steht keine bekannte Karte.')
 }
 
-function addLines(db: DatabaseSync, deck: Deck, lines: DeckLine[]): DeckImportResult {
+const removeAll = (db: DatabaseSync, id: number) =>
+  db
+    .prepare('SELECT card_id AS cardId, section, -quantity AS quantity FROM deck_cards WHERE deck_id = ?')
+    .all(id) as DeckChange[]
+
+function applyLines(db: DatabaseSync, deck: Deck, lines: DeckLine[], removals: DeckChange[] = []): DeckImportResult {
   const finder = createCardFinder(db, deck.format)
-  const result: DeckImportResult = { added: 0, problems: [] }
-  const changes: DeckChange[] = []
+  const changes = [...removals]
+  const result: DeckImportResult = { added: 0, problems: [], changes }
   for (const { line, text, section, quantity, name, fullName, setCode, collectorNumber } of lines) {
     if (quantity === 0) {
       result.problems.push({ line, text, message: 'Die Anzahl ist 0.', added: false, suggestion: null })
@@ -61,7 +65,7 @@ function addLines(db: DatabaseSync, deck: Deck, lines: DeckLine[]): DeckImportRe
         const message =
           card.differs === 'name'
             ? `Name unbekannt, nach Set und Nummer ist es „${card.name}“.`
-            : `Auflage ${wantedPrinting} nicht gefunden, eine andere gewählt.`
+            : `Druck ${wantedPrinting} nicht gefunden, einen anderen gewählt.`
         result.problems.push({ line, text, message, added: true, suggestion: null })
       }
       continue
@@ -70,7 +74,7 @@ function addLines(db: DatabaseSync, deck: Deck, lines: DeckLine[]): DeckImportRe
     result.problems.push({
       line,
       text,
-      message: similar ? `Unbekannte Karte. Meintest du „${similar.name}“?` : 'Unbekannte Karte.',
+      message: 'Unbekannte Karte.',
       added: false,
       suggestion: similar && { cardId: similar.id, section, quantity, name: similar.name },
     })

@@ -215,7 +215,7 @@ describe('rules', () => {
     db.exec(`UPDATE cards SET legalities = '{"oldschool":"legal"}' WHERE set_code = 'lea'`)
     const deck = createDeck(db, { name: 'Alt', format: 'oldschool' }).id
     add(deck, 'bolt s:clu')
-    expect(getDeck(db, deck).problems.at(-1)?.message).toContain('nur in anderen Auflagen erlaubt')
+    expect(getDeck(db, deck).problems.at(-1)?.message).toContain('nur in anderen Drucken erlaubt')
     changeDeck(db, deck, [
       { cardId: cardId('bolt s:clu'), section: 'main', quantity: -1 },
       { cardId: cardId('bolt s:lea'), section: 'main', quantity: 1 },

@@ -1,6 +1,16 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
-import type { Deck, DeckChange, DeckDetail, DeckPatch, DeckSummary, NewDeck } from '../../shared/decks.ts'
+import type {
+  Deck,
+  DeckChange,
+  DeckDetail,
+  DeckImport,
+  DeckImportResult,
+  DeckPatch,
+  DeckSummary,
+  NewDeck,
+} from '../../shared/decks.ts'
 import { hideUndo, showUndo } from '../components/undo.tsx'
+import { formatCards } from '../format.ts'
 import { request, send, useChange } from './request.ts'
 
 export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => request<DeckSummary[]>('/api/decks') })
@@ -8,8 +18,8 @@ export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => req
 export const deckQuery = (id: number) =>
   queryOptions({ queryKey: ['decks', id], queryFn: () => request<DeckDetail>(`/api/decks/${id}`) })
 
-export const useCreateDeck = (onCreated: (deck: Deck) => void) =>
-  useChange((deck: NewDeck) => send<Deck>('POST', '/api/decks', deck), onCreated)
+export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void) =>
+  useChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated)
 
 export const useUpdateDeck = (id: number, onDone?: () => void) =>
   useChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone)
@@ -28,6 +38,19 @@ export function useEditDeck(id: number) {
     },
   )
   return edit
+}
+
+export function useImportDeckText(id: number, onDone: (result: DeckImportResult) => void) {
+  const edit = useEditDeck(id)
+  return useChange(
+    (input: DeckImport) => send<DeckImportResult>('POST', `/api/decks/${id}/import`, input),
+    (result) => {
+      if (result.changes.length) {
+        showUndo(`${formatCards(result.added)} hinzugefügt`, () => edit.mutate({ changes: negate(result.changes) }))
+      }
+      onDone(result)
+    },
+  )
 }
 
 const negate = (changes: DeckChange[]) => changes.map((change) => ({ ...change, quantity: -change.quantity }))

@@ -46,7 +46,7 @@ export const deckChangesSchema = z.object({
       }),
     )
     .min(1)
-    .max(1000),
+    .max(5000),
 })
 /** Moving a card or choosing another printing is one removal and one addition. The negated changes undo it. */
 export type DeckChange = z.infer<typeof deckChangesSchema>['changes'][number]
@@ -160,4 +160,9 @@ export type DeckImportProblem = {
   suggestion: (DeckChange & { name: string }) | null
 }
 
-export type DeckImportResult = { added: number; problems: DeckImportProblem[] }
+export type DeckImportResult = {
+  added: number
+  problems: DeckImportProblem[]
+  /** What the import did to the deck, so it can be undone. */
+  changes: DeckChange[]
+}

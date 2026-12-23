@@ -65,7 +65,7 @@ describe('60 card formats', () => {
       '„Delver of Secrets“ ist in Vintage nicht erlaubt.',
     ])
     expect(check('oldschool', deckCard('Bolt', { legality: 'not_legal', legalInOtherPrinting: true }))).toEqual([
-      '„Bolt“ ist in Old School nur in anderen Auflagen erlaubt.',
+      '„Bolt“ ist in Old School nur in anderen Drucken erlaubt.',
     ])
   })
 

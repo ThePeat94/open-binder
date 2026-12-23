@@ -1,0 +1,65 @@
+.problems {
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.line {
+  min-width: 24px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  color: var(--problem);
+  font-size: 14px;
+}
+
+.solved {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.suggestion {
+  height: auto;
+  min-height: 36px;
+  padding-block: 6px;
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+
+  @media (max-width: 48em) {
+    margin-left: 36px;
+  }
+}
+
+.suggestionLabel {
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.done {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  background: var(--mantine-color-body);
+}

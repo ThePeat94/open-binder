@@ -104,7 +104,7 @@ function checkLegality(format: Format, card: DeckCard): DeckProblem[] {
   const { legality, legalInOtherPrinting } = card
   if (legality === 'legal' || legality === 'restricted') return []
   const status =
-    legality === 'banned' ? 'verboten' : legalInOtherPrinting ? 'nur in anderen Auflagen erlaubt' : 'nicht erlaubt'
+    legality === 'banned' ? 'verboten' : legalInOtherPrinting ? 'nur in anderen Drucken erlaubt' : 'nicht erlaubt'
   return [problem('legality', `${title(card)} ist in ${FORMAT_LABEL[format]} ${status}.`, card.card.oracleId)]
 }
 
