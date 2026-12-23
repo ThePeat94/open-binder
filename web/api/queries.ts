@@ -62,26 +62,36 @@ export const collectionsQuery = queryOptions({
   queryFn: () => request<Collection[]>('/api/collections'),
 })
 
-export function useImport() {
+type JobStatus = { state: 'idle' | 'running' | 'failed' }
+
+/** Follows work on the server that takes a while. `url` answers the status and starts the work with POST. */
+export function useJob<Status extends JobStatus>(key: string, url: string, onEnd: (status: Status) => void) {
   const client = useQueryClient()
-  const status = useQuery({
-    queryKey: ['import'],
-    queryFn: () => request<ImportStatus>('/api/import'),
+  const { data: status } = useQuery({
+    queryKey: [key],
+    queryFn: () => request<Status>(url),
     refetchInterval: ({ state }) => (state.data?.state === 'running' ? 500 : false),
   })
   const start = useMutation({
-    mutationFn: () => send<ImportStatus>('POST', '/api/import'),
-    onSuccess: (data) => client.setQueryData(['import'], data),
+    mutationFn: () => send<Status>('POST', url),
+    onSuccess: (data) => client.setQueryData([key], data),
   })
 
-  const running = status.data?.state === 'running'
+  const latest = useRef(onEnd)
+  latest.current = onEnd
   const wasRunning = useRef(false)
   useEffect(() => {
-    if (wasRunning.current && !running) {
-      void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'import' })
-    }
-    wasRunning.current = running
-  }, [running, client])
+    if (!status) return
+    if (wasRunning.current && status.state !== 'running') latest.current(status)
+    wasRunning.current = status.state === 'running'
+  }, [status])
 
-  return { status: status.data, start: () => start.mutate() }
+  return { status, start: () => start.mutate() }
+}
+
+export function useImport() {
+  const client = useQueryClient()
+  return useJob<ImportStatus>('import', '/api/import', () => {
+    void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'import' })
+  })
 }
