@@ -88,7 +88,8 @@ not used for tuning, against 50,000 computer-made artworks:
 - **Mantine as the UI toolkit**, picked after measuring four toolkits with the same ten components.
   [Decision 0001](docs/decisions/0001-frontend-stack.md)
 
-The decision records are in German.
+The decision records are in German, and so is the [concept for accounts and profiles](docs/konzepte/konten-und-profile.md),
+which is not built yet.
 
 ## Built with AI
 
