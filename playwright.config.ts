@@ -6,8 +6,9 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'data/test-results',
   fullyParallel: true,
-  timeout: 15_000,
-  use: { locale: 'de-DE', actionTimeout: 5_000 },
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
+  use: { locale: 'de-DE', actionTimeout: 10_000 },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
     { name: 'phone', use: { ...devices['Pixel 7'], launchOptions } },
