@@ -1,6 +1,7 @@
 import { Drawer, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
 import { useEffect, useRef } from 'react'
+import type { Collection } from '../../../shared/collections.ts'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { useIsWide } from '../../useIsWide.ts'
@@ -51,10 +52,14 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
     onQuestion: results.onQuestion,
   })
 
-  const { rows, questions, defaults } = results
+  const { rows, questions, kind } = results
   const [question] = questions
   const notice =
     error ?? (artworks.state === 'running' ? `Kartenbilder werden noch eingelesen: ${artworks.percent} %` : null)
+  const addTo = (collection: Collection) => {
+    results.addTo(collection)
+    if (!isWide) onCloseSheet()
+  }
   const list = cardPanel.panel ?? (
     <SessionList
       rows={rows}
@@ -62,6 +67,8 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
       onOpen={cardPanel.open}
       onChange={results.changeQuantity}
       onChoosePrinting={results.choosePrinting}
+      onAddTo={addTo}
+      isAdding={results.isAdding}
       onClear={results.clear}
       onClose={onCloseSheet}
     />
@@ -98,7 +105,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
         <div className={classes.bottom}>
           {notice && <p className={classes.notice}>{notice}</p>}
           <div className={classes.controls}>
-            <FinishSwitch className={classes.finish} value={defaults.finish} onChange={results.changeDefaults} />
+            <FinishSwitch className={classes.finish} value={kind.finish} onChange={results.changeKind} />
             <ZoomControl zoom={zoom} />
           </div>
           <div className={classes.result} data-question={question !== undefined || undefined}>

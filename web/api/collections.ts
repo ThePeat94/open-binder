@@ -67,5 +67,11 @@ function useAddToCollection<Input extends MoveInput>(
   })
 }
 
+export const useAddCopiesToCollection = <Input extends MoveInput>(
+  toMoves: (input: Input) => Move[],
+  onAdded: (input: Input) => void,
+  onUndone: (input: Input) => void,
+) => useAddToCollection((input: Input) => moveCopies(toMoves(input)), onAdded, onUndone)
+
 export const useAddAllToCollection = (from: number) =>
   useAddToCollection(({ to }: MoveInput) => send<Move[]>('POST', `/api/collections/${from}/move`, { to: to.id }))

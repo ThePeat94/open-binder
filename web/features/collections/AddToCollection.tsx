@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, Modal, UnstyledButton } from '@mantine/core'
+import { Button, type ButtonProps, Modal, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconFolderPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -36,6 +36,9 @@ export function AddToCollection({ cards, onChoose, children, ...button }: Props)
             ))}
           </ul>
         )}
+        <Text fw={600} mb={8}>
+          Neue Kollektion
+        </Text>
         <NewCollection label="Anlegen und hinzufügen" variant={own.length ? 'default' : 'filled'} onCreated={choose} />
       </Modal>
     </>

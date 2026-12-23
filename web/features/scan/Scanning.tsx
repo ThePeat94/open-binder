@@ -13,7 +13,7 @@ export type Sheet = 'cards' | 'settings' | 'tips'
 /** Scans with the camera on the whole screen, or from photos on a normal page when there is no camera. */
 export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
   const results = useScanResults()
-  const camera = useCamera(results.isReady)
+  const camera = useCamera()
   const { sheet, card } = useSearch({ from: '/scannen' })
   const navigate = useNavigate({ from: '/scannen' })
   const { history } = useRouter()

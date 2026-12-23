@@ -21,7 +21,7 @@ type Props = {
 const showLightError = () => notifications.show({ color: 'red', message: 'Das Licht lässt sich nicht schalten.' })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
-  const { rows, target, defaults, changeDefaults, isReadingPhoto, choosePhoto } = results
+  const { rows, kind, changeKind, isReadingPhoto, choosePhoto } = results
   const { cards } = totalsOf(rows)
   const toggle = (next: Sheet) => () => (sheet === next ? onCloseSheet() : onOpen(next))
   return (
@@ -55,18 +55,14 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
         <Popover.Target>
           <UnstyledButton
             className={classes.button}
-            aria-label={`Ziel: ${target?.name}. Kollektion, Sprache und Zustand wählen`}
+            aria-label="Sprache und Zustand wählen"
             onClick={toggle('settings')}
           >
             <IconSettings size={22} />
           </UnstyledButton>
         </Popover.Target>
         <Popover.Dropdown>
-          <EntryFields
-            values={{ ...defaults, collectionId: target?.id }}
-            finishes={[...FINISHES]}
-            onChange={changeDefaults}
-          />
+          <EntryFields values={kind} finishes={[...FINISHES]} onChange={changeKind} />
           <Button fullWidth mt="md" h={40} variant="default" onClick={toggle('tips')}>
             Tipps zum Scannen
           </Button>

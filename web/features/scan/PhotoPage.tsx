@@ -1,11 +1,11 @@
 import { Button, Text, Title } from '@mantine/core'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
+import { KindPicker } from './KindPicker.tsx'
 import { LatestCard } from './LatestCard.tsx'
 import classes from './PhotoPage.module.css'
 import { QuestionBox } from './QuestionBox.tsx'
 import { SessionList } from './SessionList.tsx'
-import { TargetPicker } from './TargetPicker.tsx'
 import type { CameraProblem } from './useCamera.ts'
 import type { ScanResults } from './useScanResults.ts'
 
@@ -29,15 +29,12 @@ const PROBLEM: Record<CameraProblem, { title: string; text: string }> = {
 
 /** Without a camera cards can still be scanned from photos. */
 export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
-  const { rows, questions, defaults, target } = results
+  const { rows, questions, kind } = results
   const [question] = questions
   const [latest] = rows
   const { title, text } = PROBLEM[problem]
   return (
-    <AppFrame
-      header={<TargetPicker target={target} values={defaults} onChange={results.changeDefaults} />}
-      aside={cardPanel.panel}
-    >
+    <AppFrame header={<KindPicker values={kind} onChange={results.changeKind} />} aside={cardPanel.panel}>
       <div className={classes.page}>
         <section className={classes.problem} aria-label="Kamera">
           <Title order={2} size="h4">
@@ -80,6 +77,8 @@ export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
             onOpen={cardPanel.open}
             onChange={results.changeQuantity}
             onChoosePrinting={results.choosePrinting}
+            onAddTo={results.addTo}
+            isAdding={results.isAdding}
             onClear={results.clear}
           />
         )}

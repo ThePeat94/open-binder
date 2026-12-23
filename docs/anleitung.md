@@ -41,10 +41,13 @@ Ordner, müssen sich alle Geräte neu verbinden und dem neuen Zertifikat vertrau
    kommen nur die Bilder neuer Karten dazu. Du kannst währenddessen schon scannen, neue Karten sind zuerst dran.
 2. Auf dem Handy über `npm run phone` öffnen. Ohne diese gesicherte Verbindung gibt der Browser die Kamera nicht frei, ein
    Foto auswählen geht trotzdem.
-3. Kollektion, Sprache und Zustand über das Zahnrad einstellen, Normal oder Foil unter dem Rahmen.
+3. Sprache und Zustand über das Zahnrad einstellen, Normal oder Foil unter dem Rahmen.
 4. Karte in den Rahmen halten. Passt ihre Größe nicht, stell den Zoom mit −/+ oder zwei Fingern ein. Das hilft vor allem,
    wenn das Handy in einer Halterung hängt.
-5. Erkannte Karten landen sofort in der Kollektion, unten stehen Name, Druck und Preis.
+5. Erkannte Karten gehören sofort zu **Alle Karten**, unten stehen Name, Druck und Preis.
+6. Ist der Stapel durch, öffne oben rechts die Liste und tippe auf **Zu Kollektion hinzufügen**. Wähl eine Kollektion oder
+   leg eine neue an, danach ist die Liste leer. Was du nicht zuordnest, findest du unter **Sammlung** in **Ohne Kollektion**
+   und kannst es dort später zusammen hinzufügen.
 
 Liest die App das Kleingedruckte nicht, steht dort „Druck geraten“ und du tippst auf den richtigen Druck. Ist sie sich bei
 der Karte selbst nicht sicher, fragt sie und trägt nichts ein. Tipps für gute Bilder stehen in der App hinter dem Zahnrad.

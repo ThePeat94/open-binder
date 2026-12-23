@@ -47,6 +47,12 @@ test('without a camera a photo can be scanned as foil and undone', async ({ page
   await page.reload()
   await expect(status).toContainText('Halosul Halnor')
 
+  await page.getByRole('button', { name: 'Liste leeren' }).click()
+  await expect(status).toBeEmpty()
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(status).toContainText('Halosul Halnor')
+  await expect(page.getByText('Liste geleert')).toBeHidden()
+
   await page.getByRole('button', { name: 'Halosul Halnor: eine mehr' }).click()
   await expect(page.getByRole('heading', { name: '2 Karten, 8,00 €' })).toBeVisible()
   await page.getByRole('button', { name: 'Rückgängig' }).click()

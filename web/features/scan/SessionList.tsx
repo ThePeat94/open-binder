@@ -1,8 +1,10 @@
 import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
 import { useState } from 'react'
+import type { Collection } from '../../../shared/collections.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
+import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
 import { type ScannedCard, type SessionRow, totalsOf } from './session.ts'
@@ -13,6 +15,8 @@ type Props = {
   onOpen: (cardId: string) => void
   onChange: (row: SessionRow, quantity: number) => void
   onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
+  onAddTo: (collection: Collection) => void
+  isAdding: boolean
   onClear: () => void
   /** For a list that can be closed. */
   onClose?: () => void
@@ -20,7 +24,8 @@ type Props = {
 
 const keyOf = ({ copy }: SessionRow) => Object.values(copy).join()
 
-export function SessionList({ rows, selectedId, onOpen, onChange, onChoosePrinting, onClear, onClose }: Props) {
+export function SessionList(props: Props) {
+  const { rows, selectedId, onOpen, onChange, onChoosePrinting, onAddTo, isAdding, onClear, onClose } = props
   const { cards, value } = totalsOf(rows)
   const [openRow, setOpenRow] = useState<string | null>(null)
   return (
@@ -40,6 +45,11 @@ export function SessionList({ rows, selectedId, onOpen, onChange, onChoosePrinti
           </ActionIcon>
         )}
       </div>
+      {rows.length > 0 && (
+        <AddToCollection fullWidth mt={4} mb={12} cards={cards} loading={isAdding} onChoose={onAddTo}>
+          Zu Kollektion hinzufügen
+        </AddToCollection>
+      )}
       {rows.length === 0 && <Text c="dimmed">Hier stehen die Karten, die du gescannt hast.</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
@@ -52,8 +62,7 @@ export function SessionList({ rows, selectedId, onOpen, onChange, onChoosePrinti
             <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
               <span className={classes.name}>{row.card.name}</span>
               <span className={classes.details}>
-                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)},{' '}
-                {row.collectionName}
+                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)}
               </span>
             </UnstyledButton>
             {row.isCertain || row.printings.length < 2 ? (

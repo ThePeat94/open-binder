@@ -1,6 +1,15 @@
 import { expect, it } from 'vitest'
 import type { Entry } from '../../../shared/collections.ts'
-import { type SessionRow, totalsOf, withCertainty, withCopy, withoutCopy, withPrinting } from './session.ts'
+import {
+  type SessionRow,
+  totalsOf,
+  withCertainty,
+  withCopy,
+  withoutCopy,
+  withoutRows,
+  withPrinting,
+  withRows,
+} from './session.ts'
 
 const card = (id: string) => ({
   id,
@@ -70,4 +79,12 @@ it('remembers that the person confirmed a guess', () => {
   const rows = withCopy([], scan('Bolt', false), entry('Bolt'))
   const { copy } = rows[0] as SessionRow
   expect(withCertainty(rows, copy)[0]?.isCertain).toBe(true)
+})
+
+it('keeps what is scanned while the others go to a collection, and takes those back', () => {
+  const gone = withCopy(withCopy([], scan('Bolt'), entry('Bolt'), 2), scan('Ring'), entry('Ring'))
+  const meanwhile = withCopy(withCopy(gone, scan('Bolt'), entry('Bolt')), scan('Elf'), entry('Elf'))
+  const rest = withoutRows(meanwhile, gone)
+  expect(summary(rest)).toEqual(['1 Elf nonfoil', '1 Bolt nonfoil'])
+  expect(summary(withRows(rest, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
 })

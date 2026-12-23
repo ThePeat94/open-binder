@@ -3,25 +3,26 @@ import { useQuery } from '@tanstack/react-query'
 import { CONDITIONS, type Condition, type Finish, LANGUAGES, type Language } from '../../../shared/collections.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { CONDITION_LABEL, FINISH_LABEL, LANGUAGE_LABEL } from '../../format.ts'
+import type { AddDefaults } from './useAddDefaults.ts'
 
-type Values = { collectionId?: number; finish: Finish; language: Language; condition: Condition }
-type Props = { values: Values; finishes: Finish[]; onChange: (patch: Partial<Values>) => void }
+type Props = { values: AddDefaults; finishes: Finish[]; onChange: (patch: Partial<AddDefaults>) => void }
 
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
   values.map((value) => ({ value, label: labels[value] }))
 
+/** Without a collection in the values there is no field for it. */
 export function EntryFields({ values, finishes, onChange }: Props) {
   const collections = useQuery(collectionsQuery).data ?? []
   const shared = { size: 'xs', allowDeselect: false, comboboxProps: { withinPortal: false } } as const
   return (
     <SimpleGrid cols={2} spacing="xs">
-      {collections.length > 1 && (
+      {values.collectionId !== undefined && collections.length > 1 && (
         <Select
           {...shared}
           style={{ gridColumn: '1 / -1' }}
           label="Kollektion"
           data={collections.map(({ id, name }) => ({ value: String(id), label: name }))}
-          value={String(values.collectionId ?? collections[0]?.id)}
+          value={String(values.collectionId)}
           onChange={(value) => value && onChange({ collectionId: Number(value) })}
         />
       )}

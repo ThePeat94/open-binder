@@ -46,7 +46,11 @@ test.use({
     }),
 })
 
-test('reads the card pictures once, then collects every card in front of the camera once', async ({ page, db }) => {
+test('reads the card pictures once, then collects every card in front of the camera once', async ({
+  page,
+  db,
+  isMobile,
+}) => {
   insertCards(db, [
     madeUpCard(BORDERLESS),
     madeUpCard(MODERN),
@@ -77,6 +81,26 @@ test('reads the card pictures once, then collects every card in front of the cam
   await page.getByRole('button', { name: '3 Karten gescannt' }).click()
   const list = page.getByRole('region', { name: 'Gescannte Karten' })
   await expect(list.getByRole('heading', { name: '3 Karten, 4,50 €' })).toBeVisible()
+  const places = () =>
+    db
+      .prepare('SELECT DISTINCT name FROM entries JOIN collections ON collections.id = collection_id')
+      .all()
+      .map(({ name }) => name)
+  expect(places()).toEqual(['Ohne Kollektion'])
+
+  await list.getByRole('button', { name: 'Zu Kollektion hinzufügen' }).click()
+  const dialog = page.getByRole('dialog', { name: '3 Karten hinzufügen' })
+  await dialog.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
+  await dialog.getByRole('button', { name: 'Anlegen und hinzufügen' }).click()
+  await expect(page.getByText('3 Karten zu „Ordner“ hinzugefügt')).toBeVisible()
+  await expect(page.getByRole('button', { name: '0 Karten gescannt' })).toBeVisible()
+  await expect(list).toBeVisible({ visible: !isMobile })
+  expect(places()).toEqual(['Ordner'])
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(page.getByRole('button', { name: '3 Karten gescannt' })).toBeVisible()
+  expect(places()).toEqual(['Ohne Kollektion'])
+  if (isMobile) await page.getByRole('button', { name: '3 Karten gescannt' }).click()
   await list.getByText('Halosul Halnor').click()
   await expect(panel(page).getByRole('heading', { name: '1× in deiner Sammlung' })).toBeVisible()
 })
@@ -97,7 +121,7 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect(page.getByRole('button', { name: 'Licht' })).toBeHidden()
 
   await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
-  await page.getByRole('button', { name: 'Ziel: Ohne Kollektion' }).click()
+  await page.getByRole('button', { name: 'Sprache und Zustand wählen' }).click()
   const settings = page.getByRole('combobox', { name: 'Sprache' })
   await expect(settings).toBeVisible()
   await page.getByRole('button', { name: 'Tipps zum Scannen' }).click()

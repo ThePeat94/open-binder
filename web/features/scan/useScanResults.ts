@@ -1,12 +1,12 @@
 import { useFileDialog } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { NewEntry, PrintingSwitch } from '../../../shared/collections.ts'
+import { type Collection, type NewEntry, type PrintingSwitch, UNSORTED } from '../../../shared/collections.ts'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
-import { collectionsQuery } from '../../api/queries.ts'
+import { useAddCopiesToCollection } from '../../api/collections.ts'
 import { useAddCopy, useRemoveCopy, useSwitchPrinting } from '../../api/scan.ts'
-import { type AddDefaults, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
+import { showUndo } from '../../components/undo.tsx'
+import { type CopyKind, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
 import { scanPhoto } from './photo.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
@@ -20,7 +20,9 @@ import {
   withCertainty,
   withCopy,
   withoutCopy,
+  withoutRows,
   withPrinting,
+  withRows,
 } from './session.ts'
 
 const FOUND_VIBRATION = 60
@@ -28,12 +30,10 @@ const QUESTION_VIBRATION = [40, 80, 40]
 
 export type ScanResults = ReturnType<typeof useScanResults>
 
-/** Puts what the scanner finds into the collection and keeps the list of this session. */
+/** Keeps what the scanner finds, first unsorted and in the list of this session, until it is added to a collection. */
 export function useScanResults() {
   const { rows, questions } = useSession()
-  const [defaults, setDefaults] = useAddDefaults()
-  const { data: collections } = useQuery(collectionsQuery)
-  const target = collections?.find(({ id }) => id === defaults.collectionId) ?? collections?.[0]
+  const [{ collectionId: _, ...kind }, setDefaults] = useAddDefaults()
   const [isReadingPhoto, setReadingPhoto] = useState(false)
 
   const addCopy = useAddCopy<{ copy: NewEntry; scan: Scan }>((entry, { scan, copy }) =>
@@ -52,17 +52,25 @@ export function useScanResults() {
     updateSession((session) => ({ rows: withPrinting(session.rows, copy, card, entry, quantity) })),
   )
 
+  const dropRows = (gone: SessionRow[]) => updateSession((session) => ({ rows: withoutRows(session.rows, gone) }))
+  const returnRows = (gone: SessionRow[]) => updateSession((session) => ({ rows: withRows(session.rows, gone) }))
+  const addToCollection = useAddCopiesToCollection<{ to: Collection; rows: SessionRow[] }>(
+    ({ to, rows }) => rows.map(({ copy, quantity }) => ({ ...copy, quantity, to: to.id })),
+    ({ rows }) => dropRows(rows),
+    ({ rows }) => returnRows(rows),
+  )
+
   const add = (found: FoundCard) => {
     const scannedIds = rows.map(({ card }) => card.id)
-    const better = improveGuess(found, scannedIds, defaults.finish)
+    const better = improveGuess(found, scannedIds, kind.finish)
     addCopy.mutate({
       scan: toScan(better),
       copy: {
         cardId: better.printing.id,
-        collectionId: target?.id,
-        finish: pickFinish(better.printing.finishes, defaults.finish),
-        language: better.language ?? defaults.language,
-        condition: defaults.condition,
+        collectionId: UNSORTED,
+        finish: pickFinish(better.printing.finishes, kind.finish),
+        language: better.language ?? kind.language,
+        condition: kind.condition,
       },
     })
   }
@@ -104,11 +112,8 @@ export function useScanResults() {
   return {
     rows,
     questions,
-    /** False until it is known where the cards go. */
-    isReady: collections !== undefined,
-    target,
-    defaults,
-    changeDefaults: (patch: Partial<AddDefaults>) => setDefaults({ ...defaults, ...patch }),
+    kind,
+    changeKind: (patch: Partial<CopyKind>) => setDefaults((defaults) => ({ ...defaults, ...patch })),
     onCard,
     onQuestion,
     close,
@@ -132,7 +137,12 @@ export function useScanResults() {
       const to = { cardId: card.id, finish: pickFinish(card.finishes, copy.finish) }
       switchPrinting.mutate({ change: { ...copy, quantity, to }, copy, card, quantity })
     },
-    clear: () => updateSession(() => ({ rows: [] })),
+    addTo: (to: Collection) => addToCollection.mutate({ to, rows }),
+    isAdding: addToCollection.isPending,
+    clear() {
+      dropRows(rows)
+      showUndo('Liste geleert, die Karten bleiben in „Alle Karten“', () => returnRows(rows))
+    },
     isReadingPhoto,
     choosePhoto: photoDialog.open,
   }

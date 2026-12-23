@@ -1,12 +1,14 @@
+/* The button moves below the field and takes its width when there is not enough room for both. */
 .form {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 
   > :first-child {
-    flex: 1;
+    flex: 100 1 240px;
   }
 
-  @media (max-width: 48em) {
-    flex-direction: column;
+  > button {
+    flex: 1 0 auto;
   }
 }

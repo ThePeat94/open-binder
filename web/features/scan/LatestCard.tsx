@@ -41,8 +41,7 @@ export function LatestCard({ row, hint, onUndo, isUndoing, onChoosePrinting }: P
           </span>
           <span className={classes.details}>
             {!row.isCertain && <strong className={classes.guess}>Druck geraten: </strong>}
-            {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)},{' '}
-            {row.collectionName}
+            {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)}
           </span>
         </div>
         {hasChoice && (

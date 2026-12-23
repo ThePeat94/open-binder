@@ -25,7 +25,6 @@ export type Scan = {
 
 export type SessionRow = Scan & {
   copy: ScannedCopy
-  collectionName: string
   price: number | null
   quantity: number
 }
@@ -46,9 +45,8 @@ const isSameCopy = (a: ScannedCopy, b: ScannedCopy) =>
   a.language === b.language &&
   a.condition === b.condition
 
-const detailsOf = ({ cardId, collectionId, finish, language, condition, collectionName, price }: Entry) => ({
+const detailsOf = ({ cardId, collectionId, finish, language, condition, price }: Entry) => ({
   copy: { cardId, collectionId, finish, language, condition },
-  collectionName,
   price,
 })
 
@@ -84,6 +82,18 @@ export function withoutCopy(rows: SessionRow[], copy: ScannedCopy, count = 1): S
   })
 }
 
+/** Leaves copies in the list that were scanned in the meantime. */
+export const withoutRows = (rows: SessionRow[], gone: SessionRow[]): SessionRow[] =>
+  gone.reduce((rest, { copy, quantity }) => withoutCopy(rest, copy, quantity), rows)
+
+export const withRows = (rows: SessionRow[], returned: SessionRow[]): SessionRow[] => {
+  const together = returned.map((row) => {
+    const scannedSince = rows.find(({ copy }) => isSameCopy(copy, row.copy))
+    return scannedSince ? { ...row, quantity: row.quantity + scannedSince.quantity } : row
+  })
+  return [...rows.filter(({ copy }) => !returned.some((row) => isSameCopy(row.copy, copy))), ...together]
+}
+
 /** `entry` is where `count` copies of the row are now, because the person chose `card` as their printing. */
 export function withPrinting(
   rows: SessionRow[],
@@ -115,7 +125,7 @@ export function totalsOf(rows: SessionRow[]): { cards: number; value: number } {
 let current = load()
 const listeners = new Set<() => void>()
 
-/** Everything scanned since the browser tab was opened. */
+/** Everything scanned since the browser tab was opened and not yet added to a collection. */
 export const useSession = () => useSyncExternalStore(subscribe, () => current)
 
 export function updateSession(change: (session: Session) => Partial<Session>): void {

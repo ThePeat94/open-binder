@@ -21,13 +21,13 @@ const PROBLEMS: Record<string, CameraProblem> = {
   OverconstrainedError: 'missing',
 }
 
-/** Runs the camera while `isWanted` and the tab is visible, and releases it otherwise. */
-export function useCamera(isWanted: boolean) {
+/** Runs the camera while the tab is visible, and releases it otherwise. */
+export function useCamera() {
   const video = useRef<HTMLVideoElement>(null)
   const [state, setState] = useState<CameraState>(navigator.mediaDevices ? 'starting' : 'insecure')
   const [light, setLight] = useState<Light | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const isOn = useDocumentVisibility() === 'visible' && isWanted
+  const isOn = useDocumentVisibility() === 'visible'
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another attempt starts the camera again
   useEffect(() => {
