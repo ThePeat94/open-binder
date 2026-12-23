@@ -152,6 +152,13 @@ describe('owned and missing cards', () => {
     expect(getDeck(db, deck).missing).toEqual({ cards: 1, withoutPrice: 1, price: 0 })
   })
 
+  it('ignores the placeholder prices of Summer Magic', () => {
+    db.exec(`UPDATE cards SET set_code = 'sum', eur = 0.02 WHERE set_code = 'clu'`)
+    const deck = newDeck()
+    add(deck, 'bolt s:lea', 1)
+    expect(getDeck(db, deck).missing).toEqual({ cards: 1, withoutPrice: 0, price: 412.5 })
+  })
+
   it('counts a printing without a price with the lowest price of the card', () => {
     db.exec(`UPDATE cards SET eur = NULL, eur_foil = NULL WHERE set_code = 'clu'`)
     const deck = newDeck()

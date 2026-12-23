@@ -4,7 +4,7 @@ import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { listCardDecks } from './deckNeeds.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
-import { PRICE, toFinishes, toSummary } from './summary.ts'
+import { LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
 const SORT_COLUMN: Record<Sort, string> = {
@@ -22,7 +22,7 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
     .prepare(
       `WITH matches AS (
          SELECT substr(max(preference), -36) AS id, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
-                min(${PRICE}) AS price, max(released_at) AS released_at, count(*) AS printings,
+                coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings,
                 min(CAST(ltrim(collector_number, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-') AS INTEGER)) AS number
          FROM cards
          WHERE ${sql}

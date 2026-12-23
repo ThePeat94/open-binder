@@ -5,6 +5,9 @@ import { type CardRow, colorsFromMask } from './scryfall.ts'
 /** The same price as in `toSummary`, for use in SQL. */
 export const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
 
+/** Leaves out Summer Magic, which hardly anyone can buy and where some prices are placeholders of 2 cents. */
+export const LOWEST_PRICE = `min(CASE WHEN set_code != 'sum' THEN ${PRICE} END)`
+
 export function toSummary(row: CardRow): CardSummary {
   return {
     id: row.id,

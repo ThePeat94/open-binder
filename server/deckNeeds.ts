@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { CardDeck, DeckCard, DeckNeed } from '../shared/decks.ts'
-import { PRICE } from './summary.ts'
+import { LOWEST_PRICE } from './summary.ts'
 
 export type CardFacts = { owned: number; price: number | null }
 
@@ -9,7 +9,7 @@ export function cardFacts(db: DatabaseSync): (oracleId: string) => CardFacts {
   const known = new Map<string, CardFacts>()
   const read = db.prepare(
     `SELECT coalesce(sum((SELECT sum(quantity) FROM entries WHERE card_id = cards.id)), 0) AS owned,
-            min(CASE WHEN is_extra = 0 THEN ${PRICE} END) AS price
+            ${LOWEST_PRICE} FILTER (WHERE is_extra = 0) AS price
      FROM cards WHERE oracle_id = ?`,
   )
   return (oracleId) => {

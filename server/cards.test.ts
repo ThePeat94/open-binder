@@ -60,6 +60,12 @@ describe('searchCards', () => {
     expect(search('bolt s:lea').cards[0]).toMatchObject({ setCode: 'lea', price: 412.5 })
   })
 
+  it('ignores the placeholder prices of Summer Magic, unless only that printing is asked for', () => {
+    db.exec(`UPDATE cards SET set_code = 'sum', eur = 0.02 WHERE set_code = 'clu'`)
+    expect(search('bolt').cards[0]?.price).toBe(412.5)
+    expect(search('bolt s:sum').cards[0]?.price).toBe(0.02)
+  })
+
   it('sorts by price and keeps cards without a price at the end', () => {
     expect(names('', { sort: 'price', desc: true })[0]).toBe('Lim-Dûl the Necromancer')
     db.exec(`UPDATE cards SET eur = NULL, eur_foil = NULL WHERE name = 'Sol Ring'`)
