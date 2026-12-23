@@ -3,10 +3,9 @@ import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort 
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
-import { toFinishes, toSummary } from './summary.ts'
+import { PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
-const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
 const SORT_COLUMN: Record<Sort, string> = {
   name: 'search_name',
   cmc: 'cmc',

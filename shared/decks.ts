@@ -96,11 +96,30 @@ export type DeckStats = {
   withoutPrice: number
 }
 
+/** How many copies of a card the deck needs outside of "maybe", compared with the copies in all collections. */
+export type DeckNeed = {
+  oracleId: string
+  name: string
+  needed: number
+  /** Copies of any printing. */
+  owned: number
+  /** Copies to buy. Always 0 for the five basic lands, which hardly anyone keeps track of. */
+  missing: number
+  /** Owned copies this deck needs although other decks already use them. */
+  borrowed: number
+  otherDecks: { id: number; name: string; quantity: number }[]
+  /** Lowest price for one copy in any printing. */
+  price: number | null
+}
+
 export type DeckSummary = Deck & {
   /** Commander and main deck. */
   cards: number
   colors: Color[]
   problems: DeckProblem[]
+  /** Copies over all cards, where `price` leaves out the ones without a price. */
+  missing: { cards: number; withoutPrice: number; price: number }
+  borrowed: number
 }
 
-export type DeckDetail = DeckSummary & { list: DeckCard[]; stats: DeckStats }
+export type DeckDetail = DeckSummary & { list: DeckCard[]; needs: DeckNeed[]; stats: DeckStats }

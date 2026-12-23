@@ -2,6 +2,9 @@ import type { CardSummary, Rarity } from '../shared/api.ts'
 import { FINISHES, type Finish } from '../shared/collections.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 
+/** The same price as in `toSummary`, for use in SQL. */
+export const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
+
 export function toSummary(row: CardRow): CardSummary {
   return {
     id: row.id,

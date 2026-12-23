@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { cardSearchSchema } from '../shared/api.ts'
+import { newEntrySchema } from '../shared/collections.ts'
 import type { Section } from '../shared/decks.ts'
 import { buildApp } from './app.ts'
 import { searchCards } from './cards.ts'
+import { addEntry } from './collections.ts'
 import { openDb, replaceCards } from './db.ts'
 import { changeDeck, copyDeck, createDeck, deleteDeck, getDeck, listDecks, updateDeck } from './decks.ts'
 import { insertCards, sampleCards } from './testing/cards.ts'
@@ -85,6 +87,61 @@ describe('changes', () => {
     ]
     expect(() => changeDeck(db, deck, changes)).toThrow('„Lightning Bolt“ ist nicht mehr so oft im Deck.')
     expect(contents(deck)).toEqual([])
+  })
+})
+
+describe('owned and missing cards', () => {
+  const own = (q: string, quantity: number) => addEntry(db, newEntrySchema.parse({ cardId: cardId(q), quantity }))
+  const need = (deck: number, name: string) => getDeck(db, deck).needs.find((need) => need.name === name)
+
+  it('compares main deck and sideboard with the copies of any printing', () => {
+    const deck = newDeck()
+    add(deck, 'bolt s:clu', 3)
+    add(deck, 'bolt s:lea', 1, 'side')
+    add(deck, 'delver', 4, 'maybe')
+    add(deck, 'bloodbraid', 2)
+    own('bolt s:lea', 1)
+    own('bolt s:clu', 1)
+    expect(getDeck(db, deck)).toMatchObject({
+      missing: { cards: 4, withoutPrice: 0, price: expect.closeTo(2 * 0.89 + 2 * 0.35) },
+      borrowed: 0,
+      needs: [
+        { name: 'Bloodbraid Elf', needed: 2, owned: 0, missing: 2, price: 0.35 },
+        { name: 'Lightning Bolt', needed: 4, owned: 2, missing: 2, price: 0.89 },
+      ],
+    })
+    expect(getDeck(db, deck).list[0]?.card).toMatchObject({ name: 'Bloodbraid Elf', owned: 0 })
+  })
+
+  it('names other decks that use the same copies', () => {
+    const [burn, zoo] = [newDeck(), newDeck('Zoo')]
+    own('bolt', 5)
+    add(burn, 'bolt', 4)
+    add(zoo, 'bolt s:lea', 3)
+    add(newDeck('Idee'), 'bolt', 4, 'maybe')
+    expect(need(burn, 'Lightning Bolt')).toMatchObject({
+      missing: 0,
+      borrowed: 2,
+      otherDecks: [{ id: zoo, name: 'Zoo', quantity: 3 }],
+    })
+    expect(need(zoo, 'Lightning Bolt')).toMatchObject({ missing: 0, borrowed: 2 })
+    expect(listDecks(db).map(({ name, borrowed }) => [name, borrowed])).toContainEqual(['Burn', 2])
+  })
+
+  it('ignores the price of printings that are not allowed in tournaments', () => {
+    db.exec(`UPDATE cards SET is_extra = 1 WHERE set_code = 'clu'`)
+    const deck = newDeck()
+    add(deck, 'bolt s:lea', 1)
+    expect(need(deck, 'Lightning Bolt')?.price).toBe(412.5)
+    db.exec('UPDATE cards SET eur = NULL, eur_foil = NULL')
+    expect(getDeck(db, deck).missing).toEqual({ cards: 1, withoutPrice: 1, price: 0 })
+  })
+
+  it('does not count basic lands as missing', () => {
+    db.exec(`UPDATE cards SET type_line = 'Basic Land — Mountain' WHERE name = 'Sol Ring'`)
+    const deck = newDeck()
+    add(deck, 'sol ring', 20)
+    expect(getDeck(db, deck)).toMatchObject({ missing: { cards: 0 }, needs: [{ needed: 20, missing: 0 }] })
   })
 })
 

@@ -16,57 +16,80 @@ import {
   type Section,
 } from '../shared/decks.ts'
 import { transaction } from './db.ts'
+import { cardFacts, deckNeeds, readDeckUses } from './deckNeeds.ts'
 import { UserError } from './errors.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { toSummary } from './summary.ts'
 
 const deckNotFound = () => new UserError('Dieses Deck gibt es nicht mehr.', 404)
 
+const DECKS = 'SELECT id, name, format, updated_at AS updatedAt FROM decks'
+
 export function listDecks(db: DatabaseSync): DeckSummary[] {
-  const decks = db.prepare('SELECT id FROM decks ORDER BY updated_at DESC, id DESC').all() as { id: number }[]
-  return decks.map(({ id }) => {
-    const { list: _list, stats: _stats, ...summary } = getDeck(db, id)
+  const decks = db.prepare(`${DECKS} ORDER BY updated_at DESC, id DESC`).all() as Deck[]
+  const read = deckReader(db)
+  return decks.map((deck) => {
+    const { list: _list, needs: _needs, stats: _stats, ...summary } = read(deck)
     return summary
   })
 }
 
 export function getDeck(db: DatabaseSync, id: number): DeckDetail {
-  const deck = findDeck(db, id)
-  const list = readCards(db, deck)
-  const played = list.filter(({ section }) => section === 'commander' || section === 'main')
-  return {
-    ...deck,
-    cards: played.reduce((sum, { quantity }) => sum + quantity, 0),
-    colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
-    problems: checkDeck(deck.format, list),
-    list,
-    stats: deckStats(list),
+  return deckReader(db)(findDeck(db, id))
+}
+
+/** Reads what several decks share only once. */
+function deckReader(db: DatabaseSync): (deck: Deck) => DeckDetail {
+  const factsOf = cardFacts(db)
+  const uses = readDeckUses(db)
+  return (deck) => {
+    const list = readCards(db, deck, (oracleId) => factsOf(oracleId).owned)
+    const played = list.filter(({ section }) => section === 'commander' || section === 'main')
+    const needs = deckNeeds(deck.id, list, factsOf, uses)
+    return {
+      ...deck,
+      cards: sum(played, ({ quantity }) => quantity),
+      colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
+      problems: checkDeck(deck.format, list),
+      missing: {
+        cards: sum(needs, ({ missing }) => missing),
+        withoutPrice: sum(needs, ({ missing, price }) => (price === null ? missing : 0)),
+        price: sum(needs, ({ missing, price }) => missing * (price ?? 0)),
+      },
+      borrowed: sum(needs, ({ borrowed }) => borrowed),
+      list,
+      needs,
+      stats: deckStats(list),
+    }
   }
 }
 
+const sum = <Item>(items: Item[], value: (item: Item) => number) =>
+  items.reduce((total, item) => total + value(item), 0)
+
 export function findDeck(db: DatabaseSync, id: number): Deck {
-  const deck = db.prepare('SELECT id, name, format, updated_at AS updatedAt FROM decks WHERE id = ?').get(id)
+  const deck = db.prepare(`${DECKS} WHERE id = ?`).get(id)
   if (!deck) throw deckNotFound()
   return deck as Deck
 }
 
-function readCards(db: DatabaseSync, { id: deckId, format }: Deck): DeckCard[] {
+function readCards(
+  db: DatabaseSync,
+  { id: deckId, format }: Deck,
+  ownedCopies: (oracleId: string) => number,
+): DeckCard[] {
   const rows = db
     .prepare(
       `SELECT cards.*, section, quantity FROM deck_cards JOIN cards ON cards.id = card_id WHERE deck_id = ?
        ORDER BY search_name, released_at, id`,
     )
     .all(deckId) as (CardRow & { section: Section; quantity: number })[]
-  const owned = db.prepare('SELECT quantity FROM owned_cards WHERE oracle_id = ?')
   const uncommon = db.prepare(`SELECT 1 FROM cards WHERE oracle_id = ? AND rarity = 'uncommon'`)
   return rows
     .map((row) => ({
       section: row.section,
       quantity: row.quantity,
-      card: {
-        ...toSummary(row),
-        owned: (owned.get(row.oracle_id) as { quantity: number } | undefined)?.quantity ?? 0,
-      },
+      card: { ...toSummary(row), owned: ownedCopies(row.oracle_id) },
       manaValue: row.cmc,
       colorIdentity: colorsFromMask(row.color_identity),
       hasPower: row.power !== null,
