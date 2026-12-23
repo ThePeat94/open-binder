@@ -37,6 +37,7 @@ Löschst du den Ordner, müssen sich alle Geräte neu verbinden.
 
 Liest die App das Kleingedruckte nicht, steht dort „Druck geraten“ und du tippst auf den richtigen Druck. Ist sie sich bei
 der Karte selbst nicht sicher, fragt sie und trägt nichts ein. Tipps für gute Bilder stehen in der App hinter dem Zahnrad.
+Wie die Erkennung funktioniert und was noch nicht geprüft ist: [docs/decisions/0003](docs/decisions/0003-card-scanner.md).
 
 ## Entwickeln
 
