@@ -11,7 +11,7 @@ import {
   searchEntries,
   updateEntry,
 } from './collections.ts'
-import { openDb, replaceCards, transaction } from './db.ts'
+import { openDb, replaceCards } from './db.ts'
 import { listTags, setCardTags } from './tags.ts'
 import { insertCards, sampleCards } from './testing/cards.ts'
 
@@ -128,12 +128,12 @@ describe('tags', () => {
   })
 })
 
-it('keeps owned cards when Scryfall drops or changes them', () => {
+it('keeps owned cards when Scryfall drops or changes them', async () => {
   add('bolt s:clu')
   add('sol ring')
   db.exec(`CREATE TABLE cards_next AS SELECT * FROM cards WHERE name = 'Sol Ring'`)
   db.exec('UPDATE cards_next SET eur = 5')
-  transaction(db, () => replaceCards(db, 'cards_next'))
+  await replaceCards(db, 'cards_next')
   expect(names('')).toEqual(['Lightning Bolt', 'Sol Ring'])
   expect(find('is:owned sol')[0]).toMatchObject({ price: 5, owned: 1 })
 })

@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb } from './db.ts'
 import { createImporter } from './import.ts'
+import { type PriceChange, toDay, unpackPrices } from './priceSeries.ts'
 import type { ScryfallCard } from './scryfall.ts'
 import { sampleCards, scryfallCard } from './testing/cards.ts'
 
@@ -25,6 +26,13 @@ let db: ReturnType<typeof openDb>
 beforeEach(() => {
   db = openDb(':memory:')
 })
+
+function priceHistory(name: string): PriceChange[] {
+  const row = db.prepare('SELECT nonfoil FROM price_history JOIN cards ON id = card_id WHERE name = ?').get(name) as {
+    nonfoil: Uint8Array | null
+  }
+  return unpackPrices(row.nonfoil)
+}
 
 describe('createImporter', () => {
   it.each([
@@ -81,5 +89,27 @@ describe('createImporter', () => {
     expect(importer.status().state).toBe('running')
     await Promise.all([first, importer.run()])
     expect(scryfall).toHaveBeenCalledTimes(2)
+  })
+
+  it('records the prices of each day and keeps them over the next imports', async () => {
+    const [bolt, ring] = [scryfallCard({ name: 'Bolt' }), scryfallCard({ name: 'Ring' })]
+    const importDay = (updatedAt: string, boltPrice: string | null, ringPrice: string) => {
+      const cards = [
+        { ...bolt, prices: { eur: boltPrice } },
+        { ...ring, prices: { eur: ringPrice } },
+      ]
+      return createImporter(db, fakeScryfall(jsonl(cards), updatedAt)).run()
+    }
+    await importDay('2026-12-23T10:00:00Z', '1.00', '2.00')
+    await importDay('2026-12-23T22:00:00Z', '1.10', '2.00')
+    await importDay('2026-12-25T10:00:00Z', null, '2.00')
+
+    const [first, last] = [toDay('2026-12-23'), toDay('2026-12-25')]
+    expect(priceHistory('Bolt')).toEqual([
+      { day: first, cents: 110 },
+      { day: last, cents: null },
+    ])
+    expect(priceHistory('Ring')).toEqual([{ day: first, cents: 200 }])
+    expect(db.prepare('SELECT day FROM price_days').all()).toEqual([{ day: first }, { day: last }])
   })
 })

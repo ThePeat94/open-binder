@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { setImmediate } from 'node:timers/promises'
 
 const MIGRATIONS = [
   `
@@ -74,14 +75,26 @@ const MIGRATIONS = [
   ) WITHOUT ROWID;
   CREATE INDEX card_tags_tag ON card_tags (tag_id);
   `,
+  `
+  CREATE TABLE price_days (day INTEGER PRIMARY KEY, source TEXT NOT NULL);
+  CREATE TABLE price_history (card_id TEXT PRIMARY KEY, nonfoil BLOB, foil BLOB, etched BLOB);
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
 const REFERENCED_CARDS = 'SELECT card_id FROM entries'
 
-export function replaceCards(db: DatabaseSync, sourceTable: string): void {
-  db.exec(`DELETE FROM cards WHERE id NOT IN (${REFERENCED_CARDS})`)
-  db.exec(`INSERT OR REPLACE INTO cards SELECT * FROM ${sourceTable}`)
+const CHUNK_SIZE = 2000
+
+/** Works in small steps, because one statement for all cards would stop the server for several seconds. */
+export async function replaceCards(db: DatabaseSync, sourceTable: string): Promise<void> {
+  const { last } = db.prepare(`SELECT max(rowid) AS last FROM ${sourceTable}`).get() as { last: number | null }
+  const copy = db.prepare(`INSERT OR REPLACE INTO cards SELECT * FROM ${sourceTable} WHERE rowid BETWEEN ? AND ?`)
+  for (let start = 1; start <= (last ?? 0); start += CHUNK_SIZE) {
+    copy.run(start, start + CHUNK_SIZE - 1)
+    await setImmediate()
+  }
+  db.exec(`DELETE FROM cards WHERE id NOT IN (SELECT id FROM ${sourceTable}) AND id NOT IN (${REFERENCED_CARDS})`)
 }
 
 export function openDb(path: string): DatabaseSync {
