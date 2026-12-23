@@ -92,6 +92,7 @@ test('fills the screen and closes one thing after another when going back', asyn
   const camera = page.getByRole('region', { name: 'Kamera' })
   await expect.poll(() => camera.boundingBox()).toEqual({ x: railWidth, y: 0, width: width - railWidth, height })
   await expect(page.getByRole('contentinfo')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Licht' })).toBeHidden()
 
   await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
   await page.getByRole('button', { name: 'Ziel: Meine Sammlung' }).click()
@@ -120,4 +121,22 @@ test('closes to the collection when the scanner was the first page', async ({ pa
   await page.goto('/scannen')
   await page.getByRole('button', { name: 'Scanner schließen' }).click()
   await expect(page).toHaveURL(/\/sammlung$/)
+})
+
+test('switches the light of the camera when it has one', async ({ page, db }) => {
+  insertCards(db, [madeUpCard(UNSEEN)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.addInitScript(() => {
+    MediaStreamTrack.prototype.getCapabilities = () => ({ torch: true }) as MediaTrackCapabilities
+    MediaStreamTrack.prototype.applyConstraints = async (constraints) => console.log(JSON.stringify(constraints))
+  })
+  const switched: string[] = []
+  page.on('console', (message) => message.text().includes('torch') && switched.push(message.text()))
+  await page.goto('/scannen')
+  const light = page.getByRole('button', { name: 'Licht' })
+  await light.click()
+  await expect(light).toHaveAttribute('aria-pressed', 'true')
+  await light.click()
+  await expect(light).toHaveAttribute('aria-pressed', 'false')
+  expect(switched).toEqual(['{"advanced":[{"torch":true}]}', '{"advanced":[{"torch":false}]}'])
 })

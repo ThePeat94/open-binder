@@ -74,7 +74,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
           <UnstyledButton className={classes.close} aria-label="Scanner schließen" onClick={onLeave}>
             <IconX size={22} />
           </UnstyledButton>
-          <ScanBar results={results} sheet={sheet} onOpen={onOpen} onCloseSheet={onCloseSheet} />
+          <ScanBar light={camera.light} results={results} sheet={sheet} onOpen={onOpen} onCloseSheet={onCloseSheet} />
         </div>
 
         <div className={classes.bottom}>
