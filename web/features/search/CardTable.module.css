@@ -1,0 +1,46 @@
+.table {
+  font-size: 14px;
+}
+
+.head {
+  background: var(--page);
+}
+
+.sort {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.row {
+  cursor: pointer;
+
+  &[data-selected] {
+    background: var(--raised);
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+  }
+}
+
+.name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.cost {
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--muted);
+}
+
+.price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:last-child {
+  text-align: right;
+}

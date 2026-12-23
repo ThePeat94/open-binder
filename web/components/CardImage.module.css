@@ -1,0 +1,36 @@
+.card {
+  display: block;
+  width: 100%;
+  aspect-ratio: 488 / 680;
+  border-radius: 4.75% / 3.4%;
+  background: var(--raised);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  overflow: hidden;
+  padding: 7% 8%;
+  border: 0.35em solid var(--frame);
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.name {
+  color: var(--frame);
+  font-weight: 700;
+  font-size: 1.1em;
+}
+
+.type {
+  color: var(--muted);
+}
+
+.rules {
+  flex: 1;
+  overflow: hidden;
+  white-space: pre-line;
+}

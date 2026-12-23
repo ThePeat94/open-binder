@@ -1,0 +1,39 @@
+:root {
+  --page: light-dark(#f3f2f8, #1d1b2a);
+  --raised: light-dark(#ffffff, #262438);
+  --line: light-dark(#d6d3e4, #3a3752);
+  --ink: light-dark(#25223a, #e6e3f1);
+  --muted: light-dark(#635e7d, #a09bb8);
+
+  --mana-w: light-dark(#836510, #eadfae);
+  --mana-u: light-dark(#1f6bb0, #79b5ee);
+  --mana-b: light-dark(#6b4aa8, #b39adf);
+  --mana-r: light-dark(#b93a2a, #ef8170);
+  --mana-g: light-dark(#2b7d47, #82c795);
+  --mana-multi: light-dark(#8f6410, #dfb55a);
+  --mana-none: light-dark(#6d6a78, #b5b1c0);
+
+  --rarity-common: var(--muted);
+  --rarity-uncommon: light-dark(#4d6f8c, #a9c6dd);
+  --rarity-rare: var(--mana-multi);
+  --rarity-mythic: light-dark(#c0461b, #f58a4b);
+  --rarity-special: var(--mana-b);
+  --rarity-bonus: var(--mana-b);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.mono,
+kbd,
+code {
+  font-variation-settings: "MONO" 1;
+}
+
+.ms-cost {
+  margin: 0 1px;
+  font-size: 0.85em;
+  vertical-align: baseline;
+}

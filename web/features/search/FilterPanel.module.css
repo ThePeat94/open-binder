@@ -1,0 +1,51 @@
+.mana {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pip {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 32px;
+  opacity: 0.45;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--ink);
+    opacity: 1;
+  }
+}
+
+.rarities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rarity {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--rarity);
+  font-size: 14px;
+
+  &:hover {
+    border-color: var(--rarity);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--rarity);
+    background: color-mix(in srgb, var(--rarity) 18%, transparent);
+    font-weight: 700;
+  }
+}
+
+.slider {
+  margin: 6px 8px 22px;
+}

@@ -1,0 +1,172 @@
+import { ActionIcon, Anchor, Button, Group, Skeleton, Text, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import { IconChevronLeft, IconChevronRight, IconRefresh, IconX } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { type CardDetail, FORMATS, type Printing } from '../../../shared/api.ts'
+import { cardQuery } from '../../api/queries.ts'
+import { CardImage } from '../../components/CardImage.tsx'
+import { ManaText } from '../../components/Mana.tsx'
+import { FORMAT_LABEL, formatPrice, RARITY_LABEL } from '../../format.ts'
+import classes from './CardPanel.module.css'
+
+type Props = {
+  id: string
+  onClose: () => void
+  onSelect: (id: string) => void
+  onPrevious?: () => void
+  onNext?: () => void
+}
+
+export function CardPanel({ id, onClose, onSelect, onPrevious, onNext }: Props) {
+  const { data: card, isError } = useQuery(cardQuery(id))
+
+  return (
+    <section aria-label="Kartendetails">
+      <Group gap={4} mb="sm">
+        <Tooltip label="Vorherige Karte (←)">
+          <ActionIcon aria-label="Vorherige Karte" disabled={!onPrevious} onClick={onPrevious}>
+            <IconChevronLeft size={20} />
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label="Nächste Karte (→)">
+          <ActionIcon aria-label="Nächste Karte" disabled={!onNext} onClick={onNext}>
+            <IconChevronRight size={20} />
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label="Schließen (Esc)">
+          <ActionIcon ml="auto" aria-label="Schließen" onClick={onClose}>
+            <IconX size={20} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+      {isError ? (
+        <Text>Diese Karte ist nicht in der Datenbank.</Text>
+      ) : card ? (
+        <Details key={card.id} card={card} onSelect={onSelect} />
+      ) : (
+        <Skeleton height={420} />
+      )}
+    </section>
+  )
+}
+
+function Details({ card, onSelect }: { card: CardDetail; onSelect: (id: string) => void }) {
+  const [side, setSide] = useState(0)
+  const stats = card.loyalty ? `Loyalität ${card.loyalty}` : card.power && `${card.power}/${card.toughness}`
+
+  return (
+    <>
+      <div className={classes.image}>
+        <CardImage src={card.images[side]} card={card} />
+      </div>
+      {card.images.length > 1 && (
+        <Button
+          fullWidth
+          mt="xs"
+          variant="default"
+          leftSection={<IconRefresh size={16} />}
+          onClick={() => setSide(1 - side)}
+        >
+          Karte umdrehen
+        </Button>
+      )}
+
+      <Title order={2} size="h3" mt="md">
+        {card.name}
+      </Title>
+      <Text>
+        <ManaText text={card.manaCost} />
+      </Text>
+      <Text mt={4} c="dimmed">
+        {card.typeLine}
+      </Text>
+      <Text mt="xs" className={classes.rules}>
+        <ManaText text={card.oracleText} />
+      </Text>
+      {stats && (
+        <Text mt="xs" fw={700}>
+          {stats}
+        </Text>
+      )}
+
+      <dl className={classes.prices}>
+        <Price label="Normal" value={card.eur} />
+        <Price label="Foil" value={card.eurFoil} />
+        {card.eurEtched !== null && <Price label="Etched" value={card.eurEtched} />}
+      </dl>
+      <Group gap="md" mt="xs">
+        {card.cardmarketUrl && (
+          <Anchor href={card.cardmarketUrl} target="_blank" rel="noreferrer">
+            Bei Cardmarket ansehen
+          </Anchor>
+        )}
+        {card.scryfallUrl && (
+          <Anchor href={card.scryfallUrl} target="_blank" rel="noreferrer">
+            Bei Scryfall ansehen
+          </Anchor>
+        )}
+      </Group>
+
+      <Title order={3} size="h5" mt="lg" mb="xs">
+        {card.printings.length === 1 ? '1 Druck' : `${card.printings.length} Drucke`}
+      </Title>
+      <ul className={classes.printings}>
+        {card.printings.map((printing) => (
+          <PrintingRow
+            key={printing.id}
+            printing={printing}
+            active={printing.id === card.id}
+            onSelect={() => onSelect(printing.id)}
+          />
+        ))}
+      </ul>
+
+      <Title order={3} size="h5" mt="lg" mb="xs">
+        Spielbar in
+      </Title>
+      <ul className={classes.formats}>
+        {FORMATS.map((format) => {
+          const status = card.legalities[format] ?? 'not_legal'
+          return (
+            <li key={format} data-status={status}>
+              {FORMAT_LABEL[format]}
+              {status === 'banned' && ' (gebannt)'}
+              {status === 'restricted' && ' (max. 1)'}
+            </li>
+          )
+        })}
+      </ul>
+      {card.artist && (
+        <Text mt="lg" size="sm" c="dimmed">
+          Illustration: {card.artist}
+        </Text>
+      )}
+    </>
+  )
+}
+
+function Price({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd className="mono">{formatPrice(value)}</dd>
+    </div>
+  )
+}
+
+function PrintingRow({ printing, active, onSelect }: { printing: Printing; active: boolean; onSelect: () => void }) {
+  return (
+    <li>
+      <UnstyledButton className={classes.printing} aria-current={active ? 'true' : undefined} onClick={onSelect}>
+        <span
+          className={classes.rarity}
+          style={{ background: `var(--rarity-${printing.rarity})` }}
+          title={RARITY_LABEL[printing.rarity]}
+        />
+        <span className={classes.set}>{printing.setName}</span>
+        <span className={`${classes.number} mono`}>#{printing.collectorNumber}</span>
+        <span className="mono">{formatPrice(printing.eur ?? printing.eurFoil ?? printing.eurEtched)}</span>
+      </UnstyledButton>
+    </li>
+  )
+}
