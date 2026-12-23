@@ -1,0 +1,22 @@
+import type { CardSummary, Rarity } from '../shared/api.ts'
+import { type CardRow, colorsFromMask } from './scryfall.ts'
+
+export function toSummary(row: CardRow): CardSummary {
+  return {
+    id: row.id,
+    oracleId: row.oracle_id,
+    name: row.name,
+    manaCost: row.mana_cost,
+    typeLine: row.type_line,
+    oracleText: row.oracle_text,
+    rarity: row.rarity as Rarity,
+    setCode: row.set_code,
+    setName: row.set_name,
+    collectorNumber: row.collector_number,
+    colors: colorsFromMask(row.colors),
+    image: row.image_grid,
+    price: row.eur ?? row.eur_foil ?? row.eur_etched,
+    printings: 1,
+    owned: 0,
+  }
+}

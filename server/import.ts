@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
 import type { ImportStatus } from '../shared/api.ts'
-import { getMeta, setMeta, transaction } from './db.ts'
+import { getMeta, replaceCards, setMeta, transaction } from './db.ts'
 import { type CardRow, type ScryfallCard, toCardRow } from './scryfall.ts'
 
 const BULK_URL = 'https://api.scryfall.com/bulk-data/default-cards'
@@ -69,8 +69,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       throw new Error(`Die neuen Kartendaten sind unvollständig (${total} Karten). Die bisherigen bleiben erhalten.`)
     }
     transaction(db, () => {
-      db.exec('DELETE FROM cards')
-      db.exec('INSERT INTO cards SELECT * FROM cards_next')
+      replaceCards(db, 'cards_next')
       setMeta(db, 'cards_updated_at', bulk.updated_at)
     })
   }

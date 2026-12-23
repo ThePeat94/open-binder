@@ -1,7 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort } from '../shared/api.ts'
+import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
+import { toSummary } from './summary.ts'
+import { listCardTags } from './tags.ts'
 
 const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
 const SORT_COLUMN: Record<Sort, string> = {
@@ -9,16 +12,18 @@ const SORT_COLUMN: Record<Sort, string> = {
   cmc: 'cmc',
   price: 'price',
   released: 'released_at',
+  number: 'number',
 }
 
 export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
-  const { sql, params } = toCondition(search.q)
+  const { sql, params } = toCondition(search.q, search.prints)
   const order = `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, released_at DESC, id`
   const matches = db
     .prepare(
       `WITH matches AS (
-         SELECT substr(max(preference), -36) AS id, min(search_name) AS search_name, min(cmc) AS cmc,
-                min(${PRICE}) AS price, max(released_at) AS released_at, count(*) AS printings
+         SELECT substr(max(preference), -36) AS id, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
+                min(${PRICE}) AS price, max(released_at) AS released_at, count(*) AS printings,
+                min(CAST(ltrim(collector_number, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-') AS INTEGER)) AS number
          FROM cards
          WHERE ${sql}
          GROUP BY ${search.prints ? 'id' : 'oracle_id'}
@@ -36,26 +41,16 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   }[]
 
   const byId = db.prepare('SELECT * FROM cards WHERE id = ?')
+  const ownedCopies = db.prepare(
+    `SELECT coalesce(sum(quantity), 0) AS owned FROM entries JOIN cards ON cards.id = card_id
+     WHERE ${search.prints ? 'card_id' : 'oracle_id'} = ?`,
+  )
   return {
     total: matches[0]?.total ?? 0,
     cards: matches.map(({ id, price, printings }) => {
-      const row = byId.get(id) as CardRow
-      return {
-        id,
-        oracleId: row.oracle_id,
-        name: row.name,
-        manaCost: row.mana_cost,
-        typeLine: row.type_line,
-        oracleText: row.oracle_text,
-        rarity: row.rarity as Rarity,
-        setCode: row.set_code,
-        setName: row.set_name,
-        collectorNumber: row.collector_number,
-        colors: colorsFromMask(row.colors),
-        image: row.image_grid,
-        price,
-        printings,
-      }
+      const card = toSummary(byId.get(id) as CardRow)
+      const { owned } = ownedCopies.get(search.prints ? id : card.oracleId) as { owned: number }
+      return { ...card, price, printings, owned }
     }),
   }
 }
@@ -63,11 +58,18 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
 export function getCard(db: DatabaseSync, id: string): CardDetail | null {
   const row = db.prepare('SELECT * FROM cards WHERE id = ?').get(id) as CardRow | undefined
   if (!row) return null
-  const printings = db
+  const rows = db
     .prepare('SELECT * FROM cards WHERE oracle_id = ? ORDER BY released_at DESC, set_code, collector_number')
     .all(row.oracle_id) as CardRow[]
+  const entries = listCardEntries(db, row.oracle_id)
+  const printings = rows.map((printing) =>
+    toPrinting(
+      printing,
+      entries.filter((entry) => entry.cardId === printing.id).reduce((sum, entry) => sum + entry.quantity, 0),
+    ),
+  )
   return {
-    ...toPrinting(row),
+    ...(printings.find((printing) => printing.id === id) as Printing),
     oracleId: row.oracle_id,
     name: row.name,
     manaCost: row.mana_cost,
@@ -82,11 +84,13 @@ export function getCard(db: DatabaseSync, id: string): CardDetail | null {
     images: [row.image_front, row.image_back].filter((image) => image !== null),
     scryfallUrl: row.scryfall_url,
     cardmarketUrl: row.cardmarket_url,
-    printings: printings.map(toPrinting),
+    printings,
+    tags: listCardTags(db, row.oracle_id),
+    entries,
   }
 }
 
-function toPrinting(row: CardRow): Printing {
+function toPrinting(row: CardRow, owned: number): Printing {
   return {
     id: row.id,
     setCode: row.set_code,
@@ -98,14 +102,17 @@ function toPrinting(row: CardRow): Printing {
     eur: row.eur,
     eurFoil: row.eur_foil,
     eurEtched: row.eur_etched,
+    owned,
   }
 }
 
 export function listSets(db: DatabaseSync): SetInfo[] {
   return db
     .prepare(
-      `SELECT set_code AS code, set_name AS name, min(released_at) AS releasedAt, count(*) AS cards
-       FROM cards GROUP BY set_code ORDER BY releasedAt DESC, name`,
+      `SELECT set_code AS code, set_name AS name, min(released_at) AS releasedAt, count(*) AS cards,
+              count(owned_prints.card_id) AS owned
+       FROM cards LEFT JOIN owned_prints ON owned_prints.card_id = cards.id
+       GROUP BY set_code ORDER BY releasedAt DESC, name`,
     )
     .all() as SetInfo[]
 }

@@ -11,6 +11,10 @@ export const TERM_KINDS = [
   'set',
   'format',
   'include',
+  'is',
+  'owned',
+  'tag',
+  'collection',
 ] as const
 export type TermKind = (typeof TERM_KINDS)[number]
 export type Operator = ':' | '=' | '<' | '>' | '<=' | '>='
@@ -49,6 +53,10 @@ const KEYS: Record<string, TermKind> = {
   format: 'format',
   f: 'format',
   include: 'include',
+  is: 'is',
+  owned: 'owned',
+  tag: 'tag',
+  in: 'collection',
 }
 
 const SHORT_KEY: Record<TermKind, string> = {
@@ -62,6 +70,10 @@ const SHORT_KEY: Record<TermKind, string> = {
   set: 's',
   format: 'f',
   include: 'include',
+  is: 'is',
+  owned: 'owned',
+  tag: 'tag',
+  collection: 'in',
 }
 
 const COLOR_NAMES: Record<string, string> = {
@@ -128,6 +140,10 @@ function findProblem({ kind, value }: Term): string | undefined {
       return parseRarities(value) === null ? `„${value}“ ist keine Seltenheit.` : undefined
     case 'format':
       return parseFormat(value) === null ? `„${value}“ ist kein Format.` : undefined
+    case 'owned':
+      return Number.isNaN(Number(value)) ? `„${value}“ ist keine Anzahl.` : undefined
+    case 'is':
+      return value === 'owned' ? undefined : 'Möglich ist nur is:owned.'
     case 'include':
       return value === 'extras' ? undefined : 'Möglich ist nur include:extras.'
     default:
@@ -159,16 +175,17 @@ export function parseFormat(value: string): Format | null {
   return FORMATS.find((format) => format === lower) ?? null
 }
 
-export type NewTerm = { operator?: Operator; value: string }
+export type NewTerm = { operator?: Operator; value: string; negated?: boolean }
 
-/** Replaces all non-negated terms of one kind and leaves the rest of the query as typed. */
+/** Replaces all non-negated terms of one kind (for `is` also the negated ones) and keeps the rest as typed. */
 export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
   let rest = query
   for (const term of parseQuery(query).reverse()) {
-    if (term.kind === kind && !term.negated) rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
+    if (term.kind === kind && (kind === 'is' || !term.negated))
+      rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
   }
-  const added = terms.map(({ operator = ':', value }) => {
-    return `${SHORT_KEY[kind]}${operator}${/\s/.test(value) ? `"${value}"` : value}`
+  const added = terms.map(({ operator = ':', value, negated }) => {
+    return `${negated ? '-' : ''}${SHORT_KEY[kind]}${operator}${/\s/.test(value) ? `"${value}"` : value}`
   })
   return [rest.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
 }

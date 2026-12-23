@@ -1,0 +1,81 @@
+import { z } from 'zod'
+import type { CardSummary } from './api.ts'
+
+export const FINISHES = ['nonfoil', 'foil', 'etched'] as const
+export type Finish = (typeof FINISHES)[number]
+
+export const CONDITIONS = ['mint', 'near_mint', 'excellent', 'good', 'light_played', 'played', 'poor'] as const
+export type Condition = (typeof CONDITIONS)[number]
+
+export const LANGUAGES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'ja', 'ko', 'ru', 'zhs', 'zht'] as const
+export type Language = (typeof LANGUAGES)[number]
+
+export const ENTRY_SORTS = ['added', 'name', 'quantity', 'cmc', 'price', 'released'] as const
+export type EntrySort = (typeof ENTRY_SORTS)[number]
+
+const MAX_QUANTITY = 9999
+const quantity = z.number().int().min(1).max(MAX_QUANTITY)
+
+export const collectionInputSchema = z.object({ name: z.string().trim().min(1).max(80) })
+export type CollectionInput = z.infer<typeof collectionInputSchema>
+
+export const newEntrySchema = z.object({
+  /** Without a collection the card goes into the first one, which is created when there is none. */
+  collectionId: z.number().int().optional(),
+  cardId: z.string(),
+  finish: z.enum(FINISHES).default('nonfoil'),
+  language: z.enum(LANGUAGES).default('en'),
+  condition: z.enum(CONDITIONS).default('near_mint'),
+  quantity: quantity.default(1),
+})
+export type NewEntry = z.input<typeof newEntrySchema>
+
+export const entryPatchSchema = z
+  .object({
+    collectionId: z.number().int(),
+    finish: z.enum(FINISHES),
+    language: z.enum(LANGUAGES),
+    condition: z.enum(CONDITIONS),
+    /** Zero removes the entry. */
+    quantity: quantity.or(z.literal(0)),
+  })
+  .partial()
+export type EntryPatch = z.infer<typeof entryPatchSchema>
+
+export const entrySearchSchema = z.object({
+  collection: z.coerce.number().int().optional(),
+  q: z.string().max(500).default(''),
+  sort: z.enum(ENTRY_SORTS).default('added'),
+  desc: z.stringbool().default(true),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(200).default(60),
+})
+export type EntrySearch = z.infer<typeof entrySearchSchema>
+
+export type Collection = { id: number; name: string; cards: number; prints: number; value: number }
+
+export type Entry = {
+  id: number
+  collectionId: number
+  collectionName: string
+  cardId: string
+  finish: Finish
+  language: Language
+  condition: Condition
+  quantity: number
+  price: number | null
+}
+
+export type EntryPage = {
+  /** Number of entries, while `cards` counts every copy. */
+  total: number
+  cards: number
+  value: number
+  entries: (Entry & { card: CardSummary })[]
+}
+
+export const tagsInputSchema = z.object({ tags: z.array(z.string().trim().min(1).max(40)).max(30) })
+
+export type Tag = { name: string; cards: number }
+
+export type CsvImportResult = { added: number; problems: { line: number; text: string; message: string }[] }

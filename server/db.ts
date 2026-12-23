@@ -41,7 +41,48 @@ const MIGRATIONS = [
   CREATE INDEX cards_set ON cards (set_code);
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `,
+  `
+  CREATE TABLE collections (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+  );
+  CREATE TABLE entries (
+    id INTEGER PRIMARY KEY,
+    collection_id INTEGER NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
+    card_id TEXT NOT NULL REFERENCES cards (id),
+    finish TEXT NOT NULL,
+    language TEXT NOT NULL,
+    condition TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ')),
+    UNIQUE (collection_id, card_id, finish, language, condition)
+  );
+  CREATE INDEX entries_card ON entries (card_id);
+  CREATE VIEW owned_prints AS
+    SELECT card_id, sum(quantity) AS quantity FROM entries GROUP BY card_id;
+  CREATE VIEW owned_cards AS
+    SELECT cards.oracle_id, sum(entries.quantity) AS quantity
+    FROM entries JOIN cards ON cards.id = entries.card_id GROUP BY cards.oracle_id;
+  CREATE TABLE tags (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+  );
+  CREATE TABLE card_tags (
+    oracle_id TEXT NOT NULL,
+    tag_id INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    PRIMARY KEY (oracle_id, tag_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX card_tags_tag ON card_tags (tag_id);
+  `,
 ]
+
+/** Cards the user has data for. They stay even when Scryfall drops them. */
+const REFERENCED_CARDS = 'SELECT card_id FROM entries'
+
+export function replaceCards(db: DatabaseSync, sourceTable: string): void {
+  db.exec(`DELETE FROM cards WHERE id NOT IN (${REFERENCED_CARDS})`)
+  db.exec(`INSERT OR REPLACE INTO cards SELECT * FROM ${sourceTable}`)
+}
 
 export function openDb(path: string): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
@@ -58,11 +99,12 @@ export function openDb(path: string): DatabaseSync {
   return db
 }
 
-export function transaction(db: DatabaseSync, work: () => void): void {
+export function transaction<T>(db: DatabaseSync, work: () => T): T {
   db.exec('BEGIN')
   try {
-    work()
+    const result = work()
     db.exec('COMMIT')
+    return result
   } catch (error) {
     db.exec('ROLLBACK')
     throw error

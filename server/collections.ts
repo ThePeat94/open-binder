@@ -1,0 +1,164 @@
+import type { DatabaseSync } from 'node:sqlite'
+import type { z } from 'zod'
+import type {
+  Collection,
+  Entry,
+  EntryPage,
+  EntryPatch,
+  EntrySearch,
+  EntrySort,
+  newEntrySchema,
+} from '../shared/collections.ts'
+import { toCondition } from './conditions.ts'
+import { transaction } from './db.ts'
+import { UserError } from './errors.ts'
+import type { CardRow } from './scryfall.ts'
+import { toSummary } from './summary.ts'
+
+export const DEFAULT_COLLECTION = 'Meine Sammlung'
+
+const ENTRY_PRICE = `CASE finish WHEN 'foil' THEN eur_foil WHEN 'etched' THEN eur_etched ELSE eur END`
+const ENTRY_COLUMNS = `entries.id, collection_id AS collectionId, collections.name AS collectionName,
+  card_id AS cardId, finish, language, condition, quantity, ${ENTRY_PRICE} AS price`
+const ENTRY_TABLES = `entries JOIN collections ON collections.id = collection_id JOIN cards ON cards.id = card_id`
+const SORT_COLUMN: Record<EntrySort, string> = {
+  added: 'added_at',
+  name: 'search_name',
+  quantity: 'quantity',
+  cmc: 'cmc',
+  price: 'price',
+  released: 'released_at',
+}
+
+export function listCollections(db: DatabaseSync): Collection[] {
+  return db
+    .prepare(
+      `SELECT collections.id, collections.name, coalesce(sum(quantity), 0) AS cards,
+              count(DISTINCT card_id) AS prints, coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value
+       FROM collections LEFT JOIN entries ON collection_id = collections.id LEFT JOIN cards ON cards.id = card_id
+       GROUP BY collections.id ORDER BY collections.name`,
+    )
+    .all() as Collection[]
+}
+
+export function createCollection(db: DatabaseSync, name: string): Collection {
+  assertNameIsFree(db, name)
+  const { lastInsertRowid } = db.prepare('INSERT INTO collections (name) VALUES (?)').run(name)
+  return { id: Number(lastInsertRowid), name, cards: 0, prints: 0, value: 0 }
+}
+
+export function renameCollection(db: DatabaseSync, id: number, name: string): void {
+  assertNameIsFree(db, name, id)
+  const { changes } = db.prepare('UPDATE collections SET name = ? WHERE id = ?').run(name, id)
+  if (changes === 0) throw collectionNotFound()
+}
+
+export function deleteCollection(db: DatabaseSync, id: number): void {
+  const { changes } = db.prepare('DELETE FROM collections WHERE id = ?').run(id)
+  if (changes === 0) throw collectionNotFound()
+}
+
+function assertNameIsFree(db: DatabaseSync, name: string, ownId = -1): void {
+  if (db.prepare('SELECT 1 FROM collections WHERE name = ? AND id != ?').get(name, ownId)) {
+    throw new UserError(`Es gibt schon eine Kollektion „${name}“.`, 409)
+  }
+}
+
+const collectionNotFound = () => new UserError('Diese Kollektion gibt es nicht mehr.', 404)
+const entryNotFound = () => new UserError('Dieser Eintrag ist nicht mehr in deiner Sammlung.', 404)
+
+export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage {
+  const { sql, params } = toCondition(`include:extras ${search.q}`, true)
+  const where = `WHERE ${sql} ${search.collection === undefined ? '' : 'AND collection_id = ?'}`
+  const allParams = search.collection === undefined ? params : [...params, search.collection]
+  const summary = db
+    .prepare(
+      `SELECT count(*) AS total, coalesce(sum(quantity), 0) AS cards, coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value
+       FROM ${ENTRY_TABLES} ${where}`,
+    )
+    .get(...allParams) as { total: number; cards: number; value: number }
+  const rows = db
+    .prepare(
+      `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} ${where}
+       ORDER BY ${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, entries.id
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...allParams, search.limit, search.offset) as Entry[]
+  const cardById = db.prepare('SELECT * FROM cards WHERE id = ?')
+  return {
+    ...summary,
+    entries: rows.map((entry) => ({ ...entry, card: toSummary(cardById.get(entry.cardId) as CardRow) })),
+  }
+}
+
+export function listCardEntries(db: DatabaseSync, oracleId: string): Entry[] {
+  return db
+    .prepare(
+      `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} WHERE oracle_id = ?
+       ORDER BY collections.name, released_at DESC, entries.id`,
+    )
+    .all(oracleId) as Entry[]
+}
+
+function getEntry(db: DatabaseSync, id: number): Entry {
+  const entry = db.prepare(`SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} WHERE entries.id = ?`).get(id)
+  if (!entry) throw entryNotFound()
+  return entry as Entry
+}
+
+export function addEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema>): Entry {
+  return transaction(db, () => insertEntry(db, input))
+}
+
+export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema>): Entry {
+  if (!db.prepare('SELECT 1 FROM cards WHERE id = ?').get(input.cardId)) {
+    throw new UserError('Diese Karte gibt es nicht.', 404)
+  }
+  const collectionId = input.collectionId ?? firstCollection(db)
+  if (!db.prepare('SELECT 1 FROM collections WHERE id = ?').get(collectionId)) throw collectionNotFound()
+  const { id } = db
+    .prepare(
+      `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (collection_id, card_id, finish, language, condition)
+       DO UPDATE SET quantity = quantity + excluded.quantity
+       RETURNING id`,
+    )
+    .get(collectionId, input.cardId, input.finish, input.language, input.condition, input.quantity) as { id: number }
+  return getEntry(db, id)
+}
+
+function firstCollection(db: DatabaseSync): number {
+  const first = db.prepare('SELECT id FROM collections ORDER BY id LIMIT 1').get() as { id: number } | undefined
+  return first?.id ?? createCollection(db, DEFAULT_COLLECTION).id
+}
+
+/** Merges into an existing entry when the change makes both equal. */
+export function updateEntry(db: DatabaseSync, id: number, patch: EntryPatch): Entry | null {
+  return transaction(db, () => {
+    const current = getEntry(db, id)
+    if (patch.quantity === 0) {
+      deleteEntry(db, id)
+      return null
+    }
+    const next = { ...current, ...patch }
+    const twin = db
+      .prepare(
+        `SELECT id, quantity FROM entries
+         WHERE collection_id = ? AND card_id = ? AND finish = ? AND language = ? AND condition = ? AND id != ?`,
+      )
+      .get(next.collectionId, next.cardId, next.finish, next.language, next.condition, id) as
+      | { id: number; quantity: number }
+      | undefined
+    if (twin) deleteEntry(db, twin.id)
+    if (!db.prepare('SELECT 1 FROM collections WHERE id = ?').get(next.collectionId)) throw collectionNotFound()
+    db.prepare(
+      'UPDATE entries SET collection_id = ?, finish = ?, language = ?, condition = ?, quantity = ? WHERE id = ?',
+    ).run(next.collectionId, next.finish, next.language, next.condition, next.quantity + (twin?.quantity ?? 0), id)
+    return getEntry(db, id)
+  })
+}
+
+export function deleteEntry(db: DatabaseSync, id: number): void {
+  const { changes } = db.prepare('DELETE FROM entries WHERE id = ?').run(id)
+  if (changes === 0) throw entryNotFound()
+}

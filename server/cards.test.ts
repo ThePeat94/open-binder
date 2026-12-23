@@ -34,6 +34,8 @@ describe('searchCards', () => {
     ['r:mythic', ['Lim-Dûl the Necromancer']],
     ['s:isd', ['Delver of Secrets']],
     ['s:bloomburrow', ['Sol Ring']],
+    ['s=blc', ['Sol Ring']],
+    ['s=bloomburrow', []],
     ['f:vintage', ['Sol Ring']],
     ['f:legacy', ['Delver of Secrets', 'Lightning Bolt']],
     ['-t:creature', ['Lightning Bolt', 'Sol Ring']],
@@ -65,6 +67,13 @@ describe('searchCards', () => {
     expect(names('', { sort: 'price', desc: true }).at(-1)).toBe('Sol Ring')
   })
 
+  it('sorts by collector number, not by text', () => {
+    db.exec(
+      `UPDATE cards SET collector_number = CASE name WHEN 'Sol Ring' THEN '9' WHEN 'Bloodbraid Elf' THEN 'A-10' ELSE '100' END`,
+    )
+    expect(names('', { sort: 'number' }).slice(0, 2)).toEqual(['Sol Ring', 'Bloodbraid Elf'])
+  })
+
   it('pages through the results with a stable total', () => {
     const first = search('', { limit: 2 })
     const second = search('', { limit: 2, offset: 2 })
@@ -94,6 +103,12 @@ describe('getCard', () => {
 
 describe('listSets', () => {
   it('lists the newest set first', () => {
-    expect(listSets(db)[0]).toEqual({ code: 'blc', name: 'Bloomburrow Commander', releasedAt: '2024-08-02', cards: 1 })
+    expect(listSets(db)[0]).toEqual({
+      code: 'blc',
+      name: 'Bloomburrow Commander',
+      releasedAt: '2024-08-02',
+      cards: 1,
+      owned: 0,
+    })
   })
 })

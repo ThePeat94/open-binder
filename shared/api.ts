@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Entry } from './collections.ts'
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export type Color = (typeof COLORS)[number]
@@ -22,7 +23,7 @@ export const FORMATS = [
 ] as const
 export type Format = (typeof FORMATS)[number]
 
-export const SORTS = ['name', 'cmc', 'price', 'released'] as const
+export const SORTS = ['name', 'cmc', 'price', 'released', 'number'] as const
 export type Sort = (typeof SORTS)[number]
 
 const flag = z.stringbool().default(false)
@@ -52,6 +53,8 @@ export type CardSummary = {
   image: string | null
   price: number | null
   printings: number
+  /** Copies in all collections: of this printing when printings are listed one by one, otherwise of the card. */
+  owned: number
 }
 
 export type CardPage = { total: number; cards: CardSummary[] }
@@ -67,6 +70,7 @@ export type Printing = {
   eur: number | null
   eurFoil: number | null
   eurEtched: number | null
+  owned: number
 }
 
 export type CardDetail = Printing & {
@@ -85,9 +89,12 @@ export type CardDetail = Printing & {
   scryfallUrl: string | null
   cardmarketUrl: string | null
   printings: Printing[]
+  tags: string[]
+  /** Entries of every printing of this card. */
+  entries: Entry[]
 }
 
-export type SetInfo = { code: string; name: string; releasedAt: string; cards: number }
+export type SetInfo = { code: string; name: string; releasedAt: string; cards: number; owned: number }
 
 export type ImportStatus = {
   state: 'idle' | 'running' | 'failed'

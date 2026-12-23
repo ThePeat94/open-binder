@@ -3,10 +3,11 @@ import type { DatabaseSync } from 'node:sqlite'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { ZodType } from 'zod'
-import { type CardSearch, cardSearchSchema } from '../shared/api.ts'
 import { requireAccessKey } from './access.ts'
-import { getCard, listSets, searchCards } from './cards.ts'
+import { UserError } from './errors.ts'
 import { createImporter, type Importer } from './import.ts'
+import { cardRoutes } from './routes/cards.ts'
+import { collectionRoutes } from './routes/collections.ts'
 
 export type AppOptions = {
   db: DatabaseSync
@@ -25,7 +26,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
     const result = schema.safeParse(data)
     return result.success ? { value: result.data } : { error: result.error }
   })
-
+  app.setErrorHandler<Error & { statusCode?: number; validation?: unknown }>((error, _request, reply) => {
+    if (error instanceof UserError) return reply.code(error.statusCode).send({ message: error.message })
+    if (error.validation) return reply.code(400).send({ message: 'Die Eingabe ist ungültig.' })
+    const statusCode = error.statusCode ?? 500
+    if (statusCode >= 500) console.error(error)
+    return reply.code(statusCode).send({ message: 'Das hat nicht geklappt. Details stehen im Terminal.' })
+  })
   app.addHook('onRequest', async (request, reply) => {
     const site = request.headers['sec-fetch-site']
     if (request.method !== 'GET' && (site === 'cross-site' || site === 'same-site')) {
@@ -33,28 +40,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     }
   })
 
-  app.get<{ Querystring: CardSearch }>(
-    '/api/cards',
-    { schema: { querystring: cardSearchSchema } },
-    (request, reply) => {
-      reply.send(searchCards(db, request.query))
-    },
-  )
-  app.get<{ Params: { id: string } }>('/api/cards/:id', (request, reply) => {
-    const card = getCard(db, request.params.id)
-    if (card) reply.send(card)
-    else reply.code(404).send({ message: 'Diese Karte gibt es nicht.' })
-  })
-  app.get('/api/sets', (_request, reply) => {
-    reply.send(listSets(db))
-  })
-  app.get('/api/import', (_request, reply) => {
-    reply.send(importer.status())
-  })
-  app.post('/api/import', (_request, reply) => {
-    void importer.run()
-    reply.code(202).send(importer.status())
-  })
+  cardRoutes(app, db, importer)
+  collectionRoutes(app, db)
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })
