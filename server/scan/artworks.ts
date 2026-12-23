@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
 import type { ArtworkStatus } from '../../shared/scan/api.ts'
 import { HASH_BITS, type Hash, hashArtwork } from '../../shared/scan/hash.ts'
-import { lacksIllustrations, transaction } from '../db.ts'
+import { getMeta, lacksIllustrations, setMeta, transaction } from '../db.ts'
 import { HEADERS } from '../download.ts'
 import { UserError } from '../errors.ts'
 import { createHashIndex, type HashIndex } from './nearest.ts'
@@ -12,6 +12,7 @@ const SAVE_EVERY = 100
 const TIMEOUT = 15_000
 const MAX_PIXELS = 1_000_000
 const MAX_FAILURES_IN_A_ROW = 24
+const STARTED = 'artworks_started'
 
 export type Artwork = { illustrationId: string; look: string }
 type PendingArtwork = Artwork & { url: string }
@@ -20,6 +21,8 @@ export type ArtworkIndex = {
   status(): ArtworkStatus
   /** Resolves when all pictures were tried, also when it failed. */
   run(): Promise<void>
+  /** Goes on after a restart and adds new cards, but leaves the very first start to the user. */
+  resume(): Promise<void>
   hashes(): HashIndex<Artwork>
 }
 
@@ -72,8 +75,27 @@ export function createArtworkIndex(db: DatabaseSync, fetchImpl: typeof fetch = f
       throw new Error('Die Bilder lassen sich gerade nicht laden. Prüfe die Internetverbindung.', { cause: stop })
   }
 
+  function run(): Promise<void> {
+    if (needsCardData()) throw new UserError('Aktualisiere zuerst einmal die Kartendaten.', 409)
+    setMeta(db, STARTED, 'true')
+    current ??= (async () => {
+      progress = countArtworks(db)
+      skipped = 0
+      error = null
+      try {
+        await load()
+      } catch (cause) {
+        error = cause instanceof Error ? cause.message : String(cause)
+      } finally {
+        current = null
+      }
+    })()
+    return current
+  }
+
   return {
     hashes,
+    run,
     status() {
       if (!current) progress = countArtworks(db)
       const { artworks, hashed } = progress
@@ -87,33 +109,24 @@ export function createArtworkIndex(db: DatabaseSync, fetchImpl: typeof fetch = f
         needsCardData: needsCardData(),
       }
     },
-    run() {
-      if (needsCardData()) throw new UserError('Aktualisiere zuerst einmal die Kartendaten.', 409)
-      current ??= (async () => {
-        progress = countArtworks(db)
-        skipped = 0
-        error = null
-        try {
-          await load()
-        } catch (cause) {
-          error = cause instanceof Error ? cause.message : String(cause)
-        } finally {
-          current = null
-        }
-      })()
-      return current
+    async resume() {
+      if (current || needsCardData() || !getMeta(db, STARTED)) return
+      const { artworks, hashed } = countArtworks(db)
+      if (error || hashed + skipped < artworks) await run()
     },
   }
 }
 
-const ARTWORKS = `SELECT illustration_id, look, image_thumb, max(preference) FROM cards
+const ARTWORKS = `SELECT illustration_id, look, image_thumb, released_at, max(preference) FROM cards
   WHERE image_thumb IS NOT NULL GROUP BY illustration_id, look`
 
+/** The newest cards come last, because pictures are taken from the end. */
 function listPending(db: DatabaseSync): PendingArtwork[] {
   return db
     .prepare(
       `SELECT illustration_id AS illustrationId, look, image_thumb AS url
-       FROM (${ARTWORKS}) LEFT JOIN artwork_hashes USING (illustration_id, look) WHERE hash IS NULL`,
+       FROM (${ARTWORKS}) LEFT JOIN artwork_hashes USING (illustration_id, look)
+       WHERE hash IS NULL ORDER BY released_at`,
     )
     .all() as PendingArtwork[]
 }

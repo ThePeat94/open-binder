@@ -59,6 +59,33 @@ describe('createArtworkIndex', () => {
     expect(offline.mock.calls.length).toBeLessThan(40)
   })
 
+  it('goes on after a restart and with new cards, but only once the user has started it', async () => {
+    insertCards(db, [cardWithPicture(1)])
+    const fetchImpl = fakePictures({ [thumb(3)]: 404 })
+    await createArtworkIndex(db, fetchImpl).resume()
+    expect(fetchImpl).not.toHaveBeenCalled()
+    await createArtworkIndex(db, fetchImpl).run()
+
+    insertCards(db, [cardWithPicture(2), cardWithPicture(3)])
+    const restarted = createArtworkIndex(db, fetchImpl)
+    await restarted.resume()
+    expect(restarted.status()).toMatchObject({ hashed: 2, skipped: 1 })
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    await restarted.resume()
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('begins with the newest cards', async () => {
+    const years = [2003, 2024, 1994]
+    insertCards(
+      db,
+      years.map((year) => cardWithPicture(year, { released_at: `${year}-01-01` })),
+    )
+    const fetchImpl = fakePictures()
+    await createArtworkIndex(db, fetchImpl).run()
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([thumb(2024), thumb(2003), thumb(1994)])
+  })
+
   it.each([
     'http://cards.scryfall.io/thumb/1.webp',
     'https://cards.scryfall.io.example.com/thumb/1.webp',

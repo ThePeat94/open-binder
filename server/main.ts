@@ -20,8 +20,12 @@ const options = { db, importer, backfill: createBackfill(db), artworks, webRoot:
 await buildApp(options).listen({ port, host: '127.0.0.1' })
 console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)
 
-void importer.refresh()
-setInterval(() => void importer.refresh(), HOUR)
+async function refresh(): Promise<void> {
+  await importer.refresh()
+  await artworks.resume()
+}
+void refresh()
+setInterval(() => void refresh(), HOUR)
 
 if (process.argv.includes('--phone')) {
   const { accessKey, addresses, https } = await loadPhoneSetup(join(root, 'data', 'phone'))
