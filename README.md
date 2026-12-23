@@ -39,7 +39,7 @@ dem eigenen Rechner erreichbar.
 
 ## Aufbau
 
-- `shared/` – API-Typen und der Such-Parser, von Server und Oberfläche genutzt
+- `shared/` – API-Typen, Such-Parser und Deck-Regeln, von Server und Oberfläche genutzt
 - `server/` – Fastify, SQLite (in Node eingebaut), Import von Scryfall
 - `web/` – React, ein Ordner je Feature unter `web/features/`
 - `e2e/` – Playwright-Tests mit eigenem Testserver
@@ -51,7 +51,7 @@ Datenbank ändern: neue Migration ans Ende von `MIGRATIONS` in `server/db.ts` an
 
 1. ✅ Kartendatenbank, Suche und Filter
 2. ✅ Kollektionen, Tags, „Hab ich / Fehlt mir“, Import und Export als CSV
-3. Deck Building mit Liste fehlender Karten
+3. ✅ Decks mit Regelprüfung, Statistik und Liste fehlender Karten
 4. ✅ Preisverlauf je Karte, Wert der Sammlung über die Zeit, größte Preisänderungen
 5. Scanner
 
