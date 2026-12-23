@@ -1,66 +1,73 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Format } from '../shared/api.ts'
-import type { DeckLine } from '../shared/deckText.ts'
 import { normalizeName } from './scryfall.ts'
 import { PRICE } from './summary.ts'
 
-type Printing = { id: string; name: string }
-export type FoundCard = Printing & {
-  /** Says how the found card differs from the wanted one. */
-  note: string | null
+type WantedCard = {
+  name: string
+  /** The name with everything behind it, because some names end in brackets themselves. */
+  fullName?: string
+  /** Code or name of the set. */
+  set?: string | null
+  number?: string | null
+  scryfallId?: string
 }
-type Finder = {
-  find(wanted: DeckLine): FoundCard | null
+type Printing = { id: string; name: string; finishes: string }
+type FoundCard = Printing & {
+  /** How the found card differs from the wanted one. */
+  differs: null | 'number' | 'set' | 'name'
+}
+type CardFinder = {
+  find(wanted: WantedCard): FoundCard | null
   /** The card with the most similar name, for typing mistakes. */
   suggest(name: string): Printing | null
 }
 
 /** Without a printing it takes one that is allowed in the format, if possible one the user owns or one with a price. */
-export function createCardFinder(db: DatabaseSync, format: Format | null): Finder {
+export function createCardFinder(db: DatabaseSync, format: Format | null = null): CardFinder {
+  const byId = db.prepare('SELECT id, name, finishes FROM cards WHERE id = ?')
   const byNumber = db.prepare(
-    'SELECT id, name FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
+    'SELECT id, name, finishes FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
+  )
+  const best = db.prepare(
+    `SELECT id, name, finishes, (set_code = :set COLLATE NOCASE OR set_name = :set COLLATE NOCASE) AS inSet FROM cards
+     WHERE oracle_id IN (SELECT value FROM json_each(:oracleIds))
+     ORDER BY inSet DESC, is_extra, json_extract(legalities, :format) IN ('legal', 'restricted') DESC,
+              EXISTS (SELECT 1 FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL, preference DESC
+     LIMIT 1`,
   )
   let knownNames: Map<string, string[]> | null = null
   const names = () => {
     knownNames ??= readNames(db)
     return knownNames
   }
-
-  function choosePrinting(oracleIds: string[], setCode: string | null) {
-    return db
-      .prepare(
-        `SELECT id, name, set_code FROM cards WHERE oracle_id IN (${oracleIds.map(() => '?').join(', ')})
-         ORDER BY set_code = ? DESC, is_extra, json_extract(legalities, ?) IN ('legal', 'restricted') DESC,
-                  EXISTS (SELECT 1 FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL, preference DESC
-         LIMIT 1`,
-      )
-      .get(...oracleIds, setCode, `$.${format ?? 'vintage'}`) as Printing & { set_code: string }
+  function choosePrinting(oracleIds: string[], set: string) {
+    const parameters = { oracleIds: JSON.stringify(oracleIds), set, format: `$.${format ?? 'vintage'}` }
+    const { inSet, ...printing } = best.get(parameters) as Printing & { inSet: number }
+    return { inSet: inSet === 1, printing }
   }
 
   return {
-    find({ name, fullName, setCode, collectorNumber }) {
-      const numbered =
-        setCode && collectorNumber ? (byNumber.get(setCode, collectorNumber) as Printing | undefined) : undefined
-      if (numbered && namesOf(numbered.name).includes(normalizeName(name))) return { ...numbered, note: null }
-
-      const byFullName = names().get(normalizeName(fullName))
-      if (byFullName) return { ...choosePrinting(byFullName, null), note: null }
+    find({ name, fullName, set, number, scryfallId }) {
+      const exact = scryfallId && (byId.get(scryfallId.toLowerCase()) as Printing | undefined)
+      if (exact) return { ...exact, differs: null }
+      const numbered = set && number ? (byNumber.get(set.toLowerCase(), number) as Printing | undefined) : undefined
+      if (numbered && (!name || namesOf(numbered.name).includes(normalizeName(name)))) {
+        return { ...numbered, differs: null }
+      }
+      const byFullName = fullName && names().get(normalizeName(fullName))
+      if (byFullName) return { ...choosePrinting(byFullName, '').printing, differs: null }
       const byName = names().get(normalizeName(name))
       if (byName) {
-        const { set_code, ...printing } = choosePrinting(byName, setCode)
-        const wanted = [setCode?.toUpperCase(), collectorNumber].filter(Boolean).join(' ')
-        const isWanted = !setCode || (set_code === setCode && !collectorNumber)
-        return { ...printing, note: isWanted ? null : `Auflage ${wanted} nicht gefunden, eine andere gewählt.` }
+        const { inSet, printing } = choosePrinting(byName, set ?? '')
+        return { ...printing, differs: set && !inSet ? 'set' : number ? 'number' : null }
       }
-      if (numbered) return { ...numbered, note: `Name unbekannt, nach Set und Nummer ist es „${numbered.name}“.` }
-      return null
+      return numbered ? { ...numbered, differs: 'name' } : null
     },
     suggest(name) {
       const closest = findClosest(normalizeName(name), names().keys())
       const oracleIds = closest === null ? undefined : names().get(closest)
-      if (!oracleIds) return null
-      const { id, name: found } = choosePrinting(oracleIds, null)
-      return { id, name: found }
+      return oracleIds ? choosePrinting(oracleIds, '').printing : null
     },
   }
 }

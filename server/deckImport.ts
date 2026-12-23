@@ -47,20 +47,26 @@ function addLines(db: DatabaseSync, deck: Deck, lines: DeckLine[]): DeckImportRe
   const finder = createCardFinder(db, deck.format)
   const result: DeckImportResult = { added: 0, problems: [] }
   const changes: DeckChange[] = []
-  for (const wanted of lines) {
-    const { line, text, section, quantity } = wanted
+  for (const { line, text, section, quantity, name, fullName, setCode, collectorNumber } of lines) {
     if (quantity === 0) {
       result.problems.push({ line, text, message: 'Die Anzahl ist 0.', added: false, suggestion: null })
       continue
     }
-    const card = finder.find(wanted)
+    const card = finder.find({ name, fullName, set: setCode, number: collectorNumber })
     if (card) {
       changes.push({ cardId: card.id, section, quantity })
       result.added += quantity
-      if (card.note) result.problems.push({ line, text, message: card.note, added: true, suggestion: null })
+      if (card.differs) {
+        const wantedPrinting = [setCode?.toUpperCase(), collectorNumber].filter(Boolean).join(' ')
+        const message =
+          card.differs === 'name'
+            ? `Name unbekannt, nach Set und Nummer ist es „${card.name}“.`
+            : `Auflage ${wantedPrinting} nicht gefunden, eine andere gewählt.`
+        result.problems.push({ line, text, message, added: true, suggestion: null })
+      }
       continue
     }
-    const similar = finder.suggest(wanted.name)
+    const similar = finder.suggest(name)
     result.problems.push({
       line,
       text,

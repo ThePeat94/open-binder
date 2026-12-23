@@ -8,10 +8,10 @@ import {
   LANGUAGES,
   type Language,
 } from '../shared/collections.ts'
+import { createCardFinder } from './cardFinder.ts'
 import { insertEntry } from './collections.ts'
 import { transaction } from './db.ts'
 import { UserError } from './errors.ts'
-import { normalizeName } from './scryfall.ts'
 
 const MAX_QUANTITY = 9999
 const EXPORT_COLUMNS = [
@@ -125,7 +125,7 @@ export function importCsv(db: DatabaseSync, collectionId: number, text: string):
   if (columns.name === undefined && columns.scryfallId === undefined) {
     throw new UserError('In der Datei fehlt eine Spalte „Name“ oder „Scryfall ID“ in der ersten Zeile.')
   }
-  const findCard = cardFinder(db)
+  const finder = createCardFinder(db)
   const result: CsvImportResult = { added: 0, problems: [] }
 
   transaction(db, () => {
@@ -140,14 +140,14 @@ export function importCsv(db: DatabaseSync, collectionId: number, text: string):
         fail(`„${value('quantity')}“ ist keine gültige Anzahl.`)
         continue
       }
-      const card = findCard({
-        scryfallId: value('scryfallId'),
-        name: value('name'),
-        set: value('set'),
-        number: value('number'),
-      })
-      if ('message' in card) {
-        fail(card.message)
+      const set = value('set')
+      const card = finder.find({ scryfallId: value('scryfallId'), name: value('name'), set, number: value('number') })
+      if (!card || card.differs === 'name') {
+        fail('Diese Karte ist nicht in der Datenbank.')
+        continue
+      }
+      if (card.differs === 'set') {
+        fail(`Diese Karte gibt es nicht im Set „${set}“.`)
         continue
       }
       insertEntry(db, {
@@ -172,40 +172,6 @@ function findColumns(header: string[]): Partial<Record<Column, number>> {
     if (alias) found[column] = names.indexOf(alias)
   }
   return found
-}
-
-type Wanted = { scryfallId: string; name: string; set: string; number: string }
-type Found = { id: string; finishes: string } | { message: string }
-
-function cardFinder(db: DatabaseSync): (wanted: Wanted) => Found {
-  const byId = db.prepare('SELECT id, finishes FROM cards WHERE id = ?')
-  const byNumber = db.prepare(
-    'SELECT id, finishes, search_name FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE',
-  )
-  const names = new Map<string, string>()
-  for (const { oracle_id, search_name } of db
-    .prepare('SELECT oracle_id, name AS search_name FROM cards GROUP BY oracle_id ORDER BY is_extra DESC')
-    .all() as { oracle_id: string; search_name: string }[]) {
-    names.set(normalizeName(search_name.split(' // ')[0] as string), oracle_id)
-    names.set(normalizeName(search_name), oracle_id)
-  }
-  const byOracleId = db.prepare(
-    `SELECT id, finishes FROM cards
-     WHERE oracle_id = ? AND (? = '' OR set_code = ? COLLATE NOCASE OR set_name = ? COLLATE NOCASE)
-     ORDER BY preference DESC LIMIT 1`,
-  )
-
-  return ({ scryfallId, name, set, number }) => {
-    const exact = scryfallId ? byId.get(scryfallId.toLowerCase()) : undefined
-    if (exact) return exact as Found
-    const numbered = set && number ? byNumber.get(set.toLowerCase(), number) : undefined
-    const wantedName = normalizeName(name)
-    if (numbered && (!name || (numbered.search_name as string).startsWith(wantedName))) return numbered as Found
-    const oracleId = names.get(wantedName)
-    if (!oracleId) return { message: 'Diese Karte ist nicht in der Datenbank.' }
-    const printing = byOracleId.get(oracleId, set, set, set)
-    return (printing as Found | undefined) ?? { message: `Diese Karte gibt es nicht im Set „${set}“.` }
-  }
 }
 
 function readFinish(value: string, available: string): Finish {

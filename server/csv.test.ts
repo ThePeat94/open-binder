@@ -68,6 +68,12 @@ describe('importCsv', () => {
     })
   })
 
+  it('finds a card by its Scryfall ID, even with an unknown name', () => {
+    const { id } = db.prepare(`SELECT id FROM cards WHERE set_code = 'lea'`).get() as { id: string }
+    expect(importCsv(db, box, `Name,Scryfall ID\nBlitzschlag,${id.toUpperCase()}`)).toEqual({ added: 1, problems: [] })
+    expect(entries()).toEqual(['1|Lightning Bolt|lea|nonfoil|en|near_mint'])
+  })
+
   it('explains a file without card names', () => {
     expect(() => importCsv(db, box, 'a,b\n1,2')).toThrow('fehlt eine Spalte „Name“')
   })
