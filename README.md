@@ -27,12 +27,13 @@ Löschst du den Ordner, müssen sich alle Geräte neu verbinden.
 
 ## Entwickeln
 
-| Befehl           | Zweck                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`    | Server und Oberfläche mit Live-Reload auf http://localhost:4601                     |
-| `npm run check`  | Lint, Typen und Unit-Tests                                                          |
-| `npm run e2e`    | Browser-Tests für Desktop und Handy (`CHROMIUM_PATH` für einen vorhandenen Browser) |
-| `npm run format` | Code formatieren                                                                    |
+| Befehl                 | Zweck                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`          | Server und Oberfläche mit Live-Reload auf http://localhost:4601                       |
+| `npm run check`        | Lint, Typen und Unit-Tests                                                            |
+| `npm run e2e`          | Browser-Tests für Desktop und Handy (`CHROMIUM_PATH` für einen vorhandenen Browser)   |
+| `npm run format`       | Code formatieren                                                                      |
+| `npm run scan:measure` | Erkennungsrate des Scanners mit künstlichen Kartenfotos messen, dauert einige Minuten |
 
 `PORT`, `PHONE_PORT` und `DB_PATH` lassen sich als Umgebungsvariablen setzen. Ohne `npm run phone` ist der Server nur auf
 dem eigenen Rechner erreichbar.
