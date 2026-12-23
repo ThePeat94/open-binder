@@ -1,0 +1,50 @@
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  margin-bottom: 20px;
+
+  > :first-child {
+    width: 170px;
+  }
+}
+
+.summary {
+  margin-left: auto;
+
+  @media (max-width: 62em) {
+    margin-left: 0;
+  }
+
+  > span {
+    margin-left: 16px;
+    color: var(--muted);
+  }
+
+  > .missing {
+    color: var(--missing);
+  }
+}
+
+.problems {
+  margin: 0 0 20px;
+  padding: 0;
+  color: var(--problem);
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 2px 0;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.switch {
+  padding: 10px 0;
+}

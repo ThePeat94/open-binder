@@ -1,10 +1,11 @@
 import { ActionIcon, AppShell, Box, Button, Indicator, Tooltip, useMantineColorScheme } from '@mantine/core'
-import { useDisclosure, useLocalStorage, useMediaQuery } from '@mantine/hooks'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { IconAdjustmentsHorizontal, IconHelp, IconMoon, IconSun } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useImport } from '../api/queries.ts'
 import { HelpModal } from '../features/help/HelpModal.tsx'
+import { useIsWide } from '../useIsWide.ts'
 import { useShortcuts } from '../useShortcuts.ts'
 import classes from './AppFrame.module.css'
 import { NAVIGATION } from './navigation.ts'
@@ -26,7 +27,7 @@ const RAIL_WIDTH = 76
 const FILTER_WIDTH = 296
 
 export function AppFrame({ header, filters, filtersActive = false, showResults, aside, children }: Props) {
-  const isWide = useMediaQuery('(min-width: 62em)', undefined, { getInitialValueInEffect: false })
+  const isWide = useIsWide()
   const [mobileFilters, mobileFilterActions] = useDisclosure(false)
   const [filtersOpen, setFiltersOpen] = useLocalStorage({
     key: 'filters-open',

@@ -1,5 +1,6 @@
 import type { Rarity } from '../shared/api.ts'
 import type { Condition, Finish, Language } from '../shared/collections.ts'
+import type { CardType, Section } from '../shared/decks.ts'
 
 export { FORMAT_LABEL } from '../shared/api.ts'
 
@@ -28,6 +29,25 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   mythic: 'Mythic',
   special: 'Special',
   bonus: 'Bonus',
+}
+
+export const SECTION_LABEL: Record<Section, string> = {
+  commander: 'Commander',
+  main: 'Hauptdeck',
+  side: 'Sideboard',
+  maybe: 'Vielleicht',
+}
+
+export const CARD_TYPE_LABEL: Record<CardType, string> = {
+  creature: 'Kreaturen',
+  planeswalker: 'Planeswalker',
+  battle: 'Schlachten',
+  instant: 'Spontanzauber',
+  sorcery: 'Hexereien',
+  artifact: 'Artefakte',
+  enchantment: 'Verzauberungen',
+  land: 'Länder',
+  other: 'Sonstige',
 }
 
 export const FINISH_LABEL: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched Foil' }

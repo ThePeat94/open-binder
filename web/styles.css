@@ -13,6 +13,9 @@
   --mana-multi: light-dark(#8f6410, #dfb55a);
   --mana-none: light-dark(#6d6a78, #b5b1c0);
 
+  --problem: var(--mana-r);
+  --missing: var(--mana-multi);
+
   --rarity-common: var(--muted);
   --rarity-uncommon: light-dark(#4d6f8c, #a9c6dd);
   --rarity-rare: var(--mana-multi);

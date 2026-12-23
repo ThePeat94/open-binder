@@ -1,0 +1,59 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 48em) {
+    padding: 14px 4px;
+  }
+}
+
+.name {
+  font-weight: 700;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  text-align: right;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.problems {
+  color: var(--problem);
+}
+
+.missing,
+.complete {
+  font-size: 14px;
+  text-align: right;
+}
+
+.missing {
+  color: var(--missing);
+}
+
+.complete {
+  color: var(--muted);
+}

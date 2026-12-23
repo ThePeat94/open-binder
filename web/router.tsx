@@ -72,6 +72,20 @@ const collectionRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
 })
 
+const decksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/decks',
+  component: lazyRouteComponent(() => import('./features/decks/DecksPage.tsx'), 'DecksPage'),
+})
+
+const deckRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/decks/$deckId',
+  validateSearch: z.object({ card }),
+  search: { middlewares: [stripSearchParams({ card: '' })] },
+  component: lazyRouteComponent(() => import('./features/decks/DeckPage.tsx'), 'DeckPage'),
+})
+
 const setsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sets',
@@ -89,7 +103,16 @@ const setRoute = createRoute({
 })
 
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, cardsRoute, collectionsRoute, collectionRoute, setsRoute, setRoute]),
+  routeTree: rootRoute.addChildren([
+    indexRoute,
+    cardsRoute,
+    collectionsRoute,
+    collectionRoute,
+    decksRoute,
+    deckRoute,
+    setsRoute,
+    setRoute,
+  ]),
   defaultPreload: 'intent',
   scrollRestoration: true,
 })
