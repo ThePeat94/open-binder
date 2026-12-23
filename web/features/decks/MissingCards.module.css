@@ -1,0 +1,44 @@
+.heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+  }
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  padding: 6px 0;
+  color: var(--mantine-color-anchor);
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @media (pointer: coarse) {
+    padding: 10px 0;
+  }
+}

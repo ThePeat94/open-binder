@@ -13,12 +13,14 @@ const percentChange = new Intl.NumberFormat('de-DE', {
   maximumFractionDigits: 1,
 })
 const integer = new Intl.NumberFormat('de-DE')
+const decimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const day = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
 
 export const formatPrice = (price: number | null) => (price === null ? '–' : euro.format(price))
 export const formatPriceChange = (euros: number) => euroChange.format(euros)
 export const formatPercentChange = (percent: number) => percentChange.format(percent / 100)
 export const formatCount = (count: number) => integer.format(count)
+export const formatDecimal = (value: number) => decimal.format(value)
 export const formatCards = (count: number) => (count === 1 ? '1 Karte' : `${formatCount(count)} Karten`)
 export const formatDate = (date: string) => day.format(new Date(date))
 

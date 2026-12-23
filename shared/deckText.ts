@@ -178,15 +178,20 @@ const EXPORT_HEADING: [Section, string][] = [
   ['maybe', 'Maybeboard'],
 ]
 
+/** Cards with the same name on both sides are only known by the single name. */
+export function listName(name: string): string {
+  const [front = name, back] = name.split(' // ')
+  return front === back ? front : name
+}
+
 /** Written so that Arena, Moxfield and the import above can read it. Shops often want it without printings. */
 export function formatDeckText(list: DeckCard[], { printings = true } = {}): string {
   const blocks = EXPORT_HEADING.flatMap(([section, heading]) => {
     const lines = list
       .filter((card) => card.section === section)
       .map(({ quantity, card }) => {
-        const [front, back] = card.name.split(' // ')
         const printing = printings ? ` (${card.setCode.toUpperCase()}) ${card.collectorNumber}` : ''
-        return `${quantity} ${front === back ? front : card.name}${printing}`
+        return `${quantity} ${listName(card.name)}${printing}`
       })
     return lines.length ? [[heading, ...lines].join('\n')] : []
   })

@@ -1,0 +1,96 @@
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  h2 {
+    margin-bottom: 8px;
+  }
+}
+
+.quiet {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.curve {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 112px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+
+  /* Leaves room for the number above the highest column. */
+  padding-top: 20px;
+}
+
+.column,
+.bar {
+  background: var(--mantine-primary-color-filled);
+}
+
+.column {
+  flex-shrink: 0;
+  width: calc(100% - 8px);
+  max-width: 28px;
+  border-radius: 4px 4px 0 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    padding: 3px 12px 3px 0;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 3px 12px 3px 0;
+    text-align: right;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 13px;
+
+    &:nth-last-child(-n + 2) {
+      text-align: right;
+    }
+  }
+
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
+
+.barCell {
+  width: 100%;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+}

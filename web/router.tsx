@@ -83,7 +83,7 @@ const deckRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/decks/$deckId',
   validateSearch: z.object({
-    tab: withDefault(z.enum(['deck', 'search']), 'deck'),
+    tab: withDefault(z.enum(['deck', 'search', 'stats']), 'deck'),
     q,
     sort: withDefault(z.enum(SORTS), 'released'),
     desc: withDefault(z.boolean(), true),

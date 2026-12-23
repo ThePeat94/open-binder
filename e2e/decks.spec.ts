@@ -121,3 +121,23 @@ test('looks for a commander first', async ({ page, db }) => {
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Commander 1' })).toBeVisible()
 })
+
+test('shows statistics and copies the missing cards for a shop', async ({ page, db, isMobile }) => {
+  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets')
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto(`/decks/${id}`)
+  if (isMobile) await page.getByText('Statistik', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: /^7 fehlen für/ })).toBeVisible()
+  await expect(page.getByText('Manawert 1: 5 Karten')).toBeAttached()
+  await expect(page.getByRole('row', { name: /^R 6/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Kreaturen 3' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Kopieren' }).click()
+  await expect(page.getByText('7 Karten als Einkaufsliste kopiert')).toBeVisible()
+  await page.getByRole('button', { name: 'Deck bearbeiten' }).click()
+  await page.getByRole('menuitem', { name: 'Liste einfügen' }).click()
+  await page.getByRole('textbox', { name: 'Liste' }).press('Control+V')
+  await expect(page.getByRole('textbox', { name: 'Liste' })).toHaveValue(
+    '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets // Insectile Aberration\n',
+  )
+})

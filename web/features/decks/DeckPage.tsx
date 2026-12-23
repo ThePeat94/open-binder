@@ -16,6 +16,7 @@ import { QueryInput } from '../search/QueryInput.tsx'
 import { DeckHeading } from './DeckHeading.tsx'
 import classes from './DeckPage.module.css'
 import { DeckSearch } from './DeckSearch.tsx'
+import { DeckStats } from './DeckStats.tsx'
 import { DeckView } from './DeckView.tsx'
 import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
@@ -52,16 +53,27 @@ export function DeckPage() {
     <SegmentedControl
       aria-label="Ansicht"
       fullWidth={!isWide}
-      value={tab}
+      value={isWide && !isSearching ? 'deck' : tab}
       onChange={(next) => update({ tab: next as typeof tab, card: '' })}
       data={[
         { value: 'deck', label: 'Deck' },
         { value: 'search', label: 'Suche' },
+        ...(isWide ? [] : [{ value: 'stats', label: 'Statistik' }]),
       ]}
     />
   )
   const view = (
     <DeckView deck={deck} beside={isSearching} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
+  )
+
+  const beside = isSearching ? (
+    <section aria-label="Deck">{view}</section>
+  ) : (
+    deck.cards > 0 && (
+      <section aria-label="Statistik">
+        <DeckStats deck={deck} />
+      </section>
+    )
   )
 
   return (
@@ -81,11 +93,17 @@ export function DeckPage() {
       filters={isSearching && <FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
       filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
       showResults={`${formatCards(total)} zeigen`}
-      aside={panel ?? (isWide && isSearching && <section aria-label="Deck">{view}</section>)}
+      aside={panel ?? (isWide ? beside : null)}
     >
       {!isWide && <div className={classes.tabs}>{tabs}</div>}
       {isWide && !isSearching && <div className={classes.heading}>{heading}</div>}
-      {isSearching ? <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} /> : view}
+      {isSearching ? (
+        <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} />
+      ) : tab === 'stats' && !isWide ? (
+        <DeckStats deck={deck} />
+      ) : (
+        view
+      )}
       <ImportListModal deck={deck} opened={importing} onClose={importActions.close} />
     </AppFrame>
   )
