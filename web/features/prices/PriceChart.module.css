@@ -1,0 +1,120 @@
+.chart {
+  min-width: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  flex: none;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.gapKey {
+  width: 14px;
+  border-top: 2px dotted;
+}
+
+.plot {
+  position: relative;
+  border-radius: var(--mantine-radius-sm);
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.plot svg {
+  display: block;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.crosshair {
+  stroke: var(--muted);
+}
+
+.tick {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variation-settings: "MONO" 1;
+}
+
+.line,
+.gap {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gap {
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.marker {
+  fill: currentColor;
+  stroke: var(--chart-surface, var(--page));
+  stroke-width: 2;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--raised);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.date,
+.name {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}

@@ -19,6 +19,11 @@
   --rarity-mythic: light-dark(#c0461b, #f58a4b);
   --rarity-special: var(--mana-b);
   --rarity-bonus: var(--mana-b);
+
+  /* Checked as a set: distinguishable with every form of color blindness, on both backgrounds. */
+  --chart-1: light-dark(#6b4aa8, #a78bd8);
+  --chart-2: light-dark(#8f6410, #c4932e);
+  --chart-3: light-dark(#008b74, #2fa79b);
 }
 
 body {
