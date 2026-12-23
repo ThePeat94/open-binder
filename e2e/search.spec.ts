@@ -37,6 +37,8 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
   await expect(filters.getByRole('button', { name: 'Rot' })).toHaveAttribute('aria-pressed', 'false')
   if (isMobile) {
     const show = filters.getByRole('button', { name: '1 Karte zeigen' })
+    await expect(show).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('tooltip')).toBeHidden()
     expect((await show.boundingBox())?.height).toBeGreaterThan(30)
     await show.click()
     await expect(page.getByRole('button', { name: /Delver of Secrets/ })).toBeVisible()

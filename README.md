@@ -49,7 +49,7 @@ Datenbank ändern: neue Migration ans Ende von `MIGRATIONS` in `server/db.ts` an
 ## Fahrplan
 
 1. ✅ Kartendatenbank, Suche und Filter
-2. Kollektionen, Tags und „Hab ich / Fehlt mir“
+2. ✅ Kollektionen, Tags, „Hab ich / Fehlt mir“, Import und Export als CSV
 3. Deck Building mit Liste fehlender Karten
 4. Price Charts
 5. Scanner

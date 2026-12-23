@@ -95,7 +95,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
         {filters && filtersVisible && (
           <section className={classes.panel} aria-label="Filter">
             {filters}
-            <Button hiddenFrom="md" mt="lg" onClick={mobileFilterActions.close}>
+            <Button hiddenFrom="md" className={classes.showResults} onClick={mobileFilterActions.close}>
               {showResults}
             </Button>
             <Box hiddenFrom="md" className={classes.mobileInfo}>

@@ -81,6 +81,14 @@
   }
 }
 
+.showResults {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 20px;
+  box-shadow: 0 4px 0 12px var(--raised);
+}
+
 .mobileInfo {
   margin-top: 24px;
 
