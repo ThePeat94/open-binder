@@ -37,6 +37,15 @@ it('compares prices over a week unless asked otherwise', async () => {
   expect((await app.inject('/api/prices/movers?days=90&by=amount&min=0.5')).statusCode).toBe(200)
 })
 
+it('tells the backfill needs card data first', async () => {
+  const { app } = setup()
+  expect((await app.inject({ method: 'POST', url: '/api/prices/backfill' })).statusCode).toBe(202)
+  expect((await app.inject('/api/prices/backfill')).json()).toMatchObject({
+    state: 'failed',
+    error: 'Lade zuerst alle Karten.',
+  })
+})
+
 it('answers 404 for an unknown card', async () => {
   const { app } = setup()
   expect((await app.inject('/api/cards/nope')).statusCode).toBe(404)

@@ -52,3 +52,13 @@ export type PriceMovers = {
   gains: PriceMover[]
   losses: PriceMover[]
 }
+
+export type PriceBackfillStatus = {
+  state: 'idle' | 'running' | 'failed'
+  percent: number
+  error: string | null
+  /** First day with prices. */
+  from: string | null
+  /** Days without prices in the 90 days before the latest one. */
+  missingDays: number
+}

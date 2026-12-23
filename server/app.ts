@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { ZodType } from 'zod'
 import { requireAccessKey } from './access.ts'
+import { type Backfill, createBackfill } from './backfill.ts'
 import { UserError } from './errors.ts'
 import { createImporter, type Importer } from './import.ts'
 import { cardRoutes } from './routes/cards.ts'
@@ -13,13 +14,14 @@ import { priceRoutes } from './routes/prices.ts'
 export type AppOptions = {
   db: DatabaseSync
   importer?: Importer
+  backfill?: Backfill
   webRoot?: string
   https?: { key: string; cert: string }
   accessKey?: string
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
-  const { db, importer = createImporter(db), webRoot, https, accessKey } = options
+  const { db, importer = createImporter(db), backfill = createBackfill(db), webRoot, https, accessKey } = options
   const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
   if (accessKey) requireAccessKey(app, accessKey)
 
@@ -43,7 +45,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   cardRoutes(app, db, importer)
   collectionRoutes(app, db)
-  priceRoutes(app, db)
+  priceRoutes(app, db, backfill)
 
   if (webRoot && existsSync(webRoot)) {
     app.register(fastifyStatic, { root: webRoot })

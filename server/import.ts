@@ -1,15 +1,13 @@
 import { createInterface } from 'node:readline'
 import type { DatabaseSync } from 'node:sqlite'
-import { Readable } from 'node:stream'
-import { createGunzip } from 'node:zlib'
 import type { ImportStatus } from '../shared/api.ts'
 import { getMeta, replaceCards, setMeta, transaction } from './db.ts'
+import { createDownloader } from './download.ts'
 import { toDay } from './priceSeries.ts'
 import { isRecorded, recordPrices } from './prices.ts'
 import { type CardRow, type ScryfallCard, toCardRow } from './scryfall.ts'
 
 const BULK_URL = 'https://api.scryfall.com/bulk-data/default-cards'
-const HEADERS = { 'User-Agent': 'MtgDeckTracker/0.1', Accept: 'application/json;q=0.9,*/*;q=0.8' }
 const BATCH_SIZE = 1000
 const MIN_SHARE_OF_PREVIOUS = 0.5
 
@@ -24,6 +22,7 @@ export type Importer = {
 }
 
 export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch): Importer {
+  const scryfall = createDownloader('Scryfall', fetchImpl)
   let current: Promise<void> | null = null
   let percent = 0
   let error: string | null = null
@@ -32,20 +31,16 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
   const countCards = () => (db.prepare('SELECT count(*) AS n FROM cards').get() as { n: number }).n
 
   async function load(): Promise<void> {
-    const bulk = (await (await request(fetchImpl, BULK_URL)).json()) as BulkObject
+    const bulk = (await (await scryfall.request(BULK_URL)).json()) as BulkObject
     if (!bulk.jsonl_download_uri) throw new Error('Scryfall liefert keinen Download-Link für die Kartendaten.')
     const updatedAt = getMeta(db, 'cards_updated_at')
     if (bulk.updated_at === updatedAt) return
     if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return
 
-    const download = await request(fetchImpl, bulk.jsonl_download_uri)
-    if (!download.body) throw new Error('Der Download der Kartendaten war leer.')
     const lines = createInterface({
-      input: await gunzipIfNeeded(
-        trackBytes(download.body, (bytes) => {
-          percent = Math.min(99, Math.round((bytes / bulk.compressed_size) * 100))
-        }),
-      ),
+      input: await scryfall.open(bulk.jsonl_download_uri, (received) => {
+        percent = Math.min(99, Math.round((received / bulk.compressed_size) * 100))
+      }),
       crlfDelay: Infinity,
     })
 
@@ -87,7 +82,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       try {
         await work()
       } catch (cause) {
-        if (!silent) error = describe(cause)
+        if (!silent) error = scryfall.describeError(cause)
       } finally {
         db.exec('DROP TABLE IF EXISTS cards_next')
         current = null
@@ -120,45 +115,4 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       })
     },
   }
-}
-
-async function request(fetchImpl: typeof fetch, url: string): Promise<Response> {
-  const response = await fetchImpl(url, { headers: HEADERS })
-  if (!response.ok) throw new Error(`Scryfall antwortet mit Status ${response.status}.`)
-  return response
-}
-
-async function* trackBytes(body: ReadableStream<Uint8Array>, onBytes: (total: number) => void) {
-  let total = 0
-  for await (const chunk of body) {
-    total += chunk.byteLength
-    onBytes(total)
-    yield chunk
-  }
-}
-
-async function gunzipIfNeeded(source: AsyncGenerator<Uint8Array>): Promise<Readable> {
-  let head = Buffer.alloc(0)
-  while (head.length < 2) {
-    const { value, done } = await source.next()
-    if (done) break
-    head = Buffer.concat([head, value])
-  }
-  const whole = Readable.from(
-    (async function* () {
-      yield head
-      yield* source
-    })(),
-  )
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return whole
-  const gunzip = createGunzip()
-  whole.on('error', (cause) => gunzip.destroy(cause))
-  return whole.pipe(gunzip)
-}
-
-function describe(cause: unknown): string {
-  if (cause instanceof TypeError && cause.message === 'fetch failed') {
-    return 'Scryfall ist nicht erreichbar. Prüfe die Internetverbindung.'
-  }
-  return cause instanceof Error ? cause.message : String(cause)
 }

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import QRCode from 'qrcode'
 import { buildApp } from './app.ts'
+import { createBackfill } from './backfill.ts'
 import { openDb } from './db.ts'
 import { createImporter } from './import.ts'
 import { loadPhoneSetup } from './phone.ts'
@@ -12,7 +13,7 @@ const HOUR = 60 * 60 * 1000
 
 const db = openDb(process.env.DB_PATH ?? join(root, 'data', 'cards.db'))
 const importer = createImporter(db)
-const options = { db, importer, webRoot: join(root, 'dist') }
+const options = { db, importer, backfill: createBackfill(db), webRoot: join(root, 'dist') }
 
 await buildApp(options).listen({ port, host: '127.0.0.1' })
 console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)
