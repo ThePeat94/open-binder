@@ -14,8 +14,8 @@ beforeEach(() => {
 afterEach(() => rmSync(directory, { recursive: true }))
 
 it.each([
-  [['Box'], 'Ohne Kollektion'],
-  [['Box', 'ohne kollektion'], 'Ohne Kollektion (Scans)'],
+  [['Box'], 'Unsorted'],
+  [['Box', 'ohne kollektion', 'unsorted'], 'Unsorted (scans)'],
 ])('adds the place for unsorted cards beside %s', (names, expected) => {
   const path = join(directory, 'app.db')
   openDb(path).close()

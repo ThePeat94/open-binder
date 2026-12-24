@@ -7,7 +7,7 @@ import { collectionsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { formatCards, formatPrice } from '../../format.ts'
+import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { PriceMovers } from '../prices/PriceMovers.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
@@ -56,11 +56,11 @@ export function CollectionsPage() {
               </Text>
             )}
             <ul className={classes.list}>
-              {cards > 0 && <Row id="all" collection={{ name: 'Alle Karten', cards, value }} />}
+              {cards > 0 && <Row id="all" name={collectionName()} cards={cards} value={value} />}
               {own.map((collection) => (
-                <Row key={collection.id} id={String(collection.id)} collection={collection} />
+                <Row key={collection.id} {...collection} />
               ))}
-              {unsorted && unsorted.cards > 0 && <Row id={String(UNSORTED)} collection={unsorted} />}
+              {unsorted && unsorted.cards > 0 && <Row {...unsorted} name={collectionName(unsorted)} />}
             </ul>
             <NewCollection
               label="Kollektion anlegen"
@@ -93,13 +93,15 @@ export function CollectionsPage() {
   )
 }
 
-function Row({ id, collection }: { id: string; collection: Pick<Collection, 'name' | 'cards' | 'value'> }) {
+type RowProps = Pick<Collection, 'name' | 'cards' | 'value'> & { id: number | 'all' }
+
+function Row({ id, name, cards, value }: RowProps) {
   return (
     <li>
-      <Link className={classes.row} to="/collections/$collectionId" params={{ collectionId: id }}>
-        <span className={classes.name}>{collection.name}</span>
-        <span className={classes.cards}>{formatCards(collection.cards)}</span>
-        <span className={`${classes.value} mono`}>{formatPrice(collection.value)}</span>
+      <Link className={classes.row} to="/collections/$collectionId" params={{ collectionId: String(id) }}>
+        <span className={classes.name}>{name}</span>
+        <span className={classes.cards}>{formatCards(cards)}</span>
+        <span className={`${classes.value} mono`}>{formatPrice(value)}</span>
       </Link>
     </li>
   )

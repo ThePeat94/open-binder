@@ -1,9 +1,13 @@
-/** An error whose message is meant for the person using the app. */
+import { type Message, textIn } from '../shared/messages.ts'
+
+/** An error that the person using the app gets to read. */
 export class UserError extends Error {
+  readonly detail: Message
   readonly statusCode: number
 
-  constructor(message: string, statusCode = 400) {
-    super(message)
+  constructor(detail: Message, statusCode = 400) {
+    super(textIn('en', detail))
+    this.detail = detail
     this.statusCode = statusCode
   }
 }

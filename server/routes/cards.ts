@@ -17,7 +17,7 @@ export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Imp
   )
   app.get<{ Params: { id: string } }>('/api/cards/:id', (request, reply) => {
     const card = getCard(db, request.params.id)
-    if (!card) throw new UserError('Diese Karte gibt es nicht.', 404)
+    if (!card) throw new UserError({ id: 'unknownCard' }, 404)
     reply.send(card)
   })
   app.get('/api/sets', (_request, reply) => {

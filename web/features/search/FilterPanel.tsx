@@ -14,11 +14,11 @@ import {
 import { useDebouncedCallback } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { COLOR_LABEL, COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
+import { COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
 import { findTerms, setTerms } from '../../../shared/query.ts'
 import { setsQuery, tagsQuery } from '../../api/queries.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
+import { COLOR_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import classes from './FilterPanel.module.css'
 import {
   type ColorMode,

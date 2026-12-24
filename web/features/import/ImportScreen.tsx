@@ -1,5 +1,6 @@
 import { Alert, Button, Progress, Stack, Text, Title } from '@mantine/core'
 import type { ImportStatus } from '../../../shared/api.ts'
+import { textOf } from '../../i18n.ts'
 
 export function ImportScreen({ status, onStart }: { status: ImportStatus; onStart: () => void }) {
   const running = status.state === 'running'
@@ -12,7 +13,7 @@ export function ImportScreen({ status, onStart }: { status: ImportStatus; onStar
         Lade einmal alle Magic-Karten von Scryfall herunter. Danach geht die Suche ohne Scryfall, nur die Kartenbilder
         kommen weiter von dort.
       </Text>
-      {status.error && <Alert color="red" title={status.error} />}
+      {status.error && <Alert color="red" title={textOf(status.error)} />}
       {running ? (
         <div>
           <Progress value={status.percent} animated aria-label="Karten werden geladen" />

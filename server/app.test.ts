@@ -21,7 +21,7 @@ it('searches with query, sorting and paging from the URL', async () => {
   expect(response.json()).toMatchObject({ total: 2, cards: [{ name: 'Lightning Bolt' }] })
 })
 
-it.each(['sort=color', 'limit=5000', 'offset=-1', 'desc=vielleicht'])('rejects %s', async (query) => {
+it.each(['sort=color', 'limit=5000', 'offset=-1', 'desc=maybe'])('rejects %s', async (query) => {
   const { app } = setup()
   expect((await app.inject(`/api/cards?${query}`)).statusCode).toBe(400)
 })
@@ -42,7 +42,7 @@ it('tells the backfill needs card data first', async () => {
   expect((await app.inject({ method: 'POST', url: '/api/prices/backfill' })).statusCode).toBe(202)
   expect((await app.inject('/api/prices/backfill')).json()).toMatchObject({
     state: 'failed',
-    error: 'Lade zuerst alle Karten.',
+    error: { id: 'loadCardsFirst' },
   })
 })
 

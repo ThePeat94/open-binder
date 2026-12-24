@@ -1,6 +1,7 @@
 import { Tooltip, UnstyledButton } from '@mantine/core'
 import type { ImportStatus } from '../../shared/api.ts'
 import { formatCount, formatDate } from '../format.ts'
+import { textOf } from '../i18n.ts'
 import classes from './StatusBar.module.css'
 
 type Props = { status: ImportStatus | undefined; onUpdate: () => void }
@@ -19,7 +20,7 @@ export function StatusBar({ status, onUpdate }: Props) {
               Aktualisieren
             </UnstyledButton>
           )}
-          {status.error && <span className={classes.error}>{status.error}</span>}
+          {status.error && <span className={classes.error}>{textOf(status.error)}</span>}
         </>
       )}
       <Tooltip

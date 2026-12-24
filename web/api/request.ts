@@ -1,12 +1,14 @@
 import { notifications } from '@mantine/notifications'
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
+import type { Message } from '../../shared/messages.ts'
+import { textOf } from '../i18n.ts'
 import { isHosted } from '../isHosted.ts'
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { message?: string } | null
-    throw new Error(body?.message ?? `Der Server antwortet mit Status ${response.status}.`)
+    const body = (await response.json().catch(() => null)) as { error?: Message } | null
+    throw new Error(body?.error?.id ? textOf(body.error) : `Der Server antwortet mit Status ${response.status}.`)
   }
   return (response.status === 204 ? undefined : await response.json()) as T
 }

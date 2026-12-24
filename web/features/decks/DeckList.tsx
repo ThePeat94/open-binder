@@ -5,6 +5,7 @@ import { useEditDeck } from '../../api/decks.ts'
 import { ManaText } from '../../components/Mana.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { CARD_TYPE_LABEL, formatPrice, SECTION_LABEL } from '../../format.ts'
+import { textOf } from '../../i18n.ts'
 import classes from './DeckList.module.css'
 import { describeBorrowed, describeEdit } from './describe.ts'
 import { groupDeck } from './groupDeck.ts'
@@ -80,8 +81,8 @@ function Row({ entry, deck, selected, onSelect }: RowProps) {
         </span>
         {need && need.borrowed > 0 && <span className={classes.note}>{describeBorrowed(need)}</span>}
         {problems.map(({ message }) => (
-          <span key={message} className={classes.problem}>
-            {message}
+          <span key={message.id} className={classes.problem}>
+            {textOf(message)}
           </span>
         ))}
       </div>

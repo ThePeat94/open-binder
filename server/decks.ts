@@ -19,7 +19,7 @@ import { UserError } from './errors.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { toSummary } from './summary.ts'
 
-const deckNotFound = () => new UserError('Dieses Deck gibt es nicht mehr.', 404)
+const deckNotFound = () => new UserError({ id: 'deckGone' }, 404)
 
 const DECKS = 'SELECT id, name, format, built, updated_at AS updatedAt FROM decks'
 type DeckRow = Omit<Deck, 'built'> & { built: number }
@@ -131,10 +131,9 @@ export function updateDeck(db: DatabaseSync, id: number, patch: DeckPatch): Deck
   return findDeck(db, id)
 }
 
-export function copyDeck(db: DatabaseSync, id: number): Deck {
+export function copyDeck(db: DatabaseSync, id: number, name: string): Deck {
   return transaction(db, () => {
-    const original = findDeck(db, id)
-    const copy = createDeck(db, { name: `${original.name} (Kopie)`, format: original.format })
+    const copy = createDeck(db, { name, format: findDeck(db, id).format })
     db.prepare(
       `INSERT INTO deck_cards (deck_id, section, card_id, quantity)
        SELECT ?, section, card_id, quantity FROM deck_cards WHERE deck_id = ?`,
@@ -166,10 +165,10 @@ export function applyChanges(db: DatabaseSync, deckId: number, changes: DeckChan
   const cardName = db.prepare('SELECT name FROM cards WHERE id = ?')
   for (const { cardId, section, quantity } of changes) {
     const card = cardName.get(cardId) as { name: string } | undefined
-    if (!card) throw new UserError('Diese Karte gibt es nicht.', 404)
+    if (!card) throw new UserError({ id: 'unknownCard' }, 404)
     const current = (read.get(deckId, section, cardId) as { quantity: number } | undefined)?.quantity ?? 0
     const next = current + quantity
-    if (next < 0) throw new UserError(`„${card.name}“ ist nicht mehr so oft im Deck.`, 409)
+    if (next < 0) throw new UserError({ id: 'notEnoughInDeck', card: card.name }, 409)
     if (next === 0) remove.run(deckId, section, cardId)
     else write.run(deckId, section, cardId, next)
   }

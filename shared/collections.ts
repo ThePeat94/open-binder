@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CardSummary } from './api.ts'
+import type { Locale } from './i18n.ts'
 
 export const FINISHES = ['nonfoil', 'foil', 'etched'] as const
 export type Finish = (typeof FINISHES)[number]
@@ -15,6 +16,8 @@ export type EntrySort = (typeof ENTRY_SORTS)[number]
 
 /** The place for cards that are in none of the user's collections. It always exists and stays as it is. */
 export const UNSORTED = 0
+/** The interface shows this name instead of the one in the database. */
+export const UNSORTED_NAME: Record<Locale, string> = { en: 'Unsorted', de: 'Ohne Kollektion' }
 
 const MAX_QUANTITY = 9999
 const quantity = z.number().int().min(1).max(MAX_QUANTITY)

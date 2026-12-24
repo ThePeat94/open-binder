@@ -32,13 +32,13 @@ describe('parseQuery', () => {
   })
 
   it.each([
-    ['farbe:rot', '„farbe“ ist kein Suchfeld.'],
-    ['c:pink', '„pink“ ist keine Farbe. Nutze w, u, b, r, g oder c.'],
-    ['mv>x', '„x“ ist kein Manawert.'],
-    ['r:selten', '„selten“ ist keine Seltenheit.'],
-    ['f:extended', '„extended“ ist kein Format.'],
+    ['colour:red', { id: 'unknownField', key: 'colour' }],
+    ['c:pink', { id: 'notAColor', value: 'pink' }],
+    ['mv>x', { id: 'notAManaValue', value: 'x' }],
+    ['r:scarce', { id: 'notARarity', value: 'scarce' }],
+    ['f:extended', { id: 'notAFormat', value: 'extended' }],
   ])('explains what is wrong with %s', (query, problem) => {
-    expect(parseQuery(query)[0]?.problem).toBe(problem)
+    expect(parseQuery(query)[0]?.problem).toEqual(problem)
   })
 })
 

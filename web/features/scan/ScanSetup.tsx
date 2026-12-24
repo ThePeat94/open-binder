@@ -2,6 +2,7 @@ import { Alert, Button, Progress, Stack, Text, Title } from '@mantine/core'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { useImport } from '../../api/queries.ts'
 import { formatCount } from '../../format.ts'
+import { textOf } from '../../i18n.ts'
 
 type Props = { status: ArtworkStatus; onStart: () => void; onScanNow: () => void }
 
@@ -27,7 +28,7 @@ function CardData() {
           ? 'Zum Erkennen braucht die App die Liste aller Magic-Karten. Sie kommt von Scryfall.'
           : 'In deinen Kartendaten fehlt noch, welches Bild zu welcher Karte gehört. Ein Update holt das nach. Deine Sammlung bleibt, wie sie ist.'}
       </Text>
-      {status.error && <Alert color="red" title={status.error} />}
+      {status.error && <Alert color="red" title={textOf(status.error)} />}
       {status.state === 'running' ? (
         <div>
           <Progress value={status.percent} animated aria-label="Karten werden geladen" />
@@ -57,7 +58,7 @@ function CardPictures({ status, onStart, onScanNow }: Props) {
         jedes Bild einmal von Scryfall und speichert einen kurzen Fingerabdruck davon.
       </Text>
       <Text>Das passiert nur dieses eine Mal. Später kommen nur die Bilder neuer Karten dazu.</Text>
-      {error && <Alert color="red" title={error} />}
+      {error && <Alert color="red" title={textOf(error)} />}
       {isRunning ? (
         <div>
           <Progress value={percent} animated aria-label="Kartenbilder werden eingelesen" />

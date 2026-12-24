@@ -6,7 +6,7 @@ import { type Entry, UNSORTED } from '../../../shared/collections.ts'
 import { useAddEntry, useUpdateEntry } from '../../api/collections.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopy, describeCopyShort, formatCount } from '../../format.ts'
+import { collectionName, describeCopy, describeCopyShort, formatCount } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { EntryFields } from './EntryFields.tsx'
 import classes from './OwnedCopies.module.css'
@@ -80,7 +80,7 @@ function EntryRow({ entry, card }: { entry: Entry; card: CardDetail }) {
         onChange={(quantity) => update.mutate({ id: entry.id, quantity })}
       />
       <span className={classes.copy}>
-        <span>{entry.collectionName}</span>
+        <span>{collectionName({ id: entry.collectionId, name: entry.collectionName })}</span>
         <span className={classes.quiet}>
           {printing?.setCode.toUpperCase()} #{printing?.collectorNumber}, {describeCopyShort(entry)}
         </span>

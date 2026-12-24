@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { FINISHES, type Finish, UNSORTED } from '../shared/collections.ts'
 import type { ListFolder, ListInput, ListPreview, ListProblem, ListResult } from '../shared/listImport.ts'
+import type { Message } from '../shared/messages.ts'
 import { createCardFinder, describeDifference } from './cardFinder.ts'
 import { createCollection, insertEntry, listCollections, takeCopies } from './collections.ts'
 import { transaction } from './db.ts'
@@ -69,9 +70,7 @@ function plan(db: DatabaseSync, { text, to, folders: chosen }: ListInput) {
   const { source, rows } = readListFile(text)
   const { copies, problems } = findCards(db, rows)
   if (copies.length === 0) {
-    throw new UserError(
-      'Darin steht keine bekannte Karte. Die App liest CSV-Dateien mit einer Spalte „Name“ oder „Scryfall ID“ und Listen mit einer Karte pro Zeile.',
-    )
+    throw new UserError({ id: 'noKnownCardInFile' })
   }
   const folders = listFolders(copies, chosen)
   const isChosen = new Map(folders.map((folder) => [folder.id, folder.isChosen]))
@@ -95,19 +94,19 @@ function findCards(db: DatabaseSync, rows: ListRow[]) {
   const problems: { row: ListRow; problem: ListProblem }[] = []
   for (const row of rows) {
     const { line, text, quantity, finish, language, condition } = row
-    const report = (message: string, added: boolean) => problems.push({ row, problem: { line, text, message, added } })
+    const report = (message: Message, added: boolean) => problems.push({ row, problem: { line, text, message, added } })
     if (quantity === 0) continue
     if (row.isProxy) {
-      report('Das ist ein Proxy.', false)
+      report({ id: 'isProxy' }, false)
       continue
     }
     if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) {
-      report('Die Anzahl ist keine Zahl von 1 bis 9999.', false)
+      report({ id: 'invalidQuantity' }, false)
       continue
     }
     const card = finder.find(row)
     if (!card) {
-      report('Unbekannte Karte.', false)
+      report({ id: 'unknownCard' }, false)
       continue
     }
     if (card.differs) report(describeDifference(card, row.set || row.setName, row.number), true)

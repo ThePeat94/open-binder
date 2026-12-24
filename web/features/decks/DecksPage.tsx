@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Format } from '../../../shared/api.ts'
-import type { DeckSummary } from '../../../shared/decks.ts'
+import { type DeckSummary, MAX_DECK_NAME } from '../../../shared/decks.ts'
 import { decksQuery, useCreateDeck } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
@@ -64,7 +64,7 @@ function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => voi
       <TextInput
         aria-label="Name des neuen Decks"
         placeholder="Mono-Rot, Elfen, Krenko …"
-        maxLength={80}
+        maxLength={MAX_DECK_NAME}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
       />

@@ -1,8 +1,17 @@
 import type { Rarity } from '../shared/api.ts'
-import type { Condition, Finish, Language } from '../shared/collections.ts'
+import { type Condition, type Finish, type Language, UNSORTED, UNSORTED_NAME } from '../shared/collections.ts'
 import type { CardType, Section } from '../shared/decks.ts'
+import { COLOR_LABEL as COLOR_LABELS } from '../shared/messages.ts'
+import { locale } from './i18n.ts'
 
 export { FORMAT_LABEL } from '../shared/api.ts'
+export const COLOR_LABEL = COLOR_LABELS[locale]
+
+/** Without a collection it is the name for the cards of all collections together. */
+export function collectionName(collection?: { id: number; name: string }): string {
+  if (!collection) return 'Alle Karten'
+  return collection.id === UNSORTED ? UNSORTED_NAME[locale] : collection.name
+}
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const euroChange = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' })

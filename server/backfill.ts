@@ -1,8 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { FINISHES, type Finish } from '../shared/collections.ts'
+import type { Message } from '../shared/messages.ts'
 import type { PriceBackfillStatus } from '../shared/prices.ts'
 import { transaction } from './db.ts'
-import { createDownloader } from './download.ts'
+import { createDownloader, describeError } from './download.ts'
+import { UserError } from './errors.ts'
 import {
   type DailyPrices,
   IDENTIFIERS_URL,
@@ -32,11 +34,11 @@ export function createBackfill(db: DatabaseSync, fetchImpl: typeof fetch = fetch
   const mtgjson = createDownloader('MTGJSON', fetchImpl)
   let current: Promise<void> | null = null
   let percent = 0
-  let error: string | null = null
+  let error: Message | null = null
 
   async function load(): Promise<void> {
     const recorded = readDays(db)
-    if (!recorded) throw new Error('Lade zuerst alle Karten.')
+    if (!recorded) throw new UserError({ id: 'loadCardsFirst' })
     const scryfallIds = await readScryfallIds(await mtgjson.open(IDENTIFIERS_URL))
     const file = await mtgjson.open(PRICES_URL, (received, size) => {
       if (size) percent = Math.min(99, Math.round((received / size) * 100))
@@ -61,7 +63,7 @@ export function createBackfill(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       if (batch.length >= BATCH_SIZE) flush()
     }
     flush()
-    if (!done.size) throw new Error('MTGJSON liefert keine Cardmarket-Preise in Euro.')
+    if (!done.size) throw new UserError({ id: 'noEuroPrices' })
 
     for (const { id } of db.prepare('SELECT card_id AS id FROM price_history').all() as { id: string }[]) {
       if (done.has(id)) continue
@@ -100,7 +102,7 @@ export function createBackfill(db: DatabaseSync, fetchImpl: typeof fetch = fetch
         try {
           await load()
         } catch (cause) {
-          error = mtgjson.describeError(cause)
+          error = describeError('MTGJSON', cause)
         } finally {
           current = null
         }

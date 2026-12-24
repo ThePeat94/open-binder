@@ -10,7 +10,7 @@ import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
-import { FINISH_LABEL, formatCards, formatPrice } from '../../format.ts'
+import { collectionName, FINISH_LABEL, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
@@ -57,7 +57,7 @@ export function CollectionPage() {
           <QueryInput
             value={q}
             onChange={(next) => update({ q: next })}
-            placeholder={`In „${collection?.name ?? 'Alle Karten'}“ suchen`}
+            placeholder={`In „${collectionName(collection)}“ suchen`}
           />
           <ViewToggle view={view} onChange={(next) => update({ view: next })} />
         </>

@@ -2,6 +2,7 @@ import { type QueryKey, queryOptions, useQueryClient } from '@tanstack/react-que
 import type {
   Deck,
   DeckChange,
+  DeckCopy,
   DeckDetail,
   DeckImport,
   DeckImportResult,
@@ -60,7 +61,7 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
 }
 
 export const useCopyDeck = (id: number, onCopied: (copy: Deck) => void) =>
-  useChange((_: undefined) => send<Deck>('POST', `/api/decks/${id}/copy`), onCopied, isDeckData)
+  useChange((copy: DeckCopy) => send<Deck>('POST', `/api/decks/${id}/copy`, copy), onCopied, isDeckData)
 
 export function useDeleteDeck({ id, name, format, built, list }: DeckDetail, onDeleted: () => void) {
   const restore = useCreateDeck(() => {})

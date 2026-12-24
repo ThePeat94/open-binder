@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { ZodType } from 'zod'
+import type { Message } from '../shared/messages.ts'
 import { requireAccessKey } from './access.ts'
 import { type Backfill, createBackfill } from './backfill.ts'
 import { UserError } from './errors.ts'
@@ -28,7 +29,7 @@ export type AppOptions = {
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
-  const { db, webRoot, https, accessKey, isHosted } = options
+  const { db, webRoot, https, accessKey, isHosted = false } = options
   const { importer = createImporter(db), backfill = createBackfill(db), artworks = createArtworkIndex(db) } = options
   const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
   if (accessKey) requireAccessKey(app, accessKey, isHosted)
@@ -38,17 +39,17 @@ export function buildApp(options: AppOptions): FastifyInstance {
     return result.success ? { value: result.data } : { error: result.error }
   })
   app.setErrorHandler<Error & { statusCode?: number; validation?: unknown }>((error, _request, reply) => {
-    if (error instanceof UserError) return reply.code(error.statusCode).send({ message: error.message })
-    if (error.validation) return reply.code(400).send({ message: 'Die Eingabe ist ungültig.' })
+    const send = (statusCode: number, message: Message) => reply.code(statusCode).send({ error: message })
+    if (error instanceof UserError) return send(error.statusCode, error.detail)
+    if (error.validation) return send(400, { id: 'invalidInput' })
     const statusCode = error.statusCode ?? 500
     if (statusCode >= 500) console.error(error)
-    const details = isHosted ? 'im Protokoll des Servers' : 'im Terminal'
-    return reply.code(statusCode).send({ message: `Das hat nicht geklappt. Details stehen ${details}.` })
+    return send(statusCode, { id: 'unexpected', isHosted })
   })
-  app.addHook('onRequest', async (request, reply) => {
+  app.addHook('onRequest', async (request) => {
     const site = request.headers['sec-fetch-site']
     if (request.method !== 'GET' && (site === 'cross-site' || site === 'same-site')) {
-      return reply.code(403).send({ message: 'Anfragen von fremden Seiten sind nicht erlaubt.' })
+      throw new UserError({ id: 'foreignSite' }, 403)
     }
   })
 
@@ -71,7 +72,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     app.register(fastifyStatic, { root: webRoot })
     app.setNotFoundHandler((request, reply) => {
       if (request.method === 'GET' && !request.url.startsWith('/api/')) return reply.sendFile('index.html')
-      return reply.code(404).send({ message: 'Nicht gefunden.' })
+      throw new UserError({ id: 'notFound' }, 404)
     })
   }
   return app

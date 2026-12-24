@@ -23,8 +23,8 @@ beforeEach(() => {
   db.exec(`UPDATE cards SET collector_number = '141' WHERE set_code = 'clu'`)
 })
 
-const create = (text: string, input: { name?: string; format?: 'oldschool' } = {}) =>
-  createDeckFromText(db, newDeckSchema.parse({ text, ...input }))
+const create = (text: string, input: { format?: 'oldschool' } = {}) =>
+  createDeckFromText(db, newDeckSchema.parse({ name: 'Burn', text, ...input }))
 const contents = (deck: number) =>
   getDeck(db, deck).list.map(({ section, quantity, card }) => `${section} ${quantity} ${card.name} (${card.setCode})`)
 
@@ -50,35 +50,40 @@ describe('importing a deck list', () => {
 
   it('reports every line it could not follow exactly', () => {
     const { id, added, problems } = create(
-      ['4 Lightnig Bolt', '1 Sol Ring (C21) 263', '', '1 Blitzschlag (CLU) 141', '1 Qqqqqqqqqqqq', '0 Sol Ring'].join(
-        '\n',
-      ),
+      [
+        '4 Lightnig Bolt',
+        '1 Sol Ring (C21) 263',
+        '',
+        '1 Lightning Strike (CLU) 141',
+        '1 Qqqqqqqqqqqq',
+        '0 Sol Ring',
+      ].join('\n'),
     )
     const bolt = searchCards(db, cardSearchSchema.parse({ q: 'bolt' })).cards[0]?.id
     expect(problems).toEqual([
       {
         line: 1,
         text: '4 Lightnig Bolt',
-        message: 'Unbekannte Karte.',
+        message: { id: 'unknownCard' },
         added: false,
         suggestion: { cardId: bolt, section: 'main', quantity: 4, name: 'Lightning Bolt' },
       },
       {
         line: 2,
         text: '1 Sol Ring (C21) 263',
-        message: 'Druck C21 263 nicht gefunden, einen anderen gewählt.',
+        message: { id: 'otherPrinting', printing: 'C21 263' },
         added: true,
         suggestion: null,
       },
       {
         line: 4,
-        text: '1 Blitzschlag (CLU) 141',
-        message: 'Name unbekannt, nach Set und Nummer ist es „Lightning Bolt“.',
+        text: '1 Lightning Strike (CLU) 141',
+        message: { id: 'otherName', card: 'Lightning Bolt' },
         added: true,
         suggestion: null,
       },
-      { line: 5, text: '1 Qqqqqqqqqqqq', message: 'Unbekannte Karte.', added: false, suggestion: null },
-      { line: 6, text: '0 Sol Ring', message: 'Die Anzahl ist 0.', added: false, suggestion: null },
+      { line: 5, text: '1 Qqqqqqqqqqqq', message: { id: 'unknownCard' }, added: false, suggestion: null },
+      { line: 6, text: '0 Sol Ring', message: { id: 'quantityIsZero' }, added: false, suggestion: null },
     ])
     expect(added).toBe(2)
     expect(contents(id)).toEqual(['main 1 Lightning Bolt (clu)', 'main 1 Sol Ring (blc)'])
@@ -107,12 +112,10 @@ describe('importing a deck list', () => {
     expect(contents(create('4 Lightning Bolt').id)).toEqual(['main 4 Lightning Bolt (lea)'])
   })
 
-  it('names the deck after the list and creates none without a known card', () => {
-    expect(create('About\nName Burn\n\nDeck\n4 Lightning Bolt').name).toBe('Burn')
-    expect(create('4 Lightning Bolt', { name: 'Rot' }).name).toBe('Rot')
-    expect(create('').name).toBe('Neues Deck')
-    expect(() => create('Hallo Welt, wie geht es dir?')).toThrow('In diesem Text steht keine bekannte Karte.')
-    expect(listDecks(db)).toHaveLength(3)
+  it('creates an empty deck without a list, but none from a list without a known card', () => {
+    expect(create('')).toMatchObject({ added: 0, problems: [] })
+    expect(() => create('Hello world, how are you?')).toThrow('There is no known card in this text.')
+    expect(listDecks(db)).toHaveLength(1)
   })
 
   it('adds to a deck or replaces it, but never clears it by accident', () => {
@@ -120,7 +123,7 @@ describe('importing a deck list', () => {
     const run = (text: string, replace: boolean) => importDeckText(db, id, deckImportSchema.parse({ text, replace }))
     run('1 Lightning Bolt\nSideboard\n1 Sol Ring', false)
     expect(contents(id)).toEqual(['main 5 Lightning Bolt (clu)', 'side 1 Sol Ring (blc)'])
-    expect(() => run('nichts davon', true)).toThrow('keine bekannte Karte')
+    expect(() => run('none of these', true)).toThrow('no known card')
     expect(contents(id)).toHaveLength(2)
     const { changes } = run('2 Sol Ring', true)
     expect(contents(id)).toEqual(['main 2 Sol Ring (blc)'])

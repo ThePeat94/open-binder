@@ -3,8 +3,10 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
   type DeckChange,
+  type DeckCopy,
   type DeckPatch,
   deckChangesSchema,
+  deckCopySchema,
   deckImportSchema,
   deckPatchSchema,
   newDeckSchema,
@@ -40,9 +42,13 @@ export function deckRoutes(app: FastifyInstance, db: DatabaseSync): void {
     deleteDeck(db, request.params.id)
     reply.code(204).send()
   })
-  app.post<WithId>('/api/decks/:id/copy', { schema: { params: idParams } }, (request, reply) => {
-    reply.code(201).send(copyDeck(db, request.params.id))
-  })
+  app.post<WithId & { Body: DeckCopy }>(
+    '/api/decks/:id/copy',
+    { schema: { params: idParams, body: deckCopySchema } },
+    (request, reply) => {
+      reply.code(201).send(copyDeck(db, request.params.id, request.body.name))
+    },
+  )
   app.post<WithId & { Body: { changes: DeckChange[] } }>(
     '/api/decks/:id/cards',
     { schema: { params: idParams, body: deckChangesSchema } },

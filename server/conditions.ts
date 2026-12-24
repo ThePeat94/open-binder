@@ -1,3 +1,4 @@
+import { UNSORTED, UNSORTED_NAME } from '../shared/collections.ts'
 import { type Operator, parseColors, parseFormat, parseQuery, parseRarities, type Term } from '../shared/query.ts'
 import { colorMask, normalizeName } from './scryfall.ts'
 
@@ -62,7 +63,8 @@ function positiveCondition({ kind, operator, value }: Term, prints: boolean): Co
     case 'collection':
       return {
         sql: `(cards.id IN (SELECT card_id FROM entries JOIN collections ON collections.id = collection_id
-               WHERE collections.name LIKE ? ESCAPE '\\'))`,
+               WHERE iif(collection_id = ${UNSORTED}, '${Object.values(UNSORTED_NAME).join(' / ')}', collections.name)
+                 LIKE ? ESCAPE '\\'))`,
         params: [contains(value)],
       }
     default:

@@ -1,8 +1,10 @@
 import { createInterface } from 'node:readline'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ImportStatus } from '../shared/api.ts'
+import type { Message } from '../shared/messages.ts'
 import { getMeta, lacksIllustrations, replaceCards, setMeta, transaction } from './db.ts'
-import { createDownloader } from './download.ts'
+import { createDownloader, describeError } from './download.ts'
+import { UserError } from './errors.ts'
 import { toDay } from './priceSeries.ts'
 import { isRecorded, recordPrices } from './prices.ts'
 import { type CardRow, type ScryfallCard, toCardRow } from './scryfall.ts'
@@ -25,14 +27,14 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
   const scryfall = createDownloader('Scryfall', fetchImpl)
   let current: Promise<void> | null = null
   let percent = 0
-  let error: string | null = null
+  let error: Message | null = null
   let silent = false
 
   const countCards = () => (db.prepare('SELECT count(*) AS n FROM cards').get() as { n: number }).n
 
   async function load(): Promise<void> {
     const bulk = (await (await scryfall.request(BULK_URL)).json()) as BulkObject
-    if (!bulk.jsonl_download_uri) throw new Error('Scryfall liefert keinen Download-Link für die Kartendaten.')
+    if (!bulk.jsonl_download_uri) throw new UserError({ id: 'noDownloadLink' })
     const updatedAt = getMeta(db, 'cards_updated_at')
     if (!lacksIllustrations(db)) {
       if (bulk.updated_at === updatedAt) return
@@ -70,7 +72,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     flush()
 
     if (total === 0 || total < countCards() * MIN_SHARE_OF_PREVIOUS) {
-      throw new Error(`Die neuen Kartendaten sind unvollständig (${total} Karten). Die bisherigen bleiben erhalten.`)
+      throw new UserError({ id: 'incompleteCards', cards: total })
     }
     await replaceCards(db, 'cards_next')
     setMeta(db, 'cards_updated_at', bulk.updated_at)
@@ -84,7 +86,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       try {
         await work()
       } catch (cause) {
-        if (!silent) error = scryfall.describeError(cause)
+        if (!silent) error = describeError('Scryfall', cause)
       } finally {
         db.exec('DROP TABLE IF EXISTS cards_next')
         current = null

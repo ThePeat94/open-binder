@@ -66,17 +66,17 @@ function assertExists(db: DatabaseSync, id: number): void {
 }
 
 function assertIsOwn(id: number): void {
-  if (id === UNSORTED) throw new UserError('Der Platz für Karten ohne Kollektion bleibt, wie er ist.', 409)
+  if (id === UNSORTED) throw new UserError({ id: 'unsortedIsFixed' }, 409)
 }
 
 function assertNameIsFree(db: DatabaseSync, name: string, ownId = -1): void {
   if (db.prepare('SELECT 1 FROM collections WHERE name = ? AND id != ?').get(name, ownId)) {
-    throw new UserError(`Es gibt schon eine Kollektion „${name}“.`, 409)
+    throw new UserError({ id: 'collectionExists', name }, 409)
   }
 }
 
-const collectionNotFound = () => new UserError('Diese Kollektion gibt es nicht mehr.', 404)
-const entryNotFound = () => new UserError('Dieser Eintrag ist nicht mehr in deiner Sammlung.', 404)
+const collectionNotFound = () => new UserError({ id: 'collectionGone' }, 404)
+const entryNotFound = () => new UserError({ id: 'entryGone' }, 404)
 
 export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage {
   const { sql, params } = toCondition(`include:extras ${search.q}`, true)
@@ -123,7 +123,7 @@ export function addEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema
 
 export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema>): Entry {
   if (!db.prepare('SELECT 1 FROM cards WHERE id = ?').get(input.cardId)) {
-    throw new UserError('Diese Karte gibt es nicht.', 404)
+    throw new UserError({ id: 'unknownCard' }, 404)
   }
   const collectionId = input.collectionId ?? firstCollection(db)
   assertExists(db, collectionId)

@@ -51,7 +51,7 @@ describe('getValueHistory', () => {
     const box = createCollection(db, 'Box')
     add(bolt, { collectionId: box.id, quantity: 3 })
     add(bolt, { collectionId: box.id, finish: 'foil' })
-    add(ring, { collectionId: createCollection(db, 'Ordner').id })
+    add(ring, { collectionId: createCollection(db, 'Binder').id })
     const prices: CardPrice[] = [[ring, { eur: 7 }]]
     await record('2026-12-20', [...prices, [bolt, { eur: 1, eur_foil: 10 }]])
     await record('2026-12-21', [...prices, [bolt, { eur: 2, eur_foil: 10 }]])

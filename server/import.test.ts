@@ -53,11 +53,11 @@ describe('createImporter', () => {
   it('skips digital-only cards and replaces cards that no longer exist', async () => {
     await createImporter(
       db,
-      fakeScryfall(jsonl([scryfallCard({ name: 'Alt' }), scryfallCard({ name: 'Bleibt' })])),
+      fakeScryfall(jsonl([scryfallCard({ name: 'Old' }), scryfallCard({ name: 'Stays' })])),
     ).run()
-    const next = [scryfallCard({ name: 'Bleibt' }), scryfallCard({ name: 'Arena', games: ['arena'] })]
+    const next = [scryfallCard({ name: 'Stays' }), scryfallCard({ name: 'Arena', games: ['arena'] })]
     await createImporter(db, fakeScryfall(jsonl(next), '2026-12-24T10:00:00Z')).run()
-    expect(db.prepare('SELECT name FROM cards').all()).toEqual([{ name: 'Bleibt' }])
+    expect(db.prepare('SELECT name FROM cards').all()).toEqual([{ name: 'Stays' }])
   })
 
   it('does not download the same data twice', async () => {
@@ -87,7 +87,10 @@ describe('createImporter', () => {
   it('reports an error status from Scryfall', async () => {
     const importer = createImporter(db, fakeScryfall('', undefined, 503))
     await importer.run()
-    expect(importer.status()).toMatchObject({ state: 'failed', error: 'Scryfall antwortet mit Status 503.' })
+    expect(importer.status()).toMatchObject({
+      state: 'failed',
+      error: { id: 'serviceStatus', service: 'Scryfall', status: 503 },
+    })
   })
 
   it('runs only once at a time', async () => {
@@ -196,6 +199,6 @@ describe('refresh', () => {
     await importer.refresh()
     expect(importer.status()).toMatchObject({ state: 'idle', error: null })
     await importer.run()
-    expect(importer.status().error).toBe('Scryfall ist nicht erreichbar. Prüfe die Internetverbindung.')
+    expect(importer.status().error).toEqual({ id: 'serviceUnreachable', service: 'Scryfall' })
   })
 })

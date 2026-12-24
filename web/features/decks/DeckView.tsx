@@ -4,6 +4,7 @@ import { needsCommander } from '../../../shared/deckRules.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { useUpdateDeck } from '../../api/decks.ts'
 import { formatCards, formatPrice } from '../../format.ts'
+import { textOf } from '../../i18n.ts'
 import { DeckList } from './DeckList.tsx'
 import classes from './DeckView.module.css'
 import { describeMissing } from './describe.ts'
@@ -80,9 +81,9 @@ function Problems({ deck }: { deck: DeckDetail }) {
   return (
     <ul className={classes.problems}>
       {problems.map(({ kind, message }) => (
-        <li key={message}>
+        <li key={message.id}>
           <IconAlertTriangle size={16} aria-hidden />
-          {message}
+          {textOf(message)}
           {kind === 'commander' && lacksCommander && (
             <Button variant="default" size="compact-md" onClick={() => update(COMMANDER_SEARCH)}>
               Commander suchen

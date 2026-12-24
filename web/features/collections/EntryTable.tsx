@@ -2,7 +2,7 @@ import { Table, UnstyledButton } from '@mantine/core'
 import type { EntryPage } from '../../../shared/collections.ts'
 import { useUpdateEntry } from '../../api/collections.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
+import { collectionName, describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './EntryTable.module.css'
 
 type Props = {
@@ -58,7 +58,7 @@ export function EntryTable({ entries, showCollection, selectedId, onSelect }: Pr
             </Table.Td>
             {showCollection && (
               <Table.Td visibleFrom="md" className={classes.quiet}>
-                {entry.collectionName}
+                {collectionName({ id: entry.collectionId, name: entry.collectionName })}
               </Table.Td>
             )}
             <Table.Td visibleFrom="sm" className={`${classes.quiet} mono`}>

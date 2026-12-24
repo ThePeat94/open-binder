@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { CardSummary } from './api.ts'
 import type { Finish } from './collections.ts'
+import type { Message } from './messages.ts'
 
 export const MOVER_PERIODS = [7, 30, 90] as const
 export type MoverPeriod = (typeof MOVER_PERIODS)[number]
@@ -56,7 +57,7 @@ export type PriceMovers = {
 export type PriceBackfillStatus = {
   state: 'idle' | 'running' | 'failed'
   percent: number
-  error: string | null
+  error: Message | null
   /** First day with prices. */
   from: string | null
   /** Days without prices in the 90 days before the latest one. */

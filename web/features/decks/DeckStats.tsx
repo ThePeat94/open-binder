@@ -1,8 +1,7 @@
 import { Text, Title, VisuallyHidden } from '@mantine/core'
-import { COLOR_LABEL } from '../../../shared/api.ts'
 import { CARD_TYPES, type DeckDetail, MANA, type Mana, type DeckStats as Stats } from '../../../shared/decks.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { CARD_TYPE_LABEL, formatCards, formatDecimal, formatPrice } from '../../format.ts'
+import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, formatDecimal, formatPrice } from '../../format.ts'
 import classes from './DeckStats.module.css'
 import { MissingCards } from './MissingCards.tsx'
 

@@ -1,23 +1,27 @@
 import { z } from 'zod'
 import { type CardSummary, COLORS, type Color, FORMATS, type Format } from './api.ts'
+import type { Message } from './messages.ts'
 
 export const SECTIONS = ['commander', 'main', 'side', 'maybe'] as const
 export type Section = (typeof SECTIONS)[number]
 
-const deckName = z.string().trim().min(1).max(80)
+export const MAX_DECK_NAME = 80
+const deckName = z.string().trim().min(1).max(MAX_DECK_NAME)
 const deckFormat = z.enum(FORMATS).nullable()
 
 const deckText = z.string().max(200_000)
 
 export const newDeckSchema = z.object({
-  /** Without a name the one from the text is used. */
-  name: deckName.optional(),
+  name: deckName,
   format: deckFormat.default(null),
   built: z.boolean().default(false),
   /** A deck list to start with. */
   text: deckText.default(''),
 })
 export type NewDeck = z.input<typeof newDeckSchema>
+
+export const deckCopySchema = z.object({ name: deckName })
+export type DeckCopy = z.infer<typeof deckCopySchema>
 
 export const deckImportSchema = z.object({
   text: deckText.min(1),
@@ -85,7 +89,7 @@ export type DeckCard = {
 
 export type DeckProblem = {
   kind: 'size' | 'sideboard' | 'copies' | 'legality' | 'commander' | 'identity'
-  message: string
+  message: Message
   /** The card the message is about, null when it is about the whole deck. */
   oracleId: string | null
 }
@@ -157,7 +161,7 @@ export type DeckDetail = DeckSummary & { list: DeckCard[]; needs: DeckNeed[]; st
 export type DeckImportProblem = {
   line: number
   text: string
-  message: string
+  message: Message
   /** False when the line is missing in the deck. Otherwise only the printing differs or the name was unknown. */
   added: boolean
   /** The change that adds the card with the most similar name. */

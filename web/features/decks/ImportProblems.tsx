@@ -6,6 +6,7 @@ import { useEditDeck } from '../../api/decks.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
 import { ProblemLine, ProblemLines } from '../../components/ProblemLines.tsx'
 import { formatCards } from '../../format.ts'
+import { textOf } from '../../i18n.ts'
 import { describeEdit } from './describe.ts'
 import classes from './ImportProblems.module.css'
 
@@ -35,7 +36,7 @@ function Problem({ deckId, problem }: { deckId: number; problem: DeckImportProbl
   const [isFixed, setFixed] = useState(added)
   const edit = useEditDeck(deckId)
   return (
-    <ProblemLine line={line} text={text} message={message} isSolved={isFixed}>
+    <ProblemLine line={line} text={text} message={textOf(message)} isSolved={isFixed}>
       {isFixed ? (
         <IconCheck size={18} role="img" aria-label="Im Deck" />
       ) : (

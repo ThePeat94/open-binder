@@ -1,5 +1,6 @@
-import { COLOR_LABEL, type Color, FORMAT_LABEL, type Format } from './api.ts'
+import type { Color, Format } from './api.ts'
 import type { DeckCard, DeckProblem } from './decks.ts'
+import type { Message } from './messages.ts'
 
 const MIN_SIZE = 60
 const MAX_SIDEBOARD = 15
@@ -16,7 +17,7 @@ export const needsCommander = (format: Format | null) => format !== null && COMM
 /** Checks everything except the conditions of companions. Cards under "maybe" do not count. */
 export function checkDeck(format: Format | null, list: DeckCard[]): DeckProblem[] {
   const problems = format ? findProblems(format, list) : []
-  return [...new Map(problems.map((problem) => [problem.message, problem])).values()]
+  return [...new Map(problems.map((problem) => [JSON.stringify(problem.message), problem])).values()]
 }
 
 function findProblems(format: Format, list: DeckCard[]): DeckProblem[] {
@@ -30,7 +31,7 @@ function findProblems(format: Format, list: DeckCard[]): DeckProblem[] {
       ...(size < MIN_SIZE ? [tooFew(MIN_SIZE - size)] : []),
       ...checkSideboard(side),
       ...commanders.map((card) =>
-        problem('commander', `${title(card)} kann in ${FORMAT_LABEL[format]} kein Commander sein.`, card.card.oracleId),
+        problem('commander', { id: 'cannotLeadInFormat', card: title(card), format }, card.card.oracleId),
       ),
       ...checkCopies(cards, 4),
       ...cards.flatMap((card) => checkLegality(format, card)),
@@ -50,46 +51,42 @@ function findProblems(format: Format, list: DeckCard[]): DeckProblem[] {
   ]
 }
 
-const problem = (kind: DeckProblem['kind'], message: string, oracleId: string | null = null): DeckProblem => ({
+const problem = (kind: DeckProblem['kind'], message: Message, oracleId: string | null = null): DeckProblem => ({
   kind,
   message,
   oracleId,
 })
 const count = (cards: DeckCard[]) => cards.reduce((sum, { quantity }) => sum + quantity, 0)
-const title = ({ card }: DeckCard) => `„${card.name.split(' // ')[0]}“`
+const title = ({ card }: DeckCard) => card.name.split(' // ')[0] ?? ''
 const front = (card: DeckCard) => card.card.typeLine.split(' // ')[0] ?? ''
 const isType = (card: DeckCard, type: string) => front(card).split(' ').includes(type)
 const isBasicLand = (card: DeckCard) => isType(card, 'Basic') && isType(card, 'Land')
 
-const tooFew = (missing: number) =>
-  problem('size', missing === 1 ? 'Das Deck braucht noch 1 Karte.' : `Das Deck braucht noch ${missing} Karten.`)
-const tooMany = (extra: number) =>
-  problem('size', extra === 1 ? 'Das Deck hat 1 Karte zu viel.' : `Das Deck hat ${extra} Karten zu viel.`)
+const tooFew = (missing: number) => problem('size', { id: 'deckTooSmall', missing })
+const tooMany = (extra: number) => problem('size', { id: 'deckTooLarge', extra })
 
 function checkSideboard(side: DeckCard[]): DeckProblem[] {
-  const size = count(side)
-  if (size <= MAX_SIDEBOARD) return []
-  return [problem('sideboard', `Das Sideboard hat ${size} Karten, erlaubt sind ${MAX_SIDEBOARD}.`)]
+  const cards = count(side)
+  if (cards <= MAX_SIDEBOARD) return []
+  return [problem('sideboard', { id: 'sideboardTooLarge', cards, limit: MAX_SIDEBOARD })]
 }
 
 function checkCompanion(side: DeckCard[]): DeckProblem[] {
   const isCompanion = side.length === 1 && count(side) === 1 && /^Companion —/m.test(side[0]?.card.oracleText ?? '')
   if (!side.length || isCompanion) return []
-  return [problem('sideboard', 'Im Sideboard darf hier nur ein einzelner Gefährte (Companion) liegen.')]
+  return [problem('sideboard', { id: 'onlyCompanion' })]
 }
 
 function checkCopies(cards: DeckCard[], usualLimit: number): DeckProblem[] {
   const byCard = Map.groupBy(cards, ({ card }) => card.oracleId)
-  return [...byCard].flatMap(([oracleId, copies]) => {
-    const [first] = copies
+  return [...byCard].flatMap(([oracleId, printings]) => {
+    const [first] = printings
     if (!first) return []
-    const restricted = copies.some(({ legality }) => legality === 'restricted')
-    const limit = restricted ? 1 : (ownLimit(first) ?? usualLimit)
-    const quantity = count(copies)
-    if (quantity <= limit) return []
-    const allowed = limit === 1 ? 'erlaubt ist 1' : `erlaubt sind ${limit}`
-    const why = restricted ? ' (beschränkt)' : ''
-    return [problem('copies', `${title(first)} ist ${quantity}-mal im Deck, ${allowed}${why}.`, oracleId)]
+    const isRestricted = printings.some(({ legality }) => legality === 'restricted')
+    const limit = isRestricted ? 1 : (ownLimit(first) ?? usualLimit)
+    const copies = count(printings)
+    if (copies <= limit) return []
+    return [problem('copies', { id: 'tooManyCopies', card: title(first), copies, limit, isRestricted }, oracleId)]
   })
 }
 
@@ -103,19 +100,18 @@ function ownLimit(card: DeckCard): number | null {
 function checkLegality(format: Format, card: DeckCard): DeckProblem[] {
   const { legality, legalInOtherPrinting } = card
   if (legality === 'legal' || legality === 'restricted') return []
-  const status =
-    legality === 'banned' ? 'verboten' : legalInOtherPrinting ? 'nur in anderen Drucken erlaubt' : 'nicht erlaubt'
-  return [problem('legality', `${title(card)} ist in ${FORMAT_LABEL[format]} ${status}.`, card.card.oracleId)]
+  const id = legality === 'banned' ? 'banned' : legalInOtherPrinting ? 'legalInOtherPrinting' : 'notLegal'
+  return [problem('legality', { id, card: title(card), format }, card.card.oracleId)]
 }
 
 function checkCommanders(format: Format, commanders: DeckCard[]): DeckProblem[] {
-  if (!commanders.length) return [problem('commander', 'Es fehlt ein Commander.')]
-  if (commanders.length > 2) return [problem('commander', 'Es sind höchstens zwei Commander erlaubt.')]
+  if (!commanders.length) return [problem('commander', { id: 'noCommander' })]
+  if (commanders.length > 2) return [problem('commander', { id: 'tooManyCommanders' })]
   const [first, second] = commanders
   if (first && second && !canPair(first, second)) return [cannotPair(first, second)]
   return commanders
     .filter((card) => !canLead(format, card) && !(second && isType(card, 'Background')))
-    .map((card) => problem('commander', `${title(card)} kann kein Commander sein.`, card.card.oracleId))
+    .map((card) => problem('commander', { id: 'cannotLead', card: title(card) }, card.card.oracleId))
 }
 
 function canLead(format: Format, card: DeckCard): boolean {
@@ -135,27 +131,17 @@ function checkOathbreakers(commanders: DeckCard[]): DeckProblem[] {
   const others = commanders.filter((card) => !isType(card, 'Planeswalker') && !isSpell(card))
   const [first, second] = walkers
   return [
-    ...others.map((card) =>
-      problem('commander', `${title(card)} kann weder Oathbreaker noch Signature Spell sein.`, card.card.oracleId),
-    ),
-    ...(first ? [] : [problem('commander', 'Es fehlt ein Planeswalker als Oathbreaker.')]),
-    ...(walkers.length > 2 ? [problem('commander', 'Es sind höchstens zwei Oathbreaker erlaubt.')] : []),
+    ...others.map((card) => problem('commander', { id: 'cannotBeOathbreaker', card: title(card) }, card.card.oracleId)),
+    ...(first ? [] : [problem('commander', { id: 'noOathbreaker' })]),
+    ...(walkers.length > 2 ? [problem('commander', { id: 'tooManyOathbreakers' })] : []),
     ...(first && second && walkers.length === 2 && !canPair(first, second) ? [cannotPair(first, second)] : []),
-    ...(first && spells.length < walkers.length
-      ? [problem('commander', 'Es fehlt ein Spontanzauber oder eine Hexerei als Signature Spell.')]
-      : []),
-    ...(first && spells.length > walkers.length
-      ? [problem('commander', 'Jeder Oathbreaker hat nur einen Signature Spell.')]
-      : []),
+    ...(first && spells.length < walkers.length ? [problem('commander', { id: 'noSignatureSpell' })] : []),
+    ...(first && spells.length > walkers.length ? [problem('commander', { id: 'tooManySignatureSpells' })] : []),
   ]
 }
 
 const cannotPair = (first: DeckCard, second: DeckCard) =>
-  problem(
-    'commander',
-    `${title(first)} und ${title(second)} dürfen nicht zusammen Commander sein.`,
-    second.card.oracleId,
-  )
+  problem('commander', { id: 'cannotPair', first: title(first), second: title(second) }, second.card.oracleId)
 
 function canPair(first: DeckCard, second: DeckCard): boolean {
   const abilities = [first, second].map(({ card }) =>
@@ -186,11 +172,13 @@ function checkIdentity(format: Format, commanders: DeckCard[], cards: DeckCard[]
   }
   if (format === 'brawl' && !allowed.size) outside = allowOneMoreColor(outside, extraColors, isBasicLand)
   const leader = format === 'oathbreaker' ? 'Oathbreaker' : 'Commander'
-  return outside.map((card) => {
-    const colors = extraColors(card).map((color) => COLOR_LABEL[color])
-    const message = `${title(card)} passt nicht zur Farbidentität des ${leader}s: ${colors.join(', ')}.`
-    return problem('identity', message, card.card.oracleId)
-  })
+  return outside.map((card) =>
+    problem(
+      'identity',
+      { id: 'outsideIdentity', card: title(card), leader, colors: extraColors(card) },
+      card.card.oracleId,
+    ),
+  )
 }
 
 function allowsAnyColor(rule: string, card: DeckCard): boolean {

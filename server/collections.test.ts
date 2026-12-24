@@ -46,25 +46,25 @@ describe('collections', () => {
     add('bolt')
     expect(listCollections(db)).toEqual([
       { id: box.id, name: 'Zinnkiste', cards: 1, prints: 1, value: expect.closeTo(0.89) },
-      { id: UNSORTED, name: 'Ohne Kollektion', cards: 3, prints: 1, value: expect.closeTo(2.67) },
+      { id: UNSORTED, name: 'Unsorted', cards: 3, prints: 1, value: expect.closeTo(2.67) },
     ])
   })
 
   it('keeps the place for unsorted cards as it is', () => {
     add('bolt')
-    expect(() => renameCollection(db, UNSORTED, 'Box')).toThrow('bleibt, wie er ist')
-    expect(() => deleteCollection(db, UNSORTED)).toThrow('bleibt, wie er ist')
-    expect(() => createCollection(db, 'ohne kollektion')).toThrow('Es gibt schon')
+    expect(() => renameCollection(db, UNSORTED, 'Box')).toThrow('stays as it is')
+    expect(() => deleteCollection(db, UNSORTED)).toThrow('stays as it is')
+    expect(() => createCollection(db, 'unsorted')).toThrow('There is already')
     expect(find('bolt')[0]?.owned).toBe(1)
   })
 
   it('rejects a name that is already taken, also when renaming', () => {
-    const binder = createCollection(db, 'Ordner')
+    const binder = createCollection(db, 'Binder')
     createCollection(db, 'Box')
-    expect(() => createCollection(db, 'ordner')).toThrow('Es gibt schon eine Kollektion „ordner“.')
-    expect(() => renameCollection(db, binder.id, 'Box')).toThrow('Es gibt schon')
-    renameCollection(db, binder.id, 'ORDNER')
-    expect(listCollections(db).map((collection) => collection.name)).toEqual(['Box', 'ORDNER', 'Ohne Kollektion'])
+    expect(() => createCollection(db, 'binder')).toThrow('There is already a collection “binder”.')
+    expect(() => renameCollection(db, binder.id, 'Box')).toThrow('There is already')
+    renameCollection(db, binder.id, 'BINDER')
+    expect(listCollections(db).map((collection) => collection.name)).toEqual(['BINDER', 'Box', 'Unsorted'])
   })
 
   it('deletes a collection with its entries', () => {
@@ -91,7 +91,7 @@ describe('entries', () => {
     const plain = add('bolt', { quantity: 2 })
     const foil = add('bolt', { finish: 'foil' })
     expect(updateEntry(db, foil.id, { finish: 'nonfoil' })).toMatchObject({ id: foil.id, quantity: 3 })
-    expect(() => updateEntry(db, plain.id, { quantity: 1 })).toThrow('nicht mehr in deiner Sammlung')
+    expect(() => updateEntry(db, plain.id, { quantity: 1 })).toThrow('no longer in your collection')
   })
 
   it('removes an entry when its quantity becomes zero', () => {
@@ -144,8 +144,8 @@ describe('entries', () => {
       ['Lightning Bolt', 'nonfoil', 'de', 2],
       ['Sol Ring', 'foil', 'de', 2],
     ])
-    expect(() => change({ language: 'fr' })).toThrow('nicht mehr in deiner Sammlung')
-    expect(() => change({ to: { cardId: 'gone', finish: 'foil' } })).toThrow('Diese Karte gibt es nicht.')
+    expect(() => change({ language: 'fr' })).toThrow('no longer in your collection')
+    expect(() => change({ to: { cardId: 'gone', finish: 'foil' } })).toThrow('Unknown card.')
     expect(change({ quantity: 5 })).toMatchObject({ quantity: 4 })
     expect(list()).toEqual([['Sol Ring', 'foil', 'de', 4]])
   })
@@ -191,7 +191,7 @@ describe('entries', () => {
     add('bolt', { quantity: 2 })
     add('sol ring')
     const cardsIn = (id: number) => listCollections(db).find((collection) => collection.id === id)?.cards
-    expect(() => moveAll(db, UNSORTED, 99)).toThrow('Diese Kollektion gibt es nicht mehr.')
+    expect(() => moveAll(db, UNSORTED, 99)).toThrow('This collection no longer exists.')
     expect(cardsIn(UNSORTED)).toBe(3)
     const box = createCollection(db, 'Box')
     expect(moveAll(db, UNSORTED, box.id)).toHaveLength(2)
@@ -204,7 +204,7 @@ describe('entries', () => {
     const box = createCollection(db, 'Box')
     add('bolt', { collectionId: box.id, quantity: 4 })
     add('sol ring', { collectionId: box.id })
-    add('delver', { collectionId: createCollection(db, 'Ordner').id })
+    add('delver', { collectionId: createCollection(db, 'Binder').id })
     const search = (q: string, collection?: number) =>
       searchEntries(db, { ...entrySearchSchema.parse({ q, sort: 'name', desc: 'false' }), collection })
     expect(search('mv=1', box.id)).toMatchObject({ total: 2, cards: 5, value: expect.closeTo(4.66) })
@@ -226,6 +226,7 @@ describe('owned cards in the search', () => {
     ['owned<4 mv=1', ['Delver of Secrets // Insectile Aberration', 'Sol Ring']],
     ['owned:0 c:u', ['Delver of Secrets // Insectile Aberration']],
     ['in:ohne', ['Lightning Bolt', 'Sol Ring']],
+    ['in:unsorted', ['Lightning Bolt', 'Sol Ring']],
   ])('%s', (query, expected) => {
     expect(names(query)).toEqual(expected)
   })

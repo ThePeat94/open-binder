@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
 import { FINISHES, type Finish } from '../shared/collections.ts'
+import { UserError } from './errors.ts'
 import { toCents, toDay } from './priceSeries.ts'
 
 const API = 'https://mtgjson.com/api/v5'
@@ -64,7 +65,7 @@ export async function* readCardPrices(file: AsyncIterable<Uint8Array>): AsyncGen
     }
     if (depth >= 2) pieces.push(chunk.subarray(start))
   }
-  if (depth !== 0) throw new Error('Die Preisdatei von MTGJSON ist unvollständig.')
+  if (depth !== 0) throw new UserError({ id: 'incompletePrices' })
 }
 
 export function readEuroPrices(card: CardPrices): Record<Finish, DailyPrices> | null {
@@ -96,6 +97,6 @@ export async function readScryfallIds(file: Readable): Promise<Map<string, strin
     columns = { uuid: cells.indexOf('uuid'), scryfallId: cells.indexOf('scryfallId') }
     if (columns.uuid < 0 || columns.scryfallId < 0) break
   }
-  if (!ids.size) throw new Error('Die Kartenliste von MTGJSON hat ein unbekanntes Format.')
+  if (!ids.size) throw new UserError({ id: 'unknownCardList' })
   return ids
 }

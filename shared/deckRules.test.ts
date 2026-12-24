@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Format } from './api.ts'
 import { checkDeck } from './deckRules.ts'
 import type { DeckCard } from './decks.ts'
+import { textIn } from './messages.ts'
 import { deckCard } from './testing/deckCards.ts'
 
 const legend = (name: string, overrides: Parameters<typeof deckCard>[1] = {}) =>
   deckCard(name, { section: 'commander', typeLine: 'Legendary Creature — Elf', hasPower: true, ...overrides })
 const wastes = (quantity: number) => deckCard('Wastes', { typeLine: 'Basic Land', quantity })
-const messages = (format: Format | null, cards: DeckCard[]) => checkDeck(format, cards).map(({ message }) => message)
+const messages = (format: Format | null, cards: DeckCard[]) =>
+  checkDeck(format, cards).map(({ message }) => textIn('en', message))
 
 /** Fills the deck up to its size, so only the cards under test cause problems. */
 function check(format: Format, ...cards: DeckCard[]) {
@@ -24,9 +26,9 @@ describe('60 card formats', () => {
   it('finds missing cards, a large sideboard and a commander', () => {
     const side = Array.from({ length: 4 }, (_, i) => deckCard(`Side ${i}`, { section: 'side', quantity: 4 }))
     expect(messages('modern', [wastes(58), ...side, legend('Omnath')])).toEqual([
-      'Das Deck braucht noch 1 Karte.',
-      'Das Sideboard hat 16 Karten, erlaubt sind 15.',
-      '„Omnath“ kann in Modern kein Commander sein.',
+      'The deck needs 1 more card.',
+      'The sideboard has 16 cards, but only 15 are allowed.',
+      '“Omnath” cannot be a commander in Modern.',
     ])
   })
 
@@ -37,13 +39,17 @@ describe('60 card formats', () => {
       deckCard('Bolt', { section: 'side', quantity: 1 }),
       deckCard('Bolt', { section: 'maybe', quantity: 4 }),
     ]
-    expect(check('modern', ...copies)).toEqual(['„Bolt“ ist 5-mal im Deck, erlaubt sind 4.'])
+    expect(check('modern', ...copies)).toEqual(['“Bolt” is in the deck 5 times, but only 4 are allowed.'])
   })
 
   it.each([
     [30, 'A deck can have any number of cards named Rat Colony.', []],
     [7, 'A deck can have up to seven cards named Seven Dwarves.', []],
-    [10, 'A deck can have up to nine cards named Nazgûl.', ['„Nazgûl“ ist 10-mal im Deck, erlaubt sind 9.']],
+    [
+      10,
+      'A deck can have up to nine cards named Nazgûl.',
+      ['“Nazgûl” is in the deck 10 times, but only 9 are allowed.'],
+    ],
   ])('%i copies with "%s"', (quantity, oracleText, expected) => {
     const name = oracleText.match(/named (.*)\./)?.[1] ?? ''
     expect(check('modern', deckCard(name, { quantity, oracleText }))).toEqual(expected)
@@ -60,12 +66,12 @@ describe('60 card formats', () => {
         deckCard('Delver of Secrets // Insectile Aberration', { legality: 'not_legal' }),
       ),
     ).toEqual([
-      '„Black Lotus“ ist 2-mal im Deck, erlaubt ist 1 (beschränkt).',
-      '„Shahrazad“ ist in Vintage verboten.',
-      '„Delver of Secrets“ ist in Vintage nicht erlaubt.',
+      '“Black Lotus” is in the deck 2 times, but only 1 is allowed (restricted).',
+      '“Shahrazad” is banned in Vintage.',
+      '“Delver of Secrets” is not legal in Vintage.',
     ])
     expect(check('oldschool', deckCard('Bolt', { legality: 'not_legal', legalInOtherPrinting: true }))).toEqual([
-      '„Bolt“ ist in Old School nur in anderen Drucken erlaubt.',
+      '“Bolt” is only legal in other printings in Old School.',
     ])
   })
 
@@ -76,10 +82,10 @@ describe('60 card formats', () => {
 
 describe('commander', () => {
   it('wants exactly 100 different cards and one commander', () => {
-    expect(messages('commander', [wastes(97)])).toEqual(['Es fehlt ein Commander.', 'Das Deck braucht noch 3 Karten.'])
-    expect(messages('commander', [legend('Omnath'), wastes(100)])).toEqual(['Das Deck hat 1 Karte zu viel.'])
+    expect(messages('commander', [wastes(97)])).toEqual(['The deck needs a commander.', 'The deck needs 3 more cards.'])
+    expect(messages('commander', [legend('Omnath'), wastes(100)])).toEqual(['The deck has 1 card too many.'])
     expect(check('commander', legend('Omnath'), deckCard('Sol Ring', { quantity: 2 }))).toEqual([
-      '„Sol Ring“ ist 2-mal im Deck, erlaubt ist 1.',
+      '“Sol Ring” is in the deck 2 times, but only 1 is allowed.',
     ])
   })
 
@@ -101,7 +107,7 @@ describe('commander', () => {
     ['Creature — Elf', '', true, false],
   ])('%s with "%s" and power %s can lead: %s', (typeLine, oracleText, hasPower, allowed) => {
     expect(check('commander', legend('X', { typeLine, oracleText, hasPower }))).toEqual(
-      allowed ? [] : ['„X“ kann kein Commander sein.'],
+      allowed ? [] : ['“X” cannot be a commander.'],
     )
   })
 
@@ -121,7 +127,7 @@ describe('commander', () => {
     [{ oracleText: partner }, background, false],
   ])('%j and %j can lead together: %s', (first, second, allowed) => {
     expect(check('commander', legend('A', first), legend('B', second))).toEqual(
-      allowed ? [] : ['„A“ und „B“ dürfen nicht zusammen Commander sein.'],
+      allowed ? [] : ['“A” and “B” cannot be commanders together.'],
     )
   })
 
@@ -135,14 +141,14 @@ describe('commander', () => {
         deckCard('Helix', { colorIdentity: ['W', 'R'] }),
         deckCard('Charm', { colorIdentity: ['U', 'B', 'R'] }),
       ),
-    ).toEqual(['„Charm“ passt nicht zur Farbidentität des Commanders: Blau, Schwarz.'])
+    ).toEqual(['“Charm” does not fit the color identity of the Commander: Blue, Black.'])
   })
 
   it('allows only a companion in the sideboard', () => {
     const lurrus = { section: 'side' as const, oracleText: 'Companion — Each permanent card …\nLifelink' }
     expect(check('commander', legend('A'), deckCard('Lurrus', lurrus))).toEqual([])
     expect(check('commander', legend('A'), deckCard('Bolt', { section: 'side' }))).toEqual([
-      'Im Sideboard darf hier nur ein einzelner Gefährte (Companion) liegen.',
+      'The sideboard may only hold a single companion here.',
     ])
   })
 })
@@ -173,7 +179,7 @@ describe('commanders that change the deck rules', () => {
       deckCard(name, { typeLine: 'Instant', colorIdentity: [color], manaValue: 1 })
     const spells = [spell('Opt', 'U'), spell('Ponder', 'U'), spell('Duress', 'B')]
     expect(check('commander', legend('A', { oracleText: `Rulebreaker — ${rule}` }), ...spells)).toEqual([
-      '„Duress“ passt nicht zur Farbidentität des Commanders: Schwarz.',
+      '“Duress” does not fit the color identity of the Commander: Black.',
     ])
     const oracleText = 'Rulebreaker — A deck with this commander has no maximum deck size.'
     expect(messages('commander', [legend('A', { oracleText }), wastes(250)])).toEqual([])
@@ -184,7 +190,7 @@ describe('other formats with a commander', () => {
   it('lets a creature printed as uncommon lead in Pauper Commander', () => {
     const elf = { typeLine: 'Creature — Elf', legality: 'not_legal' as const }
     expect(check('paupercommander', legend('A', { ...elf, printedAsUncommon: true }))).toEqual([])
-    expect(check('paupercommander', legend('A', elf))).toEqual(['„A“ kann kein Commander sein.'])
+    expect(check('paupercommander', legend('A', elf))).toEqual(['“A” cannot be a commander.'])
   })
 
   it('lets planeswalkers lead in Brawl and gives colorless ones a single basic land type', () => {
@@ -192,7 +198,7 @@ describe('other formats with a commander', () => {
     const basic = (name: string, color: 'G' | 'U', quantity: number) =>
       deckCard(name, { typeLine: `Basic Land — ${name}`, colorIdentity: [color], quantity })
     expect(check('brawl', karn, basic('Forest', 'G', 30), basic('Island', 'U', 2))).toEqual([
-      '„Island“ passt nicht zur Farbidentität des Commanders: Blau.',
+      '“Island” does not fit the color identity of the Commander: Blue.',
     ])
   })
 
@@ -200,10 +206,10 @@ describe('other formats with a commander', () => {
     const walker = legend('Chandra', { typeLine: 'Legendary Planeswalker — Chandra', colorIdentity: ['R'] })
     const spell = legend('Bolt', { typeLine: 'Instant', colorIdentity: ['R'] })
     expect(check('oathbreaker', walker, spell)).toEqual([])
-    expect(check('oathbreaker', walker)).toEqual(['Es fehlt ein Spontanzauber oder eine Hexerei als Signature Spell.'])
-    expect(check('oathbreaker', spell)).toEqual(['Es fehlt ein Planeswalker als Oathbreaker.'])
+    expect(check('oathbreaker', walker)).toEqual(['The deck needs an instant or a sorcery as signature spell.'])
+    expect(check('oathbreaker', spell)).toEqual(['The deck needs a planeswalker as Oathbreaker.'])
     expect(check('oathbreaker', walker, spell, legend('Elf'))).toEqual([
-      '„Elf“ kann weder Oathbreaker noch Signature Spell sein.',
+      '“Elf” can be neither Oathbreaker nor signature spell.',
     ])
   })
 })

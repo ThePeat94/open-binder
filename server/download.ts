@@ -1,13 +1,15 @@
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
+import type { Message } from '../shared/messages.ts'
+import { UserError } from './errors.ts'
 
 export const HEADERS = { 'User-Agent': 'MtgDeckTracker/0.1', Accept: 'application/json;q=0.9,*/*;q=0.8' }
 
-/** Requests files of one service, which is named in every error message. */
+/** Requests files of one service, which every error message names. */
 export function createDownloader(service: string, fetchImpl: typeof fetch) {
   async function request(url: string): Promise<Response> {
     const response = await fetchImpl(url, { headers: HEADERS })
-    if (!response.ok) throw new Error(`${service} antwortet mit Status ${response.status}.`)
+    if (!response.ok) throw new UserError({ id: 'serviceStatus', service, status: response.status })
     return response
   }
 
@@ -16,17 +18,18 @@ export function createDownloader(service: string, fetchImpl: typeof fetch) {
     /** Streams a file, unpacked when it is a gzip file. */
     async open(url: string, onBytes: (received: number, size: number | null) => void = () => {}): Promise<Readable> {
       const { body, headers } = await request(url)
-      if (!body) throw new Error(`Der Download von ${service} war leer.`)
+      if (!body) throw new UserError({ id: 'emptyDownload', service })
       const size = Number(headers.get('content-length')) || null
       return gunzipIfNeeded(trackBytes(body, (received) => onBytes(received, size)))
     },
-    describeError(cause: unknown): string {
-      if (cause instanceof TypeError && cause.message === 'fetch failed') {
-        return `${service} ist nicht erreichbar. Prüfe die Internetverbindung.`
-      }
-      return cause instanceof Error ? cause.message : String(cause)
-    },
   }
+}
+
+export function describeError(service: string, cause: unknown): Message {
+  if (cause instanceof UserError) return cause.detail
+  const isConnectionLost = cause instanceof TypeError && ['fetch failed', 'terminated'].includes(cause.message)
+  if (isConnectionLost) return { id: 'serviceUnreachable', service }
+  return { id: 'jobFailed', details: cause instanceof Error ? cause.message : String(cause) }
 }
 
 async function* trackBytes(body: ReadableStream<Uint8Array>, onBytes: (total: number) => void) {

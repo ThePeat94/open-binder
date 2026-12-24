@@ -3,6 +3,7 @@ import { useDebouncedCallback } from '@mantine/hooks'
 import { IconSearch, IconX } from '@tabler/icons-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { parseQuery } from '../../../shared/query.ts'
+import { textOf } from '../../i18n.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import classes from './QueryInput.module.css'
 
@@ -82,7 +83,7 @@ export function QueryInput({ value, onChange, placeholder = 'Name oder z. B. t:g
       )}
       {problem && (
         <p id="query-problem" className={classes.problem}>
-          {problem}
+          {textOf(problem)}
         </p>
       )}
     </search>

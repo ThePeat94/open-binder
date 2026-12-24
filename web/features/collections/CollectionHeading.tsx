@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useDeleteCollection, useRenameCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { formatCards } from '../../format.ts'
+import { collectionName, formatCards } from '../../format.ts'
 import { ImportDialog } from './ImportDialog.tsx'
 
 /** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
@@ -17,7 +17,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
   const own = collection?.id === UNSORTED ? undefined : collection
   return (
     <Group mb="md" wrap="nowrap">
-      <PageTitle back={{ to: '/collections', label: 'Zur Übersicht' }}>{collection?.name ?? 'Alle Karten'}</PageTitle>
+      <PageTitle back={{ to: '/collections', label: 'Zur Übersicht' }}>{collectionName(collection)}</PageTitle>
       <Menu position="bottom-end" width={220}>
         <Menu.Target>
           <ActionIcon aria-label="Kollektion bearbeiten">
@@ -33,7 +33,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
           <Menu.Item
             component="a"
             href={`/api/export${collection ? `?collection=${collection.id}` : ''}`}
-            download={`${collection?.name ?? 'Alle Karten'}.csv`}
+            download={`${collectionName(collection)}.csv`}
             leftSection={<IconFileExport size={16} />}
           >
             Als CSV exportieren

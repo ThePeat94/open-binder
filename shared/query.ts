@@ -1,4 +1,5 @@
 import { COLORS, FORMATS, type Format, RARITIES, type Rarity } from './api.ts'
+import type { Message } from './messages.ts'
 
 export const TERM_KINDS = [
   'name',
@@ -28,7 +29,7 @@ export type Term = {
   end: number
   /** Where the value begins, so the search bar can color key and value differently. */
   valueStart: number
-  problem?: string
+  problem?: Message
 }
 
 const KEYS: Record<string, TermKind> = {
@@ -124,28 +125,28 @@ export function parseQuery(query: string): Term[] {
       end: start + whole.length,
       valueStart: start + whole.length - raw.length,
     }
-    const problem = kind === 'unknown' ? `„${key}“ ist kein Suchfeld.` : findProblem(term)
+    const problem: Message | undefined = kind === 'unknown' ? { id: 'unknownField', key: key ?? '' } : findProblem(term)
     return problem ? { ...term, problem } : term
   })
 }
 
-function findProblem({ kind, value }: Term): string | undefined {
+function findProblem({ kind, value }: Term): Message | undefined {
   switch (kind) {
     case 'color':
     case 'identity':
-      return parseColors(value) === null ? `„${value}“ ist keine Farbe. Nutze w, u, b, r, g oder c.` : undefined
+      return parseColors(value) === null ? { id: 'notAColor', value } : undefined
     case 'mv':
-      return Number.isNaN(Number(value)) ? `„${value}“ ist kein Manawert.` : undefined
+      return Number.isNaN(Number(value)) ? { id: 'notAManaValue', value } : undefined
     case 'rarity':
-      return parseRarities(value) === null ? `„${value}“ ist keine Seltenheit.` : undefined
+      return parseRarities(value) === null ? { id: 'notARarity', value } : undefined
     case 'format':
-      return parseFormat(value) === null ? `„${value}“ ist kein Format.` : undefined
+      return parseFormat(value) === null ? { id: 'notAFormat', value } : undefined
     case 'owned':
-      return Number.isNaN(Number(value)) ? `„${value}“ ist keine Anzahl.` : undefined
+      return Number.isNaN(Number(value)) ? { id: 'notAQuantity', value } : undefined
     case 'is':
-      return value === 'owned' ? undefined : 'Möglich ist nur is:owned.'
+      return value === 'owned' ? undefined : { id: 'onlyIsOwned' }
     case 'include':
-      return value === 'extras' ? undefined : 'Möglich ist nur include:extras.'
+      return value === 'extras' ? undefined : { id: 'onlyIncludeExtras' }
     default:
       return undefined
   }

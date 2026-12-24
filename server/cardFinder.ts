@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Format } from '../shared/api.ts'
+import type { Message } from '../shared/messages.ts'
 import { normalizeName } from './scryfall.ts'
 import { PRICE } from './summary.ts'
 
@@ -85,9 +86,9 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
   }
 }
 
-export function describeDifference({ differs, name }: FoundCard, set = '', number: string | null = null): string {
-  if (differs === 'name') return `Name unbekannt, nach Set und Nummer ist es „${name}“.`
-  return `Druck ${[set, number].filter(Boolean).join(' ')} nicht gefunden, einen anderen gewählt.`
+export function describeDifference({ differs, name }: FoundCard, set = '', number: string | null = null): Message {
+  if (differs === 'name') return { id: 'otherName', card: name }
+  return { id: 'otherPrinting', printing: [set, number].filter(Boolean).join(' ') }
 }
 
 /** Sets by their code and by their name. */

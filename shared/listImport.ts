@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { newEntrySchema } from './collections.ts'
+import type { Message } from './messages.ts'
 
 export const listInputSchema = z.object({
   /** A CSV file of another app, or a list with one card per line. */
@@ -18,7 +19,7 @@ export type ListInput = z.infer<typeof listInputSchema>
 
 export type ListFolder = { id: string; name: string; kind: string; cards: number; isChosen: boolean }
 
-export type ListProblem = { line: number; text: string; message: string; added: boolean }
+export type ListProblem = { line: number; text: string; message: Message; added: boolean }
 
 export type ListPreview = {
   /** The app that wrote the file, if its columns show that. */

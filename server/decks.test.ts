@@ -40,16 +40,16 @@ describe('decks', () => {
 
   it('changes name, format and whether it is built separately', () => {
     const deck = newDeck()
-    updateDeck(db, deck, { name: 'Rot' })
-    expect(updateDeck(db, deck, { format: null })).toMatchObject({ name: 'Rot', format: null, built: false })
-    expect(updateDeck(db, deck, { built: true })).toMatchObject({ name: 'Rot', format: null, built: true })
+    updateDeck(db, deck, { name: 'Red' })
+    expect(updateDeck(db, deck, { format: null })).toMatchObject({ name: 'Red', format: null, built: false })
+    expect(updateDeck(db, deck, { built: true })).toMatchObject({ name: 'Red', format: null, built: true })
   })
 
   it('copies a deck that then changes on its own', () => {
     const deck = builtDeck()
     add(deck, 'bolt', 4)
-    const copy = copyDeck(db, deck)
-    expect(copy).toMatchObject({ name: 'Burn (Kopie)', format: 'modern', built: false })
+    const copy = copyDeck(db, deck, 'Burn 2')
+    expect(copy).toMatchObject({ name: 'Burn 2', format: 'modern', built: false })
     add(copy.id, 'bolt', -4)
     expect([contents(deck), contents(copy.id)]).toEqual([['main 4 Lightning Bolt (clu)'], []])
   })
@@ -59,7 +59,7 @@ describe('decks', () => {
     add(deck, 'bolt')
     deleteDeck(db, deck)
     expect(db.prepare('SELECT count(*) AS n FROM deck_cards').get()).toEqual({ n: 0 })
-    expect(() => getDeck(db, deck)).toThrow('Dieses Deck gibt es nicht mehr.')
+    expect(() => getDeck(db, deck)).toThrow('This deck no longer exists.')
   })
 })
 
@@ -87,7 +87,7 @@ describe('changes', () => {
       { cardId: cardId('sol ring'), section: 'main' as const, quantity: 1 },
       { cardId: cardId('bolt'), section: 'main' as const, quantity: -1 },
     ]
-    expect(() => changeDeck(db, deck, changes)).toThrow('„Lightning Bolt“ ist nicht mehr so oft im Deck.')
+    expect(() => changeDeck(db, deck, changes)).toThrow('The deck no longer has that many copies of “Lightning Bolt”.')
     expect(contents(deck)).toEqual([])
   })
 })
@@ -196,14 +196,17 @@ describe('routes', () => {
     const changes = [{ cardId: cardId('bolt'), section: 'main', quantity: 4 }]
     expect((await request('POST', '/api/decks/1/cards', { changes })).json()).toMatchObject({ cards: 4 })
     expect((await request('PATCH', '/api/decks/1', { format: 'pauper' })).json()).toMatchObject({ format: 'pauper' })
-    expect((await request('POST', '/api/decks/1/copy')).json()).toMatchObject({ id: 2, name: 'Burn (Kopie)' })
+    expect((await request('POST', '/api/decks/1/copy', { name: 'Burn 2' })).json()).toMatchObject({
+      id: 2,
+      name: 'Burn 2',
+    })
     expect((await request('DELETE', '/api/decks/1')).statusCode).toBe(204)
     expect((await request('GET', '/api/decks')).json()).toMatchObject([{ id: 2, cards: 4 }])
   })
 
   it.each([
     ['POST', '/api/decks', { name: ' ' }],
-    ['PATCH', '/api/decks/1', { format: 'skat' }],
+    ['PATCH', '/api/decks/1', { format: 'poker' }],
     ['POST', '/api/decks/1/cards', { changes: [{ cardId: 'x', section: 'main', quantity: 0 }] }],
     ['POST', '/api/decks/1/cards', { changes: [{ cardId: 'x', section: 'hand', quantity: 1 }] }],
   ] as const)('rejects %s %s with %j', async (method, url, payload) => {
@@ -216,9 +219,9 @@ describe('rules', () => {
     const deck = newDeck()
     add(deck, 'bolt', 60)
     add(deck, 'sol ring')
-    expect(getDeck(db, deck).problems.map(({ message }) => message)).toEqual([
-      '„Lightning Bolt“ ist 60-mal im Deck, erlaubt sind 4.',
-      '„Sol Ring“ ist in Modern nicht erlaubt.',
+    expect(getDeck(db, deck).problems.map(({ message }) => message)).toMatchObject([
+      { id: 'tooManyCopies', card: 'Lightning Bolt', copies: 60, limit: 4 },
+      { id: 'notLegal', card: 'Sol Ring', format: 'modern' },
     ])
     expect(listDecks(db)[0]?.problems).toHaveLength(2)
     updateDeck(db, deck, { format: null })
@@ -227,9 +230,9 @@ describe('rules', () => {
 
   it('knows that old printings are allowed in Old School', () => {
     db.exec(`UPDATE cards SET legalities = '{"oldschool":"legal"}' WHERE set_code = 'lea'`)
-    const deck = createDeck(db, { name: 'Alt', format: 'oldschool' }).id
+    const deck = createDeck(db, { name: 'Old', format: 'oldschool' }).id
     add(deck, 'bolt s:clu')
-    expect(getDeck(db, deck).problems.at(-1)?.message).toContain('nur in anderen Drucken erlaubt')
+    expect(getDeck(db, deck).problems.at(-1)?.message.id).toBe('legalInOtherPrinting')
     changeDeck(db, deck, [
       { cardId: cardId('bolt s:clu'), section: 'main', quantity: -1 },
       { cardId: cardId('bolt s:lea'), section: 'main', quantity: 1 },

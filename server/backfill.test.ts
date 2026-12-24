@@ -137,16 +137,16 @@ describe('createBackfill', () => {
     await recordOwnDay('2026-12-23', 3)
     const backfill = createBackfill(db, fakeMtgjson(file))
     await backfill.run()
-    expect(backfill.status().error).toBe('MTGJSON liefert keine Cardmarket-Preise in Euro.')
+    expect(backfill.status().error).toEqual({ id: 'noEuroPrices' })
   })
 
   it('reports an unknown card list and missing cards', async () => {
     const backfill = createBackfill(db, fakeMtgjson(allPrices({}), 'id,name\n1,Bolt'))
     await backfill.run()
-    expect(backfill.status()).toMatchObject({ state: 'failed', error: 'Lade zuerst alle Karten.', from: null })
+    expect(backfill.status()).toMatchObject({ state: 'failed', error: { id: 'loadCardsFirst' }, from: null })
     await recordOwnDay('2026-12-23', 3)
     await backfill.run()
-    expect(backfill.status().error).toBe('Die Kartenliste von MTGJSON hat ein unbekanntes Format.')
+    expect(backfill.status().error).toEqual({ id: 'unknownCardList' })
   })
 })
 
@@ -172,6 +172,6 @@ describe('readCardPrices', () => {
     const cut = (async function* () {
       yield Buffer.from('{"meta": {}, "data": {"a": {}, "b": {')
     })()
-    await expect(readAll(cut)).rejects.toThrow('unvollständig')
+    await expect(readAll(cut)).rejects.toThrow('incomplete')
   })
 })

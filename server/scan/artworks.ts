@@ -1,9 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
+import type { Message } from '../../shared/messages.ts'
 import type { ArtworkStatus } from '../../shared/scan/api.ts'
 import { HASH_BITS, type Hash, hashArtwork } from '../../shared/scan/hash.ts'
 import { getMeta, lacksIllustrations, setMeta, transaction } from '../db.ts'
-import { HEADERS } from '../download.ts'
+import { describeError, HEADERS } from '../download.ts'
 import { UserError } from '../errors.ts'
 import { createHashIndex, type HashIndex } from './nearest.ts'
 
@@ -30,7 +31,7 @@ export function createArtworkIndex(db: DatabaseSync, fetchImpl: typeof fetch = f
   let current: Promise<void> | null = null
   let progress = { artworks: 0, hashed: 0 }
   let skipped = 0
-  let error: string | null = null
+  let error: Message | null = null
   let index: HashIndex<Artwork> | null = null
 
   const needsCardData = () => lacksIllustrations(db) || !db.prepare('SELECT 1 FROM cards LIMIT 1').get()
@@ -71,12 +72,11 @@ export function createArtworkIndex(db: DatabaseSync, fetchImpl: typeof fetch = f
     hashes()
     await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, work))
     if (batch.length) save()
-    if (stop)
-      throw new Error('Die Bilder lassen sich gerade nicht laden. Prüfe die Internetverbindung.', { cause: stop })
+    if (stop) throw new UserError({ id: 'picturesUnreachable' })
   }
 
   function run(): Promise<void> {
-    if (needsCardData()) throw new UserError('Aktualisiere zuerst einmal die Kartendaten.', 409)
+    if (needsCardData()) throw new UserError({ id: 'updateCardsFirst' }, 409)
     setMeta(db, STARTED, 'true')
     current ??= (async () => {
       progress = countArtworks(db)
@@ -85,7 +85,7 @@ export function createArtworkIndex(db: DatabaseSync, fetchImpl: typeof fetch = f
       try {
         await load()
       } catch (cause) {
-        error = cause instanceof Error ? cause.message : String(cause)
+        error = describeError('Scryfall', cause)
       } finally {
         current = null
       }
@@ -154,12 +154,12 @@ const toBlob = (hash: Hash) => new Uint8Array(hash.buffer, hash.byteOffset, HASH
 
 async function download(fetchImpl: typeof fetch, url: string, retryDelay: number): Promise<ArrayBuffer> {
   const { protocol, hostname } = new URL(url)
-  if (protocol !== 'https:' || !hostname.endsWith('.scryfall.io')) throw new Error(`Unerwartete Bildadresse: ${url}`)
+  if (protocol !== 'https:' || !hostname.endsWith('.scryfall.io')) throw new Error(`Unexpected picture address: ${url}`)
   for (let attempt = 1; ; attempt++) {
     const response = await fetchImpl(url, { headers: HEADERS, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT) })
     if (response.ok) return response.arrayBuffer()
     const isTemporary = response.status === 429 || response.status >= 500
-    if (!isTemporary || attempt === 3) throw new Error(`Scryfall antwortet mit Status ${response.status}.`)
+    if (!isTemporary || attempt === 3) throw new Error(`Scryfall answers with ${response.status}.`)
     await new Promise((resolve) => setTimeout(resolve, retryDelay * attempt))
   }
 }

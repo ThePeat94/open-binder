@@ -86,7 +86,7 @@ test('reads the card pictures once, then collects every card in front of the cam
       .prepare('SELECT DISTINCT name FROM entries JOIN collections ON collections.id = collection_id')
       .all()
       .map(({ name }) => name)
-  expect(places()).toEqual(['Ohne Kollektion'])
+  expect(places()).toEqual(['Unsorted'])
 
   await list.getByRole('button', { name: 'Zu Kollektion hinzufügen' }).click()
   const dialog = page.getByRole('dialog', { name: '3 Karten hinzufügen' })
@@ -99,7 +99,7 @@ test('reads the card pictures once, then collects every card in front of the cam
 
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(page.getByRole('button', { name: '3 Karten gescannt' })).toBeVisible()
-  expect(places()).toEqual(['Ohne Kollektion'])
+  expect(places()).toEqual(['Unsorted'])
   if (isMobile) await page.getByRole('button', { name: '3 Karten gescannt' }).click()
   await list.getByText('Halosul Halnor').click()
   await expect(panel(page).getByRole('heading', { name: '1× in deiner Sammlung' })).toBeVisible()

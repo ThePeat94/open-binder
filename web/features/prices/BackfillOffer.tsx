@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Progress } from '@mantine/core'
 import { IconDownload } from '@tabler/icons-react'
 import { useBackfill } from '../../api/prices.ts'
+import { textOf } from '../../i18n.ts'
 import { Note } from './Note.tsx'
 
 /** A few missing days are normal: the app does not run every day, and MTGJSON can lack some as well. */
@@ -20,7 +21,7 @@ export function BackfillOffer() {
   if (status.missingDays < WORTH_A_DOWNLOAD) return null
   return (
     <Box mt="md">
-      {status.error && <Alert color="red" title={status.error} mb="sm" />}
+      {status.error && <Alert color="red" title={textOf(status.error)} mb="sm" />}
       <Button h={{ base: 40, sm: 36 }} variant="default" leftSection={<IconDownload size={16} />} onClick={start}>
         Preise der letzten 90 Tage laden
       </Button>

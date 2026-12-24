@@ -2,7 +2,8 @@ import { Button, Checkbox, Group, Modal, Stack, Textarea, TextInput } from '@man
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import type { Format } from '../../../shared/api.ts'
-import type { Deck } from '../../../shared/decks.ts'
+import { type Deck, MAX_DECK_NAME } from '../../../shared/decks.ts'
+import { parseDeckText } from '../../../shared/deckText.ts'
 import { useCreateDeck, useImportDeckText } from '../../api/decks.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { FormatSelect } from './FormatSelect.tsx'
@@ -35,6 +36,7 @@ function NewDeckForm() {
   const [text, setText] = useState('')
   const [name, setName] = useState('')
   const [format, setFormat] = useState<Format | null>(null)
+  const suggestedName = parseDeckText(text).name?.slice(0, MAX_DECK_NAME) || 'Neues Deck'
   const openDeck = (id: number) => void navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })
   const create = useCreateDeck(({ id, problems }) => problems.length === 0 && openDeck(id))
 
@@ -46,7 +48,7 @@ function NewDeckForm() {
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        create.mutate({ text, format, ...(name.trim() && { name: name.trim() }) })
+        create.mutate({ text, format, name: name.trim() || suggestedName })
       }}
     >
       <Stack gap="sm">
@@ -54,8 +56,8 @@ function NewDeckForm() {
         <Group grow align="end">
           <TextInput
             label="Name"
-            placeholder="Neues Deck"
-            maxLength={80}
+            placeholder={suggestedName}
+            maxLength={MAX_DECK_NAME}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />

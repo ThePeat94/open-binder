@@ -54,7 +54,7 @@ describe('createArtworkIndex', () => {
     expect(index.status()).toMatchObject({
       state: 'failed',
       hashed: 0,
-      error: 'Die Bilder lassen sich gerade nicht laden. Prüfe die Internetverbindung.',
+      error: { id: 'picturesUnreachable' },
     })
     expect(offline.mock.calls.length).toBeLessThan(40)
   })
@@ -107,5 +107,5 @@ it('asks for new card data when the cards have no pictures yet', async () => {
   expect((await app.inject('/api/scan/artworks')).json()).toMatchObject({ needsCardData: true, artworks: 0 })
   const start = await app.inject({ method: 'POST', url: '/api/scan/artworks' })
   expect(start.statusCode).toBe(409)
-  expect(start.json()).toEqual({ message: 'Aktualisiere zuerst einmal die Kartendaten.' })
+  expect(start.json()).toEqual({ error: { id: 'updateCardsFirst' } })
 })

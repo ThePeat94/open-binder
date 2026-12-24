@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CardSummary } from '../api.ts'
+import type { Message } from '../messages.ts'
 import { HASH_BITS } from './hash.ts'
 
 export const MAX_HASHES = 64
@@ -41,7 +42,7 @@ export type ScanResult = {
 export type ArtworkStatus = {
   state: 'idle' | 'running' | 'failed'
   percent: number
-  error: string | null
+  error: Message | null
   artworks: number
   hashed: number
   /** Pictures that could not be loaded in the last run. The next run tries them again. */

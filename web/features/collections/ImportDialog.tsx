@@ -11,6 +11,7 @@ import { describeError } from '../../api/request.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
 import { ProblemLine, ProblemLines } from '../../components/ProblemLines.tsx'
 import { formatCards, formatCount } from '../../format.ts'
+import { textOf } from '../../i18n.ts'
 import { readTextFile } from '../../readTextFile.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import classes from './ImportDialog.module.css'
@@ -329,7 +330,7 @@ function ProblemSection({ title, problems }: { title: string; problems: ListProb
       <Text fw={700}>{title}</Text>
       <ProblemLines>
         {problems.slice(0, MAX_PROBLEMS).map(({ line, text, message, added }) => (
-          <ProblemLine key={line} line={line} text={text} message={message} isSolved={added} />
+          <ProblemLine key={line} line={line} text={text} message={textOf(message)} isSolved={added} />
         ))}
       </ProblemLines>
       {problems.length > MAX_PROBLEMS && (

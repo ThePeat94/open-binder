@@ -2,6 +2,7 @@ import { randomInt, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { FastifyInstance } from 'fastify'
+import { UserError } from './errors.ts'
 
 const COOKIE = 'deck_tracker_key'
 const ONE_YEAR = 60 * 60 * 24 * 365
@@ -25,7 +26,7 @@ export function loadAccessKey(file: string): string {
 }
 
 /** Lets only devices in that opened the link with the key once. */
-export function requireAccessKey(app: FastifyInstance, accessKey: string, isHosted = false): void {
+export function requireAccessKey(app: FastifyInstance, accessKey: string, isHosted: boolean): void {
   let failures: number[] = []
 
   app.addHook('onRequest', async (request, reply) => {
@@ -48,7 +49,7 @@ export function requireAccessKey(app: FastifyInstance, accessKey: string, isHost
       }
       failures.push(now)
     }
-    if (url.pathname.startsWith('/api/')) return reply.code(401).send({ message: 'Dieses Gerät ist nicht verbunden.' })
+    if (url.pathname.startsWith('/api/')) throw new UserError({ id: 'notConnected' }, 401)
     return reply
       .code(401)
       .type('text/html; charset=utf-8')

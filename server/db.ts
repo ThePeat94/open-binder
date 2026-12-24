@@ -113,6 +113,11 @@ const MIGRATIONS = [
     SELECT 0, iif(count(*) = 0, 'Ohne Kollektion', 'Ohne Kollektion (Scans)')
     FROM collections WHERE name = 'Ohne Kollektion';
   `,
+  `
+  UPDATE collections
+    SET name = iif(EXISTS (SELECT 1 FROM collections WHERE id != 0 AND name = 'Unsorted'), 'Unsorted (scans)', 'Unsorted')
+    WHERE id = 0;
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */

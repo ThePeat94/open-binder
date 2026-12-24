@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import type { Entry, Finish } from './collections.ts'
 import type { CardDeck } from './decks.ts'
+import type { Message } from './messages.ts'
 
 export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export type Color = (typeof COLORS)[number]
-export const COLOR_LABEL: Record<Color, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' }
 
 export const RARITIES = ['common', 'uncommon', 'rare', 'mythic', 'special', 'bonus'] as const
 export type Rarity = (typeof RARITIES)[number]
@@ -117,7 +117,7 @@ export type SetInfo = { code: string; name: string; releasedAt: string; cards: n
 export type ImportStatus = {
   state: 'idle' | 'running' | 'failed'
   percent: number
-  error: string | null
+  error: Message | null
   cards: number
   dataFrom: string | null
 }
