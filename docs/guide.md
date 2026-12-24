@@ -57,6 +57,14 @@ If the app cannot read the small print, it says “Printing guessed” and you t
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
 works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
+## Find the cards missing from a set
+
+- Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers.
+- With other filters: choose the set under **Cards**, sort by **Number in set** and select **Missing**. This hides
+  cards that you own from another set. To see them too, turn on **Show every printing**.
+
+A collection can be sorted by number as well. Cards from several sets stay together by set, with the newest set first.
+
 ## Import cards from other apps
 
 1. Export your collection as a CSV file in the other app. In ManaBox, use the menu at the top right of the collection.

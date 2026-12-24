@@ -40,6 +40,7 @@ export const t = defineMessages({
 
     recentlyAdded: 'Recently added',
     newest: 'Newest',
+    numberInSet: 'Number in set',
     manaValue: 'Mana value',
     searchIn: (collection: string) => `Search in “${collection}”`,
     showCards: (cards: string) => `Show ${cards}`,
@@ -148,6 +149,7 @@ export const t = defineMessages({
 
     recentlyAdded: 'Zuletzt dazu',
     newest: 'Neueste',
+    numberInSet: 'Nummer im Set',
     manaValue: 'Manawert',
     searchIn: (collection) => `In „${collection}“ suchen`,
     showCards: (cards) => `${cards} zeigen`,

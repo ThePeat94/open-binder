@@ -77,7 +77,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           key: card.id,
           card,
           count: count(card),
-          note: formatPrice(card.price),
+          note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
           action: <AddButton label={t.addCard(card.name)} onClick={() => add(card)} />,
         }))}
         selectedId={selectedId}

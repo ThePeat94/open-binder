@@ -3,34 +3,36 @@ import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort 
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { listCardDecks } from './deckNeeds.ts'
+import { numberOrder } from './numberOrder.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
-const SORT_COLUMN: Record<Sort, string> = {
+const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
   name: 'search_name',
   cmc: 'cmc',
   price: 'price',
   released: 'released_at',
-  number: 'number',
 }
 
 export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const { sql, params } = toCondition(search.q, search.prints)
-  const order = `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, released_at DESC, id`
+  const order =
+    search.sort === 'number'
+      ? numberOrder(search.desc)
+      : `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, released_at DESC`
   const matches = db
     .prepare(
       `WITH matches AS (
          SELECT substr(max(preference), -36) AS id, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
-                coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings,
-                min(CAST(ltrim(collector_number, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-') AS INTEGER)) AS number
+                coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings
          FROM cards
          WHERE ${sql}
          GROUP BY ${search.prints ? 'id' : 'oracle_id'}
        )
        SELECT id, price, printings, count(*) OVER () AS total
-       FROM matches
-       ORDER BY ${order}
+       FROM matches ${search.sort === 'number' ? 'JOIN cards USING (id)' : ''}
+       ORDER BY ${order}, id
        LIMIT ? OFFSET ?`,
     )
     .all(...params, search.limit, search.offset) as {

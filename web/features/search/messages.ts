@@ -17,6 +17,7 @@ export const t = defineMessages({
     price: 'Price',
     manaValue: 'Mana value',
     newest: 'Newest',
+    numberInSet: 'Number in set',
 
     collection: 'Collection',
     all: 'All',
@@ -59,6 +60,7 @@ export const t = defineMessages({
     price: 'Preis',
     manaValue: 'Manawert',
     newest: 'Neueste',
+    numberInSet: 'Nummer im Set',
 
     collection: 'Sammlung',
     all: 'Alle',

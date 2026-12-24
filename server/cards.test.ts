@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { type CardSearch, cardSearchSchema } from '../shared/api.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import { openDb } from './db.ts'
-import { insertCards, sampleCards } from './testing/cards.ts'
+import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
 
@@ -73,18 +73,58 @@ describe('searchCards', () => {
     expect(names('', { sort: 'price', desc: true }).at(-1)).toBe('Sol Ring')
   })
 
-  it('sorts by collector number, not by text', () => {
-    db.exec(
-      `UPDATE cards SET collector_number = CASE name WHEN 'Sol Ring' THEN '9' WHEN 'Bloodbraid Elf' THEN 'A-10' ELSE '100' END`,
-    )
-    expect(names('', { sort: 'number' }).slice(0, 2)).toEqual(['Sol Ring', 'Bloodbraid Elf'])
-  })
-
   it('pages through the results with a stable total', () => {
     const first = search('', { limit: 2 })
     const second = search('', { limit: 2, offset: 2 })
     expect([first.total, second.total]).toEqual([5, 5])
     expect(new Set([...first.cards, ...second.cards].map((card) => card.id)).size).toBe(4)
+  })
+})
+
+describe('searchCards by number', () => {
+  beforeEach(() => db.exec('DELETE FROM cards'))
+
+  const insert = (set: string, released_at: string, numbers: string[], name?: string) =>
+    insertCards(
+      db,
+      numbers.map((collector_number) => scryfallCard({ set, released_at, collector_number, ...(name && { name }) })),
+    )
+  const numbers = (q: string, options?: Partial<CardSearch>) =>
+    search(q, { sort: 'number', ...options }).cards.map((card) => `${card.setCode} ${card.collectorNumber}`)
+
+  it.each([
+    [['7', 'A-10', '12', '12a', '12b', 'DMR-12', '100', 'M11-120', '2X2-134', '141', '141★', 'TD0-A144']],
+    [['2020-3', '2020-10', '2021-1']],
+    [['bk9', 'bk140', 'bk140sb']],
+  ])('counts %j in this order', (ordered) => {
+    insert('tst', '2024-01-01', ordered.toReversed())
+    expect(numbers('')).toEqual(ordered.map((number) => `tst ${number}`))
+    expect(numbers('', { desc: true })).toEqual(ordered.toReversed().map((number) => `tst ${number}`))
+  })
+
+  it('keeps sets apart, newest first, in both directions', () => {
+    insert('old', '2020-01-01', ['1', '2'])
+    insert('zzz', '2024-01-01', ['1', '2'])
+    insert('aaa', '2024-01-01', ['1', '2'])
+    expect(numbers('')).toEqual(['aaa 1', 'aaa 2', 'zzz 1', 'zzz 2', 'old 1', 'old 2'])
+    expect(numbers('', { desc: true })).toEqual(['aaa 2', 'aaa 1', 'zzz 2', 'zzz 1', 'old 2', 'old 1'])
+  })
+
+  it('keeps a set together when its cards came out on several days', () => {
+    insert('sld', '2019-12-03', ['1', '3'])
+    insert('sld', '2026-01-01', ['2'])
+    insert('mid', '2021-09-24', ['1'])
+    expect(numbers('')).toEqual(['mid 1', 'sld 1', 'sld 2', 'sld 3'])
+  })
+
+  it('uses the number and the set of the printing it shows', () => {
+    insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
+    insert('new', '2024-01-01', ['50'], 'Llanowar Elves')
+    insert('old', '2020-01-01', ['3'])
+    insert('new', '2024-01-01', ['7'])
+    expect(numbers('')).toEqual(['new 7', 'new 50', 'old 3'])
+    expect(numbers('s:old')).toEqual(['old 1', 'old 3'])
+    expect(numbers('', { prints: true })).toEqual(['new 7', 'new 50', 'old 1', 'old 3'])
   })
 })
 

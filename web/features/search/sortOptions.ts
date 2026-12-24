@@ -6,4 +6,5 @@ export const SORT_OPTIONS: { value: Sort; label: string; descFirst?: boolean }[]
   { value: 'name', label: t.name },
   { value: 'cmc', label: t.manaValue },
   { value: 'price', label: t.price, descFirst: true },
+  { value: 'number', label: t.numberInSet },
 ]

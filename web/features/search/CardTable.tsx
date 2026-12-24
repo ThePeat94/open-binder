@@ -64,6 +64,9 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
               >
                 {card.name}
               </UnstyledButton>
+              <span className={classes.details}>
+                {card.setCode.toUpperCase()} #{card.collectorNumber}
+              </span>
             </Table.Td>
             <Table.Td className={classes.cost}>
               <ManaText text={card.manaCost} />
@@ -72,7 +75,7 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
               {card.typeLine}
             </Table.Td>
             <Table.Td visibleFrom="sm" className={`${classes.quiet} mono`} title={card.setName}>
-              {card.setCode.toUpperCase()}
+              {card.setCode.toUpperCase()} #{card.collectorNumber}
             </Table.Td>
             <Table.Td visibleFrom="md" style={{ color: `var(--rarity-${card.rarity})` }}>
               {RARITY_LABEL[card.rarity]}

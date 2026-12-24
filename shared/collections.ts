@@ -11,7 +11,7 @@ export type Condition = (typeof CONDITIONS)[number]
 export const LANGUAGES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'ja', 'ko', 'ru', 'zhs', 'zht'] as const
 export type Language = (typeof LANGUAGES)[number]
 
-export const ENTRY_SORTS = ['added', 'name', 'quantity', 'cmc', 'price', 'released'] as const
+export const ENTRY_SORTS = ['added', 'name', 'quantity', 'cmc', 'price', 'released', 'number'] as const
 export type EntrySort = (typeof ENTRY_SORTS)[number]
 
 /** The place for cards that are in none of the user's collections. It always exists and stays as it is. */

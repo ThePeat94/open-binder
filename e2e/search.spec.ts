@@ -59,6 +59,20 @@ test('opens a card, switches the printing and closes with the back button', asyn
   await expect(search(page)).toHaveValue('bolt')
 })
 
+test('sorts a set by number and shows the numbers', async ({ page, db }) => {
+  insertCards(
+    db,
+    ['10', '12b', '9', '12a'].map((collector_number) => scryfallCard({ set: 'blb', collector_number })),
+  )
+  await page.goto('/cards?q=s:blb')
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
+  await page.getByRole('option', { name: 'Number in set' }).click()
+  const numbers = page.getByRole('main').getByText(/^#/)
+  await expect(numbers).toHaveText(['#9', '#10', '#12a', '#12b'])
+  await page.getByRole('button', { name: 'Sort descending' }).click()
+  await expect(numbers).toHaveText(['#12b', '#12a', '#10', '#9'])
+})
+
 test('loads more cards while scrolling', async ({ page, db }) => {
   insertCards(
     db,

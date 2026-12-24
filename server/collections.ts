@@ -15,6 +15,7 @@ import {
 import { toCondition } from './conditions.ts'
 import { transaction } from './db.ts'
 import { UserError } from './errors.ts'
+import { numberOrder } from './numberOrder.ts'
 import type { CardRow } from './scryfall.ts'
 import { toSummary } from './summary.ts'
 
@@ -22,7 +23,7 @@ const ENTRY_PRICE = `CASE finish WHEN 'foil' THEN eur_foil WHEN 'etched' THEN eu
 const ENTRY_COLUMNS = `entries.id, collection_id AS collectionId, collections.name AS collectionName,
   card_id AS cardId, finish, language, condition, quantity, ${ENTRY_PRICE} AS price`
 const ENTRY_TABLES = `entries JOIN collections ON collections.id = collection_id JOIN cards ON cards.id = card_id`
-const SORT_COLUMN: Record<EntrySort, string> = {
+const SORT_COLUMN: Record<Exclude<EntrySort, 'number'>, string> = {
   added: 'added_at',
   name: 'search_name',
   quantity: 'quantity',
@@ -88,10 +89,14 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
        FROM ${ENTRY_TABLES} ${where}`,
     )
     .get(...allParams) as { total: number; cards: number; value: number }
+  const order =
+    search.sort === 'number'
+      ? numberOrder(search.desc)
+      : `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name`
   const rows = db
     .prepare(
       `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} ${where}
-       ORDER BY ${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, entries.id
+       ORDER BY ${order}, entries.id
        LIMIT ? OFFSET ?`,
     )
     .all(...allParams, search.limit, search.offset) as Entry[]

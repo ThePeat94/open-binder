@@ -24,7 +24,7 @@ import {
 } from './collections.ts'
 import { openDb, replaceCards } from './db.ts'
 import { listTags, setCardTags } from './tags.ts'
-import { insertCards, sampleCards } from './testing/cards.ts'
+import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
 
@@ -210,6 +210,21 @@ describe('entries', () => {
     expect(search('mv=1', box.id)).toMatchObject({ total: 2, cards: 5, value: expect.closeTo(4.66) })
     expect(search('c:r', box.id).entries.map((entry) => entry.card.name)).toEqual(['Lightning Bolt'])
     expect(search('').total).toBe(3)
+  })
+
+  it('sorts by number inside each set, newest set first', () => {
+    const cards = [
+      { set: 'old', released_at: '2020-01-01', collector_number: '1' },
+      ...['100', '12b', 'A-10', '12a'].map((collector_number) => ({ set: 'new', collector_number })),
+    ].map(scryfallCard)
+    insertCards(db, cards)
+    for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id }))
+    const numbers = (desc: string) =>
+      searchEntries(db, entrySearchSchema.parse({ sort: 'number', desc })).entries.map(
+        ({ card }) => `${card.setCode} ${card.collectorNumber}`,
+      )
+    expect(numbers('false')).toEqual(['new A-10', 'new 12a', 'new 12b', 'new 100', 'old 1'])
+    expect(numbers('true')).toEqual(['new 100', 'new 12b', 'new 12a', 'new A-10', 'old 1'])
   })
 })
 

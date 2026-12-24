@@ -79,7 +79,7 @@ export function SearchPage() {
                 key: card.id,
                 card,
                 count: card.owned,
-                note: formatPrice(card.price),
+                note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
               }))}
               selectedId={selectedId}
               onSelect={open}

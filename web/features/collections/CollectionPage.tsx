@@ -1,7 +1,7 @@
 import { Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { type EntrySort, UNSORTED } from '../../../shared/collections.ts'
+import { type EntryPage, type EntrySort, UNSORTED } from '../../../shared/collections.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { useAddAllToCollection } from '../../api/collections.ts'
 import { collectionsQuery, entriesQuery } from '../../api/queries.ts'
@@ -30,6 +30,7 @@ const SORT_OPTIONS: { value: EntrySort; label: string; descFirst?: boolean }[] =
   { value: 'quantity', label: t.quantity, descFirst: true },
   { value: 'cmc', label: t.manaValue },
   { value: 'released', label: t.newest, descFirst: true },
+  { value: 'number', label: t.numberInSet },
 ]
 
 export function CollectionPage() {
@@ -105,7 +106,7 @@ export function CollectionPage() {
                   key: entry.id,
                   card: entry.card,
                   count: entry.quantity,
-                  note: entry.finish === 'nonfoil' ? formatPrice(entry.price) : FINISH_LABEL[entry.finish],
+                  note: describeEntry(entry, sort),
                 }))}
                 selectedId={selectedId}
                 onSelect={open}
@@ -118,4 +119,9 @@ export function CollectionPage() {
       )}
     </AppFrame>
   )
+}
+
+function describeEntry({ card, finish, price }: EntryPage['entries'][number], sort: EntrySort): string {
+  if (sort === 'number') return `#${card.collectorNumber}`
+  return finish === 'nonfoil' ? formatPrice(price) : FINISH_LABEL[finish]
 }
