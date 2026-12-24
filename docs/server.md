@@ -38,6 +38,8 @@ Ab jetzt gilt die Sammlung auf dem Server. Was du auf deinem Rechner änderst, k
 | `npm run server upload Datei` | Spielt eine Sicherung ein. Vorher fragt es nach                                  |
 | `npm run server link`         | Zeigt QR-Code und Link noch einmal                                               |
 
+Kürzer geht es mit `make deploy`, `make backup`, `make restore file=…` und `make link`. `make` allein zeigt alle Befehle.
+
 Eine Sicherung passiert nicht von selbst. Dafür eignen sich zusätzlich die automatischen Backups deines Anbieters.
 
 **Link in falsche Hände geraten?** Auf dem Server ausführen, danach ist jedes Gerät abgemeldet und `npm run server link` zeigt

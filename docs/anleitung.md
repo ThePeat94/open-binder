@@ -12,6 +12,8 @@ npm start
 Danach http://localhost:4600 öffnen und einmal **Alle Karten laden** klicken. Die Daten liegen in `data/cards.db`.
 Solange der Server läuft, holt er danach einmal am Tag selbst neue Kartendaten und merkt sich die Preise für den Preisverlauf.
 
+Alle Befehle gibt es auch kurz mit `make`, zum Beispiel `make phone`. `make` allein zeigt sie.
+
 ## Auf dem Handy
 
 ```sh

@@ -117,6 +117,8 @@ corrected the course. All five parts of the app date from 23 December 2026.
 | `npm run format`       | Format the code                                                               |
 | `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes            |
 
+`make` lists short forms for all commands, such as `make phone` or `make deploy`.
+
 To run it on your own server behind nginx, see the German guide in [docs/server.md](docs/server.md).
 
 `PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
