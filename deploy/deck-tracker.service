@@ -1,0 +1,39 @@
+[Unit]
+Description=Deck Tracker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=deck-tracker
+WorkingDirectory=/opt/deck-tracker/app
+Environment=NODE_ENV=production
+Environment=DB_PATH=/var/lib/deck-tracker/cards.db
+Environment=PORT=4600
+ExecStart=/opt/deck-tracker/node/bin/node server/main.ts --hosted
+Restart=always
+RestartSec=5
+MemoryMax=1G
+
+StateDirectory=deck-tracker
+StateDirectoryMode=0700
+UMask=0077
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

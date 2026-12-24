@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "check": "npm run lint && npm run typecheck && npm test",
     "e2e": "vite build && playwright test",
+    "server": "bash deploy/server.sh",
     "scan:measure": "node bench/scan/measure.ts"
   },
   "dependencies": {

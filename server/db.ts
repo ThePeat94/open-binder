@@ -141,6 +141,7 @@ export function openDb(path: string): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys = ON')
+  db.exec('PRAGMA busy_timeout = 10000')
   const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
   for (const [index, sql] of MIGRATIONS.entries()) {
     if (index < user_version) continue
