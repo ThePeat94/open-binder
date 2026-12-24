@@ -38,7 +38,7 @@ async function recordMonth(db: DatabaseSync) {
 
 test('shows how the price of a card has changed', async ({ page, db }) => {
   await recordMonth(db)
-  await page.goto('/karten?q=bolt')
+  await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
   const curve = panel(page).getByRole('slider', { name: 'Preisverlauf von Lightning Bolt' })
   await expect(curve).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Normal 1,50\s€, Foil 5,50\s€$/)
@@ -48,7 +48,7 @@ test('shows how the price of a card has changed', async ({ page, db }) => {
 
 test('shows the value over time and the biggest price changes', async ({ page, db }) => {
   await recordMonth(db)
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   const value = page.getByRole('slider', { name: 'Wertverlauf' })
   await expect(value).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Wert 23,00\s€$/)
   await value.press('Home')
@@ -61,7 +61,7 @@ test('shows the value over time and the biggest price changes', async ({ page, d
 
   await movers.getByText('30 Tage').click()
   await movers.getByText('Euro', { exact: true }).click()
-  await expect(page).toHaveURL(/\/sammlung\?days=30&by=amount$/)
+  await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
   await page.reload()
   await expect(movers.getByText('Preis pro Karte am 23.11.2026 und am 23.12.2026')).toBeVisible()
   await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('-0,50 €')
@@ -69,12 +69,12 @@ test('shows the value over time and the biggest price changes', async ({ page, d
   await expect(panel(page).getByRole('slider', { name: 'Preisverlauf von Sol Ring' })).toBeVisible()
   await page.goBack()
   await expect(panel(page)).toBeHidden()
-  await expect(page).toHaveURL(/\/sammlung\?days=30&by=amount$/)
+  await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
 })
 
 test('unfolds the value over time of one collection and keeps it open', async ({ page, db }) => {
   const id = await recordMonth(db)
-  await page.goto(`/sammlung/${id}`)
+  await page.goto(`/collections/${id}`)
   const value = page.getByRole('slider', { name: 'Wertverlauf' })
   await expect(page.getByRole('button', { name: 'Wertverlauf' })).toHaveAttribute('aria-expanded', 'false')
   await expect(value).toBeHidden()
@@ -87,7 +87,7 @@ test('unfolds the value over time of one collection and keeps it open', async ({
 test('explains why there is no curve on the first day', async ({ page, db }) => {
   collect(db)
   await recordDay(db, '2026-12-23')
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await expect(page.getByText('Bisher sind nur die Preise vom 23.12.2026 gespeichert.')).toBeVisible()
   await expect(page.getByRole('slider')).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Größte Preisänderungen' })).toBeHidden()
@@ -96,7 +96,7 @@ test('explains why there is no curve on the first day', async ({ page, db }) => 
 test('says why older prices could not be loaded', async ({ page, db }) => {
   collect(db)
   await recordDay(db, '2026-12-23')
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await expect(page.getByText('Optional: Cardmarket-Preise von MTGJSON, einmalig rund 150 MB.')).toBeVisible()
   await page.getByRole('button', { name: OFFER }).click()
   await expect(page.getByRole('alert')).toHaveText('MTGJSON ist nicht erreichbar. Prüfe die Internetverbindung.')
@@ -137,7 +137,7 @@ test.describe('older prices', () => {
   test('are loaded on request and turn the first day into a curve', async ({ page, db }) => {
     collect(db)
     await recordDay(db, '2026-12-23')
-    await page.goto('/sammlung')
+    await page.goto('/collections')
     await page.getByRole('button', { name: OFFER }).click()
     await expect(page.getByText('Preise werden geladen: 50 %.')).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Preise werden geladen' })).toBeVisible()

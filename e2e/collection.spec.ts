@@ -5,7 +5,7 @@ import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 test('collects cards from the search to the collection page', async ({ page }) => {
-  await page.goto('/karten?q=bolt')
+  await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
   await panel(page).getByRole('button', { name: 'Zur Sammlung hinzufügen' }).click()
   await expect(panel(page).getByText('1× in deiner Sammlung')).toBeVisible()
@@ -35,7 +35,7 @@ test('collects cards from the search to the collection page', async ({ page }) =
 test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {
   const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
   addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await page.getByRole('link', { name: /Ohne Kollektion/ }).click()
   await page.getByRole('button', { name: 'Alle zu Kollektion hinzufügen' }).click()
   const dialog = page.getByRole('dialog', { name: '3 Karten hinzufügen' })
@@ -54,7 +54,7 @@ test('adds all unsorted cards to a new collection and takes that back', async ({
 })
 
 test('creates, renames and deletes a collection', async ({ page }) => {
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await page.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
   await page.getByRole('button', { name: 'Kollektion anlegen' }).click()
   await expect(page.getByRole('heading', { name: 'Ordner' })).toBeVisible()
@@ -80,7 +80,7 @@ const manaBoxFile = { name: 'ManaBox_Collection.csv', mimeType: 'text/csv', buff
 const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Karten importieren' })
 
 const chooseManaBoxFile = async (page: Page) => {
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await page.getByRole('button', { name: 'Karten importieren' }).click()
   await importDialog(page).locator('input[type=file]').setInputFiles(manaBoxFile)
   await expect(importDialog(page).getByText('9 Karten aus ManaBox')).toBeVisible()
@@ -115,7 +115,7 @@ test('counts nothing twice when the same file is imported again', async ({ page,
 })
 
 test('imports a pasted list into a new collection', async ({ page }) => {
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await page.getByRole('button', { name: 'Karten importieren' }).click()
   const dialog = importDialog(page)
   await dialog.getByRole('textbox', { name: 'Oder eine Liste einfügen' }).fill('Hallo')
@@ -133,7 +133,7 @@ test('imports a pasted list into a new collection', async ({ page }) => {
 })
 
 test('imports into an open collection and exports it', async ({ page }) => {
-  await page.goto('/sammlung')
+  await page.goto('/collections')
   await page.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
   await page.getByRole('button', { name: 'Kollektion anlegen' }).click()
   await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
@@ -159,7 +159,7 @@ test('imports into an open collection and exports it', async ({ page }) => {
 })
 
 test('tags a card and finds it by its tag', async ({ page }) => {
-  await page.goto('/karten?q=bolt')
+  await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
   await panel(page).getByRole('combobox', { name: 'Tags' }).fill('Trade')
   await page.keyboard.press('Enter')

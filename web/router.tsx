@@ -26,13 +26,13 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/karten' })
+    throw redirect({ to: '/cards' })
   },
 })
 
 const cardsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/karten',
+  path: '/cards',
   validateSearch: z.object({
     q,
     sort: withDefault(z.enum(SORTS), 'released'),
@@ -49,7 +49,7 @@ const cardsRoute = createRoute({
 
 const scanRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/scannen',
+  path: '/scan',
   validateSearch: z.object({ sheet: withDefault(z.enum(['', 'cards', 'settings', 'tips']), ''), card }),
   search: { middlewares: [stripSearchParams({ sheet: '', card: '' })] },
   component: lazyRouteComponent(() => import('./features/scan/ScanPage.tsx'), 'ScanPage'),
@@ -57,7 +57,7 @@ const scanRoute = createRoute({
 
 const collectionsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/sammlung',
+  path: '/collections',
   validateSearch: z.object({
     days: withDefault(z.literal(MOVER_PERIODS), 7),
     by: withDefault(z.enum(['percent', 'amount']), 'percent'),
@@ -69,7 +69,7 @@ const collectionsRoute = createRoute({
 
 const collectionRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/sammlung/$collectionId',
+  path: '/collections/$collectionId',
   validateSearch: z.object({
     q,
     sort: withDefault(z.enum(ENTRY_SORTS), 'added'),
@@ -127,8 +127,17 @@ const setRoute = createRoute({
 
 const installRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/installieren',
+  path: '/install',
   component: lazyRouteComponent(() => import('./features/install/InstallPage.tsx'), 'InstallPage'),
+})
+
+/** Links from before the paths were English, and typing mistakes. */
+const unknownRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$',
+  beforeLoad: () => {
+    throw redirect({ to: '/cards' })
+  },
 })
 
 export const router = createRouter({
@@ -143,6 +152,7 @@ export const router = createRouter({
     setsRoute,
     setRoute,
     installRoute,
+    unknownRoute,
   ]),
   defaultPreload: 'intent',
   scrollRestoration: true,

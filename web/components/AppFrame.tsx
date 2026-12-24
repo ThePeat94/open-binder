@@ -115,7 +115,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
                 Hilfe
               </Button>
               {!isInstalled && (
-                <Button variant="default" size="xs" component={Link} to="/installieren">
+                <Button variant="default" size="xs" component={Link} to="/install">
                   Als App installieren
                 </Button>
               )}

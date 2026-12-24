@@ -14,8 +14,8 @@ export type Sheet = 'cards' | 'settings' | 'tips'
 export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
   const results = useScanResults()
   const camera = useCamera()
-  const { sheet, card } = useSearch({ from: '/scannen' })
-  const navigate = useNavigate({ from: '/scannen' })
+  const { sheet, card } = useSearch({ from: '/scan' })
+  const navigate = useNavigate({ from: '/scan' })
   const { history } = useRouter()
 
   /** The same as the back button of the browser, which closes what is open before it leaves the page. */
@@ -48,7 +48,7 @@ export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
       sheet={sheet || null}
       onOpen={openSheet}
       onCloseSheet={closeSheet}
-      onLeave={() => goBack(() => void navigate({ to: '/sammlung' }))}
+      onLeave={() => goBack(() => void navigate({ to: '/collections' }))}
     />
   )
 }

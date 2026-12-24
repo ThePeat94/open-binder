@@ -35,7 +35,7 @@ async function choosePhoto(page: Page, seed: number | null) {
 test('without a camera a photo can be scanned as foil and undone', async ({ page, db }) => {
   insertCards(db, [madeUpCard(CARD), madeUpCard(8)])
   await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scannen')
+  await page.goto('/scan')
   await expect(page.getByText('Der Browser darf die Kamera nicht benutzen')).toBeVisible()
   await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
   await choosePhoto(page, CARD)
@@ -70,7 +70,7 @@ test('asks when two cards look the same and adds nothing by itself', async ({ pa
     madeUpCard(CARD, { name: 'Zwilling Zwei', collector_number: '3', oracle_id: 'other' }),
   ])
   await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scannen')
+  await page.goto('/scan')
   const question = page.getByRole('region', { name: 'Unsicher erkannt' })
 
   await choosePhoto(page, CARD)
@@ -93,7 +93,7 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
   ])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.route('**/api/scan/ocr/**', (route) => route.abort())
-  await page.goto('/scannen')
+  await page.goto('/scan')
   const status = page.getByRole('status')
   const latest = page.getByRole('list', { name: 'Drucke von Halosul Halnor' }).first()
   const owned = () =>
@@ -131,7 +131,7 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
 test('says when there is no card on the photo', async ({ page, db }) => {
   insertCards(db, [madeUpCard(CARD)])
   await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scannen')
+  await page.goto('/scan')
   await choosePhoto(page, null)
   await expect(page.getByText('Auf dem Foto ist keine Karte zu erkennen.')).toBeVisible()
 })
@@ -140,7 +140,7 @@ test('points to the phone mode when the connection is not secure', async ({ page
   insertCards(db, [madeUpCard(CARD)])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }))
-  await page.goto('/scannen')
+  await page.goto('/scan')
   await expect(page.getByText('npm run phone')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Foto auswählen' })).toBeVisible()
 })
@@ -189,7 +189,7 @@ test.describe('with card data from before the scanner existed', () => {
     db.exec('DELETE FROM cards')
     insertCards(db, [madeUpCard(CARD, { id: 'card' })])
     db.exec('UPDATE cards SET illustration_id = NULL, look = NULL, image_thumb = NULL')
-    await page.goto('/scannen')
+    await page.goto('/scan')
     await page.getByRole('button', { name: 'Kartendaten laden' }).click()
     await page.getByRole('button', { name: 'Kartenbilder einlesen' }).click()
     await expect(page.getByRole('region', { name: 'Kamera' })).toBeVisible()

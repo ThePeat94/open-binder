@@ -17,7 +17,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
   const own = collection?.id === UNSORTED ? undefined : collection
   return (
     <Group mb="md" wrap="nowrap">
-      <PageTitle back={{ to: '/sammlung', label: 'Zur Übersicht' }}>{collection?.name ?? 'Alle Karten'}</PageTitle>
+      <PageTitle back={{ to: '/collections', label: 'Zur Übersicht' }}>{collection?.name ?? 'Alle Karten'}</PageTitle>
       <Menu position="bottom-end" width={220}>
         <Menu.Target>
           <ActionIcon aria-label="Kollektion bearbeiten">
@@ -94,7 +94,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
 
 function DeleteForm({ collection, onCancel }: { collection: Collection; onCancel: () => void }) {
   const navigate = useNavigate()
-  const remove = useDeleteCollection(() => void navigate({ to: '/sammlung' }))
+  const remove = useDeleteCollection(() => void navigate({ to: '/collections' }))
   return (
     <>
       <Text>

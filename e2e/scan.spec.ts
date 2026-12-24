@@ -149,7 +149,7 @@ test('fills the screen and closes one thing after another when going back', asyn
 test('enlarges the camera image by hand and remembers how much', async ({ page, db, isMobile }) => {
   insertCards(db, [madeUpCard(UNSEEN)])
   await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scannen')
+  await page.goto('/scan')
   const width = async () => (await page.locator('video').boundingBox())?.width ?? 0
   const zoom = page.getByRole('group', { name: 'Zoom' })
   await expect(zoom).toContainText('1×')
@@ -172,9 +172,9 @@ test('enlarges the camera image by hand and remembers how much', async ({ page, 
 test('closes to the collection when the scanner was the first page', async ({ page, db }) => {
   insertCards(db, [madeUpCard(UNSEEN)])
   await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scannen')
+  await page.goto('/scan')
   await page.getByRole('button', { name: 'Scanner schließen' }).click()
-  await expect(page).toHaveURL(/\/sammlung$/)
+  await expect(page).toHaveURL(/\/collections$/)
 })
 
 test('switches the light of the camera when it has one', async ({ page, db }) => {
@@ -186,7 +186,7 @@ test('switches the light of the camera when it has one', async ({ page, db }) =>
   })
   const switched: string[] = []
   page.on('console', (message) => message.text().includes('torch') && switched.push(message.text()))
-  await page.goto('/scannen')
+  await page.goto('/scan')
   const light = page.getByRole('button', { name: 'Licht' })
   await light.click()
   await expect(light).toHaveAttribute('aria-pressed', 'true')

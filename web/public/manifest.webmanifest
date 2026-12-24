@@ -9,8 +9,8 @@
   "background_color": "#1d1b2a",
   "theme_color": "#262438",
   "shortcuts": [
-    { "name": "Karten scannen", "url": "/scannen" },
-    { "name": "Sammlung", "url": "/sammlung" },
+    { "name": "Karten scannen", "url": "/scan" },
+    { "name": "Sammlung", "url": "/collections" },
     { "name": "Decks", "url": "/decks" }
   ],
   "icons": [

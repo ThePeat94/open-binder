@@ -13,7 +13,7 @@ const app = () => buildApp({ db: openDb(':memory:'), accessKey: KEY })
 describe('access key', () => {
   it('blocks devices without the key', async () => {
     expect((await app().inject('/api/cards')).statusCode).toBe(401)
-    const page = await app().inject('/karten')
+    const page = await app().inject('/cards')
     expect(page.statusCode).toBe(401)
     expect(page.body).toContain('Gerät verbinden')
   })

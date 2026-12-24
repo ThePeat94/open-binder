@@ -2,15 +2,15 @@ import { IconCards, IconFolders, type IconProps, IconScan, IconSearch, IconStack
 import type { ComponentType } from 'react'
 
 type NavigationItem = {
-  to: '/karten' | '/scannen' | '/sammlung' | '/decks' | '/sets'
+  to: '/cards' | '/scan' | '/collections' | '/decks' | '/sets'
   label: string
   icon: ComponentType<IconProps>
 }
 
 export const NAVIGATION: NavigationItem[] = [
-  { to: '/karten', label: 'Karten', icon: IconSearch },
-  { to: '/scannen', label: 'Scannen', icon: IconScan },
-  { to: '/sammlung', label: 'Sammlung', icon: IconFolders },
+  { to: '/cards', label: 'Karten', icon: IconSearch },
+  { to: '/scan', label: 'Scannen', icon: IconScan },
+  { to: '/collections', label: 'Sammlung', icon: IconFolders },
   { to: '/decks', label: 'Decks', icon: IconCards },
   { to: '/sets', label: 'Sets', icon: IconStack2 },
 ]

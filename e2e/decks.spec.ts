@@ -8,7 +8,7 @@ const addDeck = (db: DatabaseSync, name: string, text = '') =>
   createDeckFromText(db, newDeckSchema.parse({ name, format: 'modern', text })).id
 
 test('creates a deck and finds it in the overview', async ({ page }) => {
-  await page.goto('/karten')
+  await page.goto('/cards')
   await goTo(page, 'Decks')
   await page.getByRole('textbox', { name: 'Name des neuen Decks' }).fill('Burn')
   await page.getByRole('combobox', { name: 'Format' }).click()
@@ -173,7 +173,7 @@ test('copies a deck as text, duplicates it and brings it back after deleting', a
 test('adds an open card to a deck, moves it and changes its printing', async ({ page, db }) => {
   const burn = addDeck(db, 'Burn', '4 Lightning Bolt (LEA)')
   const zoo = addDeck(db, 'Zoo')
-  await page.goto('/karten?q=bolt')
+  await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
   await expect(panel(page).getByRole('heading', { name: 'In 1 Deck' })).toBeVisible()
   await expect(panel(page).getByText('4× Hauptdeck, Idee')).toBeVisible()

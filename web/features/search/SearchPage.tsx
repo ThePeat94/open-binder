@@ -18,7 +18,7 @@ import { FilterPanel } from './FilterPanel.tsx'
 import { QueryInput } from './QueryInput.tsx'
 import { SORT_OPTIONS } from './sortOptions.ts'
 
-const route = getRouteApi('/karten')
+const route = getRouteApi('/cards')
 
 export function SearchPage() {
   const { q, sort, desc, prints, view } = route.useSearch()

@@ -46,7 +46,7 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
 })
 
 test('opens a card, switches the printing and closes with the back button', async ({ page }) => {
-  await page.goto('/karten?q=bolt')
+  await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
   await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
   await expect(panel(page).getByText('2 Drucke')).toBeVisible()
@@ -64,7 +64,7 @@ test('loads more cards while scrolling', async ({ page, db }) => {
     db,
     Array.from({ length: 90 }, (_, index) => scryfallCard({ name: `Zombie ${index}` })),
   )
-  await page.goto('/karten?q=zombie')
+  await page.goto('/cards?q=zombie')
   await expect(inMain(page, '90 Karten')).toBeVisible()
   await expect(async () => {
     await page.mouse.wheel(0, 4000)
@@ -104,7 +104,7 @@ test.describe('keyboard', () => {
   test.skip(({ isMobile }) => isMobile, 'phones have no keyboard')
 
   test('searches, changes the view, browses and adds cards', async ({ page }) => {
-    await page.goto('/karten?sort=name&desc=false')
+    await page.goto('/cards?sort=name&desc=false')
     await expect(inMain(page, '5 Karten')).toBeVisible()
     await page.keyboard.press('/')
     await expect(search(page)).toBeFocused()
@@ -121,4 +121,10 @@ test.describe('keyboard', () => {
     await page.keyboard.press('Escape')
     await expect(panel(page)).toBeHidden()
   })
+})
+
+test('an unknown address leads to the cards', async ({ page }) => {
+  await page.goto('/sammlung/3')
+  await expect(page).toHaveURL(/\/cards$/)
+  await expect(search(page)).toBeVisible()
 })

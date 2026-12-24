@@ -21,7 +21,7 @@ import classes from './CollectionPage.module.css'
 import { CollectionValue } from './CollectionValue.tsx'
 import { EntryTable } from './EntryTable.tsx'
 
-const route = getRouteApi('/sammlung/$collectionId')
+const route = getRouteApi('/collections/$collectionId')
 const SORT_OPTIONS: { value: EntrySort; label: string; descFirst?: boolean }[] = [
   { value: 'added', label: 'Zuletzt dazu', descFirst: true },
   { value: 'name', label: 'Name' },
@@ -38,7 +38,7 @@ export function CollectionPage() {
   const update = (patch: Partial<{ q: string; sort: EntrySort; desc: boolean; view: 'grid' | 'table' }>) =>
     void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true })
 
-  const id = collectionId === 'alle' ? undefined : Number(collectionId)
+  const id = collectionId === 'all' ? undefined : Number(collectionId)
   const collections = useQuery(collectionsQuery)
   const collection = collections.data?.find((candidate) => candidate.id === id)
   const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
@@ -69,7 +69,7 @@ export function CollectionPage() {
     >
       {isMissing ? (
         <Text>
-          Diese Kollektion gibt es nicht mehr. <Link to="/sammlung">Zur Übersicht</Link>
+          Diese Kollektion gibt es nicht mehr. <Link to="/collections">Zur Übersicht</Link>
         </Text>
       ) : results.isError ? (
         <LoadError error={results.error} onRetry={() => void results.refetch()} />
@@ -100,7 +100,7 @@ export function CollectionPage() {
           {isEmpty && !q && id === UNSORTED && <Text>Hier ist nichts mehr zu sortieren.</Text>}
           {isEmpty && !q && id !== UNSORTED && (
             <Text>
-              Noch keine Karten. Such eine in der <Link to="/karten">Kartensuche</Link> und füge sie dort hinzu.
+              Noch keine Karten. Such eine in der <Link to="/cards">Kartensuche</Link> und füge sie dort hinzu.
             </Text>
           )}
           {!isEmpty &&

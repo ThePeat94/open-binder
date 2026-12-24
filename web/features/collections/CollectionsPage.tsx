@@ -15,7 +15,7 @@ import classes from './CollectionsPage.module.css'
 import { ImportCards } from './ImportDialog.tsx'
 import { NewCollection } from './NewCollection.tsx'
 
-const route = getRouteApi('/sammlung')
+const route = getRouteApi('/collections')
 const MOVERS_PER_LIST = 8
 
 export function CollectionsPage() {
@@ -52,11 +52,11 @@ export function CollectionsPage() {
               <Text mb="lg">
                 Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion
                 an, zum Beispiel für einen Ordner oder eine Box, und füge Karten über die{' '}
-                <Link to="/karten">Kartensuche</Link> hinzu.
+                <Link to="/cards">Kartensuche</Link> hinzu.
               </Text>
             )}
             <ul className={classes.list}>
-              {cards > 0 && <Row id="alle" collection={{ name: 'Alle Karten', cards, value }} />}
+              {cards > 0 && <Row id="all" collection={{ name: 'Alle Karten', cards, value }} />}
               {own.map((collection) => (
                 <Row key={collection.id} id={String(collection.id)} collection={collection} />
               ))}
@@ -66,7 +66,7 @@ export function CollectionsPage() {
               label="Kollektion anlegen"
               variant={own.length ? 'default' : 'filled'}
               onCreated={({ id }) =>
-                void navigate({ to: '/sammlung/$collectionId', params: { collectionId: String(id) } })
+                void navigate({ to: '/collections/$collectionId', params: { collectionId: String(id) } })
               }
             />
             <ImportCards />
@@ -96,7 +96,7 @@ export function CollectionsPage() {
 function Row({ id, collection }: { id: string; collection: Pick<Collection, 'name' | 'cards' | 'value'> }) {
   return (
     <li>
-      <Link className={classes.row} to="/sammlung/$collectionId" params={{ collectionId: id }}>
+      <Link className={classes.row} to="/collections/$collectionId" params={{ collectionId: id }}>
         <span className={classes.name}>{collection.name}</span>
         <span className={classes.cards}>{formatCards(collection.cards)}</span>
         <span className={`${classes.value} mono`}>{formatPrice(collection.value)}</span>

@@ -70,13 +70,7 @@ export function HelpModal({ opened, onClose }: { opened: boolean; onClose: () =>
     <Modal opened={opened} onClose={onClose} title="Hilfe" size="lg">
       <Stack gap="md">
         {!isInstalled && (
-          <Button
-            variant="default"
-            component={Link}
-            to="/installieren"
-            onClick={onClose}
-            style={{ alignSelf: 'start' }}
-          >
+          <Button variant="default" component={Link} to="/install" onClick={onClose} style={{ alignSelf: 'start' }}>
             Als App installieren
           </Button>
         )}

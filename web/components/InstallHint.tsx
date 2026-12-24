@@ -4,7 +4,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { install, useInstall } from '../install.ts'
 import classes from './InstallHint.module.css'
 
-const PAGE = '/installieren'
+const PAGE = '/install'
 
 /** The browser itself stays silent until the phone trusts the certificate, so the app has to say that this is possible. */
 export function InstallHint() {
