@@ -1,0 +1,9 @@
+/* Stays in view while a long dialog scrolls. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0;
+  background: var(--mantine-color-body);
+}

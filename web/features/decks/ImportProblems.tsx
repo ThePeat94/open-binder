@@ -1,8 +1,10 @@
-import { Button, Group, Text } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import { IconCheck } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { DeckImportProblem, DeckImportResult } from '../../../shared/decks.ts'
 import { useEditDeck } from '../../api/decks.ts'
+import { DialogActions } from '../../components/DialogActions.tsx'
+import { ProblemLine, ProblemLines } from '../../components/ProblemLines.tsx'
 import { formatCards } from '../../format.ts'
 import { describeEdit } from './describe.ts'
 import classes from './ImportProblems.module.css'
@@ -16,14 +18,14 @@ export function ImportProblems({ deckId, result: { added, problems }, doneLabel,
       <Text mt="xs">
         {problems.length === 1 ? 'Eine Zeile solltest du prüfen:' : `${problems.length} Zeilen solltest du prüfen:`}
       </Text>
-      <ul className={classes.problems}>
+      <ProblemLines>
         {problems.map((problem) => (
           <Problem key={problem.line} deckId={deckId} problem={problem} />
         ))}
-      </ul>
-      <Group justify="flex-end" className={classes.done}>
+      </ProblemLines>
+      <DialogActions>
         <Button onClick={onDone}>{doneLabel}</Button>
-      </Group>
+      </DialogActions>
     </>
   )
 }
@@ -33,12 +35,7 @@ function Problem({ deckId, problem }: { deckId: number; problem: DeckImportProbl
   const [isFixed, setFixed] = useState(added)
   const edit = useEditDeck(deckId)
   return (
-    <li>
-      <span className={`${classes.line} mono`}>{line}</span>
-      <span className={classes.text}>
-        <strong>{text}</strong>
-        <span className={isFixed ? classes.solved : classes.message}>{message}</span>
-      </span>
+    <ProblemLine line={line} text={text} message={message} isSolved={isFixed}>
       {isFixed ? (
         <IconCheck size={18} role="img" aria-label="Im Deck" />
       ) : (
@@ -57,6 +54,6 @@ function Problem({ deckId, problem }: { deckId: number; problem: DeckImportProbl
           </Button>
         )
       )}
-    </li>
+    </ProblemLine>
   )
 }
