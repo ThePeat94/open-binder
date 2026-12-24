@@ -1,0 +1,77 @@
+# Guide
+
+## Start
+
+Needs Node 24 or newer.
+
+```sh
+npm ci
+npm start
+```
+
+Then open http://localhost:4600 and click **Load all cards** once. The data is stored in `data/cards.db`. After that,
+the server fetches new card data once a day while it is running, and records the prices for the price history.
+
+All commands also have a short form with `make`, for example `make phone`. `make` alone lists them.
+
+## On the phone
+
+```sh
+npm run phone
+```
+
+Scan the QR code in the terminal with the phone. Both devices have to be on the same Wi-Fi. The browser warns about the
+certificate, because the app has created it itself. Choose “Advanced” and then “Proceed” (iPhone: “Show Details”, “visit
+this website”).
+
+### Install as an app
+
+On the phone, tap **Install** at the top. Or go to **Cards**, open the filters and tap **Install as an app** at the very
+bottom. The page shows the steps for your device:
+
+1. Download the certificate once and trust it in the settings of the phone. Without this, Android does not allow the
+   installation. The warning in the browser then disappears too.
+2. Open the page again and tap **Install**. On the iPhone, tap Share and then “Add to Home Screen”.
+
+The certificate is only valid for addresses in the home network and for names that end in `.local`. If you no longer
+need it, remove “Deck Tracker” in the settings of the phone. The key and the certificate are in `data/phone/`. If you
+delete this folder, all devices have to connect again and trust the new certificate.
+
+## Scan cards
+
+1. Under **Scan**, click **Read card pictures** once. The app downloads every card picture from Scryfall and stores a
+   short fingerprint of it. Later it compares the camera image with these fingerprints. This happens only once. After
+   that, only the pictures of new cards are added. You can start scanning while it is still running, because the newest
+   cards come first.
+2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
+   the camera. Choosing a photo still works.
+3. Set the language and condition with the gear icon, and Normal or Foil below the frame.
+4. Hold a card in the frame. If its size does not fit, adjust the zoom with −/+ or two fingers. This helps most when the
+   phone is mounted in a holder.
+5. Recognized cards are added to **All cards** right away. The bottom of the screen shows the name, printing and price.
+6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
+   or create a new one, and the list is empty again. Cards that you do not put into a collection are under
+   **Collections** in **Unsorted**. You can add them to a collection together later.
+
+If the app cannot read the small print, it says “Printing guessed” and you tap the right printing. If it is unsure about
+the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
+works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
+
+## Import cards from other apps
+
+1. Export your collection as a CSV file in the other app. In ManaBox, use the menu at the top right of the collection.
+2. Open **Collections** here, then **Import cards**, and choose the file. You can also paste a list with one card per
+   line.
+3. Check the preview. Every binder becomes its own collection. If there is already one with that name, the cards go
+   there. You can leave out binders or put everything into one collection. Lists and decks are not selected at first,
+   because they often contain cards you do not own.
+4. Tap **Import … cards** at the bottom. You can take back the whole import with **Undo** for 30 seconds.
+
+You can import the same file again later. Only the cards that are still missing are added. Cards that you have deleted
+in the other app stay here. The app does not import purchase prices or the date a card was added, and it leaves out
+proxies.
+
+The app recognizes files from ManaBox, Moxfield, Archidekt, Deckbox, Dragon Shield, Sorted, Helvault, Deckstats,
+MTGGoldfish, TCGplayer and TopDecked. Only ManaBox has been tested with a real file. The other formats are based on
+descriptions on the web. Other CSV files work too if they have a column “Name” or “Scryfall ID”. Files from Cardmarket
+do not work, because they only contain product numbers.

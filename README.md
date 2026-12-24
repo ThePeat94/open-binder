@@ -3,8 +3,8 @@
 A self-hosted web app for Magic: The Gathering collections. Hold a card in front of the phone camera, and it lands in your
 collection. Search all 111,000 printings, build decks, see which cards are missing and how prices move.
 
-It runs on your own computer, needs no account and keeps everything in one SQLite file. The interface is German, the code
-is English. [Zur deutschen Anleitung](docs/anleitung.md)
+It runs on your own computer, needs no account and keeps everything in one SQLite file. The interface is in
+English, with German as a choice. The [guide](docs/guide.md) explains how to use the app.
 
 ![A Modern deck with card groups, missing cards, mana curve and colors](docs/images/deck.webp)
 
@@ -43,10 +43,10 @@ npm start        # on this computer: http://localhost:4600
 npm run phone    # on the phone too: scan the QR code in the terminal
 ```
 
-Then click **Alle Karten laden** once to download the card data. For the scanner, click **Kartenbilder einlesen** once
-on the scan page.
+Then click **Load all cards** once to download the card data. For the scanner, click **Read card pictures** once on the
+scan page.
 
-## How the scanner recognises a card
+## How the scanner recognizes a card
 
 ```mermaid
 flowchart LR
@@ -54,10 +54,10 @@ flowchart LR
     A[Camera image] --> B[Find the card by its edges]
     B --> C[256-bit fingerprint of the artwork]
     F[Read number, set and language]
+    G[Exact printing]
   end
   subgraph Server
     D[Closest known artwork]
-    G[Exact printing]
   end
   C --> D --> F --> G
 ```
@@ -69,11 +69,11 @@ print goes through text recognition (Tesseract), which runs in the browser. Phot
 The limits are chosen so that a wrong card is worse than a question. Measured on 360 computer-made photos that were
 not used for tuning, against 50,000 computer-made artworks:
 
-| Photos                       | easy   | medium | hard   |
-| ---------------------------- | ------ | ------ | ------ |
-| Right card, added by itself  | 92.5 % | 90.8 % | 82.5 % |
-| Right card, but the app asks | 2.5 %  | 3.3 %  | 3.3 %  |
-| Wrong card, added by itself  | 0 %    | 0 %    | 0 %    |
+| Photos                       | easy  | medium | hard  |
+| ---------------------------- | ----- | ------ | ----- |
+| Right card, added by itself  | 92.5% | 90.8%  | 82.5% |
+| Right card, but the app asks | 2.5%  | 3.3%   | 3.3%  |
+| Wrong card, added by itself  | 0%    | 0%     | 0%    |
 
 **These numbers do not say how well real cards work.** That test is still open, and so are iPhones, sleeves and foils.
 `npm run scan:measure` repeats the measurement, [decision 0003](docs/decisions/0003-card-scanner.md) lists its limits.
@@ -90,8 +90,8 @@ not used for tuning, against 50,000 computer-made artworks:
 - **Mantine as the UI toolkit**, picked after measuring four toolkits with the same ten components.
   [Decision 0001](docs/decisions/0001-frontend-stack.md)
 
-The decision records are in German, and so is the [concept for accounts and profiles](docs/konzepte/konten-und-profile.md),
-which is not built yet.
+[Architecture](docs/architecture.md) explains on one page how the parts work together. There is also a
+[concept for accounts and profiles](docs/concepts/accounts-and-profiles.md), which is not built yet.
 
 ## Built with AI
 
@@ -119,7 +119,7 @@ corrected the course. All five parts of the app date from 23 December 2026.
 
 `make` lists short forms for all commands, such as `make phone` or `make deploy`.
 
-To run it on your own server behind nginx, see the German guide in [docs/server.md](docs/server.md).
+To run it on your own server behind nginx, see [docs/server.md](docs/server.md).
 
 `PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
 reach the server.

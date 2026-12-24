@@ -1,30 +1,30 @@
-# 0001: Frontend-Stack
+# 0001: Frontend stack
 
-Stand: 23.12.2026
+As of 23 December 2026
 
-## Entscheidung
+## Decision
 
-Mantine 9 als UI-Toolkit, dazu TanStack Router und Query, Zod, Biome, Vitest und Playwright.
+Mantine 9 as the UI toolkit, with TanStack Router and Query, Zod, Biome, Vitest and Playwright.
 
-## Vergleich der UI-Toolkits
+## Comparison of the UI toolkits
 
-Gemessen mit denselben zehn Bausteinen (Button, Textfeld, Autocomplete, Dialog, Drawer, Slider, Umschalter, Tooltip,
-Tabs, Menü), React eingerechnet, gzip.
+Measured with the same ten components (button, text field, autocomplete, dialog, drawer, slider, switch, tooltip, tabs,
+menu), including React, gzipped.
 
-| Toolkit                            | JS     | CSS            | Pakete | Einschätzung                                                                                   |
-| ---------------------------------- | ------ | -------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| Mantine 9.9                        | 139 kB | 38 kB          | 38     | Tags-Eingabe, Charts, Upload, Formulare und Benachrichtigungen aus einer Hand, gleiche Version |
-| Base UI 1.10 (Basis von shadcn/ui) | 163 kB | ohne Styling   | 27     | volle Freiheit, aber Styling und kopierter Komponenten-Code müssen selbst gepflegt werden      |
-| HeroUI 3.2                         | 165 kB | nicht gemessen | 37     | keine Charts                                                                                   |
-| MUI 9.6                            | 166 kB | im JS          | 99     | sehr verbreitet, Material-Look müsste stark überschrieben werden                               |
+| Toolkit                              | JS     | CSS             | Packages | Assessment                                                                              |
+| ------------------------------------ | ------ | --------------- | -------- | --------------------------------------------------------------------------------------- |
+| Mantine 9.9                          | 139 kB | 38 kB           | 38       | tags input, charts, upload, forms and notifications from one source, all in one version |
+| Base UI 1.10 (the base of shadcn/ui) | 163 kB | without styling | 27       | full freedom, but styling and copied component code are ours to maintain                |
+| HeroUI 3.2                           | 165 kB | not measured    | 37       | no charts                                                                               |
+| MUI 9.6                              | 166 kB | in the JS       | 99       | very common, but the Material look would need many overrides                            |
 
-## Regeln
+## Rules
 
-- Die Suche in der URL (`q`) ist die einzige Quelle für Filter. Filterleiste und Suchleiste lesen und schreiben
-  denselben Text, der Server versteht ihn mit demselben Parser.
-- Farben kommen aus den Variablen in `web/styles.css`, Mantine-Vorgaben aus `web/theme.ts`.
-- Eigenes CSS als CSS-Module neben der Komponente. Kein Tailwind, kein PostCSS.
+- The search in the URL (`q`) is the only source for filters. The filter panel and the search bar read and write the
+  same text, and the server understands it with the same parser.
+- Colors come from the variables in `web/styles.css`, Mantine defaults from `web/theme.ts`.
+- Custom CSS goes into CSS modules next to the component. No Tailwind, no PostCSS.
 
-## Wann neu bewerten
+## When to reconsider
 
-Wenn Mantine länger als sechs Monate kein Release bekommt oder eine neue React-Version nicht unterstützt.
+If Mantine has no release for more than six months or does not support a new React version.

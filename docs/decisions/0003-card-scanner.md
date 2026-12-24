@@ -1,75 +1,78 @@
-# 0003: Kartenscanner
+# 0003: Card scanner
 
-Stand: 23.12.2026
+As of 23 December 2026
 
-## Entscheidung
+## Decision
 
-Der Scanner vergleicht das Bild auf der Karte mit allen bekannten Kartenbildern und liest danach das Kleingedruckte, um
-den genauen Druck zu bestimmen. Es gibt kein trainiertes Modell für Karten, nur die Texterkennung Tesseract bringt ein
-fertiges Modell für Buchstaben mit. Alles läuft im Browser und auf dem eigenen Server, Fotos verlassen das eigene Netz
-nicht.
+The scanner compares the artwork on the card with all known card pictures and then reads the small print to find the
+exact printing. There is no model trained on cards. Only the text recognition, Tesseract, comes with a ready-made model
+for letters. Everything runs in the browser and on your own server, and photos never leave your own network.
 
-1. **Kartenbilder einlesen, einmal:** Der Server lädt jedes Kartenbild von Scryfall und speichert einen Fingerabdruck von
-   256 Bit (`shared/scan/hash.ts`). Später kommen nur die Bilder neuer Karten dazu.
-2. **Karte finden:** Der Browser sucht im Kamerabild nach Kanten, die zum Aufbau einer Magic-Karte passen, und bildet
-   Fingerabdrücke von bis zu 28 leicht verschiedenen Ausschnitten (`web/features/scan/vision/`).
-3. **Vergleichen:** Der Server sucht den ähnlichsten gespeicherten Fingerabdruck (`server/scan/match.ts`).
-4. **Druck bestimmen:** Tesseract liest Nummer, Set-Kürzel und Sprache vom unteren Kartenrand. Die Texterkennung liefert
-   der eigene Server aus.
+1. **Read card pictures, once:** The server downloads every card picture from Scryfall and stores a fingerprint of 256
+   bits (`shared/scan/hash.ts`). Later, only the pictures of new cards are added.
+2. **Find the card:** The browser looks for edges in the camera image that match the layout of a Magic card, and
+   calculates fingerprints of up to 28 slightly different crops (`web/features/scan/vision/`).
+3. **Compare:** The server looks for the most similar stored fingerprint (`server/scan/match.ts`).
+4. **Find the printing:** Tesseract reads the number, set code and language from the bottom edge of the card. The files
+   for the text recognition come from your own server.
 
-## Regeln
+## Rules
 
-- Sicher ist eine Karte, wenn höchstens 46 Bit abweichen und jede andere Karte mindestens 12 Bit schlechter passt. Bis 66
-  Bit fragt die App nach und trägt nichts ein.
-- Zwei Bilder müssen dieselbe Karte zeigen. Solange sie im Rahmen liegt, zählt sie nur einmal.
-- Ohne lesbares Kleingedrucktes gilt der Druck, den dieselbe Karte in dieser Sitzung schon hatte, sonst der neueste
-  normale Druck in der gewählten Ausführung. Die App schreibt „Druck geraten“ dazu und bietet die anderen an.
-- Foil erkennt der Scanner nicht, das stellt man selbst um.
-- Das Kamerabild erscheint ohne Vergrößerung. Der Zoom lässt sich mit zwei Fingern oder −/+ von 0,5- bis 4-fach
-  einstellen, jedes Gerät merkt sich seinen Wert. Anfangs vergrößerte die App von selbst auf etwa 800 Bildpunkte
-  Kartenbreite, damit man nicht näher ran muss, als viele Handys scharf stellen. Für Handys in einer festen Halterung
-  passte das nicht. Für die Erkennung wird die Karte weiterhin auf höchstens etwa 800 Bildpunkte verkleinert.
+- A card is certain if at most 46 bits differ and every other card is at least 12 bits worse. Up to 66 bits, the app
+  asks and adds nothing.
+- Two images have to show the same card. As long as the card stays in the frame, it counts only once.
+- Without readable small print, the app takes the printing that the same card already had in this session, otherwise the
+  newest regular printing in the chosen finish. The app adds “Printing guessed” and offers the others.
+- The scanner does not recognize foils. You switch to foil yourself.
+- The camera image is shown without magnification. The zoom can be set from 0.5× to 4× with two fingers or −/+, and
+  every device remembers its value. At first, the app zoomed in by itself until the card was about 800 pixels wide, so
+  that you did not have to go closer than many phones can focus. That did not work for phones in a fixed holder. For the
+  recognition, the card is still scaled down to about 800 pixels at most.
 
-## Messwerte
+## Measurements
 
-Gemessen mit `npm run scan:measure`: 360 künstlich erzeugte Kartenfotos und 40 leere Tische gegen 50.000 künstliche
-Bilder. Die Schwellen wurden an den ersten Bildern eingestellt. Die zweiten (`-- 400 50000 2000001`) kamen dabei nie vor
-und sind deshalb die ehrlicheren.
+Measured with `npm run scan:measure`: 360 computer-made card photos and 40 empty tables against 50,000 computer-made
+artworks. The thresholds were tuned on the first set of pictures. The second set (`-- 400 50000 2000001`) was never used
+for tuning, so its numbers are the more honest ones.
 
-| Je 120 Fotos leicht / mittel / schwer | Zum Einstellen benutzt | Vorher nie benutzt   |
-| ------------------------------------- | ---------------------- | -------------------- |
-| Karte sicher und richtig              | 95,0 / 93,3 / 83,3 %   | 92,5 / 90,8 / 82,5 % |
-| Karte richtig, aber mit Nachfrage     | 1,7 / 3,3 / 10,8 %     | 2,5 / 3,3 / 3,3 %    |
-| Karte sicher, aber falsch             | 0 / 0 / 0 %            | 0 / 0 / 0 %          |
-| Druck sicher gelesen                  | 69,8 / 60,3 / 2,7 %    | 73,7 / 60,2 / 8,7 %  |
-| Nur die Nummer gelesen, Druck richtig | 25,0 / 19,8 / 0,9 %    | 19,3 / 15,0 / 3,9 %  |
-| Nur die Nummer gelesen, Druck falsch  | 0 / 0 / 0,9 %          | 0 / 0 / 1,0 %        |
-| Geringster Abstand zum falschen Bild  | 51 Bit                 | 50 Bit               |
+| 120 photos each, easy / medium / hard | Used for tuning     | Never used before   |
+| ------------------------------------- | ------------------- | ------------------- |
+| Card certain and right                | 95.0 / 93.3 / 83.3% | 92.5 / 90.8 / 82.5% |
+| Card right, but the app asks          | 1.7 / 3.3 / 10.8%   | 2.5 / 3.3 / 3.3%    |
+| Card certain, but wrong               | 0 / 0 / 0%          | 0 / 0 / 0%          |
+| Printing read with certainty          | 69.8 / 60.3 / 2.7%  | 73.7 / 60.2 / 8.7%  |
+| Only the number read, printing right  | 25.0 / 19.8 / 0.9%  | 19.3 / 15.0 / 3.9%  |
+| Only the number read, printing wrong  | 0 / 0 / 0.9%        | 0 / 0 / 1.0%        |
+| Smallest distance to a wrong picture  | 51 bits             | 50 bits             |
 
-Die Werte zum Druck gelten nur für Fotos, auf denen die Karte gefunden wurde. Finden und Fingerabdruck brauchen im
-Median 28 ms, die Suche 17 ms Rechenzeit, gemessen auf dem Entwicklungsrechner und nicht auf einem Handy.
+The values for the printing only cover photos in which the card was found. Finding the card and calculating the
+fingerprint have a median of 28 ms, and the search takes 17 ms of computing time. Both were measured on the development
+computer and not on a phone.
 
-## Grenzen der Messung
+## Limits of the measurement
 
-- Die Karten, Tische und Fotos sind am Rechner erzeugt. Die Zahlen zeigen, ob eine Änderung hilft, aber **nicht, wie gut
-  echte Karten erkannt werden**.
-- Kein Fehler bei 360 Fotos heißt nicht, dass keiner vorkommt: Bis zu etwa 0,8 % wären damit noch vereinbar.
-- Ein einzelnes Foto ist strenger als die App, die mehrere Bilder pro Sekunde prüft. Dafür fehlen in den Fotos Hüllen,
-  echter Foilglanz, Finger im Bild und der Autofokus.
-- Noch nicht geprüft: iPhone, Geschwindigkeit und Wärme auf dem Handy.
+- The cards, tables and photos are computer-made. The numbers show whether a change helps, but **not how well real cards
+  are recognized**.
+- No mistake in 360 photos does not mean that there are none: up to about 0.8% would still be consistent with this
+  result.
+- A single photo is a stricter test than the app, which checks several images per second. On the other hand, the photos
+  lack sleeves, real foil shine, fingers in the image and the autofocus.
+- Not tested yet: iPhone, speed and heat on the phone.
 
-## Mit echten Karten prüfen
+## Test with real cards
 
-1. 30 Karten zusammenstellen: neue und alte Rahmen, randlose, Foils, ein paar in Hüllen, einige mehrfach nachgedruckte.
-2. Eine eigene Kollektion „Test“ anlegen und als Ziel wählen, dann alle nacheinander scannen.
-3. In der Liste mitzählen: richtig, nachgefragt, gar nicht erkannt, falsche Karte, falscher Druck.
-4. Von jeder falschen oder nicht erkannten Karte ein Foto aufheben. Damit lassen sich die Schwellen an echten Bildern
-   prüfen.
+1. Put together 30 cards: new and old frames, borderless ones, foils, a few in sleeves, some that were reprinted several
+   times.
+2. Create a separate collection “Test” and choose it as the target, then scan all cards one after the other.
+3. Count in the list: right, asked, not recognized at all, wrong card, wrong printing.
+4. Keep a photo of every card that was wrong or not recognized. With these, the thresholds can be checked on real
+   pictures.
 
-Eine falsche Karte ohne Nachfrage ist der wichtigste Fund, weil sie unbemerkt in der Sammlung landet. Dann muss die
-Grenze von 46 Bit sinken.
+A wrong card without a question is the most important finding, because it ends up in the collection unnoticed. In that
+case, the limit of 46 bits has to go down.
 
-## Wann neu bewerten
+## When to reconsider
 
-Wenn im Test mit echten Karten eine falsche Karte ohne Nachfrage eingetragen wird oder mehr als etwa jede zehnte gar nicht
-erkannt wird. Dann käme ein kleines trainiertes Modell zum Finden der Karte in Frage, der Vergleich der Bilder bliebe.
+If the app adds a wrong card without asking in the test with real cards, or if more than about one card in ten is not
+recognized at all. A small trained model for finding the card would then be an option. The comparison of the pictures
+would stay.

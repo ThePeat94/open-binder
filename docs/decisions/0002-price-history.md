@@ -1,46 +1,44 @@
-# 0002: Preisverlauf
+# 0002: Price history
 
-Stand: 23.12.2026
+As of 23 December 2026
 
-## Entscheidung
+## Decision
 
-- Quelle: Bei jedem Karten-Update speichert der Server die Preise des Tages, von dem die Scryfall-Daten sind. MTGJSON
-  kann die 90 Tage davor nachliefern, überschreibt aber nie einen selbst gespeicherten Tag.
-- Speicher: eine Zeile pro Druck mit einer gepackten Liste von Preisänderungen je Ausführung (`server/priceSeries.ts`).
-- Anzeige: eigenes kleines SVG-Diagramm (`web/features/prices/PriceChart.tsx`) statt `@mantine/charts`.
+- Source: with every card update, the server stores the prices for the day the Scryfall data is from. MTGJSON can add
+  the 90 days before that, but never overwrites a day that the app has recorded itself.
+- Storage: one row per printing with a packed list of price changes for each finish (`server/priceSeries.ts`).
+- Display: a small SVG chart of its own (`web/features/prices/PriceChart.tsx`) instead of `@mantine/charts`.
 
-## Vergleich der Speicherformen
+## Comparison of the storage formats
 
-Gemessen mit allen 101.852 Drucken, die einen Preis haben. Die Hälfte der Preise ändert sich jeden Tag.
+Measured with all 101,852 printings that have a price. Half of the prices change every day.
 
-| Form                            | 90 Tage | 1 Jahr |
-| ------------------------------- | ------- | ------ |
-| Eine Tabellenzeile pro Änderung | 120 MB  | 451 MB |
-| Gepackte Liste pro Druck        | 25 MB   | 72 MB  |
+| Format                   | 90 days | 1 year |
+| ------------------------ | ------- | ------ |
+| One table row per change | 120 MB  | 451 MB |
+| Packed list per printing | 25 MB   | 72 MB  |
 
-Alte Preise auszudünnen lohnt sich damit nicht. Dafür lassen sich die Preise nicht direkt mit SQL abfragen. Das reicht,
-weil immer nur ein Druck oder die eigenen Karten gebraucht werden: Der Wertverlauf über ein Jahr für 5.052 Einträge
-dauert rund 0,1 Sekunden.
+So there is no need to thin out old prices. The drawback is that SQL cannot query the prices directly. That is good
+enough, because the app only ever needs a single printing or your own cards: the value over time for one year and 5,052
+entries takes about 0.1 seconds.
 
-## Vergleich der Diagramme
+## Comparison of the charts
 
-| Weg                          | Zusätzliches JS (gzip) | Einschätzung                                                                                |
-| ---------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `@mantine/charts` (Recharts) | 128 kB                 | mehr als React und die Mantine-Grundlage zusammen (80 kB), Lücken und Tastatur selbst bauen |
-| Eigenes SVG                  | 3 kB                   | genau die Regeln unten, dafür eigener Code                                                  |
+| Option                       | Additional JS (gzipped) | Assessment                                                                                                        |
+| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@mantine/charts` (Recharts) | 128 kB                  | more than React and the Mantine base together (80 kB), we would have to build gaps and keyboard support ourselves |
+| Custom SVG                   | 3 kB                    | exactly the rules below, but it is code to maintain                                                               |
 
-## Regeln
+## Rules
 
-- Der Wertverlauf zeigt die Karten der heutigen Sammlung zu früheren Preisen, nicht den damaligen Bestand. So zeigt die
-  Kurve Preisänderungen und keine Käufe. Die Oberfläche muss das dazuschreiben.
-- Es zählt der Preis der Ausführung (Normal, Foil, Etched). Karten ohne aktuellen Preis zählen nicht mit, deshalb endet
-  die Kurve beim Wert, der auch in der Kollektion steht. Fehlt nur an einem früheren Tag ein Preis, gilt der nächste
-  bekannte.
-- Gewinner und Verlierer werden pro Exemplar verglichen, mit dem gespeicherten Tag, der dem Zeitraum am nächsten liegt.
-- Tage ohne Daten sind im Diagramm gepunktet. Die Achse umfasst mindestens 40 % des höchsten Preises, damit kleine
-  Änderungen klein aussehen.
+- The value over time shows the cards of today's collection at earlier prices, not the cards you had back then. So the
+  curve shows price changes and not purchases. The interface has to say so.
+- The price of the finish counts (Normal, Foil, Etched). Cards without a current price are left out, so the curve ends
+  at the value that the collection shows. If only an earlier day has no price, the next known one is used.
+- Gains and losses are compared per copy, with the recorded day that is closest to the chosen period.
+- Days without data are dotted in the chart. The axis covers at least 40% of the highest price, so that small changes
+  look small.
 
-## Wann neu bewerten
+## When to reconsider
 
-Wenn ein Diagramm gebraucht wird, das keine Linie über die Zeit ist, oder wenn Preise aller Karten auf einmal
-ausgewertet werden sollen.
+If a chart is needed that is not a line over time, or if the prices of all cards have to be evaluated at once.
