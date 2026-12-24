@@ -14,6 +14,7 @@ import {
   newEntrySchema,
   printingSwitchSchema,
 } from '../../shared/collections.ts'
+import { type ListInput, type ListResult, listInputSchema, listResultSchema } from '../../shared/listImport.ts'
 import {
   addEntry,
   createCollection,
@@ -28,9 +29,10 @@ import {
   switchPrinting,
   updateEntry,
 } from '../collections.ts'
-import { exportCsv, importCsv } from '../csv.ts'
+import { exportCsv } from '../csv.ts'
+import { importList, previewList, undoListImport } from '../listImport.ts'
 
-const MAX_CSV_BYTES = 20 * 1024 * 1024
+const MAX_LIST_BYTES = 20 * 1024 * 1024
 const idParams = z.object({ id: z.coerce.number().int() })
 type WithId = { Params: z.infer<typeof idParams> }
 
@@ -66,14 +68,26 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     },
   )
 
-  app.addContentTypeParser('text/csv', { parseAs: 'string', bodyLimit: MAX_CSV_BYTES }, (_request, body, done) =>
-    done(null, body),
-  )
-  app.post<WithId & { Body: string }>(
-    '/api/collections/:id/import',
-    { schema: { params: idParams }, bodyLimit: MAX_CSV_BYTES },
+  app.post<{ Body: ListInput }>(
+    '/api/entries/import/preview',
+    { schema: { body: listInputSchema }, bodyLimit: MAX_LIST_BYTES },
     (request, reply) => {
-      reply.send(importCsv(db, request.params.id, request.body))
+      reply.send(previewList(db, request.body))
+    },
+  )
+  app.post<{ Body: ListInput }>(
+    '/api/entries/import',
+    { schema: { body: listInputSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      reply.send(importList(db, request.body))
+    },
+  )
+  app.post<{ Body: ListResult }>(
+    '/api/entries/import/undo',
+    { schema: { body: listResultSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      undoListImport(db, request.body)
+      reply.code(204).send()
     },
   )
   app.get<{ Querystring: { collection?: number } }>(
@@ -118,7 +132,7 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
   )
   app.post<{ Body: { moves: Move[] } }>(
     '/api/entries/move',
-    { schema: { body: movesInputSchema } },
+    { schema: { body: movesInputSchema }, bodyLimit: MAX_LIST_BYTES },
     (request, reply) => {
       reply.send(moveCopies(db, request.body.moves))
     },

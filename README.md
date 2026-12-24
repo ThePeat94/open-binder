@@ -23,7 +23,9 @@ all cards in the scanner tests.
 
 - **Scan** cards with the phone camera or from a photo. If the app is unsure, it asks instead of guessing the card.
 - **Search** with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text, so they never disagree.
-- **Collect** in any number of collections, with tags, condition, language and foil. CSV import and export.
+- **Collect** in any number of collections, with tags, condition, language and foil.
+- **Bring your cards along** from ManaBox, Moxfield, Archidekt and other apps. Binders become collections, importing the
+  same file again adds only what is missing, and one tap takes it back. Export as CSV.
 - **Build decks** with rule checks per format, statistics, import from Arena, Moxfield and MTGO lists, and a shopping list
   of the missing cards.
 - **Install it** on the phone as an app. While scanning, the camera fills the whole screen.

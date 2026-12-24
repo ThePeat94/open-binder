@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test'
 import { addEntry } from '../server/collections.ts'
+import { importList } from '../server/listImport.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
@@ -64,23 +66,91 @@ test('creates, renames and deletes a collection', async ({ page }) => {
   await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
   await page.getByRole('menuitem', { name: 'Löschen' }).click()
   await page.getByRole('button', { name: 'Kollektion löschen' }).click()
-  await expect(page.getByText('Leg eine Kollektion an')).toBeVisible()
+  await expect(page.getByText('leg eine Kollektion an')).toBeVisible()
 })
 
-test('imports and exports a CSV file', async ({ page }) => {
+const MANABOX = `Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Quantity,ManaBox ID,Condition,Language
+Hobbit,binder,Sol Ring,BLC,Bloomburrow Commander,,normal,4,1,near_mint,de
+Hobbit,binder,Sol Rign,XXX,,,normal,1,2,near_mint,de
+Rares,binder,Lightning Bolt,CLU,Ravnica: Clue Edition,,foil,2,3,near_mint,en
+Wunschliste,list,Bloodbraid Elf,ARB,Alara Reborn,,normal,3,4,near_mint,en`
+
+const manaBoxFile = { name: 'ManaBox_Collection.csv', mimeType: 'text/csv', buffer: Buffer.from(MANABOX) }
+
+const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Karten importieren' })
+
+const chooseManaBoxFile = async (page: Page) => {
+  await page.goto('/sammlung')
+  await page.getByRole('button', { name: 'Karten importieren' }).click()
+  await importDialog(page).locator('input[type=file]').setInputFiles(manaBoxFile)
+  await expect(importDialog(page).getByText('9 Karten aus ManaBox')).toBeVisible()
+}
+
+test('imports the binders of ManaBox as collections and takes them back', async ({ page }) => {
+  await chooseManaBoxFile(page)
+  const dialog = importDialog(page)
+  await expect(dialog.getByRole('checkbox', { name: /Hobbit/ })).toBeChecked()
+  await expect(dialog.getByRole('checkbox', { name: /Wunschliste/ })).not.toBeChecked()
+  await expect(dialog.getByText('Eine Zeile fehlt')).toBeVisible()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Sol Rign' })).toContainText('Unbekannte Karte.')
+  await dialog.getByRole('button', { name: '6 Karten importieren' }).click()
+  await expect(page.getByText('6 Karten importiert')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Hobbit/ })).toContainText('4 Karten')
+  await expect(page.getByRole('link', { name: /Rares/ })).toContainText('2 Karten')
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(page.getByText('Hier siehst du, was du besitzt.')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Hobbit/ })).toBeHidden()
+})
+
+test('counts nothing twice when the same file is imported again', async ({ page, db }) => {
+  importList(db, { text: MANABOX, to: null, folders: null, onlyMissing: true })
+  await chooseManaBoxFile(page)
+  const dialog = importDialog(page)
+  await expect(dialog.getByRole('button', { name: 'Alle Karten sind schon da' })).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: /Wunschliste/ }).check()
+  await expect(dialog.getByRole('button', { name: '3 Karten importieren' })).toBeEnabled()
+  await dialog.getByRole('checkbox', { name: /Vorhandene Karten/ }).uncheck()
+  await expect(dialog.getByRole('button', { name: '9 Karten importieren' })).toBeEnabled()
+})
+
+test('imports a pasted list into a new collection', async ({ page }) => {
+  await page.goto('/sammlung')
+  await page.getByRole('button', { name: 'Karten importieren' }).click()
+  const dialog = importDialog(page)
+  await dialog.getByRole('textbox', { name: 'Oder eine Liste einfügen' }).fill('Hallo')
+  await dialog.getByRole('button', { name: 'Liste prüfen' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Darin steht keine bekannte Karte.')
+  await dialog.getByRole('button', { name: 'Zurück' }).click()
+  await dialog.getByRole('textbox', { name: 'Oder eine Liste einfügen' }).fill('2 Sol Ring\n1 Lightning Bolt *F*')
+  await dialog.getByRole('button', { name: 'Liste prüfen' }).click()
+  await dialog.getByRole('combobox', { name: 'Wohin damit?' }).click()
+  await page.getByRole('option', { name: 'Neue Kollektion …' }).click()
+  await expect(dialog.getByRole('button', { name: '3 Karten importieren' })).toBeDisabled()
+  await dialog.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Box')
+  await dialog.getByRole('button', { name: '3 Karten importieren' }).click()
+  await expect(page.getByRole('link', { name: /Box/ })).toContainText('3 Karten')
+})
+
+test('imports into an open collection and exports it', async ({ page }) => {
   await page.goto('/sammlung')
   await page.getByRole('textbox', { name: 'Name der neuen Kollektion' }).fill('Ordner')
   await page.getByRole('button', { name: 'Kollektion anlegen' }).click()
   await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
-  await page.getByRole('menuitem', { name: 'CSV importieren' }).click()
-  await page.locator('input[type=file]').setInputFiles({
+  await page.getByRole('menuitem', { name: 'Karten importieren' }).click()
+  const dialog = page.getByRole('dialog', { name: 'In „Ordner“ importieren' })
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'karten.xlsx',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from([0x50, 0x4b, 3, 4, 20, 0]),
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Das ist keine Textdatei.')
+  await dialog.locator('input[type=file]').setInputFiles({
     name: 'karten.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('Quantity,Name\n4,Sol Ring\n1,Sol Rign'),
+    buffer: Buffer.from('Quantity,Name\n4,Sol Ring'),
   })
-  await expect(page.getByText('4 Karten importiert')).toBeVisible()
-  await expect(page.getByText('Zeile 3')).toBeVisible()
-  await page.getByRole('button', { name: 'Fertig' }).click()
+  await dialog.getByRole('button', { name: '4 Karten importieren' }).click()
   await expect(inMain(page, '4 Karten, 4,40 €')).toBeVisible()
   await page.getByRole('button', { name: 'Kollektion bearbeiten' }).click()
   const download = page.waitForEvent('download')

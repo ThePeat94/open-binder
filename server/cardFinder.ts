@@ -9,6 +9,8 @@ type WantedCard = {
   fullName?: string
   /** Code or name of the set. */
   set?: string | null
+  /** Helps when the app where the list comes from has its own codes. */
+  setName?: string
   number?: string | null
   scryfallId?: string
 }
@@ -30,7 +32,7 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
     'SELECT id, name, finishes FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
   )
   const best = db.prepare(
-    `SELECT id, name, finishes, (set_code = :set COLLATE NOCASE OR set_name = :set COLLATE NOCASE) AS inSet FROM cards
+    `SELECT id, name, finishes, set_code = :set AS inSet FROM cards
      WHERE oracle_id IN (SELECT value FROM json_each(:oracleIds))
      ORDER BY inSet DESC, is_extra, json_extract(legalities, :format) IN ('legal', 'restricted') DESC,
               (SELECT coalesce(sum(quantity), 0) FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL,
@@ -42,6 +44,15 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
     knownNames ??= readNames(db)
     return knownNames
   }
+  let knownSets: Map<string, string> | null = null
+  const findSet = (...names: (string | null | undefined)[]) => {
+    knownSets ??= readSets(db)
+    for (const name of names) {
+      const code = name && knownSets.get(name.toLowerCase())
+      if (code) return code
+    }
+    return ''
+  }
   function choosePrinting(oracleIds: string[], set: string) {
     const parameters = { oracleIds: JSON.stringify(oracleIds), set, format: `$.${format ?? 'vintage'}` }
     const { inSet, ...printing } = best.get(parameters) as Printing & { inSet: number }
@@ -49,10 +60,11 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
   }
 
   return {
-    find({ name, fullName, set, number, scryfallId }) {
+    find({ name, fullName, set, setName, number, scryfallId }) {
       const exact = scryfallId && (byId.get(scryfallId.toLowerCase()) as Printing | undefined)
       if (exact) return { ...exact, differs: null }
-      const numbered = set && number ? (byNumber.get(set.toLowerCase(), number) as Printing | undefined) : undefined
+      const setCode = findSet(set, setName)
+      const numbered = setCode && number ? (byNumber.get(setCode, number) as Printing | undefined) : undefined
       if (numbered && (!name || namesOf(numbered.name).includes(normalizeName(name)))) {
         return { ...numbered, differs: null }
       }
@@ -60,8 +72,8 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
       if (byFullName) return { ...choosePrinting(byFullName, '').printing, differs: null }
       const byName = names().get(normalizeName(name))
       if (byName) {
-        const { inSet, printing } = choosePrinting(byName, set ?? '')
-        return { ...printing, differs: set && !inSet ? 'set' : number ? 'number' : null }
+        const { inSet, printing } = choosePrinting(byName, setCode)
+        return { ...printing, differs: (set || setName) && !inSet ? 'set' : number ? 'number' : null }
       }
       return numbered ? { ...numbered, differs: 'name' } : null
     },
@@ -71,6 +83,23 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
       return oracleIds ? choosePrinting(oracleIds, '').printing : null
     },
   }
+}
+
+export function describeDifference({ differs, name }: FoundCard, set = '', number: string | null = null): string {
+  if (differs === 'name') return `Name unbekannt, nach Set und Nummer ist es „${name}“.`
+  return `Druck ${[set, number].filter(Boolean).join(' ')} nicht gefunden, einen anderen gewählt.`
+}
+
+/** Sets by their code and by their name. */
+function readSets(db: DatabaseSync): Map<string, string> {
+  const sets = db.prepare('SELECT DISTINCT set_code AS code, set_name AS name FROM cards').all() as {
+    code: string
+    name: string
+  }[]
+  return new Map([
+    ...sets.map(({ code, name }) => [name.toLowerCase(), code] as const),
+    ...sets.map(({ code }) => [code, code] as const),
+  ])
 }
 
 /** Double-faced and split cards are known by both names together and by the front name. */

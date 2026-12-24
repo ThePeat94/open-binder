@@ -1,7 +1,6 @@
 import { notifications } from '@mantine/notifications'
 import {
   type Collection,
-  type CsvImportResult,
   type Entry,
   type EntryPatch,
   type Move,
@@ -10,7 +9,7 @@ import {
 } from '../../shared/collections.ts'
 import { showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
-import { request, send, useChange } from './request.ts'
+import { send, useChange } from './request.ts'
 
 export const useAddEntry = (cardName: string) =>
   useChange(
@@ -35,15 +34,6 @@ export const useDeleteCollection = (onDone: () => void) =>
 
 export const useSetTags = (oracleId: string) =>
   useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))
-
-export const useImportCsv = (collectionId: number) =>
-  useChange(async (file: File) =>
-    request<CsvImportResult>(`/api/collections/${collectionId}/import`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/csv' },
-      body: await file.text(),
-    }),
-  )
 
 type MoveInput = { to: Collection }
 

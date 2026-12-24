@@ -185,7 +185,7 @@ export function moveAll(db: DatabaseSync, from: number, to: number): Move[] {
 }
 
 /** Returns how many copies there were to take. */
-function takeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): number {
+export function takeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): number {
   const entry = db
     .prepare(
       `SELECT id, quantity FROM entries

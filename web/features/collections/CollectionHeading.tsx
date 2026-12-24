@@ -7,7 +7,7 @@ import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useDeleteCollection, useRenameCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { formatCards } from '../../format.ts'
-import { CsvImport } from './CsvImport.tsx'
+import { ImportDialog } from './ImportDialog.tsx'
 
 /** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
 export function CollectionHeading({ collection }: { collection: Collection | undefined }) {
@@ -27,7 +27,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
         <Menu.Dropdown>
           {own && (
             <Menu.Item leftSection={<IconFileImport size={16} />} onClick={importActions.open}>
-              CSV importieren
+              Karten importieren
             </Menu.Item>
           )}
           <Menu.Item
@@ -53,9 +53,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
       </Menu>
       {own && (
         <>
-          <Modal opened={importing} onClose={importActions.close} title={`In „${own.name}“ importieren`} size="lg">
-            <CsvImport collectionId={own.id} onDone={importActions.close} />
-          </Modal>
+          <ImportDialog opened={importing} onClose={importActions.close} collection={own} />
           <Modal opened={renaming} onClose={renameActions.close} title="Kollektion umbenennen">
             <RenameForm collection={own} onDone={renameActions.close} />
           </Modal>

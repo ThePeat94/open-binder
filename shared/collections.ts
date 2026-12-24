@@ -92,5 +92,3 @@ export type EntryPage = {
 export const tagsInputSchema = z.object({ tags: z.array(z.string().trim().min(1).max(40)).max(30) })
 
 export type Tag = { name: string; cards: number }
-
-export type CsvImportResult = { added: number; problems: { line: number; text: string; message: string }[] }

@@ -52,3 +52,23 @@ Ordner, müssen sich alle Geräte neu verbinden und dem neuen Zertifikat vertrau
 Liest die App das Kleingedruckte nicht, steht dort „Druck geraten“ und du tippst auf den richtigen Druck. Ist sie sich bei
 der Karte selbst nicht sicher, fragt sie und trägt nichts ein. Tipps für gute Bilder stehen in der App hinter dem Zahnrad.
 Wie die Erkennung funktioniert und was noch nicht geprüft ist: [Entscheidung 0003](decisions/0003-card-scanner.md).
+
+## Karten aus anderen Apps importieren
+
+1. Exportiere deine Sammlung in der anderen App als CSV-Datei. In ManaBox geht das in der Sammlung über das Menü oben
+   rechts.
+2. Öffne hier **Sammlung**, dann **Karten importieren** und wähl die Datei aus. Du kannst auch eine Liste mit einer Karte pro
+   Zeile einfügen.
+3. Prüf die Vorschau. Jeder Ordner wird zu einer eigenen Kollektion, gibt es schon eine mit dem Namen, kommen die Karten
+   dorthin. Du kannst Ordner abwählen oder alles in eine Kollektion legen. Listen und Decks sind zuerst abgewählt, weil darin
+   oft Karten stehen, die du nicht besitzt.
+4. Tippe auf **Karten importieren**. Danach kannst du den ganzen Import 30 Sekunden lang mit **Rückgängig** zurücknehmen.
+
+Dieselbe Datei kannst du später noch einmal importieren: Es kommen nur die Karten dazu, die noch fehlen. Karten, die du in der
+anderen App gelöscht hast, bleiben hier stehen. Kaufpreise und das Datum des Hinzufügens übernimmt die App nicht, Proxys lässt
+sie aus.
+
+Erkannt werden die Dateien von ManaBox, Moxfield, Archidekt, Deckbox, Dragon Shield, Sorted, Helvault, Deckstats, MTGGoldfish,
+TCGplayer und TopDecked. Mit einer echten Datei geprüft ist nur ManaBox, die anderen Formate stammen aus Beschreibungen im
+Netz. Andere CSV-Dateien gehen auch, wenn sie eine Spalte „Name“ oder „Scryfall ID“ haben. Dateien von Cardmarket gehen nicht,
+darin stehen nur Produktnummern.

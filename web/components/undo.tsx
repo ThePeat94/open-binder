@@ -8,9 +8,9 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let undoLatest: (() => void) | undefined
 
 /** There is only one offer at a time. The next change replaces its text in place. */
-export function showUndo(message: string, undo: () => void) {
+export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_MS) {
   clearTimeout(timer)
-  timer = setTimeout(hideUndo, VISIBLE_MS)
+  timer = setTimeout(hideUndo, visibleMs)
   undoLatest = undo
   const notification = {
     id: ID,

@@ -12,6 +12,7 @@ import { useCardPanel } from '../card/useCardPanel.tsx'
 import { PriceMovers } from '../prices/PriceMovers.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import classes from './CollectionsPage.module.css'
+import { ImportCards } from './ImportDialog.tsx'
 import { NewCollection } from './NewCollection.tsx'
 
 const route = getRouteApi('/sammlung')
@@ -49,8 +50,9 @@ export function CollectionsPage() {
             )}
             {cards === 0 && (
               <Text mb="lg">
-                Hier siehst du, was du besitzt. Leg eine Kollektion an, zum Beispiel für einen Ordner oder eine Box, und
-                füge Karten über die <Link to="/karten">Kartensuche</Link> hinzu.
+                Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion
+                an, zum Beispiel für einen Ordner oder eine Box, und füge Karten über die{' '}
+                <Link to="/karten">Kartensuche</Link> hinzu.
               </Text>
             )}
             <ul className={classes.list}>
@@ -67,6 +69,7 @@ export function CollectionsPage() {
                 void navigate({ to: '/sammlung/$collectionId', params: { collectionId: String(id) } })
               }
             />
+            <ImportCards />
             {cards > 0 && movers && (
               <PriceMovers
                 movers={movers}

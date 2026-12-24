@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
 import type { Deck, DeckChange, DeckImportResult, deckImportSchema, newDeckSchema } from '../shared/decks.ts'
 import { type DeckLine, parseDeckText } from '../shared/deckText.ts'
-import { createCardFinder } from './cardFinder.ts'
+import { createCardFinder, describeDifference } from './cardFinder.ts'
 import { transaction } from './db.ts'
 import { applyChanges, createDeck, findDeck } from './decks.ts'
 import { UserError } from './errors.ts'
@@ -61,11 +61,7 @@ function applyLines(db: DatabaseSync, deck: Deck, lines: DeckLine[], removals: D
       changes.push({ cardId: card.id, section, quantity })
       result.added += quantity
       if (card.differs) {
-        const wantedPrinting = [setCode?.toUpperCase(), collectorNumber].filter(Boolean).join(' ')
-        const message =
-          card.differs === 'name'
-            ? `Name unbekannt, nach Set und Nummer ist es „${card.name}“.`
-            : `Druck ${wantedPrinting} nicht gefunden, einen anderen gewählt.`
+        const message = describeDifference(card, setCode?.toUpperCase(), collectorNumber)
         result.problems.push({ line, text, message, added: true, suggestion: null })
       }
       continue
