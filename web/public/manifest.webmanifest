@@ -1,16 +1,16 @@
 {
   "name": "Deck Tracker",
   "short_name": "Deck Tracker",
-  "lang": "de",
-  "description": "Magic-Karten scannen, sammeln und Decks bauen",
+  "lang": "en",
+  "description": "Scan and collect Magic cards, build decks",
   "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d1b2a",
   "theme_color": "#262438",
   "shortcuts": [
-    { "name": "Karten scannen", "url": "/scan" },
-    { "name": "Sammlung", "url": "/collections" },
+    { "name": "Scan cards", "url": "/scan" },
+    { "name": "Collections", "url": "/collections" },
     { "name": "Decks", "url": "/decks" }
   ],
   "icons": [

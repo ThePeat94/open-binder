@@ -5,11 +5,13 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useImport } from '../api/queries.ts'
 import { HelpModal } from '../features/help/HelpModal.tsx'
+import { LOCALE_NAME, locale, setLocale } from '../i18n.ts'
 import { useInstall } from '../install.ts'
 import { useIsWide } from '../useIsWide.ts'
 import { useShortcuts } from '../useShortcuts.ts'
 import classes from './AppFrame.module.css'
 import { InstallHint } from './InstallHint.tsx'
+import { t } from './messages.ts'
 import { NAVIGATION } from './navigation.ts'
 import { StatusBar } from './StatusBar.tsx'
 import { runUndo } from './undo.tsx'
@@ -27,8 +29,9 @@ type Props = {
   children: ReactNode
 }
 
-const RAIL_WIDTH = 76
+const RAIL_WIDTH = 80
 const FILTER_WIDTH = 296
+const OTHER_LOCALE = locale === 'en' ? 'de' : 'en'
 
 export function AppFrame({ header, filters, filtersActive = false, showResults, aside, children }: Props) {
   const isWide = useIsWide()
@@ -49,7 +52,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
 
   const isFullScreen = header === undefined
   const ColorSchemeIcon = colorScheme === 'dark' ? IconSun : IconMoon
-  const colorSchemeLabel = colorScheme === 'dark' ? 'Helles Design' : 'Dunkles Design'
+  const colorSchemeLabel = colorScheme === 'dark' ? t.lightDesign : t.darkDesign
 
   return (
     <AppShell
@@ -73,9 +76,9 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
       {!isFullScreen && (
         <AppShell.Header>
           {filters && (
-            <Tooltip label="Filter (F)">
+            <Tooltip label={`${t.filters} (F)`}>
               <Indicator disabled={!filtersActive || filtersVisible} size={9} offset={8}>
-                <ActionIcon aria-label="Filter" aria-expanded={filtersVisible} onClick={toggleFilters}>
+                <ActionIcon aria-label={t.filters} aria-expanded={filtersVisible} onClick={toggleFilters}>
                   <IconAdjustmentsHorizontal size={22} />
                 </ActionIcon>
               </Indicator>
@@ -89,20 +92,30 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
         <Box className={classes.rail} visibleFrom="md">
           <NavigationLinks />
           <div className={classes.railEnd}>
+            <Tooltip label={LOCALE_NAME[OTHER_LOCALE]} position="right">
+              <ActionIcon
+                className={classes.locale}
+                lang={OTHER_LOCALE}
+                aria-label={LOCALE_NAME[OTHER_LOCALE]}
+                onClick={() => setLocale(OTHER_LOCALE)}
+              >
+                {OTHER_LOCALE.toUpperCase()}
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label={colorSchemeLabel} position="right">
               <ActionIcon aria-label={colorSchemeLabel} onClick={toggleColorScheme}>
                 <ColorSchemeIcon size={20} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Hilfe (?)" position="right">
-              <ActionIcon aria-label="Hilfe" onClick={helpActions.open}>
+            <Tooltip label={`${t.help} (?)`} position="right">
+              <ActionIcon aria-label={t.help} onClick={helpActions.open}>
                 <IconHelp size={20} />
               </ActionIcon>
             </Tooltip>
           </div>
         </Box>
         {filters && filtersVisible && (
-          <section className={classes.panel} aria-label="Filter">
+          <section className={classes.panel} aria-label={t.filters}>
             {filters}
             <Button hiddenFrom="md" className={classes.showResults} onClick={mobileFilterActions.close}>
               {showResults}
@@ -111,12 +124,15 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
               <Button variant="default" size="xs" onClick={toggleColorScheme}>
                 {colorSchemeLabel}
               </Button>
+              <Button variant="default" size="xs" lang={OTHER_LOCALE} onClick={() => setLocale(OTHER_LOCALE)}>
+                {LOCALE_NAME[OTHER_LOCALE]}
+              </Button>
               <Button variant="default" size="xs" onClick={helpActions.open}>
-                Hilfe
+                {t.help}
               </Button>
               {!isInstalled && (
                 <Button variant="default" size="xs" component={Link} to="/install">
-                  Als App installieren
+                  {t.installAsApp}
                 </Button>
               )}
               <StatusBar status={cardImport.status} onUpdate={cardImport.start} />
@@ -148,7 +164,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
 
 function NavigationLinks() {
   return (
-    <nav aria-label="Bereiche" className={classes.links}>
+    <nav aria-label={t.areas} className={classes.links}>
       {NAVIGATION.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className={classes.link} activeOptions={{ includeSearch: false }}>
           <Icon size={22} stroke={1.8} aria-hidden />

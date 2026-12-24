@@ -1,0 +1,221 @@
+import { Link } from '@tanstack/react-router'
+import { formatCount } from '../../format.ts'
+import { defineMessages } from '../../i18n.ts'
+
+export const t = defineMessages({
+  en: {
+    collections: 'Collections',
+    total: (value: string, cards: string) => (
+      <>
+        <strong className="mono">{value}</strong> across {cards}
+      </>
+    ),
+    nothingOwned: (
+      <>
+        This is where you see what you own. Import your cards from another app, or create a collection, for example for
+        a binder or a box, and add cards from the <Link to="/cards">card search</Link>.
+      </>
+    ),
+    valueOverTime: 'Value over time',
+
+    name: 'Name',
+    newCollection: 'New collection',
+    newCollectionName: 'Name of the new collection',
+    newCollectionExample: 'Red binder, Commander box…',
+    createCollection: 'Create collection',
+    createAndAdd: 'Create and add',
+    add: (cards: string) => `Add ${cards}`,
+
+    backToCollections: 'Back to your collections',
+    editCollection: 'Edit collection',
+    exportCsv: 'Export as CSV',
+    rename: 'Rename',
+    renameCollection: 'Rename collection',
+    delete: 'Delete',
+    deleteCollection: 'Delete collection',
+    deleteQuestion: (name: string) => `Delete “${name}”?`,
+    deleteWarning: (cards: string) => `You will lose the entries for ${cards}. This cannot be undone.`,
+    collectionIsEmpty: 'This collection is empty.',
+    cancel: 'Cancel',
+
+    recentlyAdded: 'Recently added',
+    newest: 'Newest',
+    manaValue: 'Mana value',
+    searchIn: (collection: string) => `Search in “${collection}”`,
+    showCards: (cards: string) => `Show ${cards}`,
+    collectionGone: (
+      <>
+        This collection no longer exists. <Link to="/collections">Back to your collections</Link>
+      </>
+    ),
+    unsorted: 'You own these cards, but they are not in a collection yet.',
+    addAll: 'Add all to a collection',
+    noMatch: 'No card in this collection matches your search.',
+    nothingToSort: 'There is nothing left to sort here.',
+    noCards: (
+      <>
+        No cards yet. Find one in the <Link to="/cards">card search</Link> and add it there.
+      </>
+    ),
+
+    quantity: 'Quantity',
+    card: 'Card',
+    set: 'Set',
+    finish: 'Finish',
+    collection: 'Collection',
+    price: 'Price',
+    value: 'Value',
+
+    importCards: 'Import cards',
+    importSources: 'from ManaBox, Moxfield, Archidekt and other apps',
+    importInto: (collection: string) => `Import into “${collection}”`,
+    howToExport: (
+      <>
+        Export your cards as CSV in the other app and choose the file here. In ManaBox you can do that under{' '}
+        <strong>Collection</strong> with the menu at the top right.
+      </>
+    ),
+    chooseFile: 'Choose file',
+    pasteList: 'Or paste a list',
+    listFormat: 'One card per line. Set and number are optional, *F* means foil.',
+    listExample: '4 Lightning Bolt\n1 Sol Ring (MSC) 211 *F*',
+    checkList: 'Check the list',
+    back: 'Back',
+    searching: 'Looking up the cards…',
+    cardsFrom: (cards: string, source: string) => `${cards} from ${source}`,
+    cardsFound: (cards: string) => `${cards} found`,
+    chooseOther: 'Choose another',
+    onlyMissing: 'Do not count existing cards twice',
+    presentInFile: (cards: string, count: number) =>
+      `${cards} from the file ${count === 1 ? 'is' : 'are'} already there.`,
+    presentInList: (cards: string, count: number) =>
+      `${cards} from the list ${count === 1 ? 'is' : 'are'} already there.`,
+    allPresent: 'All cards are already there',
+    import: (cards: string) => `Import ${cards}`,
+
+    whereTo: 'Where should the cards go?',
+    onePerFolder: 'One collection per binder',
+    toNewCollection: 'New collection…',
+    foldersInFile: 'Binders in the file',
+    noFolder: 'No binder',
+    list: 'list',
+    deck: 'deck',
+    toExisting: 'goes into the existing collection',
+    becomesNew: 'new collection',
+    listsAndDecks:
+      'Only include lists and decks if you own their cards and the cards are not in one of the binders already.',
+
+    linesLeftOut: (count: number) =>
+      count === 1 ? 'One line was left out' : `${formatCount(count)} lines were left out`,
+    printingsToCheck: (count: number) =>
+      count === 1 ? 'Check the printing of one card' : `Check the printing of ${formatCount(count)} cards`,
+    more: (count: string) => `and ${count} more`,
+  },
+  de: {
+    collections: 'Sammlung',
+    total: (value, cards) => (
+      <>
+        <strong className="mono">{value}</strong> für {cards}
+      </>
+    ),
+    nothingOwned: (
+      <>
+        Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion an, zum
+        Beispiel für einen Ordner oder eine Box, und füge Karten über die <Link to="/cards">Kartensuche</Link> hinzu.
+      </>
+    ),
+    valueOverTime: 'Wertverlauf',
+
+    name: 'Name',
+    newCollection: 'Neue Kollektion',
+    newCollectionName: 'Name der neuen Kollektion',
+    newCollectionExample: 'Roter Ordner, Commander-Box …',
+    createCollection: 'Kollektion anlegen',
+    createAndAdd: 'Anlegen und hinzufügen',
+    add: (cards) => `${cards} hinzufügen`,
+
+    backToCollections: 'Zur Übersicht',
+    editCollection: 'Kollektion bearbeiten',
+    exportCsv: 'Als CSV exportieren',
+    rename: 'Umbenennen',
+    renameCollection: 'Kollektion umbenennen',
+    delete: 'Löschen',
+    deleteCollection: 'Kollektion löschen',
+    deleteQuestion: (name) => `„${name}“ löschen?`,
+    deleteWarning: (cards) => `Dabei gehen die Einträge für ${cards} verloren. Das lässt sich nicht rückgängig machen.`,
+    collectionIsEmpty: 'Die Kollektion ist leer.',
+    cancel: 'Abbrechen',
+
+    recentlyAdded: 'Zuletzt dazu',
+    newest: 'Neueste',
+    manaValue: 'Manawert',
+    searchIn: (collection) => `In „${collection}“ suchen`,
+    showCards: (cards) => `${cards} zeigen`,
+    collectionGone: (
+      <>
+        Diese Kollektion gibt es nicht mehr. <Link to="/collections">Zur Übersicht</Link>
+      </>
+    ),
+    unsorted: 'Diese Karten gehören dir, liegen aber noch in keiner Kollektion.',
+    addAll: 'Alle zu Kollektion hinzufügen',
+    noMatch: 'In dieser Kollektion passt keine Karte zur Suche.',
+    nothingToSort: 'Hier ist nichts mehr zu sortieren.',
+    noCards: (
+      <>
+        Noch keine Karten. Such eine in der <Link to="/cards">Kartensuche</Link> und füge sie dort hinzu.
+      </>
+    ),
+
+    quantity: 'Anzahl',
+    card: 'Karte',
+    set: 'Set',
+    finish: 'Ausführung',
+    collection: 'Kollektion',
+    price: 'Preis',
+    value: 'Wert',
+
+    importCards: 'Karten importieren',
+    importSources: 'aus ManaBox, Moxfield, Archidekt und anderen Apps',
+    importInto: (collection) => `In „${collection}“ importieren`,
+    howToExport: (
+      <>
+        Exportiere deine Karten in der anderen App als CSV und wähl die Datei hier aus. In ManaBox geht das im Bereich{' '}
+        <strong>Collection</strong> über das Menü oben rechts.
+      </>
+    ),
+    chooseFile: 'Datei auswählen',
+    pasteList: 'Oder eine Liste einfügen',
+    listFormat: 'Eine Karte pro Zeile. Set und Nummer dürfen fehlen, *F* steht für Foil.',
+    listExample: '4 Lightning Bolt\n1 Sol Ring (MSC) 211 *F*',
+    checkList: 'Liste prüfen',
+    back: 'Zurück',
+    searching: 'Die Karten werden gesucht …',
+    cardsFrom: (cards, source) => `${cards} aus ${source}`,
+    cardsFound: (cards) => `${cards} gefunden`,
+    chooseOther: 'Andere wählen',
+    onlyMissing: 'Vorhandene Karten nicht doppelt zählen',
+    presentInFile: (cards, count) => `${cards} aus der Datei ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
+    presentInList: (cards, count) => `${cards} aus der Liste ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
+    allPresent: 'Alle Karten sind schon da',
+    import: (cards) => `${cards} importieren`,
+
+    whereTo: 'Wohin damit?',
+    onePerFolder: 'Eine Kollektion pro Ordner',
+    toNewCollection: 'Neue Kollektion …',
+    foldersInFile: 'Ordner in der Datei',
+    noFolder: 'Ohne Ordner',
+    list: 'Liste',
+    deck: 'Deck',
+    toExisting: 'kommt zur vorhandenen Kollektion',
+    becomesNew: 'neue Kollektion',
+    listsAndDecks:
+      'Wähl Listen und Decks nur dazu, wenn du ihre Karten besitzt und sie nicht schon in einem Ordner stehen.',
+
+    linesLeftOut: (count) => (count === 1 ? 'Eine Zeile fehlt' : `${formatCount(count)} Zeilen fehlen`),
+    printingsToCheck: (count) =>
+      count === 1
+        ? 'Bei einer Karte solltest du den Druck prüfen'
+        : `Bei ${formatCount(count)} Karten solltest du den Druck prüfen`,
+    more: (count) => `und ${count} weitere`,
+  },
+})

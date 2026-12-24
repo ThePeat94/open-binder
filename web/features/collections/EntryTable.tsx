@@ -4,6 +4,7 @@ import { useUpdateEntry } from '../../api/collections.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './EntryTable.module.css'
+import { t } from './messages.tsx'
 
 type Props = {
   entries: EntryPage['entries']
@@ -18,13 +19,13 @@ export function EntryTable({ entries, showCollection, selectedId, onSelect }: Pr
     <Table className={classes.table} verticalSpacing={6}>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th>Anzahl</Table.Th>
-          <Table.Th>Karte</Table.Th>
-          <Table.Th visibleFrom="sm">Set</Table.Th>
-          <Table.Th visibleFrom="md">Ausführung</Table.Th>
-          {showCollection && <Table.Th visibleFrom="md">Kollektion</Table.Th>}
-          <Table.Th visibleFrom="sm">Preis</Table.Th>
-          <Table.Th>Wert</Table.Th>
+          <Table.Th>{t.quantity}</Table.Th>
+          <Table.Th>{t.card}</Table.Th>
+          <Table.Th visibleFrom="sm">{t.set}</Table.Th>
+          <Table.Th visibleFrom="md">{t.finish}</Table.Th>
+          {showCollection && <Table.Th visibleFrom="md">{t.collection}</Table.Th>}
+          <Table.Th visibleFrom="sm">{t.price}</Table.Th>
+          <Table.Th>{t.value}</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>

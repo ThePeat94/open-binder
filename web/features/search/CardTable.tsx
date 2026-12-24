@@ -4,6 +4,7 @@ import type { CardSummary, Sort } from '../../../shared/api.ts'
 import { ManaText } from '../../components/Mana.tsx'
 import { formatPrice, RARITY_LABEL } from '../../format.ts'
 import classes from './CardTable.module.css'
+import { t } from './messages.ts'
 
 type Props = {
   cards: CardSummary[]
@@ -38,13 +39,13 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
     >
       <Table.Thead className={classes.head}>
         <Table.Tr>
-          {sortable('name', 'Name')}
-          {sortable('cmc', 'Kosten')}
-          <Table.Th visibleFrom="sm">Typ</Table.Th>
-          <Table.Th visibleFrom="sm">Set</Table.Th>
-          <Table.Th visibleFrom="md">Seltenheit</Table.Th>
-          <Table.Th visibleFrom="sm">Anzahl</Table.Th>
-          {sortable('price', 'Preis')}
+          {sortable('name', t.name)}
+          {sortable('cmc', t.cost)}
+          <Table.Th visibleFrom="sm">{t.type}</Table.Th>
+          <Table.Th visibleFrom="sm">{t.set}</Table.Th>
+          <Table.Th visibleFrom="md">{t.rarity}</Table.Th>
+          <Table.Th visibleFrom="sm">{t.quantity}</Table.Th>
+          {sortable('price', t.price)}
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>

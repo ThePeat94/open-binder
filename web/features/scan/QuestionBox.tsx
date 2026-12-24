@@ -1,6 +1,7 @@
 import { Title, UnstyledButton } from '@mantine/core'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { CardImage } from '../../components/CardImage.tsx'
+import { t } from './messages.ts'
 import classes from './QuestionBox.module.css'
 import type { Question } from './scanner.ts'
 
@@ -13,14 +14,14 @@ type Props = {
 
 export function QuestionBox({ question, count, onAnswer, onDismiss }: Props) {
   return (
-    <section aria-label="Unsicher erkannt">
+    <section aria-label={t.unsure}>
       <div className={classes.head}>
         <Title order={2} size="h5">
-          Welche Karte ist das?
-          {count > 1 && <span className={classes.count}> Noch {count} offen</span>}
+          {t.whichCard}
+          {count > 1 && <span className={classes.count}> {t.questionsLeft(count)}</span>}
         </Title>
         <UnstyledButton className={classes.dismiss} onClick={onDismiss}>
-          Keine davon
+          {t.noneOfThese}
         </UnstyledButton>
       </div>
       <ul className={classes.candidates}>

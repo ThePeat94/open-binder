@@ -24,6 +24,7 @@ import { CardPriceHistory } from '../prices/CardPriceHistory.tsx'
 import classes from './CardPanel.module.css'
 import { CardTags } from './CardTags.tsx'
 import { DeckCopies } from './DeckCopies.tsx'
+import { t } from './messages.ts'
 import { OwnedCopies } from './OwnedCopies.tsx'
 
 type Props = {
@@ -40,26 +41,26 @@ export function CardPanel({ id, deck, onClose, onSelect, onPrevious, onNext }: P
   const { data: card, isError } = useQuery(cardQuery(id))
 
   return (
-    <section aria-label="Kartendetails">
+    <section aria-label={t.cardDetails}>
       <Group gap={4} mb="sm">
-        <Tooltip label="Vorherige Karte (←)">
-          <ActionIcon aria-label="Vorherige Karte" disabled={!onPrevious} onClick={onPrevious}>
+        <Tooltip label={`${t.previousCard} (←)`}>
+          <ActionIcon aria-label={t.previousCard} disabled={!onPrevious} onClick={onPrevious}>
             <IconChevronLeft size={20} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="Nächste Karte (→)">
-          <ActionIcon aria-label="Nächste Karte" disabled={!onNext} onClick={onNext}>
+        <Tooltip label={`${t.nextCard} (→)`}>
+          <ActionIcon aria-label={t.nextCard} disabled={!onNext} onClick={onNext}>
             <IconChevronRight size={20} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="Schließen (Esc)">
-          <ActionIcon ml="auto" aria-label="Schließen" onClick={onClose}>
+        <Tooltip label={`${t.close} (Esc)`}>
+          <ActionIcon ml="auto" aria-label={t.close} onClick={onClose}>
             <IconX size={20} />
           </ActionIcon>
         </Tooltip>
       </Group>
       {isError ? (
-        <Text>Diese Karte ist nicht in der Datenbank.</Text>
+        <Text>{t.unknownCard}</Text>
       ) : card ? (
         <Details key={card.id} card={card} deck={deck} onSelect={onSelect} />
       ) : (
@@ -73,7 +74,7 @@ type DetailsProps = Pick<Props, 'deck' | 'onSelect'> & { card: CardDetail }
 
 function Details({ card, deck, onSelect }: DetailsProps) {
   const [side, setSide] = useState(0)
-  const stats = card.loyalty ? `Loyalität ${card.loyalty}` : card.power && `${card.power}/${card.toughness}`
+  const stats = card.loyalty ? t.loyalty(card.loyalty) : card.power && `${card.power}/${card.toughness}`
 
   return (
     <>
@@ -88,7 +89,7 @@ function Details({ card, deck, onSelect }: DetailsProps) {
           leftSection={<IconRefresh size={16} />}
           onClick={() => setSide(1 - side)}
         >
-          Karte umdrehen
+          {t.turnOver}
         </Button>
       )}
 
@@ -117,20 +118,20 @@ function Details({ card, deck, onSelect }: DetailsProps) {
       )}
 
       <dl className={classes.prices}>
-        <Price label="Normal" value={card.eur} />
-        <Price label="Foil" value={card.eurFoil} />
-        {card.eurEtched !== null && <Price label="Etched" value={card.eurEtched} />}
+        <Price label={t.normal} value={card.eur} />
+        <Price label={t.foil} value={card.eurFoil} />
+        {card.eurEtched !== null && <Price label={t.etched} value={card.eurEtched} />}
       </dl>
       <CardPriceHistory card={card} />
       <Group gap="xs" mt="xs">
         {card.cardmarketUrl && (
           <Anchor href={card.cardmarketUrl} target="_blank" rel="noreferrer">
-            Bei Cardmarket ansehen
+            {t.viewOnCardmarket}
           </Anchor>
         )}
         {card.scryfallUrl && (
           <Anchor href={card.scryfallUrl} target="_blank" rel="noreferrer">
-            Bei Scryfall ansehen
+            {t.viewOnScryfall}
           </Anchor>
         )}
       </Group>
@@ -142,7 +143,7 @@ function Details({ card, deck, onSelect }: DetailsProps) {
       </Stack>
 
       <Title order={3} size="h5" mt="lg" mb="xs">
-        {card.printings.length === 1 ? '1 Druck' : `${card.printings.length} Drucke`}
+        {t.printings(card.printings.length)}
       </Title>
       <ul className={classes.printings}>
         {card.printings.map((printing) => (
@@ -156,27 +157,30 @@ function Details({ card, deck, onSelect }: DetailsProps) {
       </ul>
 
       <Title order={3} size="h5" mt="lg" mb="xs">
-        Spielbar in
+        {t.legalIn}
       </Title>
       <ul className={classes.formats}>
         {FORMATS.map((format) => {
           const status = card.legalities[format] ?? 'not_legal'
           return (
             <li key={format} data-status={status}>
-              {FORMAT_LABEL[format]}
-              {status === 'banned' && ' (gebannt)'}
-              {status === 'restricted' && ' (max. 1)'}
+              {describeLegality(FORMAT_LABEL[format], status)}
             </li>
           )
         })}
       </ul>
       {card.artist && (
         <Text mt="lg" size="sm" c="dimmed">
-          Illustration: {card.artist}
+          {t.artist(card.artist)}
         </Text>
       )}
     </>
   )
+}
+
+function describeLegality(format: string, status: string): string {
+  if (status === 'banned') return t.banned(format)
+  return status === 'restricted' ? t.restricted(format) : format
 }
 
 function Price({ label, value }: { label: string; value: number | null }) {

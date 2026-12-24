@@ -1,21 +1,22 @@
 import type { DeckNeed, DeckSummary } from '../../../shared/decks.ts'
-import { formatCount, formatPrice } from '../../format.ts'
+import { formatPrice } from '../../format.ts'
+import { t } from './messages.ts'
 
-/** For example "12 fehlen für 45,10 €". */
+/** For example "12 missing for €45.10". */
 export function describeMissing({ cards, price, withoutPrice }: DeckSummary['missing']): string {
-  if (cards === 0) return 'Alle Karten da'
-  const missing = cards === 1 ? '1 Karte fehlt' : `${formatCount(cards)} fehlen`
-  return withoutPrice === cards ? missing : `${missing} für ${formatPrice(price)}`
+  if (cards === 0) return t.allThere
+  return withoutPrice === cards ? t.missing(cards) : t.missingFor(cards, formatPrice(price))
 }
 
-/** For example "2 davon stecken in „Zoo“ und „Elfen“". */
-export function describeBorrowed({ borrowed, otherDecks }: DeckNeed): string {
-  const decks = otherDecks.map(({ name }) => `„${name}“`).join(' und ')
-  return `${borrowed} davon ${borrowed === 1 ? 'steckt' : 'stecken'} in ${decks}`
-}
+/** For example "2 of them are in “Zoo” and “Elves”". */
+export const describeBorrowed = ({ borrowed, otherDecks }: DeckNeed): string =>
+  t.borrowed(
+    borrowed,
+    otherDecks.map(({ name }) => name),
+  )
 
 /** Outside of the deck page the name of the deck tells where the card went. */
 export function describeEdit(cardName: string, quantity: number, deckName?: string): string {
-  const where = deckName ? ` zu „${deckName}“` : ''
-  return `${Math.abs(quantity)}× ${cardName}${where} ${quantity > 0 ? 'hinzugefügt' : 'entfernt'}`
+  if (quantity < 0) return t.removed(-quantity, cardName)
+  return deckName ? t.addedTo(quantity, cardName, deckName) : t.added(quantity, cardName)
 }

@@ -34,6 +34,7 @@ import {
   writeOwnership,
   writeRarities,
 } from './filters.ts'
+import { t } from './messages.ts'
 
 const CARD_TYPES = [
   'Creature',
@@ -68,18 +69,18 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
       {onPrintsChange && (
         <SegmentedControl
           fullWidth
-          aria-label="Sammlung"
+          aria-label={t.collection}
           value={readOwnership(query)}
           onChange={(value) => onQueryChange(writeOwnership(query, value as Ownership))}
           data={[
-            { value: 'all', label: 'Alle' },
-            { value: 'owned', label: 'Hab ich' },
-            { value: 'missing', label: 'Fehlt mir' },
+            { value: 'all', label: t.all },
+            { value: 'owned', label: t.owned },
+            { value: 'missing', label: t.missing },
           ]}
         />
       )}
 
-      <Input.Wrapper role="group" aria-label="Farbe" label="Farbe" labelElement="div">
+      <Input.Wrapper role="group" aria-label={t.color} label={t.color} labelElement="div">
         <div className={classes.mana}>
           {COLORS.map((letter) => {
             const active = color.colors.includes(letter)
@@ -102,7 +103,7 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
           <UnstyledButton
             className={classes.pip}
             aria-pressed={color.colorless}
-            aria-label="Farblos"
+            aria-label={t.colorless}
             onClick={() => onQueryChange(writeColors(query, { ...color, colors: [], colorless: !color.colorless }))}
           >
             <ManaSymbol symbol="C" />
@@ -112,21 +113,21 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
           fullWidth
           size="xs"
           mt="sm"
-          aria-label="Farbvergleich"
+          aria-label={t.colorMatch}
           disabled={!color.colors.length && !color.colorless}
           value={color.mode}
           onChange={(mode) => onQueryChange(writeColors(query, { ...color, mode: mode as ColorMode }))}
           data={[
-            { value: 'includes', label: 'Enthält' },
-            { value: 'exactly', label: 'Genau' },
-            { value: 'commander', label: 'Commander' },
+            { value: 'includes', label: t.includes },
+            { value: 'exactly', label: t.exactly },
+            { value: 'commander', label: t.commander },
           ]}
         />
       </Input.Wrapper>
 
       <TagsInput
-        label="Typ"
-        placeholder="Creature, Goblin …"
+        label={t.type}
+        placeholder={t.typeExample}
         data={CARD_TYPES}
         value={findTerms(query, 'type').map((term) => term.value)}
         onChange={(types) =>
@@ -147,7 +148,7 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
 
       <ManaValue value={readManaValue(query)} onChange={(range) => onQueryChange(writeManaValue(query, range))} />
 
-      <Input.Wrapper role="group" aria-label="Seltenheit" label="Seltenheit" labelElement="div">
+      <Input.Wrapper role="group" aria-label={t.rarity} label={t.rarity} labelElement="div">
         <div className={classes.rarities}>
           {MAIN_RARITIES.map((rarity) => {
             const active = rarities.includes(rarity)
@@ -171,20 +172,20 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
       </Input.Wrapper>
 
       <Select
-        label="Set"
-        placeholder="Alle Sets"
+        label={t.set}
+        placeholder={t.allSets}
         searchable
         clearable
         limit={60}
-        nothingFoundMessage="Kein Set gefunden"
+        nothingFoundMessage={t.noSetFound}
         data={(sets.data ?? []).map((set) => ({ value: set.code, label: `${set.name} (${set.code.toUpperCase()})` }))}
         value={findTerms(query, 'set')[0]?.value.toLowerCase() ?? null}
         onChange={(value) => onQueryChange(setTerms(query, 'set', value ? [{ operator: '=', value }] : []))}
       />
 
       <Select
-        label="Spielbar in"
-        placeholder="Alle Formate"
+        label={t.legalIn}
+        placeholder={t.allFormats}
         clearable
         data={FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] }))}
         value={readFormat(query)}
@@ -193,8 +194,8 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
 
       {(tags.length > 0 || selectedTags.length > 0) && (
         <MultiSelect
-          label="Tags"
-          placeholder={selectedTags.length ? undefined : 'Alle Tags'}
+          label={t.tags}
+          placeholder={selectedTags.length ? undefined : t.allTags}
           searchable
           clearable
           data={[...new Set([...tags.map((tag) => tag.name), ...selectedTags])]}
@@ -214,12 +215,12 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
       {onPrintsChange && (
         <Stack gap="xs">
           <Checkbox
-            label="Jeden Druck einzeln zeigen"
+            label={t.everyPrinting}
             checked={prints}
             onChange={(event) => onPrintsChange(event.currentTarget.checked)}
           />
           <Checkbox
-            label="Tokens und Extras zeigen"
+            label={t.extras}
             checked={findTerms(query, 'include').length > 0}
             onChange={(event) =>
               onQueryChange(setTerms(query, 'include', event.currentTarget.checked ? [{ value: 'extras' }] : []))
@@ -229,7 +230,7 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
       )}
 
       <Button variant="default" disabled={!query && !prints} onClick={() => onQueryChange('')}>
-        Filter zurücksetzen
+        {t.resetFilters}
       </Button>
     </Stack>
   )
@@ -250,8 +251,8 @@ function RulesText({ value, onChange }: { value: string; onChange: (value: strin
 
   return (
     <TextInput
-      label="Regeltext"
-      placeholder="draw a card"
+      label={t.rulesText}
+      placeholder={t.rulesTextExample}
       value={draft}
       onChange={(event) => {
         const next = event.currentTarget.value.replaceAll('"', '')
@@ -268,15 +269,15 @@ function ManaValue({ value, onChange }: { value: [number, number]; onChange: (va
   const label = (mark: number) => (mark === MV_MAX ? `${MV_MAX}+` : String(mark))
 
   return (
-    <Input.Wrapper role="group" aria-label="Manawert" label="Manawert" labelElement="div">
+    <Input.Wrapper role="group" aria-label={t.manaValue} label={t.manaValue} labelElement="div">
       <RangeSlider
         className={classes.slider}
         min={0}
         max={MV_MAX}
         minRange={0}
         label={label}
-        thumbFromLabel="Manawert von"
-        thumbToLabel="Manawert bis"
+        thumbFromLabel={t.minManaValue}
+        thumbToLabel={t.maxManaValue}
         marks={[0, 2, 4, 6, 8, MV_MAX].map((mark) => ({ value: mark, label: label(mark) }))}
         value={[min, max]}
         onChange={setDragged}

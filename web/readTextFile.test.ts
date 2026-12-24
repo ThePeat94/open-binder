@@ -11,10 +11,10 @@ it.each([
 
 it('explains a file that is not text, like an Excel table', async () => {
   await expect(readTextFile(new Blob([new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 6, 0])]))).rejects.toThrow(
-    'Das ist keine Textdatei.',
+    'This is not a text file.',
   )
 })
 
 it('refuses files that are far too large for a list', async () => {
-  await expect(readTextFile(new Blob([new Uint8Array(11 * 1024 * 1024)]))).rejects.toThrow('größer als 10 MB')
+  await expect(readTextFile(new Blob([new Uint8Array(11 * 1024 * 1024)]))).rejects.toThrow('larger than 10 MB')
 })

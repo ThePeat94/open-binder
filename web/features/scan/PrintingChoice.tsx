@@ -1,4 +1,5 @@
 import { UnstyledButton } from '@mantine/core'
+import { t } from './messages.ts'
 import classes from './PrintingChoice.module.css'
 import type { ScannedCard, SessionRow } from './session.ts'
 
@@ -7,7 +8,7 @@ type Props = { row: SessionRow; onChoose: (printing: ScannedCard) => void }
 /** Every printing with the picture of the scanned card. A tap corrects or confirms the current one. */
 export function PrintingChoice({ row, onChoose }: Props) {
   return (
-    <ul className={classes.printings} aria-label={`Drucke von ${row.card.name}`}>
+    <ul className={classes.printings} aria-label={t.printingsOf(row.card.name)}>
       {row.printings.map((printing) => (
         <li key={printing.id}>
           <UnstyledButton

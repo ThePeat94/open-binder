@@ -9,6 +9,7 @@ import { textOf } from '../../i18n.ts'
 import classes from './DeckList.module.css'
 import { describeBorrowed, describeEdit } from './describe.ts'
 import { groupDeck } from './groupDeck.ts'
+import { t } from './messages.ts'
 
 type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => void }
 
@@ -91,6 +92,6 @@ function Row({ entry, deck, selected, onSelect }: RowProps) {
 }
 
 function Status({ need: { missing, owned, needed } }: { need: DeckNeed }) {
-  if (missing > 0) return <span className={classes.missing}>{missing === 1 ? '1 fehlt' : `${missing} fehlen`}</span>
-  return owned >= needed && <IconCheck size={16} role="img" aria-label="Alle da" />
+  if (missing > 0) return <span className={classes.missing}>{t.copiesMissing(missing)}</span>
+  return owned >= needed && <IconCheck size={16} role="img" aria-label={t.copiesThere} />
 }

@@ -12,6 +12,7 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import { useAddDefaults } from '../card/useAddDefaults.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
+import { t } from './messages.ts'
 import classes from './SetPage.module.css'
 import { SetProgress } from './SetProgress.tsx'
 
@@ -31,7 +32,7 @@ export function SetPage() {
 
   return (
     <AppFrame
-      header={<PageTitle back={{ to: '/sets', label: 'Zu allen Sets' }}>{set?.name ?? code.toUpperCase()}</PageTitle>}
+      header={<PageTitle back={{ to: '/sets', label: t.backToSets }}>{set?.name ?? code.toUpperCase()}</PageTitle>}
       aside={panel}
     >
       {results.isError ? (
@@ -41,7 +42,7 @@ export function SetPage() {
           <div className={classes.toolbar}>
             {set && <SetProgress set={set} />}
             <SegmentedControl
-              aria-label="Karten zeigen"
+              aria-label={t.showCards}
               value={show}
               onChange={(value) =>
                 void navigate({
@@ -50,17 +51,13 @@ export function SetPage() {
                 })
               }
               data={[
-                { value: 'all', label: 'Alle' },
-                { value: 'owned', label: 'Hab ich' },
-                { value: 'missing', label: 'Fehlt mir' },
+                { value: 'all', label: t.all },
+                { value: 'owned', label: t.owned },
+                { value: 'missing', label: t.missing },
               ]}
             />
           </div>
-          {results.isSuccess && cards.length === 0 && (
-            <Text>
-              {show === 'owned' ? 'Aus diesem Set hast du noch keine Karte.' : 'Hier fehlt dir keine Karte mehr.'}
-            </Text>
-          )}
+          {results.isSuccess && cards.length === 0 && <Text>{show === 'owned' ? t.noneOwned : t.noneMissing}</Text>}
           <CardGrid
             items={cards.map((card) => ({
               key: card.id,
@@ -85,7 +82,7 @@ function QuickAdd({ card }: { card: CardSummary }) {
   const addEntry = useAddEntry(card.name)
   return (
     <AddButton
-      label={`${card.name} hinzufügen`}
+      label={t.add(card.name)}
       loading={addEntry.isPending}
       onClick={() => addEntry.mutate({ ...defaults, finish: card.finishes[0], cardId: card.id })}
     />

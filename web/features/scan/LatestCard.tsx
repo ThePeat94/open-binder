@@ -3,6 +3,7 @@ import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
 import { describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './LatestCard.module.css'
+import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import type { ScannedCard, SessionRow } from './session.ts'
 
@@ -40,15 +41,15 @@ export function LatestCard({ row, hint, onUndo, isUndoing, onChoosePrinting }: P
             <span className="mono">{formatPrice(row.price)}</span>
           </span>
           <span className={classes.details}>
-            {!row.isCertain && <strong className={classes.guess}>Druck geraten: </strong>}
+            {!row.isCertain && <strong className={classes.guess}>{t.printingGuessed} </strong>}
             {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)}
           </span>
         </div>
         {hasChoice && (
-          <Tooltip label="Anderer Druck">
+          <Tooltip label={t.otherPrinting}>
             <UnstyledButton
               className={classes.action}
-              aria-label="Anderer Druck"
+              aria-label={t.otherPrinting}
               aria-expanded={isOpen}
               onClick={() => setToggled(isToggled ? null : row)}
             >
@@ -56,10 +57,10 @@ export function LatestCard({ row, hint, onUndo, isUndoing, onChoosePrinting }: P
             </UnstyledButton>
           </Tooltip>
         )}
-        <Tooltip label="Rückgängig">
+        <Tooltip label={t.undo}>
           <UnstyledButton
             className={classes.action}
-            aria-label="Rückgängig"
+            aria-label={t.undo}
             disabled={isUndoing}
             onClick={() => onUndo(row)}
           >

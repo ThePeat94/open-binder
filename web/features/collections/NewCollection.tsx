@@ -3,6 +3,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { useCreateCollection } from '../../api/collections.ts'
+import { t } from './messages.tsx'
 import classes from './NewCollection.module.css'
 
 type Props = { label: string; variant: 'filled' | 'default'; onCreated: (collection: Collection) => void }
@@ -19,8 +20,8 @@ export function NewCollection({ label, variant, onCreated }: Props) {
       }}
     >
       <TextInput
-        aria-label="Name der neuen Kollektion"
-        placeholder="Roter Ordner, Commander-Box …"
+        aria-label={t.newCollectionName}
+        placeholder={t.newCollectionExample}
         maxLength={80}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}

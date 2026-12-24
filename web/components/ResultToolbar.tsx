@@ -1,6 +1,7 @@
 import { ActionIcon, Group, Select, Text } from '@mantine/core'
 import { IconSortAscending, IconSortDescending } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
+import { t } from './messages.ts'
 
 type Props<S extends string> = {
   summary: ReactNode
@@ -17,7 +18,7 @@ export function ResultToolbar<S extends string>({ summary, sort, desc, options, 
       <Text aria-live="polite">{summary}</Text>
       <Group gap={4} wrap="nowrap">
         <Select
-          aria-label="Sortieren nach"
+          aria-label={t.sortBy}
           size="xs"
           w={{ base: 140, sm: 170 }}
           allowDeselect={false}
@@ -28,10 +29,7 @@ export function ResultToolbar<S extends string>({ summary, sort, desc, options, 
             if (option) onSort(option.value, option.descFirst ?? false)
           }}
         />
-        <ActionIcon
-          aria-label={desc ? 'Aufsteigend sortieren' : 'Absteigend sortieren'}
-          onClick={() => onSort(sort, !desc)}
-        >
+        <ActionIcon aria-label={desc ? t.sortAscending : t.sortDescending} onClick={() => onSort(sort, !desc)}>
           <Icon size={20} />
         </ActionIcon>
       </Group>

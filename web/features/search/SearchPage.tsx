@@ -15,6 +15,7 @@ import { ImportScreen } from '../import/ImportScreen.tsx'
 import { CardGrid } from './CardGrid.tsx'
 import { CardTable } from './CardTable.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
+import { t } from './messages.ts'
 import { QueryInput } from './QueryInput.tsx'
 import { SORT_OPTIONS } from './sortOptions.ts'
 
@@ -57,7 +58,7 @@ export function SearchPage() {
         />
       }
       filtersActive={prints || parseQuery(q).some((term) => term.kind !== 'name')}
-      showResults={`${formatCards(total)} zeigen`}
+      showResults={t.showCards(formatCards(total))}
       aside={panel}
     >
       {results.isError ? (
@@ -71,9 +72,7 @@ export function SearchPage() {
             options={SORT_OPTIONS}
             onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
           />
-          {results.isSuccess && total === 0 && (
-            <Text>Keine Karte passt zu dieser Suche. Entferne einen Filter oder prüfe die Schreibweise.</Text>
-          )}
+          {results.isSuccess && total === 0 && <Text>{t.noMatch}</Text>}
           {view === 'grid' ? (
             <CardGrid
               items={cards.map((card) => ({

@@ -4,12 +4,14 @@ import { useEffect, useRef } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
+import { formatPercent } from '../../format.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import { ScanTipsModal } from '../help/HelpModal.tsx'
 import classes from './CameraScreen.module.css'
 import { FinishSwitch } from './FinishSwitch.tsx'
 import { LatestCard } from './LatestCard.tsx'
+import { t } from './messages.ts'
 import { QuestionBox } from './QuestionBox.tsx'
 import { ScanBar } from './ScanBar.tsx'
 import type { Sheet } from './Scanning.tsx'
@@ -54,8 +56,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
   const { rows, questions, kind } = results
   const [question] = questions
-  const notice =
-    error ?? (artworks.state === 'running' ? `Kartenbilder werden noch eingelesen: ${artworks.percent} %` : null)
+  const notice = error ?? (artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null)
   const addTo = (collection: Collection) => {
     results.addTo(collection)
     if (!isWide) onCloseSheet()
@@ -76,8 +77,8 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
   return (
     <AppFrame aside={isWide && isListOpen ? list : undefined}>
-      <section className={classes.screen} aria-label="Kamera" {...zoom.pinch}>
-        <VisuallyHidden component="h1">Scannen</VisuallyHidden>
+      <section className={classes.screen} aria-label={t.camera} {...zoom.pinch}>
+        <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
         <video
           ref={video}
           className={classes.video}
@@ -91,12 +92,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
         </div>
 
         <div className={classes.top}>
-          <UnstyledButton
-            className={classes.close}
-            aria-label="Scanner schließen"
-            data-leaves-scanner
-            onClick={onLeave}
-          >
+          <UnstyledButton className={classes.close} aria-label={t.closeScanner} data-leaves-scanner onClick={onLeave}>
             <IconX size={22} />
           </UnstyledButton>
           <ScanBar light={camera.light} results={results} sheet={sheet} onOpen={onOpen} onCloseSheet={onCloseSheet} />
@@ -120,7 +116,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
             ) : (
               <LatestCard
                 row={rows[0]}
-                hint="Halte eine Karte in den Rahmen. Mit dem Zoom passt du ihre Größe an."
+                hint={t.hint}
                 onUndo={results.undo}
                 isUndoing={results.isUndoing}
                 onChoosePrinting={results.choosePrinting}
@@ -140,7 +136,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
           classNames={{ content: classes.sheet }}
         >
           <Drawer.Overlay />
-          <Drawer.Content aria-label="Gescannte Karten">
+          <Drawer.Content aria-label={t.scannedCards}>
             <Drawer.Body>{list}</Drawer.Body>
           </Drawer.Content>
         </Drawer.Root>

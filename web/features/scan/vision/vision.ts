@@ -1,4 +1,5 @@
 import type { Pixels } from '../../../../shared/scan/hash.ts'
+import { t } from '../messages.ts'
 import type { LineStyle } from './collectorLine.ts'
 import type { Rectangle } from './locate.ts'
 
@@ -28,7 +29,7 @@ export function startVision(): Vision {
     else resolve?.(data.result as never)
   }
   worker.onerror = () => {
-    for (const { reject } of waiting.values()) reject(new Error('Die Bilderkennung lässt sich nicht starten.'))
+    for (const { reject } of waiting.values()) reject(new Error(t.recognitionFailed))
     waiting.clear()
   }
 

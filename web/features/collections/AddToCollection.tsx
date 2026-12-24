@@ -6,6 +6,7 @@ import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { formatCards } from '../../format.ts'
 import classes from './AddToCollection.module.css'
+import { t } from './messages.tsx'
 import { NewCollection } from './NewCollection.tsx'
 
 type Props = ButtonProps & { cards: number; onChoose: (collection: Collection) => void }
@@ -23,7 +24,7 @@ export function AddToCollection({ cards, onChoose, children, ...button }: Props)
       <Button mih={44} leftSection={<IconFolderPlus size={18} />} {...button} onClick={open}>
         {children}
       </Button>
-      <Modal opened={isOpen} onClose={close} title={`${formatCards(cards)} hinzufügen`}>
+      <Modal opened={isOpen} onClose={close} title={t.add(formatCards(cards))}>
         {own.length > 0 && (
           <ul className={classes.list}>
             {own.map((collection) => (
@@ -37,9 +38,9 @@ export function AddToCollection({ cards, onChoose, children, ...button }: Props)
           </ul>
         )}
         <Text fw={600} mb={8}>
-          Neue Kollektion
+          {t.newCollection}
         </Text>
-        <NewCollection label="Anlegen und hinzufügen" variant={own.length ? 'default' : 'filled'} onCreated={choose} />
+        <NewCollection label={t.createAndAdd} variant={own.length ? 'default' : 'filled'} onCreated={choose} />
       </Modal>
     </>
   )

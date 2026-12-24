@@ -3,6 +3,7 @@ import { valueQuery } from '../../api/prices.ts'
 import { LoadError } from '../../components/LoadError.tsx'
 import { formatCards } from '../../format.ts'
 import { BackfillOffer } from './BackfillOffer.tsx'
+import { t } from './messages.ts'
 import { Note } from './Note.tsx'
 import { PriceCurve } from './PriceCurve.tsx'
 
@@ -17,26 +18,18 @@ export function ValueHistory({ collection, height }: Props) {
   return (
     <>
       <PriceCurve
-        label="Wertverlauf"
+        label={t.valueOverTime}
         height={height}
         days={days}
-        series={[{ label: 'Wert', color: 'var(--chart-1)', prices: values }]}
+        series={[{ label: t.value, color: 'var(--chart-1)', prices: values }]}
       />
       {days.length > 1 && (
         <>
-          <Note>
-            Die Kurve zeigt, was {collection === undefined ? 'deine heutigen Karten' : 'die heutigen Karten hier'}{' '}
-            früher gekostet hätten. Käufe und Verkäufe zeigt sie nicht.
-          </Note>
+          <Note>{collection === undefined ? t.curveOfAll : t.curveOfCollection}</Note>
           <BackfillOffer />
         </>
       )}
-      {unpriced > 0 && (
-        <Note>
-          {formatCards(unpriced)} {unpriced === 1 ? 'zählt' : 'zählen'} beim Wert nicht mit, weil Scryfall dafür keinen
-          Euro-Preis hat. Bei Etched Foils ist das immer so.
-        </Note>
-      )}
+      {unpriced > 0 && <Note>{t.unpriced(unpriced, formatCards(unpriced))}</Note>}
     </>
   )
 }

@@ -8,6 +8,7 @@ import {
   type PriceMovers as PriceMoversData,
 } from '../../../shared/prices.ts'
 import { FINISH_LABEL, formatDate, formatPercentChange, formatPrice, formatPriceChange } from '../../format.ts'
+import { t } from './messages.ts'
 import { Note } from './Note.tsx'
 import classes from './PriceMovers.module.css'
 
@@ -28,7 +29,7 @@ export function PriceMovers({ movers: { from, to, gains, losses }, days, by, onC
       <Title order={3} size="h5">
         {title}
       </Title>
-      {movers.length === 0 && <Note>Keine Karte</Note>}
+      {movers.length === 0 && <Note>{t.noCards}</Note>}
       <ul className={classes.list}>
         {movers.map((mover) => (
           <MoverRow
@@ -47,35 +48,33 @@ export function PriceMovers({ movers: { from, to, gains, losses }, days, by, onC
     <section className={classes.movers} aria-labelledby="price-movers">
       <div className={classes.toolbar}>
         <Title order={2} size="h4" id="price-movers">
-          Größte Preisänderungen
+          {t.biggestChanges}
         </Title>
         <SegmentedControl
-          aria-label="Zeitraum"
+          aria-label={t.period}
           classNames={{ label: classes.option }}
           value={String(days)}
           onChange={(value) => onChange({ days: Number(value) as MoverPeriod })}
-          data={MOVER_PERIODS.map((period) => ({ value: String(period), label: `${period} Tage` }))}
+          data={MOVER_PERIODS.map((period) => ({ value: String(period), label: t.days(period) }))}
         />
         <SegmentedControl
-          aria-label="Sortieren nach"
+          aria-label={t.sortBy}
           classNames={{ label: classes.option }}
           value={by}
           onChange={(value) => onChange({ by: value as Order })}
           data={[
-            { value: 'percent', label: 'Prozent' },
-            { value: 'amount', label: 'Euro' },
+            { value: 'percent', label: t.percent },
+            { value: 'amount', label: t.euros },
           ]}
         />
       </div>
-      <Note>
-        Preis pro Karte am {formatDate(from)} und am {formatDate(to)}, ohne Karten, die beide Male unter 1 € lagen.
-      </Note>
+      <Note>{t.comparedDays(formatDate(from), formatDate(to))}</Note>
       {gains.length + losses.length === 0 ? (
-        <Note>In dieser Zeit hat sich kein Preis verändert.</Note>
+        <Note>{t.noChanges}</Note>
       ) : (
         <div className={classes.columns}>
-          {list('Gestiegen', gains)}
-          {list('Gefallen', losses)}
+          {list(t.gains, gains)}
+          {list(t.losses, losses)}
         </div>
       )}
     </section>

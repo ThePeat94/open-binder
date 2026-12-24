@@ -3,7 +3,7 @@ import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { IconFileImport } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { type Collection, UNSORTED } from '../../../shared/collections.ts'
+import { type Collection, UNSORTED, UNSORTED_NAME } from '../../../shared/collections.ts'
 import type { ListFolder, ListInput, ListPreview, ListProblem } from '../../../shared/listImport.ts'
 import { type CardList, listPreviewQuery, useImportList } from '../../api/listImport.ts'
 import { collectionsQuery } from '../../api/queries.ts'
@@ -11,10 +11,11 @@ import { describeError } from '../../api/request.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
 import { ProblemLine, ProblemLines } from '../../components/ProblemLines.tsx'
 import { formatCards, formatCount } from '../../format.ts'
-import { textOf } from '../../i18n.ts'
+import { locale, textOf } from '../../i18n.ts'
 import { readTextFile } from '../../readTextFile.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import classes from './ImportDialog.module.css'
+import { t } from './messages.tsx'
 
 const MAX_PROBLEMS = 100
 const AS_IN_FILE = 'file'
@@ -27,9 +28,9 @@ export function ImportCards() {
   return (
     <div className={classes.open}>
       <Button variant="default" leftSection={<IconFileImport size={18} />} onClick={open}>
-        Karten importieren
+        {t.importCards}
       </Button>
-      <span>aus ManaBox, Moxfield, Archidekt und anderen Apps</span>
+      <span>{t.importSources}</span>
       <ImportDialog opened={isOpen} onClose={close} />
     </div>
   )
@@ -46,7 +47,7 @@ export function ImportDialog({ opened, onClose, collection }: Props) {
       onClose={onClose}
       size="lg"
       fullScreen={!useIsWide()}
-      title={collection ? `In „${collection.name}“ importieren` : 'Karten importieren'}
+      title={collection ? t.importInto(collection.name) : t.importCards}
     >
       <Steps collection={collection} isPending={importList.isPending} onImport={importList.mutate} />
     </Modal>
@@ -82,15 +83,12 @@ function Source({ draft, onDraftChange, onChoose }: SourceProps) {
   }
   return (
     <Stack gap="md">
-      <Text>
-        Exportiere deine Karten in der anderen App als CSV und wähl die Datei hier aus. In ManaBox geht das im Bereich{' '}
-        <strong>Collection</strong> über das Menü oben rechts.
-      </Text>
+      <Text>{t.howToExport}</Text>
       {/* Without a filter for CSV files, because Android would not let the user choose some of them. */}
       <FileButton onChange={read}>
         {(props) => (
           <Button {...props} size="md" leftSection={<IconFileImport size={20} />}>
-            Datei auswählen
+            {t.chooseFile}
           </Button>
         )}
       </FileButton>
@@ -100,9 +98,9 @@ function Source({ draft, onDraftChange, onChoose }: SourceProps) {
         </Text>
       )}
       <Textarea
-        label="Oder eine Liste einfügen"
-        description="Eine Karte pro Zeile. Set und Nummer dürfen fehlen, *F* steht für Foil."
-        placeholder={'4 Lightning Bolt\n1 Sol Ring (MSC) 211 *F*'}
+        label={t.pasteList}
+        description={t.listFormat}
+        placeholder={t.listExample}
         autosize
         minRows={5}
         maxRows={14}
@@ -111,7 +109,7 @@ function Source({ draft, onDraftChange, onChoose }: SourceProps) {
         onChange={(event) => onDraftChange(event.currentTarget.value)}
       />
       <Button variant="default" ml="auto" disabled={!draft.trim()} onClick={() => onChoose(draft)}>
-        Liste prüfen
+        {t.checkList}
       </Button>
     </Stack>
   )
@@ -143,12 +141,12 @@ function Preview({
       <Stack align="flex-start">
         <Text role="alert">{describeError(preview.error)}</Text>
         <Button variant="default" onClick={onBack}>
-          Zurück
+          {t.back}
         </Button>
       </Stack>
     )
   }
-  if (!preview.data) return <Text>Die Karten werden gesucht …</Text>
+  if (!preview.data) return <Text>{t.searching}</Text>
 
   const { source, cards, present, problems } = preview.data
   const chosen = folders ?? preview.data.folders.filter(({ isChosen }) => isChosen).map(({ id }) => id)
@@ -161,7 +159,7 @@ function Preview({
           {describeList(preview.data)}
         </Text>
         <Button variant="subtle" px={8} onClick={onBack}>
-          Andere wählen
+          {t.chooseOther}
         </Button>
       </div>
       {!collection && (
@@ -183,8 +181,8 @@ function Preview({
       )}
       {present > 0 && (
         <Checkbox
-          label="Vorhandene Karten nicht doppelt zählen"
-          description={`${formatCards(present)} aus ${source ? 'der Datei' : 'der Liste'} ${present === 1 ? 'liegt' : 'liegen'} schon dort.`}
+          label={t.onlyMissing}
+          description={(source ? t.presentInFile : t.presentInList)(formatCards(present), present)}
           checked={onlyMissing}
           onChange={(event) => setOnlyMissing(event.currentTarget.checked)}
         />
@@ -197,7 +195,7 @@ function Preview({
           loading={isPending}
           onClick={() => onImport({ text: list.text, to: toCollection(newName), folders: chosen, onlyMissing })}
         >
-          {count === 0 && cards > 0 ? 'Alle Karten sind schon da' : `${formatCards(count)} importieren`}
+          {count === 0 && cards > 0 ? t.allPresent : t.import(formatCards(count))}
         </Button>
       </DialogActions>
     </Stack>
@@ -206,7 +204,7 @@ function Preview({
 
 function describeList({ source, folders, cards }: ListPreview) {
   const all = folders.length > 0 ? folders.reduce((sum, folder) => sum + folder.cards, 0) : cards
-  return source ? `${formatCards(all)} aus ${source}` : `${formatCards(all)} gefunden`
+  return source ? t.cardsFrom(formatCards(all), source) : t.cardsFound(formatCards(all))
 }
 
 type TargetProps = {
@@ -222,20 +220,20 @@ function Target({ hasFolders, value, onChange, name, onNameChange }: TargetProps
   return (
     <Stack gap="sm">
       <Select
-        label="Wohin damit?"
+        label={t.whereTo}
         allowDeselect={false}
         data={[
-          ...(hasFolders ? [{ value: AS_IN_FILE, label: 'Eine Kollektion pro Ordner' }] : []),
-          { value: String(UNSORTED), label: 'Ohne Kollektion' },
+          ...(hasFolders ? [{ value: AS_IN_FILE, label: t.onePerFolder }] : []),
+          { value: String(UNSORTED), label: UNSORTED_NAME[locale] },
           ...own.map((collection) => ({ value: String(collection.id), label: collection.name })),
-          { value: NEW, label: 'Neue Kollektion …' },
+          { value: NEW, label: t.toNewCollection },
         ]}
         value={value ?? (hasFolders ? AS_IN_FILE : String(UNSORTED))}
         onChange={onChange}
       />
       {value === NEW && (
         <TextInput
-          label="Name der neuen Kollektion"
+          label={t.newCollectionName}
           autoFocus
           maxLength={80}
           value={name}
@@ -258,16 +256,16 @@ const isListOrDeck = ({ kind }: ListFolder) => kind === 'list' || kind === 'deck
 function Folders({ folders, chosen, onChange, areCollections }: FoldersProps) {
   const collections = useQuery(collectionsQuery).data ?? []
   const describe = (folder: ListFolder) => {
-    const notes = [folder.kind === 'list' && 'Liste', folder.kind === 'deck' && 'Deck']
+    const notes = [folder.kind === 'list' && t.list, folder.kind === 'deck' && t.deck]
     if (areCollections && folder.name) {
       const exists = collections.some(({ name }) => name.toLowerCase() === folder.name.toLowerCase())
-      notes.push(exists ? 'kommt zur vorhandenen Kollektion' : 'neue Kollektion')
+      notes.push(exists ? t.toExisting : t.becomesNew)
     }
     return notes.filter(Boolean).join(', ')
   }
   return (
     <div>
-      <ul className={classes.folders} aria-label="Ordner in der Datei">
+      <ul className={classes.folders} aria-label={t.foldersInFile}>
         {folders.map((folder) => (
           <li key={folder.id}>
             <Checkbox
@@ -283,7 +281,7 @@ function Folders({ folders, chosen, onChange, areCollections }: FoldersProps) {
               label={
                 <span className={classes.folder}>
                   <span className={classes.name}>
-                    <strong>{folder.name || 'Ohne Ordner'}</strong>
+                    <strong>{folder.name || t.noFolder}</strong>
                     <span className={classes.note}>{describe(folder)}</span>
                   </span>
                   <span className={classes.cards}>{formatCards(folder.cards)}</span>
@@ -295,7 +293,7 @@ function Folders({ folders, chosen, onChange, areCollections }: FoldersProps) {
       </ul>
       {folders.some((folder) => isListOrDeck(folder) && !chosen.includes(folder.id)) && (
         <Text mt="xs" className={classes.note}>
-          Wähl Listen und Decks nur dazu, wenn du ihre Karten besitzt und sie nicht schon in einem Ordner stehen.
+          {t.listsAndDecks}
         </Text>
       )}
     </div>
@@ -307,18 +305,8 @@ function Problems({ problems }: { problems: ListProblem[] }) {
   const changed = problems.filter(({ added }) => added)
   return (
     <>
-      <ProblemSection
-        title={leftOut.length === 1 ? 'Eine Zeile fehlt' : `${formatCount(leftOut.length)} Zeilen fehlen`}
-        problems={leftOut}
-      />
-      <ProblemSection
-        title={
-          changed.length === 1
-            ? 'Bei einer Karte solltest du den Druck prüfen'
-            : `Bei ${formatCount(changed.length)} Karten solltest du den Druck prüfen`
-        }
-        problems={changed}
-      />
+      <ProblemSection title={t.linesLeftOut(leftOut.length)} problems={leftOut} />
+      <ProblemSection title={t.printingsToCheck(changed.length)} problems={changed} />
     </>
   )
 }
@@ -335,7 +323,7 @@ function ProblemSection({ title, problems }: { title: string; problems: ListProb
       </ProblemLines>
       {problems.length > MAX_PROBLEMS && (
         <Text mt="xs" className={classes.note}>
-          und {formatCount(problems.length - MAX_PROBLEMS)} weitere
+          {t.more(formatCount(problems.length - MAX_PROBLEMS))}
         </Text>
       )}
     </section>

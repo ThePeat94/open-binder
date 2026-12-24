@@ -1,7 +1,9 @@
 import { useElementSize } from '@mantine/hooks'
 import { type KeyboardEvent, type PointerEvent, useState } from 'react'
-import { formatPrice } from '../../format.ts'
+import { FORMAT_LOCALE, formatPrice } from '../../format.ts'
+import { locale } from '../../i18n.ts'
 import { type ChartPoint, dayTicks, splitLine, valueTicks } from './chartScale.ts'
+import { t } from './messages.ts'
 import classes from './PriceChart.module.css'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -10,13 +12,18 @@ const CHARACTER_WIDTH = 7.3
 const DAY_LABEL_SPACE = 110
 
 const format = (options: Intl.DateTimeFormatOptions) => {
-  const { format } = new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'UTC' })
+  const { format } = new Intl.DateTimeFormat(FORMAT_LOCALE, { ...options, timeZone: 'UTC' })
   return (day: number) => format(day * DAY)
 }
 const formatFullDate = format({ day: 'numeric', month: 'short', year: 'numeric' })
 const formatDay = format({ day: 'numeric', month: 'short' })
-const formatMonth = format({ month: 'short', year: '2-digit' })
-const wholeEuros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+/** In English "Dec 26" would look like a day. */
+const formatMonth = format({ month: 'short', year: locale === 'en' ? 'numeric' : '2-digit' })
+const wholeEuros = new Intl.NumberFormat(FORMAT_LOCALE, {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+})
 
 export type ChartSeries = {
   label: string
@@ -53,7 +60,7 @@ export function PriceChart({ label, days, series, height = 200 }: Props) {
           {hasGaps && (
             <li>
               <span className={classes.gapKey} />
-              Tage ohne Daten
+              {t.daysWithoutData}
             </li>
           )}
         </ul>
@@ -100,7 +107,7 @@ function Plot({ label, days, series, width, height }: PlotProps) {
   const readout = (index: number) =>
     series.map(({ label, color, prices }) => {
       const price = prices[index] ?? null
-      return { label, color, price: price === null ? 'kein Preis' : formatPrice(price) }
+      return { label, color, price: price === null ? t.noPrice : formatPrice(price) }
     })
 
   function activateNearest(event: PointerEvent) {

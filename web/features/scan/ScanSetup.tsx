@@ -1,8 +1,9 @@
 import { Alert, Button, Progress, Stack, Text, Title } from '@mantine/core'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { useImport } from '../../api/queries.ts'
-import { formatCount } from '../../format.ts'
+import { formatCount, formatPercent } from '../../format.ts'
 import { textOf } from '../../i18n.ts'
+import { t } from './messages.ts'
 
 type Props = { status: ArtworkStatus; onStart: () => void; onScanNow: () => void }
 
@@ -21,24 +22,20 @@ function CardData() {
   return (
     <>
       <Title order={2} size="h3">
-        Zuerst die Kartendaten laden
+        {t.cardDataFirst}
       </Title>
-      <Text>
-        {status.cards === 0
-          ? 'Zum Erkennen braucht die App die Liste aller Magic-Karten. Sie kommt von Scryfall.'
-          : 'In deinen Kartendaten fehlt noch, welches Bild zu welcher Karte gehört. Ein Update holt das nach. Deine Sammlung bleibt, wie sie ist.'}
-      </Text>
+      <Text>{status.cards === 0 ? t.whyCardData : t.whyUpdate}</Text>
       {status.error && <Alert color="red" title={textOf(status.error)} />}
       {status.state === 'running' ? (
         <div>
-          <Progress value={status.percent} animated aria-label="Karten werden geladen" />
+          <Progress value={status.percent} animated aria-label={t.loadingCards} />
           <Text mt="xs" size="sm" c="dimmed">
-            Karten werden geladen: {status.percent} %
+            {t.cardsLoading(formatPercent(status.percent))}
           </Text>
         </div>
       ) : (
         <Button size="md" onClick={start}>
-          Kartendaten laden
+          {t.loadCardData}
         </Button>
       )}
     </>
@@ -51,34 +48,30 @@ function CardPictures({ status, onStart, onScanNow }: Props) {
   return (
     <>
       <Title order={2} size="h3">
-        Einmal die Kartenbilder einlesen
+        {t.readPicturesOnce}
       </Title>
-      <Text>
-        Zum Erkennen vergleicht die App dein Kamerabild mit allen {formatCount(artworks)} Kartenbildern. Dafür lädt sie
-        jedes Bild einmal von Scryfall und speichert einen kurzen Fingerabdruck davon.
-      </Text>
-      <Text>Das passiert nur dieses eine Mal. Später kommen nur die Bilder neuer Karten dazu.</Text>
+      <Text>{t.whyPictures(formatCount(artworks))}</Text>
+      <Text>{t.onlyOnce}</Text>
       {error && <Alert color="red" title={textOf(error)} />}
       {isRunning ? (
         <div>
-          <Progress value={percent} animated aria-label="Kartenbilder werden eingelesen" />
+          <Progress value={percent} animated aria-label={t.readingPictures} />
           <Text mt="xs" size="sm" c="dimmed">
-            {formatCount(hashed)} von {formatCount(artworks)} eingelesen. Du kannst die Seite verlassen: Es läuft im
-            Hintergrund weiter, auch nach einem Neustart.
+            {t.picturesRead(formatCount(hashed), formatCount(artworks))}
           </Text>
         </div>
       ) : (
         <Button size="md" onClick={onStart}>
-          {hashed > 0 ? 'Weiter einlesen' : 'Kartenbilder einlesen'}
+          {hashed > 0 ? t.continueReading : t.readPictures}
         </Button>
       )}
       {hashed > 0 && (
         <div>
           <Button size="md" variant="default" fullWidth onClick={onScanNow}>
-            Schon mal scannen
+            {t.scanNow}
           </Button>
           <Text mt="xs" size="sm" c="dimmed">
-            Neue Karten kommen zuerst dran. Karten, deren Bild noch fehlt, werden nicht erkannt.
+            {t.scanNowHint}
           </Text>
         </div>
       )}

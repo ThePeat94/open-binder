@@ -1,6 +1,7 @@
 import { ActionIcon, UnstyledButton } from '@mantine/core'
 import { IconMinus, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
+import { t } from './messages.ts'
 import classes from './QuantityStepper.module.css'
 
 type Props = { value: number; label: string; onChange: (value: number) => void }
@@ -16,7 +17,7 @@ export function QuantityStepper({ value, label, onChange }: Props) {
     <span className={classes.stepper}>
       <ActionIcon
         size="md"
-        aria-label={value === 1 ? `${label} entfernen` : `${label}: eine weniger`}
+        aria-label={value === 1 ? t.remove(label) : t.oneLess(label)}
         onClick={() => onChange(value - 1)}
       >
         <MinusIcon size={14} />
@@ -25,7 +26,7 @@ export function QuantityStepper({ value, label, onChange }: Props) {
         <input
           ref={(input) => input?.select()}
           className={`${classes.value} mono`}
-          aria-label={`${label}: Anzahl`}
+          aria-label={t.quantity(label)}
           inputMode="numeric"
           maxLength={3}
           defaultValue={value}
@@ -41,13 +42,13 @@ export function QuantityStepper({ value, label, onChange }: Props) {
       ) : (
         <UnstyledButton
           className={`${classes.value} mono`}
-          aria-label={`${label}: ${value}, Anzahl eingeben`}
+          aria-label={t.enterQuantity(label, value)}
           onClick={() => setTyping(true)}
         >
           {value}
         </UnstyledButton>
       )}
-      <ActionIcon size="md" aria-label={`${label}: eine mehr`} onClick={() => onChange(value + 1)}>
+      <ActionIcon size="md" aria-label={t.oneMore(label)} onClick={() => onChange(value + 1)}>
         <IconPlus size={14} />
       </ActionIcon>
     </span>

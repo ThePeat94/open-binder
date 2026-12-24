@@ -18,7 +18,7 @@ describe('createArtworkIndex', () => {
       cardWithPicture(1, { name: 'Bolt', released_at: '2020-01-01' }),
       cardWithPicture(1, { name: 'Bolt', frame: '1997' }),
       cardWithPicture(2, { name: 'Ring' }),
-      cardWithPicture(3, { name: 'Ohne Bild', image_status: 'placeholder' }),
+      cardWithPicture(3, { name: 'No picture', image_status: 'placeholder' }),
     ])
     const fetchImpl = fakePictures()
     const index = createArtworkIndex(db, fetchImpl)

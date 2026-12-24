@@ -9,14 +9,16 @@ import {
 } from '../../shared/collections.ts'
 import { showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
+import { t } from '../messages.ts'
 import { send, useChange } from './request.ts'
 
 export const useAddEntry = (cardName: string) =>
   useChange(
     (entry: NewEntry) => send<Entry>('POST', '/api/entries', entry),
     ({ id, collectionId, collectionName, quantity }) => {
-      const place = collectionId === UNSORTED ? 'deiner Sammlung' : `„${collectionName}“`
-      notifications.show({ id: `added-${id}`, message: `${cardName} liegt jetzt ${quantity}× in ${place}.` })
+      const message =
+        collectionId === UNSORTED ? t.cardAdded(cardName, quantity) : t.cardAddedTo(cardName, quantity, collectionName)
+      notifications.show({ id: `added-${id}`, message })
     },
   )
 
@@ -53,7 +55,7 @@ function useAddToCollection<Input extends MoveInput>(
     onAdded?.(input)
     const cards = moves.reduce((sum, { quantity }) => sum + quantity, 0)
     const back = moves.map((copy) => ({ ...copy, collectionId: copy.to, to: copy.collectionId }))
-    showUndo(`${formatCards(cards)} zu „${input.to.name}“ hinzugefügt`, () => undo.mutate({ moves: back, input }))
+    showUndo(t.addedTo(formatCards(cards), input.to.name), () => undo.mutate({ moves: back, input }))
   })
 }
 

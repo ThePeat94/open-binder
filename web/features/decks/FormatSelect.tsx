@@ -1,9 +1,10 @@
 import { Select } from '@mantine/core'
 import { FORMATS, type Format } from '../../../shared/api.ts'
 import { FORMAT_LABEL } from '../../format.ts'
+import { t } from './messages.ts'
 
 const OPTIONS: { value: Format | ''; label: string }[] = [
-  { value: '', label: 'Ohne Format' },
+  { value: '', label: t.noFormat },
   ...FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
 ]
 
@@ -13,7 +14,7 @@ export function FormatSelect({ label, className, value, onChange }: Props) {
   return (
     <Select
       label={label}
-      aria-label="Format"
+      aria-label={t.format}
       className={className}
       allowDeselect={false}
       data={OPTIONS}

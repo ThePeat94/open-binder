@@ -1,11 +1,12 @@
 import { notifications } from '@mantine/notifications'
+import { t } from './messages.ts'
 
 /** The clipboard API only exists on secure pages, so other pages copy from a hidden field. */
 export async function copyText(text: string, message: string) {
   const copied = await (navigator.clipboard?.writeText(text).then(() => true) ?? copyFromField(text)).catch(() =>
     copyFromField(text),
   )
-  notifications.show(copied ? { message } : { color: 'red', message: 'Der Browser hat das Kopieren verhindert.' })
+  notifications.show(copied ? { message } : { color: 'red', message: t.copyFailed })
 }
 
 async function copyFromField(text: string): Promise<boolean> {

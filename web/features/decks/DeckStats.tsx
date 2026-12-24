@@ -4,12 +4,14 @@ import { ManaSymbol } from '../../components/Mana.tsx'
 import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, formatDecimal, formatPrice } from '../../format.ts'
 import classes from './DeckStats.module.css'
 import { MissingCards } from './MissingCards.tsx'
+import { t } from './messages.ts'
 
-const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: 'Farblos' }
+const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: t.colorless }
 
 export function DeckStats({ deck: { cards, list, needs, missing, stats } }: { deck: DeckDetail }) {
-  if (cards === 0)
-    return <Text c="dimmed">Sobald Karten im Deck sind, siehst du hier Manakurve, Farben und Preis.</Text>
+  if (cards === 0) return <Text c="dimmed">{t.noStatistics}</Text>
+  const hasSideboard = list.some(({ section }) => section === 'side')
+  const withoutPrice = stats.withoutPrice > 0 ? formatCards(stats.withoutPrice) : null
   return (
     <div className={classes.stats}>
       <MissingCards needs={needs} missing={missing} />
@@ -18,13 +20,9 @@ export function DeckStats({ deck: { cards, list, needs, missing, stats } }: { de
       <Types stats={stats} />
       <section>
         <Title order={2} size="h5">
-          Preis
+          {t.price}
         </Title>
-        <Text>
-          {formatPrice(stats.price)}
-          {list.some(({ section }) => section === 'side') && ' mit Sideboard'}
-          {stats.withoutPrice > 0 && `, ${formatCards(stats.withoutPrice)} ohne Preis`}
-        </Text>
+        <Text>{t.total(formatPrice(stats.price), hasSideboard, withoutPrice)}</Text>
       </section>
     </div>
   )
@@ -37,16 +35,14 @@ function Curve({ stats: { curve, averageManaValue } }: { stats: Stats }) {
   return (
     <section>
       <Title order={2} size="h5">
-        Manakurve <span className={classes.quiet}>ohne Länder, im Schnitt {formatDecimal(averageManaValue)}</span>
+        {t.manaCurve} <span className={classes.quiet}>{t.average(formatDecimal(averageManaValue))}</span>
       </Title>
       <ol className={classes.curve}>
         {curve.map((count, manaValue) => {
           const label = manaValue === curve.length - 1 ? `${manaValue}+` : String(manaValue)
           return (
             <li key={label}>
-              <VisuallyHidden>
-                Manawert {label}: {formatCards(count)}
-              </VisuallyHidden>
+              <VisuallyHidden>{t.cardsWithManaValue(label, formatCards(count))}</VisuallyHidden>
               <span className={classes.plot} aria-hidden>
                 {count > 0 && <span className="mono">{count}</span>}
                 <span className={classes.column} style={{ height: share(count, curve) }} />
@@ -68,17 +64,17 @@ function Colors({ stats: { symbols, sources } }: { stats: Stats }) {
   return (
     <section>
       <Title order={2} size="h5">
-        Farben
+        {t.colors}
       </Title>
       <table className={classes.table}>
         <thead>
           <tr>
             <th>
-              <VisuallyHidden>Farbe</VisuallyHidden>
+              <VisuallyHidden>{t.color}</VisuallyHidden>
             </th>
-            <th colSpan={2}>Symbole in Kosten</th>
-            <th>Länder</th>
-            <th>Andere Quellen</th>
+            <th colSpan={2}>{t.symbolsInCosts}</th>
+            <th>{t.lands}</th>
+            <th>{t.otherSources}</th>
           </tr>
         </thead>
         <tbody>
@@ -111,7 +107,7 @@ function Types({ stats: { types } }: { stats: Stats }) {
   return (
     <section>
       <Title order={2} size="h5">
-        Kartentypen
+        {t.cardTypes}
       </Title>
       <table className={classes.table}>
         <tbody>

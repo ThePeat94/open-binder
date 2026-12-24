@@ -9,6 +9,7 @@ import { DeckList } from './DeckList.tsx'
 import classes from './DeckView.module.css'
 import { describeMissing } from './describe.ts'
 import { FormatSelect } from './FormatSelect.tsx'
+import { t } from './messages.ts'
 import { useDeckUrl } from './useDeckSearch.ts'
 
 type Props = {
@@ -50,7 +51,7 @@ function Settings({ deck }: { deck: DeckDetail }) {
     <>
       <FormatSelect className={classes.format} value={deck.format} onChange={(format) => update.mutate({ format })} />
       <Switch
-        label="Gebaut"
+        label={t.built}
         classNames={{ body: classes.switch }}
         checked={deck.built}
         onChange={(event) => update.mutate({ built: event.currentTarget.checked })}
@@ -86,7 +87,7 @@ function Problems({ deck }: { deck: DeckDetail }) {
           {textOf(message)}
           {kind === 'commander' && lacksCommander && (
             <Button variant="default" size="compact-md" onClick={() => update(COMMANDER_SEARCH)}>
-              Commander suchen
+              {t.findCommander}
             </Button>
           )}
         </li>
@@ -99,20 +100,20 @@ function EmptyDeck({ deck, beside, onImport }: Pick<Props, 'deck' | 'beside' | '
   const { update } = useDeckUrl()
   return (
     <>
-      <Text mb="md">Noch keine Karten in diesem Deck.</Text>
+      <Text mb="md">{t.emptyDeck}</Text>
       {!beside && (
         <Group gap="xs">
           {needsCommander(deck.format) ? (
             <Button leftSection={<IconSearch size={16} />} onClick={() => update(COMMANDER_SEARCH)}>
-              Commander suchen
+              {t.findCommander}
             </Button>
           ) : (
             <Button leftSection={<IconSearch size={16} />} onClick={() => update({ tab: 'search' })}>
-              Karten suchen
+              {t.findCards}
             </Button>
           )}
           <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onImport}>
-            Liste einfügen
+            {t.pasteList}
           </Button>
         </Group>
       )}

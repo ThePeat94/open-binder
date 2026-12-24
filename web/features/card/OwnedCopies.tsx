@@ -9,6 +9,7 @@ import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatCount } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { EntryFields } from './EntryFields.tsx'
+import { t } from './messages.ts'
 import classes from './OwnedCopies.module.css'
 import { pickFinish, useAddDefaults } from './useAddDefaults.ts'
 
@@ -28,7 +29,7 @@ export function OwnedCopies({ card, variant }: Props) {
   return (
     <section>
       <Title order={3} size="h5" mb="xs">
-        {copies === 0 ? 'Noch nicht in deiner Sammlung' : `${formatCount(copies)}× in deiner Sammlung`}
+        {copies === 0 ? t.notOwned : t.owned(formatCount(copies))}
       </Title>
       {card.entries.length > 0 && (
         <ul className={classes.entries}>
@@ -45,11 +46,11 @@ export function OwnedCopies({ card, variant }: Props) {
           loading={addEntry.isPending}
           onClick={add}
         >
-          {target && target.id !== UNSORTED ? `Zu „${target.name}“ hinzufügen` : 'Zur Sammlung hinzufügen'}
+          {target && target.id !== UNSORTED ? t.addTo(target.name) : t.addToCollection}
         </Button>
         <Popover width={300} position="bottom-end" trapFocus shadow="md">
           <Popover.Target>
-            <Button className={classes.options} variant={variant} aria-label="Ausführung, Sprache und Zustand wählen">
+            <Button className={classes.options} variant={variant} aria-label={t.chooseCopy}>
               <IconChevronDown size={16} />
             </Button>
           </Popover.Target>
@@ -87,7 +88,7 @@ function EntryRow({ entry, card }: { entry: Entry; card: CardDetail }) {
       </span>
       <Popover width={300} position="bottom-end" trapFocus shadow="md">
         <Popover.Target>
-          <ActionIcon aria-label="Eintrag bearbeiten">
+          <ActionIcon aria-label={t.editEntry}>
             <IconPencil size={16} />
           </ActionIcon>
         </Popover.Target>

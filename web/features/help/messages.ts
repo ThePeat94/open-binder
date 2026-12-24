@@ -1,0 +1,147 @@
+import { defineMessages } from '../../i18n.ts'
+
+export const t = defineMessages({
+  en: {
+    help: 'Help',
+    installAsApp: 'Install as an app',
+
+    searchFields: 'Search fields',
+    syntax: [
+      ['bolt', 'Name contains “bolt”'],
+      ['t:goblin', 'Type contains “Goblin”'],
+      ['o:"draw a card"', 'Rules text contains this phrase'],
+      ['c:rg', 'Red and green, other colors allowed'],
+      ['c=rg', 'Exactly red and green'],
+      ['id:izzet', 'Fits into an Izzet Commander deck'],
+      ['mv<=2', 'Mana value 2 or less'],
+      ['r:rare,mythic', 'Rare or mythic rare'],
+      ['s:blb', 'From the set with the code BLB'],
+      ['f:modern', 'Legal in Modern'],
+      ['-t:creature', 'Everything except creatures'],
+      ['is:owned', 'In your collection'],
+      ['owned>=4', 'You have at least four copies'],
+      ['tag:trade', 'With your tag “trade”'],
+      ['in:binder', 'In a collection with “binder” in its name'],
+    ],
+
+    decks: 'Decks',
+    deckTerms: [
+      ['Built', 'The deck is ready in front of you. Other decks cannot use its cards.'],
+      ['Idea', 'The deck is only planned and does not take up any cards.'],
+      [
+        '2 missing',
+        'The number of copies that are not in your collection, no matter which printing. Basic lands do not count.',
+      ],
+      ['Maybeboard', 'A place for cards that do not count towards the deck yet.'],
+      ['Only fitting', 'The search only shows cards that the format and the commander allow.'],
+      ['Other sources', 'Cards other than lands that make mana of this color.'],
+    ],
+
+    scanning: 'Scanning',
+    scanTipsTitle: 'Tips for scanning',
+    scanTips: [
+      ['Distance', 'The card should fill the frame. If it gets blurry, move a bit further away and zoom in.'],
+      [
+        'Phone stand',
+        'If the phone is fixed in place, set the zoom so that the card just fits into the frame. The app remembers it.',
+      ],
+      ['Light', 'Bright and without reflections. For foils and sleeves it helps to tilt the card a little.'],
+      ['Background', 'A single color, ideally much lighter or darker than the border of the card.'],
+      [
+        'Same cards',
+        'Every card counts once while it is in the frame. Take it away for a moment or tap + in the list.',
+      ],
+      ['Foil', 'The app cannot tell if a card is foil. Set this before you scan.'],
+      [
+        'Printing guessed',
+        'The small print was not readable. Tap the right printing: newer cards have the set code and number at the bottom left.',
+      ],
+    ],
+
+    keyboard: 'Keyboard shortcuts',
+    shortcuts: [
+      ['/', 'Search'],
+      ['F', 'Show or hide the filters'],
+      ['V', 'Pictures or table'],
+      ['← →', 'Go through the cards'],
+      ['+', 'Add the open card to your collection'],
+      ['D', 'Add the open card to the deck'],
+      ['Z', 'Undo the last change to the deck'],
+      ['Esc', 'Close the card'],
+      ['?', 'This help'],
+    ],
+  },
+  de: {
+    help: 'Hilfe',
+    installAsApp: 'Als App installieren',
+
+    searchFields: 'Suchfelder',
+    syntax: [
+      ['bolt', 'Name enthält „bolt“'],
+      ['t:goblin', 'Typ enthält „Goblin“'],
+      ['o:"draw a card"', 'Regeltext enthält den Satz'],
+      ['c:rg', 'Rot und Grün, weitere Farben erlaubt'],
+      ['c=rg', 'genau Rot und Grün'],
+      ['id:izzet', 'passt in ein Izzet-Commander-Deck'],
+      ['mv<=2', 'Manawert höchstens 2'],
+      ['r:rare,mythic', 'Rare oder Mythic'],
+      ['s:blb', 'aus dem Set mit Kürzel BLB'],
+      ['f:modern', 'spielbar in Modern'],
+      ['-t:creature', 'alles außer Kreaturen'],
+      ['is:owned', 'hast du in deiner Sammlung'],
+      ['owned>=4', 'hast du mindestens viermal'],
+      ['tag:trade', 'mit deinem Tag „trade“'],
+      ['in:ordner', 'liegt in einer Kollektion mit „ordner“ im Namen'],
+    ],
+
+    decks: 'Decks',
+    deckTerms: [
+      ['Gebaut', 'Das Deck liegt fertig vor dir. Seine Karten sind für andere Decks belegt.'],
+      ['Idee', 'Das Deck ist nur geplant und belegt keine Karten.'],
+      [
+        '2 fehlen',
+        'So viele Exemplare hast du nicht in deiner Sammlung, egal von welchem Druck. Standardländer zählen nicht.',
+      ],
+      ['Vielleicht', 'Merkliste für Karten, die noch nicht zum Deck zählen.'],
+      ['Nur passende', 'Die Suche zeigt nur Karten, die Format und Commander erlauben.'],
+      ['Andere Quellen', 'Karten außer Ländern, die Mana dieser Farbe machen.'],
+    ],
+
+    scanning: 'Scannen',
+    scanTipsTitle: 'Tipps zum Scannen',
+    scanTips: [
+      [
+        'Abstand',
+        'Die Karte soll den Rahmen ausfüllen. Wird es unscharf, geh etwas weiter weg und stell den Zoom höher.',
+      ],
+      [
+        'Halterung',
+        'Hängt das Handy fest, stell den Zoom so ein, dass die Karte genau in den Rahmen passt. Die App merkt sich das.',
+      ],
+      ['Licht', 'Hell und ohne Spiegelung. Bei Foils und Hüllen hilft es, die Karte leicht zu kippen.'],
+      ['Untergrund', 'Einfarbig, am besten deutlich heller oder dunkler als der Kartenrand.'],
+      [
+        'Gleiche Karten',
+        'Jede Karte zählt einmal, solange sie im Rahmen liegt. Nimm sie kurz weg oder tipp in der Liste auf +.',
+      ],
+      ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Stell das vor dem Scannen um.'],
+      [
+        'Druck geraten',
+        'Das Kleingedruckte war nicht lesbar. Tipp auf den richtigen Druck: Kürzel und Nummer stehen bei neueren Karten unten links.',
+      ],
+    ],
+
+    keyboard: 'Tastenkürzel',
+    shortcuts: [
+      ['/', 'Suchen'],
+      ['F', 'Filter ein- und ausblenden'],
+      ['V', 'Bilder oder Tabelle'],
+      ['← →', 'durch die Karten blättern'],
+      ['+', 'offene Karte zur Sammlung hinzufügen'],
+      ['D', 'offene Karte zum Deck hinzufügen'],
+      ['Z', 'letzte Änderung am Deck zurücknehmen'],
+      ['Esc', 'Karte schließen'],
+      ['?', 'diese Hilfe'],
+    ],
+  },
+})

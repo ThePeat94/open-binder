@@ -7,6 +7,7 @@ import { useAddCopiesToCollection } from '../../api/collections.ts'
 import { useAddCopy, useRemoveCopy, useSwitchPrinting } from '../../api/scan.ts'
 import { showUndo } from '../../components/undo.tsx'
 import { type CopyKind, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
+import { t } from './messages.ts'
 import { scanPhoto } from './photo.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
@@ -91,10 +92,7 @@ export function useScanResults() {
     try {
       const found = await scanPhoto(file)
       if (!found) {
-        notifications.show({
-          message: 'Auf dem Foto ist keine Karte zu erkennen. Fotografiere sie gerade von oben, ohne Spiegelung.',
-          autoClose: 6000,
-        })
+        notifications.show({ message: t.noCardInPhoto, autoClose: 6000 })
       } else if ('card' in found) onCard(found.card)
       else onQuestion(found.question)
     } catch (error) {
@@ -141,7 +139,7 @@ export function useScanResults() {
     isAdding: addToCollection.isPending,
     clear() {
       dropRows(rows)
-      showUndo('Liste geleert, die Karten bleiben in „Alle Karten“', () => returnRows(rows))
+      showUndo(t.listCleared, () => returnRows(rows))
     },
     isReadingPhoto,
     choosePhoto: photoDialog.open,

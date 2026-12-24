@@ -3,6 +3,7 @@ import { useLocalStorage } from '@mantine/hooks'
 import { Link, useLocation } from '@tanstack/react-router'
 import { install, useInstall } from '../install.ts'
 import classes from './InstallHint.module.css'
+import { t } from './messages.ts'
 
 const PAGE = '/install'
 
@@ -17,18 +18,18 @@ export function InstallHint() {
   })
   if (state.isInstalled || isDismissed || pathname === PAGE) return null
   return (
-    <aside className={classes.hint} aria-label="Installation">
-      <span>Deck Tracker als App</span>
+    <aside className={classes.hint} aria-label={t.installation}>
+      <span>{t.asApp}</span>
       {state.prompt ? (
         <Button size="xs" onClick={() => void install(state)}>
-          Installieren
+          {t.install}
         </Button>
       ) : (
         <Button size="xs" component={Link} to={PAGE}>
-          Installieren
+          {t.install}
         </Button>
       )}
-      <CloseButton aria-label="Hinweis schließen" onClick={() => setDismissed(true)} />
+      <CloseButton aria-label={t.closeHint} onClick={() => setDismissed(true)} />
     </aside>
   )
 }

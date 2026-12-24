@@ -3,19 +3,18 @@ import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-quer
 import type { Message } from '../../shared/messages.ts'
 import { textOf } from '../i18n.ts'
 import { isHosted } from '../isHosted.ts'
+import { t } from '../messages.ts'
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: Message } | null
-    throw new Error(body?.error?.id ? textOf(body.error) : `Der Server antwortet mit Status ${response.status}.`)
+    throw new Error(body?.error?.id ? textOf(body.error) : t.serverStatus(response.status))
   }
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
-const UNREACHABLE = isHosted
-  ? 'Der Server antwortet nicht. Prüfe deine Internetverbindung.'
-  : 'Der Server antwortet nicht. Läuft die App noch im Terminal?'
+const UNREACHABLE = isHosted ? t.serverUnreachable : t.computerUnreachable
 
 export const describeError = (error: Error) => (error instanceof TypeError ? UNREACHABLE : error.message)
 

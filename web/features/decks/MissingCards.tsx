@@ -7,6 +7,7 @@ import { copyText } from '../../copyText.ts'
 import { formatCards, formatPrice } from '../../format.ts'
 import { describeMissing } from './describe.ts'
 import classes from './MissingCards.module.css'
+import { t } from './messages.ts'
 
 const SHORT = 5
 
@@ -22,7 +23,7 @@ export function MissingCards({ needs, missing }: Props) {
   const copy = () =>
     copyText(
       cards.map(({ missing, name }) => `${missing} ${listName(name)}\n`).join(''),
-      `${formatCards(missing.cards)} als Einkaufsliste kopiert`,
+      t.shoppingListCopied(formatCards(missing.cards)),
     )
   return (
     <section>
@@ -31,7 +32,7 @@ export function MissingCards({ needs, missing }: Props) {
           {describeMissing(missing)}
         </Title>
         <Button size="xs" variant="default" leftSection={<IconCopy size={14} />} onClick={() => void copy()}>
-          Kopieren
+          {t.copy}
         </Button>
       </div>
       <ul className={classes.cards}>
@@ -45,7 +46,7 @@ export function MissingCards({ needs, missing }: Props) {
       </ul>
       {cards.length > SHORT && (
         <UnstyledButton className={classes.more} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
-          {isOpen ? 'Weniger zeigen' : `Alle ${cards.length} zeigen`}
+          {isOpen ? t.showFewer : t.showAll(cards.length)}
         </UnstyledButton>
       )}
     </section>

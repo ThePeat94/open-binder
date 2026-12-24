@@ -4,6 +4,7 @@ import { IconBulb, IconBulbFilled, IconCards, IconPhoto, IconSettings } from '@t
 import { FINISHES } from '../../../shared/collections.ts'
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
+import { t } from './messages.ts'
 import classes from './ScanBar.module.css'
 import type { Sheet } from './Scanning.tsx'
 import { totalsOf } from './session.ts'
@@ -18,7 +19,7 @@ type Props = {
   onCloseSheet: () => void
 }
 
-const showLightError = () => notifications.show({ color: 'red', message: 'Das Licht lässt sich nicht schalten.' })
+const showLightError = () => notifications.show({ color: 'red', message: t.lightFailed })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
   const { rows, kind, changeKind, isReadingPhoto, choosePhoto } = results
@@ -29,7 +30,7 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
       {light && (
         <UnstyledButton
           className={classes.button}
-          aria-label="Licht"
+          aria-label={t.light}
           aria-pressed={light.isOn}
           onClick={() => light.toggle().catch(showLightError)}
         >
@@ -38,7 +39,7 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
       )}
       <UnstyledButton
         className={classes.button}
-        aria-label="Foto auswählen"
+        aria-label={t.choosePhoto}
         disabled={isReadingPhoto}
         onClick={choosePhoto}
       >
@@ -53,24 +54,20 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
         trapFocus
       >
         <Popover.Target>
-          <UnstyledButton
-            className={classes.button}
-            aria-label="Sprache und Zustand wählen"
-            onClick={toggle('settings')}
-          >
+          <UnstyledButton className={classes.button} aria-label={t.chooseKind} onClick={toggle('settings')}>
             <IconSettings size={22} />
           </UnstyledButton>
         </Popover.Target>
         <Popover.Dropdown>
           <EntryFields values={kind} finishes={[...FINISHES]} onChange={changeKind} />
           <Button fullWidth mt="md" h={40} variant="default" onClick={toggle('tips')}>
-            Tipps zum Scannen
+            {t.tips}
           </Button>
         </Popover.Dropdown>
       </Popover>
       <UnstyledButton
         className={classes.count}
-        aria-label={`${formatCards(cards)} gescannt. Liste anzeigen`}
+        aria-label={t.showList(formatCards(cards))}
         aria-expanded={sheet === 'cards'}
         onClick={toggle('cards')}
       >

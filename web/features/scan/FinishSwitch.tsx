@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@mantine/core'
 import type { Finish } from '../../../shared/collections.ts'
 import { FINISH_LABEL } from '../../format.ts'
+import { t } from './messages.ts'
 
 type Props = { className?: string; value: Finish; onChange: (patch: { finish: Finish }) => void }
 
@@ -11,7 +12,7 @@ export function FinishSwitch({ className, value, onChange }: Props) {
   return (
     <SegmentedControl
       className={className}
-      aria-label="Ausführung"
+      aria-label={t.finish}
       data={QUICK_FINISHES.map((finish) => ({ value: finish, label: FINISH_LABEL[finish] }))}
       value={value}
       onChange={(finish) => onChange({ finish: finish as Finish })}

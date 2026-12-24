@@ -1,5 +1,6 @@
 import { Button } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { t } from './messages.ts'
 import classes from './undo.module.css'
 
 const ID = 'undo'
@@ -22,7 +23,7 @@ export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_
       <span className={classes.undo}>
         {message}
         <Button size="xs" variant="default" className={classes.button} onClick={runUndo}>
-          Rückgängig
+          {t.undo}
         </Button>
       </span>
     ),

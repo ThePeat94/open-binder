@@ -18,7 +18,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 76px;
+  width: 80px;
   padding: 10px 6px;
   background: light-dark(#e9e6f3, #181624);
 }
@@ -65,6 +65,11 @@
   gap: 4px;
   align-items: center;
   margin-top: auto;
+}
+
+.locale {
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .panel {

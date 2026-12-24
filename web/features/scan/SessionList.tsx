@@ -5,6 +5,7 @@ import type { Collection } from '../../../shared/collections.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
+import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
 import { type ScannedCard, type SessionRow, totalsOf } from './session.ts'
@@ -29,28 +30,28 @@ export function SessionList(props: Props) {
   const { cards, value } = totalsOf(rows)
   const [openRow, setOpenRow] = useState<string | null>(null)
   return (
-    <section className={classes.session} aria-label="Gescannte Karten">
+    <section className={classes.session} aria-label={t.scannedCards}>
       <div className={classes.head}>
         <Title order={2} size="h5">
           {formatCards(cards)}, {formatPrice(value)}
         </Title>
         {rows.length > 0 && (
           <Button h={40} variant="subtle" onClick={onClear}>
-            Liste leeren
+            {t.clearList}
           </Button>
         )}
         {onClose && (
-          <ActionIcon size={40} aria-label="Liste schließen" onClick={onClose}>
+          <ActionIcon size={40} aria-label={t.closeList} onClick={onClose}>
             <IconX size={20} />
           </ActionIcon>
         )}
       </div>
       {rows.length > 0 && (
         <AddToCollection fullWidth mt={4} mb={12} cards={cards} loading={isAdding} onChoose={onAddTo}>
-          Zu Kollektion hinzufügen
+          {t.addToCollection}
         </AddToCollection>
       )}
-      {rows.length === 0 && <Text c="dimmed">Hier stehen die Karten, die du gescannt hast.</Text>}
+      {rows.length === 0 && <Text c="dimmed">{t.emptyList}</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
           <li key={keyOf(row)} data-selected={row.card.id === selectedId || undefined}>
@@ -71,11 +72,11 @@ export function SessionList(props: Props) {
               <UnstyledButton
                 className={classes.price}
                 aria-expanded={openRow === keyOf(row)}
-                aria-label={`Druck geraten: ${row.card.name} prüfen`}
+                aria-label={t.checkPrinting(row.card.name)}
                 onClick={() => setOpenRow(openRow === keyOf(row) ? null : keyOf(row))}
               >
                 <span className="mono">{formatPrice(row.price)}</span>
-                <span className={classes.guess}>Druck?</span>
+                <span className={classes.guess}>{t.isItThisPrinting}</span>
               </UnstyledButton>
             )}
             {!row.isCertain && openRow === keyOf(row) && (

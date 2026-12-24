@@ -13,6 +13,7 @@ import { PriceMovers } from '../prices/PriceMovers.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import classes from './CollectionsPage.module.css'
 import { ImportCards } from './ImportDialog.tsx'
+import { t } from './messages.tsx'
 import { NewCollection } from './NewCollection.tsx'
 
 const route = getRouteApi('/collections')
@@ -35,26 +36,18 @@ export function CollectionsPage() {
   )
 
   return (
-    <AppFrame header={<PageTitle>Sammlung</PageTitle>} aside={panel}>
+    <AppFrame header={<PageTitle>{t.collections}</PageTitle>} aside={panel}>
       <div className={classes.page}>
         {collections.isError && <LoadError error={collections.error} onRetry={() => void collections.refetch()} />}
         {collections.isSuccess && (
           <>
             {cards > 0 && (
               <div className={classes.overview}>
-                <p className={classes.total}>
-                  <strong className="mono">{formatPrice(value)}</strong> für {formatCards(cards)}
-                </p>
+                <p className={classes.total}>{t.total(formatPrice(value), formatCards(cards))}</p>
                 <ValueHistory height={200} />
               </div>
             )}
-            {cards === 0 && (
-              <Text mb="lg">
-                Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion
-                an, zum Beispiel für einen Ordner oder eine Box, und füge Karten über die{' '}
-                <Link to="/cards">Kartensuche</Link> hinzu.
-              </Text>
-            )}
+            {cards === 0 && <Text mb="lg">{t.nothingOwned}</Text>}
             <ul className={classes.list}>
               {cards > 0 && <Row id="all" name={collectionName()} cards={cards} value={value} />}
               {own.map((collection) => (
@@ -63,7 +56,7 @@ export function CollectionsPage() {
               {unsorted && unsorted.cards > 0 && <Row {...unsorted} name={collectionName(unsorted)} />}
             </ul>
             <NewCollection
-              label="Kollektion anlegen"
+              label={t.createCollection}
               variant={own.length ? 'default' : 'filled'}
               onCreated={({ id }) =>
                 void navigate({ to: '/collections/$collectionId', params: { collectionId: String(id) } })

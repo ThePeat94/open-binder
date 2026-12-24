@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { type EntrySort, UNSORTED } from '../../../shared/collections.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { useAddAllToCollection } from '../../api/collections.ts'
@@ -20,15 +20,16 @@ import { CollectionHeading } from './CollectionHeading.tsx'
 import classes from './CollectionPage.module.css'
 import { CollectionValue } from './CollectionValue.tsx'
 import { EntryTable } from './EntryTable.tsx'
+import { t } from './messages.tsx'
 
 const route = getRouteApi('/collections/$collectionId')
 const SORT_OPTIONS: { value: EntrySort; label: string; descFirst?: boolean }[] = [
-  { value: 'added', label: 'Zuletzt dazu', descFirst: true },
-  { value: 'name', label: 'Name' },
-  { value: 'price', label: 'Preis', descFirst: true },
-  { value: 'quantity', label: 'Anzahl', descFirst: true },
-  { value: 'cmc', label: 'Manawert' },
-  { value: 'released', label: 'Neueste', descFirst: true },
+  { value: 'added', label: t.recentlyAdded, descFirst: true },
+  { value: 'name', label: t.name },
+  { value: 'price', label: t.price, descFirst: true },
+  { value: 'quantity', label: t.quantity, descFirst: true },
+  { value: 'cmc', label: t.manaValue },
+  { value: 'released', label: t.newest, descFirst: true },
 ]
 
 export function CollectionPage() {
@@ -57,20 +58,18 @@ export function CollectionPage() {
           <QueryInput
             value={q}
             onChange={(next) => update({ q: next })}
-            placeholder={`In „${collectionName(collection)}“ suchen`}
+            placeholder={t.searchIn(collectionName(collection))}
           />
           <ViewToggle view={view} onChange={(next) => update({ view: next })} />
         </>
       }
       filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
       filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
-      showResults={`${formatCards(summary?.cards ?? 0)} zeigen`}
+      showResults={t.showCards(formatCards(summary?.cards ?? 0))}
       aside={panel}
     >
       {isMissing ? (
-        <Text>
-          Diese Kollektion gibt es nicht mehr. <Link to="/collections">Zur Übersicht</Link>
-        </Text>
+        <Text>{t.collectionGone}</Text>
       ) : results.isError ? (
         <LoadError error={results.error} onRetry={() => void results.refetch()} />
       ) : (
@@ -78,13 +77,13 @@ export function CollectionPage() {
           <CollectionHeading collection={collection} />
           {id === UNSORTED && collection && collection.cards > 0 && (
             <div className={classes.unsorted}>
-              <Text>Diese Karten gehören dir, liegen aber noch in keiner Kollektion.</Text>
+              <Text>{t.unsorted}</Text>
               <AddToCollection
                 cards={collection.cards}
                 loading={addAll.isPending}
                 onChoose={(to) => addAll.mutate({ to })}
               >
-                Alle zu Kollektion hinzufügen
+                {t.addAll}
               </AddToCollection>
             </div>
           )}
@@ -96,13 +95,9 @@ export function CollectionPage() {
             options={SORT_OPTIONS}
             onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
           />
-          {isEmpty && q && <Text>In dieser Kollektion passt keine Karte zur Suche.</Text>}
-          {isEmpty && !q && id === UNSORTED && <Text>Hier ist nichts mehr zu sortieren.</Text>}
-          {isEmpty && !q && id !== UNSORTED && (
-            <Text>
-              Noch keine Karten. Such eine in der <Link to="/cards">Kartensuche</Link> und füge sie dort hinzu.
-            </Text>
-          )}
+          {isEmpty && q && <Text>{t.noMatch}</Text>}
+          {isEmpty && !q && id === UNSORTED && <Text>{t.nothingToSort}</Text>}
+          {isEmpty && !q && id !== UNSORTED && <Text>{t.noCards}</Text>}
           {!isEmpty &&
             (view === 'grid' ? (
               <CardGrid

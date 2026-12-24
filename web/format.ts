@@ -2,35 +2,48 @@ import type { Rarity } from '../shared/api.ts'
 import { type Condition, type Finish, type Language, UNSORTED, UNSORTED_NAME } from '../shared/collections.ts'
 import type { CardType, Section } from '../shared/decks.ts'
 import { COLOR_LABEL as COLOR_LABELS } from '../shared/messages.ts'
-import { locale } from './i18n.ts'
+import { defineMessages, locale } from './i18n.ts'
 
 export { FORMAT_LABEL } from '../shared/api.ts'
 export const COLOR_LABEL = COLOR_LABELS[locale]
 
 /** Without a collection it is the name for the cards of all collections together. */
 export function collectionName(collection?: { id: number; name: string }): string {
-  if (!collection) return 'Alle Karten'
+  if (!collection) return t.allCards
   return collection.id === UNSORTED ? UNSORTED_NAME[locale] : collection.name
 }
 
-const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const euroChange = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' })
-const percentChange = new Intl.NumberFormat('de-DE', {
+export const FORMAT_LOCALE = { en: 'en-GB', de: 'de-DE' }[locale]
+
+const euro = new Intl.NumberFormat(FORMAT_LOCALE, { style: 'currency', currency: 'EUR' })
+const euroChange = new Intl.NumberFormat(FORMAT_LOCALE, {
+  style: 'currency',
+  currency: 'EUR',
+  signDisplay: 'exceptZero',
+})
+const percentChange = new Intl.NumberFormat(FORMAT_LOCALE, {
   style: 'percent',
   signDisplay: 'exceptZero',
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 })
-const integer = new Intl.NumberFormat('de-DE')
-const decimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const day = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
+const percent = new Intl.NumberFormat(FORMAT_LOCALE, { style: 'percent' })
+const integer = new Intl.NumberFormat(FORMAT_LOCALE)
+const decimal = new Intl.NumberFormat(FORMAT_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const day = new Intl.DateTimeFormat(FORMAT_LOCALE, { dateStyle: 'medium' })
+
+const t = defineMessages({
+  en: { card: 'card', cards: 'cards', allCards: 'All cards' },
+  de: { card: 'Karte', cards: 'Karten', allCards: 'Alle Karten' },
+})
 
 export const formatPrice = (price: number | null) => (price === null ? '–' : euro.format(price))
 export const formatPriceChange = (euros: number) => euroChange.format(euros)
 export const formatPercentChange = (percent: number) => percentChange.format(percent / 100)
+export const formatPercent = (value: number) => percent.format(value / 100)
 export const formatCount = (count: number) => integer.format(count)
 export const formatDecimal = (value: number) => decimal.format(value)
-export const formatCards = (count: number) => (count === 1 ? '1 Karte' : `${formatCount(count)} Karten`)
+export const formatCards = (count: number) => `${formatCount(count)} ${count === 1 ? t.card : t.cards}`
 export const formatDate = (date: string) => day.format(new Date(date))
 
 export const RARITY_LABEL: Record<Rarity, string> = {
@@ -42,24 +55,35 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   bonus: 'Bonus',
 }
 
-export const SECTION_LABEL: Record<Section, string> = {
-  commander: 'Commander',
-  main: 'Hauptdeck',
-  side: 'Sideboard',
-  maybe: 'Vielleicht',
-}
+export const SECTION_LABEL: Record<Section, string> = defineMessages({
+  en: { commander: 'Commander', main: 'Main deck', side: 'Sideboard', maybe: 'Maybeboard' },
+  de: { commander: 'Commander', main: 'Hauptdeck', side: 'Sideboard', maybe: 'Vielleicht' },
+})
 
-export const CARD_TYPE_LABEL: Record<CardType, string> = {
-  creature: 'Kreaturen',
-  planeswalker: 'Planeswalker',
-  battle: 'Schlachten',
-  instant: 'Spontanzauber',
-  sorcery: 'Hexereien',
-  artifact: 'Artefakte',
-  enchantment: 'Verzauberungen',
-  land: 'Länder',
-  other: 'Sonstige',
-}
+export const CARD_TYPE_LABEL: Record<CardType, string> = defineMessages({
+  en: {
+    creature: 'Creatures',
+    planeswalker: 'Planeswalkers',
+    battle: 'Battles',
+    instant: 'Instants',
+    sorcery: 'Sorceries',
+    artifact: 'Artifacts',
+    enchantment: 'Enchantments',
+    land: 'Lands',
+    other: 'Others',
+  },
+  de: {
+    creature: 'Kreaturen',
+    planeswalker: 'Planeswalker',
+    battle: 'Schlachten',
+    instant: 'Spontanzauber',
+    sorcery: 'Hexereien',
+    artifact: 'Artefakte',
+    enchantment: 'Verzauberungen',
+    land: 'Länder',
+    other: 'Sonstige',
+  },
+})
 
 export const FINISH_LABEL: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched Foil' }
 
@@ -73,19 +97,34 @@ export const CONDITION_LABEL: Record<Condition, string> = {
   poor: 'Poor',
 }
 
-export const LANGUAGE_LABEL: Record<Language, string> = {
-  en: 'Englisch',
-  de: 'Deutsch',
-  fr: 'Französisch',
-  it: 'Italienisch',
-  es: 'Spanisch',
-  pt: 'Portugiesisch',
-  ja: 'Japanisch',
-  ko: 'Koreanisch',
-  ru: 'Russisch',
-  zhs: 'Chinesisch (vereinfacht)',
-  zht: 'Chinesisch (traditionell)',
-}
+export const LANGUAGE_LABEL: Record<Language, string> = defineMessages({
+  en: {
+    en: 'English',
+    de: 'German',
+    fr: 'French',
+    it: 'Italian',
+    es: 'Spanish',
+    pt: 'Portuguese',
+    ja: 'Japanese',
+    ko: 'Korean',
+    ru: 'Russian',
+    zhs: 'Chinese (simplified)',
+    zht: 'Chinese (traditional)',
+  },
+  de: {
+    en: 'Englisch',
+    de: 'Deutsch',
+    fr: 'Französisch',
+    it: 'Italienisch',
+    es: 'Spanisch',
+    pt: 'Portugiesisch',
+    ja: 'Japanisch',
+    ko: 'Koreanisch',
+    ru: 'Russisch',
+    zhs: 'Chinesisch (vereinfacht)',
+    zht: 'Chinesisch (traditionell)',
+  },
+})
 
 export const describeCopy = (copy: { finish: Finish; language: Language; condition: Condition }) =>
   [FINISH_LABEL[copy.finish], LANGUAGE_LABEL[copy.language], CONDITION_LABEL[copy.condition]].join(', ')

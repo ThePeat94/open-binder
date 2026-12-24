@@ -2,6 +2,7 @@ import { notifications } from '@mantine/notifications'
 import { keepPreviousData, queryOptions, useQueryClient } from '@tanstack/react-query'
 import type { MoversSearch, PriceBackfillStatus, PriceHistory, PriceMovers, ValueHistory } from '../../shared/prices.ts'
 import { formatDate } from '../format.ts'
+import { t } from '../messages.ts'
 import { toParams, useJob } from './queries.ts'
 import { request } from './request.ts'
 
@@ -31,7 +32,7 @@ export function useBackfill() {
     void client.invalidateQueries({ queryKey: ['prices'] })
     notifications.show({
       id: 'backfill',
-      message: from ? `Der Preisverlauf reicht jetzt bis zum ${formatDate(from)} zurück.` : 'Preise geladen.',
+      message: from ? t.pricesReachBack(formatDate(from)) : t.pricesLoaded,
     })
   })
 }

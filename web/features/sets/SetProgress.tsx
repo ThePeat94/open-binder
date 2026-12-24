@@ -1,4 +1,5 @@
 import type { SetInfo } from '../../../shared/api.ts'
+import { t } from './messages.ts'
 import classes from './SetProgress.module.css'
 
 export function SetProgress({ set }: { set: SetInfo }) {
@@ -7,9 +8,7 @@ export function SetProgress({ set }: { set: SetInfo }) {
       <span className={classes.bar}>
         <span style={{ width: `${(set.owned / set.cards) * 100}%` }} />
       </span>
-      <span className="mono">
-        {set.owned} von {set.cards}
-      </span>
+      <span className="mono">{t.progress(set.owned, set.cards)}</span>
     </span>
   )
 }

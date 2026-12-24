@@ -8,6 +8,7 @@ import { useDeleteCollection, useRenameCollection } from '../../api/collections.
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { collectionName, formatCards } from '../../format.ts'
 import { ImportDialog } from './ImportDialog.tsx'
+import { t } from './messages.tsx'
 
 /** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
 export function CollectionHeading({ collection }: { collection: Collection | undefined }) {
@@ -17,17 +18,17 @@ export function CollectionHeading({ collection }: { collection: Collection | und
   const own = collection?.id === UNSORTED ? undefined : collection
   return (
     <Group mb="md" wrap="nowrap">
-      <PageTitle back={{ to: '/collections', label: 'Zur Übersicht' }}>{collectionName(collection)}</PageTitle>
+      <PageTitle back={{ to: '/collections', label: t.backToCollections }}>{collectionName(collection)}</PageTitle>
       <Menu position="bottom-end" width={220}>
         <Menu.Target>
-          <ActionIcon aria-label="Kollektion bearbeiten">
+          <ActionIcon aria-label={t.editCollection}>
             <IconDots size={20} />
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
           {own && (
             <Menu.Item leftSection={<IconFileImport size={16} />} onClick={importActions.open}>
-              Karten importieren
+              {t.importCards}
             </Menu.Item>
           )}
           <Menu.Item
@@ -36,16 +37,16 @@ export function CollectionHeading({ collection }: { collection: Collection | und
             download={`${collectionName(collection)}.csv`}
             leftSection={<IconFileExport size={16} />}
           >
-            Als CSV exportieren
+            {t.exportCsv}
           </Menu.Item>
           {own && (
             <>
               <Menu.Divider />
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={renameActions.open}>
-                Umbenennen
+                {t.rename}
               </Menu.Item>
               <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={deleteActions.open}>
-                Löschen
+                {t.delete}
               </Menu.Item>
             </>
           )}
@@ -54,10 +55,10 @@ export function CollectionHeading({ collection }: { collection: Collection | und
       {own && (
         <>
           <ImportDialog opened={importing} onClose={importActions.close} collection={own} />
-          <Modal opened={renaming} onClose={renameActions.close} title="Kollektion umbenennen">
+          <Modal opened={renaming} onClose={renameActions.close} title={t.renameCollection}>
             <RenameForm collection={own} onDone={renameActions.close} />
           </Modal>
-          <Modal opened={deleting} onClose={deleteActions.close} title={`„${own.name}“ löschen?`}>
+          <Modal opened={deleting} onClose={deleteActions.close} title={t.deleteQuestion(own.name)}>
             <DeleteForm collection={own} onCancel={deleteActions.close} />
           </Modal>
         </>
@@ -77,7 +78,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
       }}
     >
       <TextInput
-        label="Name"
+        label={t.name}
         data-autofocus
         maxLength={80}
         value={name}
@@ -85,7 +86,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
       />
       <Group justify="flex-end" mt="md">
         <Button type="submit" disabled={!name.trim()} loading={rename.isPending}>
-          Umbenennen
+          {t.rename}
         </Button>
       </Group>
     </form>
@@ -97,17 +98,13 @@ function DeleteForm({ collection, onCancel }: { collection: Collection; onCancel
   const remove = useDeleteCollection(() => void navigate({ to: '/collections' }))
   return (
     <>
-      <Text>
-        {collection.cards > 0
-          ? `Dabei gehen die Einträge für ${formatCards(collection.cards)} verloren. Das lässt sich nicht rückgängig machen.`
-          : 'Die Kollektion ist leer.'}
-      </Text>
+      <Text>{collection.cards > 0 ? t.deleteWarning(formatCards(collection.cards)) : t.collectionIsEmpty}</Text>
       <Group justify="flex-end" mt="lg">
         <Button variant="default" data-autofocus onClick={onCancel}>
-          Abbrechen
+          {t.cancel}
         </Button>
         <Button color="red" loading={remove.isPending} onClick={() => remove.mutate(collection.id)}>
-          Kollektion löschen
+          {t.deleteCollection}
         </Button>
       </Group>
     </>

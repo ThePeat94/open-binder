@@ -27,61 +27,61 @@ test.use({
 
 async function choosePhoto(page: Page, seed: number | null) {
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Foto auswählen' }).click()
+  await page.getByRole('button', { name: 'Choose a photo' }).click()
   const buffer = await photoOf(seed === null ? null : makeCard(seed), 3)
-  await (await chooser).setFiles({ name: 'karte.jpg', mimeType: 'image/jpeg', buffer })
+  await (await chooser).setFiles({ name: 'card.jpg', mimeType: 'image/jpeg', buffer })
 }
 
 test('without a camera a photo can be scanned as foil and undone', async ({ page, db }) => {
   insertCards(db, [madeUpCard(CARD), madeUpCard(8)])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
-  await expect(page.getByText('Der Browser darf die Kamera nicht benutzen')).toBeVisible()
-  await page.getByRole('radiogroup', { name: 'Ausführung' }).getByText('Foil').click()
+  await expect(page.getByText('The browser is not allowed to use the camera')).toBeVisible()
+  await page.getByRole('radiogroup', { name: 'Finish' }).getByText('Foil').click()
   await choosePhoto(page, CARD)
 
   const status = page.getByRole('status')
   await expect(status).toContainText('Halosul Halnor')
-  await expect(status).toContainText('4,00 €')
+  await expect(status).toContainText('€4.00')
   await expect(status).toContainText('1XK #197, Foil EN NM')
   await page.reload()
   await expect(status).toContainText('Halosul Halnor')
 
-  await page.getByRole('button', { name: 'Liste leeren' }).click()
+  await page.getByRole('button', { name: 'Clear list' }).click()
   await expect(status).toBeEmpty()
-  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
   await expect(status).toContainText('Halosul Halnor')
-  await expect(page.getByText('Liste geleert')).toBeHidden()
+  await expect(page.getByText('Cleared the list')).toBeHidden()
 
-  await page.getByRole('button', { name: 'Halosul Halnor: eine mehr' }).click()
-  await expect(page.getByRole('heading', { name: '2 Karten, 8,00 €' })).toBeVisible()
-  await page.getByRole('button', { name: 'Rückgängig' }).click()
-  await expect(page.getByRole('heading', { name: '1 Karte, 4,00 €' })).toBeVisible()
-  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await page.getByRole('button', { name: 'Halosul Halnor: one more' }).click()
+  await expect(page.getByRole('heading', { name: '2 cards, €8.00' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('heading', { name: '1 card, €4.00' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
   await expect(status).toBeEmpty()
-  await expect(page.getByRole('region', { name: 'Gescannte Karten' })).toBeHidden()
-  await goTo(page, 'Sammlung')
-  await expect(page.getByText('Leg eine Kollektion an')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Scanned cards' })).toBeHidden()
+  await goTo(page, 'Collections')
+  await expect(page.getByText('This is where you see what you own.')).toBeVisible()
 })
 
 test('asks when two cards look the same and adds nothing by itself', async ({ page, db }) => {
   insertCards(db, [
-    madeUpCard(CARD, { name: 'Zwilling Eins' }),
-    madeUpCard(CARD, { name: 'Zwilling Zwei', collector_number: '3', oracle_id: 'other' }),
+    madeUpCard(CARD, { name: 'Twin One' }),
+    madeUpCard(CARD, { name: 'Twin Two', collector_number: '3', oracle_id: 'other' }),
   ])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
-  const question = page.getByRole('region', { name: 'Unsicher erkannt' })
+  const question = page.getByRole('region', { name: 'Unsure about a card' })
 
   await choosePhoto(page, CARD)
   await expect(question).toBeVisible()
   expect(db.prepare('SELECT count(*) AS entries FROM entries').get()).toEqual({ entries: 0 })
-  await question.getByRole('button', { name: 'Keine davon' }).click()
+  await question.getByRole('button', { name: 'None of these' }).click()
   await expect(question).toBeHidden()
 
   await choosePhoto(page, CARD)
-  await question.getByRole('button', { name: 'Zwilling Zwei' }).click()
-  await expect(page.getByRole('status')).toContainText('Zwilling Zwei')
+  await question.getByRole('button', { name: 'Twin Two' }).click()
+  await expect(page.getByRole('status')).toContainText('Twin Two')
   await expect(question).toBeHidden()
   expect(db.prepare('SELECT quantity FROM entries').all()).toEqual([{ quantity: 1 }])
 })
@@ -95,32 +95,32 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
   await page.route('**/api/scan/ocr/**', (route) => route.abort())
   await page.goto('/scan')
   const status = page.getByRole('status')
-  const latest = page.getByRole('list', { name: 'Drucke von Halosul Halnor' }).first()
+  const latest = page.getByRole('list', { name: 'Printings of Halosul Halnor' }).first()
   const owned = () =>
     db.prepare('SELECT set_code, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY set_code').all()
 
   await choosePhoto(page, CARD)
-  await expect(status).toContainText('Druck geraten: ABC #12')
+  await expect(status).toContainText('Printing guessed: ABC #12')
   await expect(latest.getByRole('button', { name: 'ABC #12' })).toHaveAttribute('aria-pressed', 'true')
   await latest.getByRole('button', { name: '1XK #197' }).click()
   await expect(status).toContainText('1XK #197')
-  await expect(status).not.toContainText('geraten')
+  await expect(status).not.toContainText('guessed')
   await expect(latest).toBeHidden()
   expect(owned()).toEqual([{ set_code: '1xk', quantity: 1 }])
 
   await choosePhoto(page, CARD)
   await expect(status).toContainText('2× Halosul Halnor')
-  await expect(status).toContainText('Druck geraten: 1XK #197')
-  await page.getByRole('button', { name: 'Druck geraten: Halosul Halnor prüfen' }).click()
-  const inList = page.getByRole('region', { name: 'Gescannte Karten' }).getByRole('list', { name: /^Drucke/ })
+  await expect(status).toContainText('Printing guessed: 1XK #197')
+  await page.getByRole('button', { name: 'Printing guessed: check Halosul Halnor' }).click()
+  const inList = page.getByRole('region', { name: 'Scanned cards' }).getByRole('list', { name: /^Printings/ })
   await inList.getByRole('button', { name: 'ABC #12' }).click()
   await expect(status).toContainText('2× Halosul Halnor')
   await expect(status).toContainText('ABC #12')
   expect(owned()).toEqual([{ set_code: 'abc', quantity: 2 }])
 
-  await page.getByRole('button', { name: 'Anderer Druck' }).click()
+  await page.getByRole('button', { name: 'Other printing' }).click()
   await latest.getByRole('button', { name: '1XK #197' }).click()
-  await expect(page.getByRole('heading', { name: '2 Karten, 3,00 €' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '2 cards, €3.00' })).toBeVisible()
   await expect(status).toContainText('1XK #197')
   expect(owned()).toEqual([
     { set_code: '1xk', quantity: 1 },
@@ -133,7 +133,7 @@ test('says when there is no card on the photo', async ({ page, db }) => {
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
   await choosePhoto(page, null)
-  await expect(page.getByText('Auf dem Foto ist keine Karte zu erkennen.')).toBeVisible()
+  await expect(page.getByText('No card found in the photo.')).toBeVisible()
 })
 
 test('points to the phone mode when the connection is not secure', async ({ page, db }) => {
@@ -142,7 +142,7 @@ test('points to the phone mode when the connection is not secure', async ({ page
   await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }))
   await page.goto('/scan')
   await expect(page.getByText('npm run phone')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Foto auswählen' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose a photo' })).toBeVisible()
 })
 
 test.describe('in phone mode', () => {
@@ -161,10 +161,10 @@ test.describe('in phone mode', () => {
       const address = await app.listen({ port: 0, host: '127.0.0.1' })
       expect((await page.request.get(`${address}/api/scan/ocr/worker.min.js`)).status()).toBe(401)
       await page.goto(`${address}/?key=${accessKey}`)
-      await goTo(page, 'Scannen')
+      await goTo(page, 'Scan')
       await choosePhoto(page, CARD)
       await expect(page.getByRole('status')).toContainText('1XK #197')
-      await expect(page.getByRole('status')).not.toContainText('geraten')
+      await expect(page.getByRole('status')).not.toContainText('guessed')
     } finally {
       await app.close()
       rmSync(directory, { recursive: true })
@@ -190,8 +190,8 @@ test.describe('with card data from before the scanner existed', () => {
     insertCards(db, [madeUpCard(CARD, { id: 'card' })])
     db.exec('UPDATE cards SET illustration_id = NULL, look = NULL, image_thumb = NULL')
     await page.goto('/scan')
-    await page.getByRole('button', { name: 'Kartendaten laden' }).click()
-    await page.getByRole('button', { name: 'Kartenbilder einlesen' }).click()
-    await expect(page.getByRole('region', { name: 'Kamera' })).toBeVisible()
+    await page.getByRole('button', { name: 'Load card data' }).click()
+    await page.getByRole('button', { name: 'Read card pictures' }).click()
+    await expect(page.getByRole('region', { name: 'Camera' })).toBeVisible()
   })
 })

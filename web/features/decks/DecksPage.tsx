@@ -17,12 +17,13 @@ import classes from './DecksPage.module.css'
 import { describeMissing } from './describe.ts'
 import { FormatSelect } from './FormatSelect.tsx'
 import { NewDeckFromListModal } from './ListModals.tsx'
+import { t } from './messages.ts'
 
 export function DecksPage() {
   const decks = useQuery(decksQuery)
   const [pasting, pasteActions] = useDisclosure(false)
   return (
-    <AppFrame header={<PageTitle>Decks</PageTitle>}>
+    <AppFrame header={<PageTitle>{t.decks}</PageTitle>}>
       <div className={list.page}>
         {decks.isError && <LoadError error={decks.error} onRetry={() => void decks.refetch()} />}
         {decks.isSuccess && (
@@ -34,10 +35,7 @@ export function DecksPage() {
                 ))}
               </ul>
             ) : (
-              <Text mb="lg">
-                Hier baust du deine Decks und siehst, welche Karten dir dafür noch fehlen. Gib deinem ersten Deck einen
-                Namen oder füge eine fertige Liste ein, zum Beispiel aus Moxfield oder Arena.
-              </Text>
+              <Text mb="lg">{t.firstDeck}</Text>
             )}
             <CreateForm isFirst={decks.data.length === 0} onPaste={pasteActions.open} />
             <NewDeckFromListModal opened={pasting} onClose={pasteActions.close} />
@@ -62,8 +60,8 @@ function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => voi
       }}
     >
       <TextInput
-        aria-label="Name des neuen Decks"
-        placeholder="Mono-Rot, Elfen, Krenko …"
+        aria-label={t.newDeckName}
+        placeholder={t.newDeckExample}
         maxLength={MAX_DECK_NAME}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
@@ -76,10 +74,10 @@ function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => voi
         disabled={!name.trim()}
         loading={create.isPending}
       >
-        Deck anlegen
+        {t.createDeck}
       </Button>
       <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onPaste}>
-        Liste einfügen
+        {t.pasteList}
       </Button>
     </form>
   )
@@ -100,13 +98,9 @@ function Row({ deck }: { deck: DeckSummary }) {
               ))}
             </span>
           )}
-          <span>{deck.format ? FORMAT_LABEL[deck.format] : 'Ohne Format'}</span>
-          <span>{deck.built ? 'Gebaut' : 'Idee'}</span>
-          {problems.length > 0 && (
-            <span className={classes.problems}>
-              {problems.length === 1 ? '1 Regelproblem' : `${problems.length} Regelprobleme`}
-            </span>
-          )}
+          <span>{deck.format ? FORMAT_LABEL[deck.format] : t.noFormat}</span>
+          <span>{deck.built ? t.built : t.idea}</span>
+          {problems.length > 0 && <span className={classes.problems}>{t.ruleProblems(problems.length)}</span>}
         </span>
         {deck.cards > 0 && (
           <span className={missing.cards > 0 ? classes.missing : classes.complete}>{describeMissing(missing)}</span>

@@ -8,6 +8,7 @@ import { setsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
+import { t } from './messages.ts'
 import { SetProgress } from './SetProgress.tsx'
 import classes from './SetsPage.module.css'
 
@@ -26,12 +27,12 @@ export function SetsPage() {
   )
 
   return (
-    <AppFrame header={<PageTitle>Sets</PageTitle>}>
+    <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
       <div className={classes.page}>
         <div className={classes.toolbar}>
           <TextInput
-            aria-label="Set suchen"
-            placeholder="Name oder Kürzel"
+            aria-label={t.searchSets}
+            placeholder={t.nameOrCode}
             leftSection={<IconSearch size={16} />}
             value={q}
             onChange={(event) => {
@@ -41,18 +42,18 @@ export function SetsPage() {
           />
           {started.length > 0 && (
             <SegmentedControl
-              aria-label="Welche Sets"
+              aria-label={t.whichSets}
               value={showAll ? 'all' : 'started'}
               onChange={(value) => void navigate({ search: { q: '', all: value === 'all' }, replace: true })}
               data={[
-                { value: 'started', label: 'Angefangen' },
-                { value: 'all', label: 'Alle' },
+                { value: 'started', label: t.started },
+                { value: 'all', label: t.all },
               ]}
             />
           )}
         </div>
         {sets.isError && <LoadError error={sets.error} onRetry={() => void sets.refetch()} />}
-        {sets.isSuccess && visible.length === 0 && <Text>Kein Set gefunden.</Text>}
+        {sets.isSuccess && visible.length === 0 && <Text>{t.noSetFound}</Text>}
         <ul className={classes.list}>
           {visible.map((set) => (
             <SetRow key={set.code} set={set} />

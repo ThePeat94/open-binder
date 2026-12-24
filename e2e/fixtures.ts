@@ -52,8 +52,8 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from '@playwright/test'
 
-export const search = (page: Page) => page.getByRole('textbox', { name: 'Karten suchen' })
-export const panel = (page: Page) => page.getByRole('region', { name: 'Kartendetails' })
+export const search = (page: Page) => page.getByRole('textbox', { name: 'Search cards' })
+export const panel = (page: Page) => page.getByRole('region', { name: 'Card details' })
 export const inMain = (page: Page, text: string) => page.getByRole('main').getByText(text, { exact: true })
 export const goTo = (page: Page, area: string) =>
-  page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: area }).click()
+  page.getByRole('navigation', { name: 'Areas' }).getByRole('link', { name: area }).click()

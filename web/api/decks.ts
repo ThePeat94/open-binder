@@ -13,6 +13,7 @@ import type {
 import { formatDeckText } from '../../shared/deckText.ts'
 import { hideUndo, showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
+import { t } from '../messages.ts'
 import { request, send, useChange } from './request.ts'
 
 export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => request<DeckSummary[]>('/api/decks') })
@@ -52,7 +53,7 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
     (input: DeckImport) => send<DeckImportResult>('POST', `/api/decks/${id}/import`, input),
     (result) => {
       if (result.changes.length) {
-        showUndo(`${formatCards(result.added)} hinzugefügt`, () => edit.mutate({ changes: negate(result.changes) }))
+        showUndo(t.added(formatCards(result.added)), () => edit.mutate({ changes: negate(result.changes) }))
       }
       onDone(result)
     },
@@ -68,7 +69,7 @@ export function useDeleteDeck({ id, name, format, built, list }: DeckDetail, onD
   return useChange(
     (_: undefined) => send('DELETE', `/api/decks/${id}`),
     () => {
-      showUndo(`„${name}“ gelöscht`, () => restore.mutate({ name, format, built, text: formatDeckText(list) }))
+      showUndo(t.deckDeleted(name), () => restore.mutate({ name, format, built, text: formatDeckText(list) }))
       onDeleted()
     },
     isDeckData,

@@ -2,7 +2,8 @@ import { Select, SimpleGrid } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { CONDITIONS, type Condition, type Finish, LANGUAGES, type Language } from '../../../shared/collections.ts'
 import { collectionsQuery } from '../../api/queries.ts'
-import { CONDITION_LABEL, FINISH_LABEL, LANGUAGE_LABEL } from '../../format.ts'
+import { CONDITION_LABEL, collectionName, FINISH_LABEL, LANGUAGE_LABEL } from '../../format.ts'
+import { t } from './messages.ts'
 import type { AddDefaults } from './useAddDefaults.ts'
 
 type Props = { values: AddDefaults; finishes: Finish[]; onChange: (patch: Partial<AddDefaults>) => void }
@@ -20,22 +21,22 @@ export function EntryFields({ values, finishes, onChange }: Props) {
         <Select
           {...shared}
           style={{ gridColumn: '1 / -1' }}
-          label="Kollektion"
-          data={collections.map(({ id, name }) => ({ value: String(id), label: name }))}
+          label={t.collection}
+          data={collections.map((collection) => ({ value: String(collection.id), label: collectionName(collection) }))}
           value={String(values.collectionId)}
           onChange={(value) => value && onChange({ collectionId: Number(value) })}
         />
       )}
       <Select
         {...shared}
-        label="Ausführung"
+        label={t.finish}
         data={options(finishes, FINISH_LABEL)}
         value={values.finish}
         onChange={(value) => value && onChange({ finish: value as Finish })}
       />
       <Select
         {...shared}
-        label="Sprache"
+        label={t.language}
         data={options(LANGUAGES, LANGUAGE_LABEL)}
         value={values.language}
         onChange={(value) => value && onChange({ language: value as Language })}
@@ -43,7 +44,7 @@ export function EntryFields({ values, finishes, onChange }: Props) {
       <Select
         {...shared}
         style={{ gridColumn: '1 / -1' }}
-        label="Zustand"
+        label={t.condition}
         data={options(CONDITIONS, CONDITION_LABEL)}
         value={values.condition}
         onChange={(value) => value && onChange({ condition: value as Condition })}

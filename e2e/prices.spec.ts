@@ -5,13 +5,13 @@ import { recordDay } from '../server/testing/prices.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, panel, test } from './fixtures.ts'
 
-const OFFER = 'Preise der letzten 90 Tage laden'
+const OFFER = 'Load prices of the last 90 days'
 
 const printing = (db: DatabaseSync, set: string) =>
   db.prepare('SELECT id FROM cards WHERE set_code = ?').get(set) as { id: string }
 
 function collect(db: DatabaseSync) {
-  const { id: collectionId } = createCollection(db, 'Ordner')
+  const { id: collectionId } = createCollection(db, 'Binder')
   const [bolt, ring] = [printing(db, 'clu'), printing(db, 'blc')]
   for (const [card, quantity] of [[bolt, 2] as const, [ring, 1] as const]) {
     addEntry(db, newEntrySchema.parse({ cardId: card.id, collectionId, quantity }))
@@ -40,33 +40,33 @@ test('shows how the price of a card has changed', async ({ page, db }) => {
   await recordMonth(db)
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /Lightning Bolt/ }).click()
-  const curve = panel(page).getByRole('slider', { name: 'Preisverlauf von Lightning Bolt' })
-  await expect(curve).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Normal 1,50\s€, Foil 5,50\s€$/)
+  const curve = panel(page).getByRole('slider', { name: 'Price history of Lightning Bolt' })
+  await expect(curve).toHaveAttribute('aria-valuetext', /^23 Dec 2026, Normal €1\.50, Foil €5\.50$/)
   await curve.press('ArrowLeft')
-  await expect(curve).toHaveAttribute('aria-valuetext', /^16\. Dez\. 2026, Normal 1,00\s€, Foil 5,00\s€$/)
+  await expect(curve).toHaveAttribute('aria-valuetext', /^16 Dec 2026, Normal €1\.00, Foil €5\.00$/)
 })
 
 test('shows the value over time and the biggest price changes', async ({ page, db }) => {
   await recordMonth(db)
   await page.goto('/collections')
-  const value = page.getByRole('slider', { name: 'Wertverlauf' })
-  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Wert 23,00\s€$/)
+  const value = page.getByRole('slider', { name: 'Value over time' })
+  await expect(value).toHaveAttribute('aria-valuetext', /^23 Dec 2026, Value €23\.00$/)
   await value.press('Home')
-  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Nov\. 2026, Wert 34,00\s€$/)
+  await expect(value).toHaveAttribute('aria-valuetext', /^23 Nov 2026, Value €34\.00$/)
 
-  const movers = page.getByRole('region', { name: 'Größte Preisänderungen' })
-  await expect(movers.getByText('Preis pro Karte am 16.12.2026 und am 23.12.2026')).toBeVisible()
-  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('+50,0 %')
-  await expect(movers.getByRole('button', { name: /Sol Ring/ })).toContainText('-20,0 %')
+  const movers = page.getByRole('region', { name: 'Biggest price changes' })
+  await expect(movers.getByText('Price per card on 16 Dec 2026 and on 23 Dec 2026')).toBeVisible()
+  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('+50.0%')
+  await expect(movers.getByRole('button', { name: /Sol Ring/ })).toContainText('-20.0%')
 
-  await movers.getByText('30 Tage').click()
-  await movers.getByText('Euro', { exact: true }).click()
+  await movers.getByText('30 days').click()
+  await movers.getByText('Euros', { exact: true }).click()
   await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
   await page.reload()
-  await expect(movers.getByText('Preis pro Karte am 23.11.2026 und am 23.12.2026')).toBeVisible()
-  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('-0,50 €')
+  await expect(movers.getByText('Price per card on 23 Nov 2026 and on 23 Dec 2026')).toBeVisible()
+  await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('-€0.50')
   await movers.getByRole('button', { name: /Sol Ring/ }).click()
-  await expect(panel(page).getByRole('slider', { name: 'Preisverlauf von Sol Ring' })).toBeVisible()
+  await expect(panel(page).getByRole('slider', { name: 'Price history of Sol Ring' })).toBeVisible()
   await page.goBack()
   await expect(panel(page)).toBeHidden()
   await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
@@ -75,11 +75,11 @@ test('shows the value over time and the biggest price changes', async ({ page, d
 test('unfolds the value over time of one collection and keeps it open', async ({ page, db }) => {
   const id = await recordMonth(db)
   await page.goto(`/collections/${id}`)
-  const value = page.getByRole('slider', { name: 'Wertverlauf' })
-  await expect(page.getByRole('button', { name: 'Wertverlauf' })).toHaveAttribute('aria-expanded', 'false')
+  const value = page.getByRole('slider', { name: 'Value over time' })
+  await expect(page.getByRole('button', { name: 'Value over time' })).toHaveAttribute('aria-expanded', 'false')
   await expect(value).toBeHidden()
-  await page.getByRole('button', { name: 'Wertverlauf' }).click()
-  await expect(value).toHaveAttribute('aria-valuetext', /^23\. Dez\. 2026, Wert 23,00\s€$/)
+  await page.getByRole('button', { name: 'Value over time' }).click()
+  await expect(value).toHaveAttribute('aria-valuetext', /^23 Dec 2026, Value €23\.00$/)
   await page.reload()
   await expect(value).toBeVisible()
 })
@@ -88,18 +88,20 @@ test('explains why there is no curve on the first day', async ({ page, db }) => 
   collect(db)
   await recordDay(db, '2026-12-23')
   await page.goto('/collections')
-  await expect(page.getByText('Bisher sind nur die Preise vom 23.12.2026 gespeichert.')).toBeVisible()
+  await expect(page.getByText('So far only the prices from 23 Dec 2026 are stored.')).toBeVisible()
   await expect(page.getByRole('slider')).toBeHidden()
-  await expect(page.getByRole('heading', { name: 'Größte Preisänderungen' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Biggest price changes' })).toBeHidden()
 })
 
 test('says why older prices could not be loaded', async ({ page, db }) => {
   collect(db)
   await recordDay(db, '2026-12-23')
   await page.goto('/collections')
-  await expect(page.getByText('Optional: Cardmarket-Preise von MTGJSON, einmalig rund 150 MB.')).toBeVisible()
+  await expect(
+    page.getByText('Optional: Cardmarket prices from MTGJSON, a one-time download of about 150 MB.'),
+  ).toBeVisible()
   await page.getByRole('button', { name: OFFER }).click()
-  await expect(page.getByRole('alert')).toHaveText('MTGJSON ist nicht erreichbar. Prüfe die Internetverbindung.')
+  await expect(page.getByRole('alert')).toHaveText('MTGJSON cannot be reached. Check the internet connection.')
   await expect(page.getByRole('button', { name: OFFER })).toBeEnabled()
 })
 
@@ -139,11 +141,11 @@ test.describe('older prices', () => {
     await recordDay(db, '2026-12-23')
     await page.goto('/collections')
     await page.getByRole('button', { name: OFFER }).click()
-    await expect(page.getByText('Preise werden geladen: 50 %.')).toBeVisible()
-    await expect(page.getByRole('progressbar', { name: 'Preise werden geladen' })).toBeVisible()
+    await expect(page.getByText('Loading prices: 50%.')).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: 'Loading prices' })).toBeVisible()
     download.resolve()
-    await expect(page.getByText('Der Preisverlauf reicht jetzt bis zum 24.09.2026 zurück.')).toBeVisible()
-    await expect(page.getByRole('slider', { name: 'Wertverlauf' })).toBeVisible()
+    await expect(page.getByText('The price history now goes back to 24 Sept 2026.')).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Value over time' })).toBeVisible()
     await expect(page.getByRole('button', { name: OFFER })).toBeHidden()
   })
 })

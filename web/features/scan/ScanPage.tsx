@@ -2,6 +2,7 @@ import { useSessionStorage } from '@mantine/hooks'
 import { useArtworks } from '../../api/scan.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
+import { t } from './messages.ts'
 import { Scanning } from './Scanning.tsx'
 import { ScanSetup } from './ScanSetup.tsx'
 
@@ -16,12 +17,12 @@ export function ScanPage() {
     getInitialValueInEffect: false,
   })
   const { status } = artworks
-  if (!status) return <AppFrame header={<PageTitle>Scannen</PageTitle>}>{null}</AppFrame>
+  if (!status) return <AppFrame header={<PageTitle>{t.scan}</PageTitle>}>{null}</AppFrame>
 
   const isReady = !status.needsCardData && (status.percent >= ENOUGH_PERCENT || (startsEarly && status.hashed > 0))
   if (isReady) return <Scanning artworks={status} />
   return (
-    <AppFrame header={<PageTitle>Scannen</PageTitle>}>
+    <AppFrame header={<PageTitle>{t.scan}</PageTitle>}>
       <ScanSetup status={status} onStart={artworks.start} onScanNow={() => setStartsEarly(true)} />
     </AppFrame>
   )

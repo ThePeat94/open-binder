@@ -5,11 +5,12 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { parseQuery } from '../../../shared/query.ts'
 import { textOf } from '../../i18n.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
+import { t } from './messages.ts'
 import classes from './QueryInput.module.css'
 
 type Props = { value: string; onChange: (value: string) => void; placeholder?: string }
 
-export function QueryInput({ value, onChange, placeholder = 'Name oder z. B. t:goblin c:r mv<=2' }: Props) {
+export function QueryInput({ value, onChange, placeholder = t.searchExample }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(value)
   const lastSent = useRef(value)
@@ -46,7 +47,7 @@ export function QueryInput({ value, onChange, placeholder = 'Name oder z. B. t:g
           className={`${classes.input} mono`}
           type="text"
           enterKeyHint="search"
-          aria-label="Karten suchen"
+          aria-label={t.searchCards}
           aria-describedby={problem ? 'query-problem' : undefined}
           placeholder={placeholder}
           autoComplete="off"
@@ -69,7 +70,7 @@ export function QueryInput({ value, onChange, placeholder = 'Name oder z. B. t:g
       {draft ? (
         <ActionIcon
           size="md"
-          aria-label="Suche leeren"
+          aria-label={t.clearSearch}
           onClick={() => {
             setDraft('')
             send('')

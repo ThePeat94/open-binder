@@ -4,6 +4,7 @@ import type { Finish } from '../../../shared/collections.ts'
 import { cardPricesQuery } from '../../api/prices.ts'
 import { FINISH_LABEL } from '../../format.ts'
 import classes from './CardPriceHistory.module.css'
+import { t } from './messages.ts'
 import { Note } from './Note.tsx'
 import { PriceCurve } from './PriceCurve.tsx'
 
@@ -20,7 +21,7 @@ export function CardPriceHistory({ card }: { card: CardDetail }) {
     <div className={classes.history}>
       {history ? (
         <PriceCurve
-          label={`Preisverlauf von ${card.name}`}
+          label={t.priceHistory(card.name)}
           height={HEIGHT}
           days={history.days}
           series={history.series.map(({ finish, prices }) => ({
@@ -32,9 +33,7 @@ export function CardPriceHistory({ card }: { card: CardDetail }) {
       ) : (
         !isError && <div style={{ height: HEIGHT }} />
       )}
-      {card.finishes.includes('etched') && card.eurEtched === null && (
-        <Note>Für Etched Foil liefert Scryfall keinen Euro-Preis.</Note>
-      )}
+      {card.finishes.includes('etched') && card.eurEtched === null && <Note>{t.noEtchedPrice}</Note>}
     </div>
   )
 }

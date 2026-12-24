@@ -3,6 +3,7 @@ import { useLocalStorage } from '@mantine/hooks'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import classes from './CollectionValue.module.css'
+import { t } from './messages.tsx'
 
 /** Closed until the user wants it, because the page is about the cards. */
 export function CollectionValue({ collection }: { collection: number | undefined }) {
@@ -16,7 +17,7 @@ export function CollectionValue({ collection }: { collection: number | undefined
     <section className={classes.value}>
       <UnstyledButton className={classes.toggle} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon size={18} aria-hidden />
-        Wertverlauf
+        {t.valueOverTime}
       </UnstyledButton>
       {open && (
         <div className={classes.content}>

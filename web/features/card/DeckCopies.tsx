@@ -10,6 +10,7 @@ import { SECTION_LABEL } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { describeEdit } from '../decks/describe.ts'
 import classes from './DeckCopies.module.css'
+import { t } from './messages.ts'
 import copyClasses from './OwnedCopies.module.css'
 
 const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECTION_LABEL[section] }))
@@ -26,7 +27,7 @@ export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail 
   return (
     <section>
       <Title order={3} size="h5" mb="xs">
-        {deck ? describeCopies(copies, deck.name) : describeDecks(deckCount)}
+        {deck ? t.copiesInDeck(copies, deck.name) : t.inDecks(deckCount)}
       </Title>
       {deck && entries.length > 0 && (
         <ul className={copyClasses.entries}>
@@ -40,28 +41,20 @@ export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail 
         <AddToDeck card={card} target={target} decks={deck ? [] : decks} variant={deck ? 'filled' : 'default'} />
       ) : (
         <Button component={Link} to="/decks" variant="default" leftSection={<IconPlus size={16} />}>
-          Deck anlegen
+          {t.createDeck}
         </Button>
       )}
       {deck && <PrintingSwitch deck={deck} entries={entries} card={card} />}
       {deck && deckCount > 0 && (
         <>
           <Title order={4} size="sm" mt="md">
-            Auch in
+            {t.alsoIn}
           </Title>
           <DeckLinks decks={elsewhere} />
         </>
       )}
     </section>
   )
-}
-
-const describeCopies = (copies: number, deck: string) =>
-  copies === 0 ? `Noch nicht in „${deck}“` : `${copies}× in „${deck}“`
-
-function describeDecks(count: number): string {
-  if (count === 0) return 'Noch in keinem Deck'
-  return count === 1 ? 'In 1 Deck' : `In ${count} Decks`
 }
 
 function DeckLinks({ decks }: { decks: CardDetail['decks'] }) {
@@ -73,10 +66,7 @@ function DeckLinks({ decks }: { decks: CardDetail['decks'] }) {
           <Link to="/decks/$deckId" params={{ deckId: String(id) }}>
             {name}
           </Link>
-          <span>
-            {quantity}× {SECTION_LABEL[section]}
-            {!built && ', Idee'}
-          </span>
+          <span>{t.inSection(quantity, SECTION_LABEL[section], !built)}</span>
         </li>
       ))}
     </ul>
@@ -102,14 +92,14 @@ function AddToDeck({ card, target, decks, variant }: AddProps) {
         leftSection={<IconPlus size={16} />}
         onClick={() => add('main')}
       >
-        Zu „{target.name}“ hinzufügen
+        {t.addTo(target.name)}
       </Button>
       <Menu position="bottom-end" width={240}>
         <Menu.Target>
           <Button
             className={copyClasses.options}
             variant={variant}
-            aria-label={decks.length ? 'Anderes Deck wählen' : 'Bereich wählen'}
+            aria-label={decks.length ? t.chooseDeck : t.chooseSection}
           >
             <IconChevronDown size={16} />
           </Button>
@@ -166,7 +156,7 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
         </span>
       )}
       <Select
-        aria-label={`Bereich für ${card.name}`}
+        aria-label={t.sectionOf(card.name)}
         className={classes.section}
         size="xs"
         allowDeselect={false}
@@ -179,7 +169,7 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
               { cardId, section, quantity: -quantity },
               { cardId, section: next, quantity },
             ],
-            message: `${quantity}× ${card.name} verschoben: ${SECTION_LABEL[next]}`,
+            message: t.moved(quantity, card.name, SECTION_LABEL[next]),
           })
         }
       />
@@ -203,11 +193,11 @@ function PrintingSwitch({ deck, entries, card }: { deck: Deck; entries: DeckCard
             { cardId: id, section, quantity: -quantity },
             { cardId: card.id, section, quantity },
           ]),
-          message: `${card.name}: Druck gewechselt`,
+          message: t.printingSwitched(card.name),
         })
       }
     >
-      Im Deck diesen Druck nehmen
+      {t.useThisPrinting}
     </Button>
   )
 }

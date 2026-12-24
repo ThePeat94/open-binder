@@ -18,6 +18,7 @@ import { DeckStats } from './DeckStats.tsx'
 import { DeckView } from './DeckView.tsx'
 import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
+import { t } from './messages.ts'
 import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const route = getRouteApi('/decks/$deckId')
@@ -41,22 +42,18 @@ export function DeckPage() {
 
   const heading = <DeckHeading deck={deck} onImport={importActions.open} />
   const search = (
-    <QueryInput
-      value={q}
-      onChange={(next) => update({ q: next, tab: 'search' })}
-      placeholder="Karten für das Deck suchen"
-    />
+    <QueryInput value={q} onChange={(next) => update({ q: next, tab: 'search' })} placeholder={t.searchForDeck} />
   )
   const tabs = (
     <SegmentedControl
-      aria-label="Ansicht"
+      aria-label={t.view}
       fullWidth={!isWide}
       value={isWide && !isSearching ? 'deck' : tab}
       onChange={(next) => update({ tab: next as typeof tab, card: '' })}
       data={[
-        { value: 'deck', label: 'Deck' },
-        { value: 'search', label: 'Suche' },
-        ...(isWide ? [] : [{ value: 'stats', label: 'Statistik' }]),
+        { value: 'deck', label: t.deck },
+        { value: 'search', label: t.search },
+        ...(isWide ? [] : [{ value: 'stats', label: t.statistics }]),
       ]}
     />
   )
@@ -65,10 +62,10 @@ export function DeckPage() {
   )
 
   const beside = isSearching ? (
-    <section aria-label="Deck">{view}</section>
+    <section aria-label={t.deck}>{view}</section>
   ) : (
     deck.cards > 0 && (
-      <section aria-label="Statistik">
+      <section aria-label={t.statistics}>
         <DeckStats deck={deck} />
       </section>
     )
@@ -90,7 +87,7 @@ export function DeckPage() {
       }
       filters={isSearching && <FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
       filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
-      showResults={`${formatCards(total)} zeigen`}
+      showResults={t.showCards(formatCards(total))}
       aside={panel ?? (isWide ? beside : null)}
     >
       {!isWide && <div className={classes.tabs}>{tabs}</div>}

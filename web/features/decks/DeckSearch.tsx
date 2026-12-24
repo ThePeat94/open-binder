@@ -2,7 +2,7 @@ import { Checkbox, Select, Text } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import type { CardSummary } from '../../../shared/api.ts'
 import { needsCommander } from '../../../shared/deckRules.ts'
-import { type DeckDetail, SECTIONS, type Section } from '../../../shared/decks.ts'
+import { type DeckDetail, SECTIONS } from '../../../shared/decks.ts'
 import { useEditDeck } from '../../api/decks.ts'
 import { AddButton } from '../../components/AddButton.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
@@ -13,14 +13,8 @@ import { CardGrid } from '../search/CardGrid.tsx'
 import { SORT_OPTIONS } from '../search/sortOptions.ts'
 import classes from './DeckSearch.module.css'
 import { describeEdit } from './describe.ts'
+import { t } from './messages.ts'
 import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
-
-const TARGET_LABEL: Record<Section, string> = {
-  commander: 'Als Commander',
-  main: 'Ins Hauptdeck',
-  side: 'Ins Sideboard',
-  maybe: 'Zu „Vielleicht“',
-}
 
 type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => void }
 
@@ -48,7 +42,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           <Checkbox
             label={
               <>
-                Nur passende <code className={classes.fit}>{fit}</code>
+                {t.onlyFitting} <code className={classes.fit}>{fit}</code>
               </>
             }
             classNames={{ body: classes.checkbox }}
@@ -57,11 +51,11 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           />
         )}
         <Select
-          aria-label="Karten hinzufügen"
+          aria-label={t.addCards}
           size="xs"
           leftSection={<IconPlus size={14} />}
           allowDeselect={false}
-          data={targets.map((section) => ({ value: section, label: TARGET_LABEL[section] }))}
+          data={targets.map((section) => ({ value: section, label: t.targets[section] }))}
           value={to}
           onChange={(section) => section && update({ to: section })}
         />
@@ -75,7 +69,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
       />
       {results.isSuccess && total === 0 && (
         <Text>
-          Keine Karte passt zu dieser Suche. {fit && !all && 'Schalte „Nur passende“ aus, um auch andere zu sehen.'}
+          {t.nothingFound} {fit && !all && t.showOthers}
         </Text>
       )}
       <CardGrid
@@ -84,7 +78,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           card,
           count: count(card),
           note: formatPrice(card.price),
-          action: <AddButton label={`${card.name} hinzufügen`} onClick={() => add(card)} />,
+          action: <AddButton label={t.addCard(card.name)} onClick={() => add(card)} />,
         }))}
         selectedId={selectedId}
         onSelect={onSelect}

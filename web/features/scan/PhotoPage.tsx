@@ -3,6 +3,7 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import { KindPicker } from './KindPicker.tsx'
 import { LatestCard } from './LatestCard.tsx'
+import { t } from './messages.ts'
 import classes from './PhotoPage.module.css'
 import { QuestionBox } from './QuestionBox.tsx'
 import { SessionList } from './SessionList.tsx'
@@ -11,44 +12,28 @@ import type { ScanResults } from './useScanResults.ts'
 
 type Props = { problem: CameraProblem; onRetry: () => void; results: ScanResults; cardPanel: CardPanelControl }
 
-const PROBLEM: Record<CameraProblem, { title: string; text: string }> = {
-  insecure: {
-    title: 'Die Kamera geht nur über eine gesicherte Verbindung',
-    text: 'Starte die App auf dem Rechner mit „npm run phone“ und öffne auf dem Handy den Link aus dem QR-Code.',
-  },
-  denied: {
-    title: 'Der Browser darf die Kamera nicht benutzen',
-    text: 'Erlaube die Kamera in den Einstellungen für diese Seite, meist über das Symbol neben der Adresse.',
-  },
-  missing: { title: 'Keine Kamera gefunden', text: 'Schließ eine an oder nimm die App auf dem Handy.' },
-  failed: {
-    title: 'Die Kamera antwortet nicht',
-    text: 'Vielleicht benutzt sie gerade eine andere App. Schließ sie und versuch es noch einmal.',
-  },
-}
-
 /** Without a camera cards can still be scanned from photos. */
 export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
   const { rows, questions, kind } = results
   const [question] = questions
   const [latest] = rows
-  const { title, text } = PROBLEM[problem]
+  const { title, text } = t.problems[problem]
   return (
     <AppFrame header={<KindPicker values={kind} onChange={results.changeKind} />} aside={cardPanel.panel}>
       <div className={classes.page}>
-        <section className={classes.problem} aria-label="Kamera">
+        <section className={classes.problem} aria-label={t.camera}>
           <Title order={2} size="h4">
             {title}
           </Title>
           <Text>{text}</Text>
-          <Text>Du kannst stattdessen eine Karte fotografieren und das Foto auswählen.</Text>
+          <Text>{t.photoInstead}</Text>
           <div className={classes.buttons}>
             <Button h={40} loading={results.isReadingPhoto} onClick={results.choosePhoto}>
-              Foto auswählen
+              {t.choosePhoto}
             </Button>
             {problem !== 'insecure' && (
               <Button h={40} variant="default" onClick={onRetry}>
-                Kamera noch einmal versuchen
+                {t.retryCamera}
               </Button>
             )}
           </div>
