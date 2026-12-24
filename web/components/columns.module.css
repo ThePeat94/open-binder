@@ -1,0 +1,30 @@
+/* The filters and an open card take room from a table, so its own width decides which columns it shows. */
+.table {
+  container-type: inline-size;
+}
+
+.narrow {
+  display: block;
+
+  @container (min-width: 520px) {
+    display: none;
+  }
+}
+
+.wide {
+  @container (max-width: 519px) {
+    display: none;
+  }
+}
+
+.wider {
+  @container (max-width: 679px) {
+    display: none;
+  }
+}
+
+.widest {
+  @container (max-width: 799px) {
+    display: none;
+  }
+}
