@@ -5,7 +5,7 @@ import { buildApp } from '../server/app.ts'
 import { loadPhoneSetup } from '../server/phone.ts'
 import { expect, search, test } from './fixtures.ts'
 
-const DOMAIN = 'karten.example.de'
+const DOMAIN = 'cards.example.com'
 
 test.use({
   ignoreHTTPSErrors: true,
@@ -23,9 +23,9 @@ test('a server on the internet asks for the key and never mentions the computer 
   try {
     const { port } = new URL(await app.listen({ port: 0, host: '127.0.0.1' }))
     await page.goto(`https://${DOMAIN}:${port}/cards`)
-    await expect(page.getByText('Gib den Schlüssel ein, den du bekommen hast.')).toBeVisible()
-    await page.getByRole('textbox', { name: 'Schlüssel' }).fill(accessKey)
-    await page.getByRole('button', { name: 'Verbinden' }).click()
+    await expect(page.getByText('Enter the key that you were given.')).toBeVisible()
+    await page.getByRole('textbox', { name: 'Key' }).fill(accessKey)
+    await page.getByRole('button', { name: 'Connect' }).click()
     await expect(search(page)).toBeVisible()
     await page.goto(`https://${DOMAIN}:${port}/install`)
     await expect(page.getByText('Deine Karten liegen auf dem Server.')).toBeVisible()

@@ -23,7 +23,7 @@ const options = { db, importer, backfill: createBackfill(db), artworks, webRoot:
 
 const access = isHosted ? { isHosted, accessKey: loadAccessKey(join(dirname(dbPath), 'access-key.txt')) } : {}
 await buildApp({ ...options, ...access }).listen({ port, host: '127.0.0.1' })
-console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)
+console.log(`\nDeck Tracker is running at http://localhost:${port}`)
 
 async function refresh(): Promise<void> {
   await importer.refresh()
@@ -37,12 +37,12 @@ if (process.argv.includes('--phone')) {
   await buildApp({ ...options, https, accessKey }).listen({ port: phonePort, host: '0.0.0.0' })
   const [main, ...others] = [...addresses, ...localNames()].map((address) => `https://${address}:${phonePort}`)
   if (main) {
-    console.log(`\nMit dem Handy im selben WLAN scannen:\n`)
+    console.log(`\nScan with your phone on the same Wi-Fi:\n`)
     console.log(await QRCode.toString(`${main}/?key=${accessKey}`, { type: 'terminal', small: true }))
-    console.log(`Oder öffnen: ${main}\nSchlüssel: ${accessKey}`)
-    console.log('Als App installieren: auf dem Handy unter Karten, Filter, ganz unten.')
-    if (others.length) console.log(`Klappt das nicht, probiere: ${others.join(', ')}`)
+    console.log(`Or open: ${main}\nKey: ${accessKey}`)
+    console.log('Install as an app: on the phone under Cards, Filters, at the very bottom.')
+    if (others.length) console.log(`If that does not work, try: ${others.join(', ')}`)
   } else {
-    console.log('Keine Netzwerkverbindung gefunden. Verbinde den Rechner mit dem WLAN und starte neu.')
+    console.log('No network connection found. Connect the computer to the Wi-Fi and start again.')
   }
 }

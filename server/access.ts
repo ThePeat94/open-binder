@@ -64,17 +64,17 @@ function matches(offered: string, expected: string): boolean {
 }
 
 const whereToFindKey = (isWrong: boolean, isHosted: boolean) => {
-  if (isHosted) return isWrong ? 'Dieser Schlüssel stimmt nicht.' : 'Gib den Schlüssel ein, den du bekommen hast.'
+  if (isHosted) return isWrong ? 'This key is not correct.' : 'Enter the key that you were given.'
   return isWrong
-    ? 'Dieser Schlüssel stimmt nicht. Prüfe ihn im Terminal auf deinem Rechner.'
-    : 'Scanne den QR-Code im Terminal auf deinem Rechner oder gib den Schlüssel ein, der darunter steht.'
+    ? 'This key is not correct. Check it in the terminal on your computer.'
+    : 'Scan the QR code in the terminal on your computer, or enter the key below it.'
 }
 
 const connectPage = (isWrong: boolean, isHosted: boolean) => `<!doctype html>
-<html lang="de">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deck Tracker verbinden</title>
+<title>Connect to Deck Tracker</title>
 <style>
   body { margin: 0; padding: 15vh 24px; background: #1d1b2a; color: #e6e3f1; font: 17px/1.5 system-ui, sans-serif }
   main { max-width: 360px; margin: auto }
@@ -83,11 +83,11 @@ const connectPage = (isWrong: boolean, isHosted: boolean) => `<!doctype html>
   button { margin-top: 12px; border: 0; background: #b39adf; color: #13111d; font-weight: 700 }
 </style>
 <main>
-  <h1>Gerät verbinden</h1>
+  <h1>Connect this device</h1>
   <p>${whereToFindKey(isWrong, isHosted)}</p>
   <form>
-    <input name="key" aria-label="Schlüssel" autocomplete="off" autocapitalize="characters" required>
-    <button>Verbinden</button>
+    <input name="key" aria-label="Key" autocomplete="off" autocapitalize="characters" required>
+    <button>Connect</button>
   </form>
 </main>
 </html>`

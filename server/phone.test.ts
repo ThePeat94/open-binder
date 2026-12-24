@@ -15,7 +15,7 @@ describe('access key', () => {
     expect((await app().inject('/api/cards')).statusCode).toBe(401)
     const page = await app().inject('/cards')
     expect(page.statusCode).toBe(401)
-    expect(page.body).toContain('Gerät verbinden')
+    expect(page.body).toContain('Connect this device')
   })
 
   it('connects a device once and recognizes it afterwards', async () => {
@@ -30,8 +30,8 @@ describe('access key', () => {
     const hosted = buildApp({ db: openDb(':memory:'), accessKey: KEY, isHosted: true })
     const pages = [await hosted.inject('/'), await hosted.inject('/?key=WRONG')]
     expect(pages.map(({ body }) => body.match(/<p>(.*)<\/p>/)?.[1])).toEqual([
-      'Gib den Schlüssel ein, den du bekommen hast.',
-      'Dieser Schlüssel stimmt nicht.',
+      'Enter the key that you were given.',
+      'This key is not correct.',
     ])
   })
 

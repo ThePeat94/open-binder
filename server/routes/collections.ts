@@ -96,7 +96,7 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     (request, reply) => {
       reply
         .type('text/csv; charset=utf-8')
-        .header('Content-Disposition', 'attachment; filename="sammlung.csv"')
+        .header('Content-Disposition', 'attachment; filename="collection.csv"')
         .send(exportCsv(db, request.query.collection))
     },
   )

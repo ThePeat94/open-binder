@@ -27,15 +27,15 @@ check_nginx() { nginx -t 2> "$upload/nginx.log" || fail "$1"$'\n'"$(cat "$upload
 
 setup() {
   local domain=$1 version=$2
-  command -v nginx > /dev/null || fail "nginx fehlt auf dem Server."
-  check_nginx "nginx hat schon jetzt einen Fehler. Behebe ihn zuerst, geändert wurde nichts:"
+  command -v nginx > /dev/null || fail "nginx is missing on the server."
+  check_nginx "nginx already has an error. Fix it first, nothing was changed:"
   if [ ! -f "$SITE" ] && serves "$domain"; then
-    fail "nginx hat schon eine Seite für $domain. Nimm eine andere Domain."
+    fail "nginx already has a site for $domain. Use another domain."
   fi
   if [ ! -f "$UNIT" ] && [ -n "$(ss -tlnH "sport = :$PORT")" ]; then
-    fail "Port $PORT ist auf dem Server schon belegt."
+    fail "Port $PORT is already in use on the server."
   fi
-  getent ahosts "$domain" > /dev/null || fail "Die Domain $domain gibt es noch nicht. Leg beim Anbieter einen A-Eintrag auf die Adresse dieses Servers an."
+  getent ahosts "$domain" > /dev/null || fail "The domain $domain does not exist yet. Add an A record with the address of this server at your provider."
 
   install_node
   id "$SERVICE" > /dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin "$SERVICE"
@@ -60,11 +60,11 @@ install_node() {
   case $(uname -m) in
     x86_64) arch=x64 ;;
     aarch64) arch=arm64 ;;
-    *) fail "Für $(uname -m) gibt es kein fertiges Node." ;;
+    *) fail "There is no ready-made Node for $(uname -m)." ;;
   esac
   name=node-v$NODE_VERSION-linux-$arch
   url=https://nodejs.org/dist/v$NODE_VERSION
-  echo "Node $NODE_VERSION wird geladen, nur für diese App …"
+  echo "Downloading Node $NODE_VERSION, only for this app …"
   curl -fsSL "$url/$name.tar.gz" -o "$upload/$name.tar.gz"
   curl -fsSL "$url/SHASUMS256.txt" -o "$upload/SHASUMS256.txt"
   (cd "$upload" && grep " $name.tar.gz\$" SHASUMS256.txt | sha256sum --check --quiet)
@@ -76,8 +76,8 @@ install_node() {
 
 update() {
   local version=$1 previous release
-  [ -x "$NODE" ] || fail "Der Server ist noch nicht eingerichtet."
-  echo "Pakete werden installiert …"
+  [ -x "$NODE" ] || fail "The server is not set up yet."
+  echo "Installing packages …"
   # Not as root, because these packages come from the internet.
   (cd "$upload" && sudo -H -u "${SUDO_USER:-root}" env PATH="$BASE/node/bin:$PATH" \
     npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
@@ -96,12 +96,12 @@ update() {
       ln -sfn "$previous" "$BASE/app"
       systemctl restart "$SERVICE"
       rm -rf "$release"
-      is_healthy && fail "Version $version startet nicht (Meldungen oben). Es läuft wieder die vorige."
+      is_healthy && fail "Version $version does not start (see the messages above). The previous one is running again."
     fi
-    fail "Die App startet nicht (Meldungen oben)."
+    fail "The app does not start (see the messages above)."
   fi
   find "$BASE/releases" -mindepth 1 -maxdepth 1 ! -path "$release" ! -path "${previous:-$release}" -exec rm -rf {} +
-  echo "Version $version läuft."
+  echo "Version $version is running."
 }
 
 is_healthy() {
@@ -133,9 +133,9 @@ write_site() {
   sed "s/__DOMAIN__/$domain/g" "$@" > "$SITE"
   if ! nginx -t 2> "$upload/nginx.log"; then
     if [ -f "$backup" ]; then cp "$backup" "$SITE"; else rm "$SITE"; fi
-    fail "nginx lehnt die Einstellungen ab. Sie sind wieder entfernt, deine anderen Seiten laufen weiter:"$'\n'"$(cat "$upload/nginx.log")"
+    fail "nginx rejects the settings. They are removed again, your other sites keep running:"$'\n'"$(cat "$upload/nginx.log")"
   fi
-  serves "$domain" || { rm "$SITE"; fail "nginx liest den Ordner $(dirname "$SITE") nicht."; }
+  serves "$domain" || { rm "$SITE"; fail "nginx does not read the folder $(dirname "$SITE")."; }
   systemctl reload nginx
 }
 
@@ -151,15 +151,15 @@ count_cards() {
 
 upload() {
   local next=$DATA/cards.db.next current=$DATA/cards.db new old answer
-  [ -L "$BASE/app" ] || fail "Der Server ist noch nicht eingerichtet."
+  [ -L "$BASE/app" ] || fail "The server is not set up yet."
   gunzip -c "$upload/cards.db.gz" > "$next"
   rm "$upload/cards.db.gz"
-  new=$(count_cards "$next") || { rm "$next"; fail "Die Datei ist beschädigt. Auf dem Server ist nichts geändert."; }
-  old=$([ ! -f "$current" ] || count_cards "$current" || echo "unbekannt viele")
+  new=$(count_cards "$next") || { rm "$next"; fail "The file is damaged. Nothing has changed on the server."; }
+  old=$([ ! -f "$current" ] || count_cards "$current" || echo "an unknown number of")
   if [ "${old:-0}" != 0 ]; then
-    echo "Auf dem Server liegen schon $old Karten. Sie werden durch die $new Karten aus deiner Datei ersetzt."
-    read -rp "Ersetzen? (ja/nein) " answer
-    [ "$answer" = ja ] || { rm "$next"; fail "Abgebrochen. Auf dem Server ist nichts geändert."; }
+    echo "The server already has $old cards. The $new cards from your file will replace them."
+    read -rp "Replace them? (yes/no) " answer
+    [ "$answer" = yes ] || { rm "$next"; fail "Cancelled. Nothing has changed on the server."; }
   fi
   chown "$SERVICE:$SERVICE" "$next"
   chmod 600 "$next"
@@ -170,8 +170,8 @@ upload() {
   [ ! -f "$current-journal" ] || mv "$current-journal" "$DATA/previous.db-journal"
   mv "$next" "$current"
   systemctl start "$SERVICE"
-  is_healthy || fail "Die App startet mit dieser Sammlung nicht: journalctl -u $SERVICE"
-  echo "$new Karten sind auf dem Server."
+  is_healthy || fail "The app does not start with this collection: journalctl -u $SERVICE"
+  echo "$new cards are on the server."
 }
 
 backup() {
@@ -192,7 +192,7 @@ link() {
     console.log(await QRCode.toString(process.argv[1], { type: 'terminal', small: true }))
   " "https://$domain/?key=$key")
   echo "https://$domain/?key=$key"
-  echo "Wer diesen Link hat, kann deine Sammlung sehen und ändern."
+  echo "Whoever has this link can see and change your collection."
 }
 
 command=$1
