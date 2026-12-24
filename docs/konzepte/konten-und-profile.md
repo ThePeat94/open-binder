@@ -1,15 +1,18 @@
 # Konzept: Konten und Profile
 
-Stand: 23.12.2026. Vorschlag, nichts davon ist gebaut.
+Stand: 24.12.2026. Entschieden sind Freundeskreis mit Einladung und ein eigener Server. Der Server-Betrieb ohne Konten ist
+gebaut ([Anleitung](../server.md)), Konten und Profile noch nicht.
 
 ## Kurzfassung
 
 - **Ziel:** Mehrere Personen nutzen denselben Server. Jede hat ihre eigene Sammlung und ihre Decks, und auf Wunsch ein
   Profil, das andere sehen können.
 - **Zuerst für den Freundeskreis**, mit Einladungslink. Der Aufbau reicht später auch für eine offene Seite.
-- **Anmeldung mit Passkey** (Fingerabdruck oder Gesicht), ohne Passwort und ohne E-Mail-Adresse.
+- **Anmeldung mit Passkey** (Fingerabdruck oder Gesicht), ohne Passwort. Eine E-Mail-Adresse ist freiwillig und hilft nur,
+  wenn Handy und Ersatzcodes weg sind.
 - **Alles ist zuerst privat.** Den Wert einer Sammlung sieht nie jemand anderes, außer man schaltet ihn frei.
-- **Suche, Sets und öffentliche Profile gehen ohne Konto.** So verstehe ich auch die Fan-Regeln von Wizards.
+- **Ohne Einladung sieht man nichts**, auch nicht die Suche. Erst eine offene Seite (Stufe 2) braucht Suche, Sets und
+  öffentliche Profile ohne Konto. So verstehe ich die Fan-Regeln von Wizards.
 - **SQLite bleibt.** Ein kleiner Server genügt, die App bekommt keine zweite Datenbank.
 - **Zu Hause bleibt alles wie heute:** `npm start` und `npm run phone` brauchen kein Konto.
 
@@ -98,8 +101,13 @@ erDiagram
 | Google, Discord          | ein Klick                                               | andere Firma erfährt jede Anmeldung, Konto hängt an ihr        |
 | Fertiger Dienst          | wenig eigener Code                                      | laufende Kosten, Nutzerdaten bei Dritten                       |
 
+- **Einladung:** Jeder Link gilt für eine Person, einmal und sieben Tage. Ein gemeinsamer Link für alle ließe sich
+  weiterleiten, und einzelne Personen könnte man nicht mehr ausschließen.
 - **Verlorenes Gerät:** ein zweiter Passkey oder einer der acht Ersatzcodes. Ohne beides kann in Stufe 1 der Betreiber des
   Servers einen neuen Einladungslink für das Konto ausstellen.
+- **E-Mail, freiwillig:** ein Feld im Profil, um wieder ins Konto zu kommen. Sie gilt erst nach einem Klick in der
+  Bestätigungsmail, niemand anderes sieht sie, und ohne sie ist nichts gesperrt. Kommt als eigener Schritt nach den Passkeys,
+  weil sie einen Mailversand braucht.
 - **Sitzung:** zufälliger Schlüssel in einem `HttpOnly`-Cookie, in der Datenbank steht nur sein Hash. Gültig 30 Tage ab der
   letzten Nutzung. Im Profil steht eine Liste der Geräte, jedes lässt sich abmelden.
 - **Technik:** Für Passkeys eine geprüfte Bibliothek (SimpleWebAuthn), Sitzungen und Rechte im eigenen Code.
@@ -151,7 +159,7 @@ Die bestehenden Adressen bleiben und meinen immer die angemeldete Person.
 | Eine SQLite-Datei pro Person       | Daten sind von selbst getrennt                | Freunde und Tauschen bräuchten Abfragen über viele Dateien         |
 | PostgreSQL                         | mehrere Server, viele gleichzeitige Schreiber | alle Datenbankfunktionen umschreiben, ein Dienst mehr zu betreiben |
 
-- **Betrieb:** ein kleiner Server in der EU mit eigener Domain, davor Caddy für das Zertifikat. Damit entfällt auch das
+- **Betrieb:** ein kleiner Server in der EU mit eigener Domain, davor nginx mit Let's Encrypt. Damit entfällt auch das
   Zertifikat auf dem Handy, und die installierte App geht überall, nicht nur im eigenen WLAN.
 - **SQLite** auf den Modus WAL umstellen, damit Lesen und Schreiben sich nicht aufhalten.
 - **Sicherung:** jede Nacht eine Kopie der persönlichen Daten an einen zweiten Ort, einmal im Monat eine Wiederherstellung
@@ -164,7 +172,7 @@ Die bestehenden Adressen bleiben und meinen immer die angemeldete Person.
 
 ## Sicherheit und Datenschutz
 
-- Nur speichern, was die App braucht: kein Klarname, keine E-Mail, keine Standortdaten, kein Tracking.
+- Nur speichern, was die App braucht: kein Klarname, E-Mail nur freiwillig, keine Standortdaten, kein Tracking.
 - Anmelden, Ersatzcodes und Einladungen begrenzen: pro Adresse und pro Konto nur wenige Versuche.
 - Anfragen von fremden Seiten lehnt der Server schon heute ab, das bleibt.
 - Konto löschen entfernt sofort alle persönlichen Daten, aus den Sicherungen spätestens nach 30 Tagen.
@@ -175,26 +183,22 @@ Die bestehenden Adressen bleiben und meinen immer die angemeldete Person.
 ## Umzug der vorhandenen Daten
 
 1. Die Migration legt ein Konto an und gibt ihm alles, was schon da ist. Zu Hause merkt man davon nichts.
-2. Für den Umzug auf einen Server schreibt die App alles in eine Datei: Kollektionen, Tags, Decks und Preisverlauf der eigenen
-   Karten. Im neuen Konto wird sie eingelesen.
-3. Preisverlauf der übrigen Karten sammelt der neue Server selbst.
+2. Auf den Server kommt die ganze Datenbank mit einem Befehl (`npm run server upload`), auch der Preisverlauf.
 
 ## Reihenfolge
 
-Jeder Schritt lässt sich einzeln ausliefern. Bis Schritt 2 ändert sich für dich zu Hause nichts.
+Jeder Schritt lässt sich einzeln ausliefern.
 
-1. **Besitzer in der Datenbank:** `user_id`, Zählung pro Person, der Test mit zwei Konten.
-2. **Anmeldung:** Passkey, Sitzungen, Ersatzcodes, Einladungen, Geräteliste.
-3. **Umzug und Betrieb:** Export und Import, Server mit Domain, Sicherung, Fingerabdrücke auf dem Handy.
-4. **Profile und Freigaben:** Profilseite, Sichtbarkeit pro Deck und Kollektion, Löschen des Kontos.
+1. **Server ohne Konten** (gebaut, [Anleitung](../server.md)): eine Person, Zugang über den Schlüssel im Link.
+2. **Besitzer in der Datenbank:** `user_id`, Zählung pro Person, der Test mit zwei Konten.
+3. **Anmeldung:** Passkey, Sitzungen, Ersatzcodes, Einladungen, Geräteliste. Dazu Sicherungen, die von selbst laufen, denn ab
+   hier liegen dort auch Karten von anderen.
+4. **Profile und Freigaben:** Profilseite, Sichtbarkeit pro Deck und Kollektion, Export, Löschen des Kontos.
 5. **Freunde und Tauschen:** Anfragen, Tauschliste, „Wer hat, was mir fehlt?“, gemeinsame Kollektionen.
 
-Schritt 1 ist der riskanteste, weil er fast jede Abfrage anfasst. Er sollte deshalb allein kommen, bevor etwas Sichtbares
-entsteht.
+Schritt 2 ist der riskanteste, weil er fast jede Abfrage anfasst. Er sollte deshalb allein kommen, bevor etwas Sichtbares
+entsteht. Bis Schritt 3 darf niemand sonst den Link bekommen, weil alle dieselbe Sammlung sehen und ändern würden.
 
-## Offene Fragen
+## Offene Frage
 
-1. **Für wen?** Freundeskreis mit Einladung oder gleich offen für alle? Vorschlag: Freundeskreis.
-2. **Wo läuft der Server?** Gemieteter Server mit Domain oder dein Rechner zu Hause? Vorschlag: gemietet, sonst ist die App
-   weg, sobald dein Rechner aus ist.
-3. **Sollen sich Personen nur mit Passkey anmelden?** Vorschlag: ja, und E-Mail erst ergänzen, wenn jemand daran scheitert.
+**Sollen sich Personen nur mit Passkey anmelden?** Vorschlag: ja, mit freiwilliger E-Mail für den Notfall.
