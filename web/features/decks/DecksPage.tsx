@@ -53,7 +53,7 @@ function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => voi
   const create = useCreateDeck(({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } }))
   return (
     <form
-      className={list.create}
+      className={classes.create}
       onSubmit={(event) => {
         event.preventDefault()
         if (name.trim()) create.mutate({ name: name.trim(), format })
