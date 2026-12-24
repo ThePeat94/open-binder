@@ -1,11 +1,10 @@
 import { Button, Text } from '@mantine/core'
+import { describeError } from '../api/request.ts'
 
 export function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return (
     <>
-      <Text mb="sm">
-        {error instanceof TypeError ? 'Der Server antwortet nicht. Läuft die App noch im Terminal?' : error.message}
-      </Text>
+      <Text mb="sm">{describeError(error)}</Text>
       <Button variant="default" onClick={onRetry}>
         Noch einmal versuchen
       </Button>

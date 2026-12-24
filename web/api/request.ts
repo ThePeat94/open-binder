@@ -10,6 +10,9 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
+export const describeError = (error: Error) =>
+  error instanceof TypeError ? 'Der Server antwortet nicht. Läuft die App noch im Terminal?' : error.message
+
 export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
   if (body === undefined) return request<T>(url, { method })
   return request<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -32,6 +35,6 @@ export function useChange<Input, Result>(
       void client.invalidateQueries({ predicate: ({ queryKey }) => isAffected(queryKey) })
       onSuccess?.(result, input)
     },
-    onError: (error) => notifications.show({ color: 'red', message: error.message }),
+    onError: (error) => notifications.show({ color: 'red', message: describeError(error) }),
   })
 }
