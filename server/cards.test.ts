@@ -117,6 +117,13 @@ describe('searchCards by number', () => {
     expect(numbers('')).toEqual(['mid 1', 'sld 1', 'sld 2', 'sld 3'])
   })
 
+  it('shows the regular version of a card and not a special one from the same set', () => {
+    insert('old', '2020-01-01', ['1'], 'Essence Channeler')
+    insert('new', '2024-01-01', ['356', '12', '1012'], 'Essence Channeler')
+    insert('new', '2026-01-01', ['700'], 'Essence Channeler')
+    expect(numbers('')).toEqual(['new 12'])
+  })
+
   it('uses the number and the set of the printing it shows', () => {
     insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
     insert('new', '2024-01-01', ['50'], 'Llanowar Elves')

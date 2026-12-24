@@ -20,7 +20,7 @@ it.each([
   const path = join(directory, 'app.db')
   openDb(path).close()
   const old = new DatabaseSync(path)
-  old.exec('DELETE FROM collections; PRAGMA user_version = 5')
+  old.exec('DROP VIEW set_days; DELETE FROM collections; PRAGMA user_version = 5')
   for (const name of names) old.prepare('INSERT INTO collections (name) VALUES (?)').run(name)
   old.close()
 

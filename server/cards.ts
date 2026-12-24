@@ -3,7 +3,7 @@ import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort 
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
 import { listCardDecks } from './deckNeeds.ts'
-import { numberOrder } from './numberOrder.ts'
+import { NUMBER, numberOrder } from './numberOrder.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
 import { LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
@@ -15,6 +15,9 @@ const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
   released: 'released_at',
 }
 
+/** From the newest set the lowest number, because special versions come after the regular ones. */
+const SHOWN_PRINTING = `substr(max(substr(preference, 1, 3) || set_day || printf('%06d', 999999 - ${NUMBER}) || id), -36)`
+
 export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const { sql, params } = toCondition(search.q, search.prints)
   const order =
@@ -24,14 +27,14 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const matches = db
     .prepare(
       `WITH matches AS (
-         SELECT substr(max(preference), -36) AS id, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
+         SELECT ${search.prints ? 'id' : `${SHOWN_PRINTING} AS id`}, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
                 coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings
-         FROM cards
+         FROM cards ${search.prints ? '' : 'LEFT JOIN set_days USING (set_code)'}
          WHERE ${sql}
          GROUP BY ${search.prints ? 'id' : 'oracle_id'}
        )
        SELECT id, price, printings, count(*) OVER () AS total
-       FROM matches ${search.sort === 'number' ? 'JOIN cards USING (id)' : ''}
+       FROM matches ${search.sort === 'number' ? 'JOIN cards USING (id) LEFT JOIN set_days USING (set_code)' : ''}
        ORDER BY ${order}, id
        LIMIT ? OFFSET ?`,
     )

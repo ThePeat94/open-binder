@@ -95,7 +95,7 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
       : `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name`
   const rows = db
     .prepare(
-      `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} ${where}
+      `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} LEFT JOIN set_days USING (set_code) ${where}
        ORDER BY ${order}, entries.id
        LIMIT ? OFFSET ?`,
     )

@@ -118,6 +118,11 @@ const MIGRATIONS = [
     SET name = iif(EXISTS (SELECT 1 FROM collections WHERE id != 0 AND name = 'Unsorted'), 'Unsorted (scans)', 'Unsorted')
     WHERE id = 0;
   `,
+  `
+  DROP INDEX cards_set;
+  CREATE INDEX cards_set ON cards (set_code, released_at);
+  CREATE VIEW set_days AS SELECT set_code, min(released_at) AS set_day FROM cards GROUP BY set_code;
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
