@@ -1,5 +1,6 @@
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import QRCode from 'qrcode'
+import { loadAccessKey } from './access.ts'
 import { buildApp } from './app.ts'
 import { createBackfill } from './backfill.ts'
 import { openDb } from './db.ts'
@@ -12,12 +13,16 @@ const port = Number(process.env.PORT ?? 4600)
 const phonePort = Number(process.env.PHONE_PORT ?? 4643)
 const HOUR = 60 * 60 * 1000
 
-const db = openDb(process.env.DB_PATH ?? join(root, 'data', 'cards.db'))
+const dbPath = process.env.DB_PATH ?? join(root, 'data', 'cards.db')
+const isHosted = process.argv.includes('--hosted')
+
+const db = openDb(dbPath)
 const importer = createImporter(db)
 const artworks = createArtworkIndex(db)
 const options = { db, importer, backfill: createBackfill(db), artworks, webRoot: join(root, 'dist') }
 
-await buildApp(options).listen({ port, host: '127.0.0.1' })
+const access = isHosted ? { isHosted, accessKey: loadAccessKey(join(dirname(dbPath), 'access-key.txt')) } : {}
+await buildApp({ ...options, ...access }).listen({ port, host: '127.0.0.1' })
 console.log(`\nDeck Tracker läuft auf http://localhost:${port}`)
 
 async function refresh(): Promise<void> {

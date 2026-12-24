@@ -1,5 +1,6 @@
 import { notifications } from '@mantine/notifications'
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
+import { isHosted } from '../isHosted.ts'
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
@@ -10,8 +11,11 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
-export const describeError = (error: Error) =>
-  error instanceof TypeError ? 'Der Server antwortet nicht. Läuft die App noch im Terminal?' : error.message
+const UNREACHABLE = isHosted
+  ? 'Der Server antwortet nicht. Prüfe deine Internetverbindung.'
+  : 'Der Server antwortet nicht. Läuft die App noch im Terminal?'
+
+export const describeError = (error: Error) => (error instanceof TypeError ? UNREACHABLE : error.message)
 
 export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
   if (body === undefined) return request<T>(url, { method })

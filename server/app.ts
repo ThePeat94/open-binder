@@ -23,13 +23,15 @@ export type AppOptions = {
   webRoot?: string
   https?: { key: string; cert: string; authority: string }
   accessKey?: string
+  /** Runs on a server on the internet instead of the user's own computer. */
+  isHosted?: boolean
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
-  const { db, webRoot, https, accessKey } = options
+  const { db, webRoot, https, accessKey, isHosted } = options
   const { importer = createImporter(db), backfill = createBackfill(db), artworks = createArtworkIndex(db) } = options
   const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
-  if (accessKey) requireAccessKey(app, accessKey)
+  if (accessKey) requireAccessKey(app, accessKey, isHosted)
 
   app.setValidatorCompiler<ZodType>(({ schema }) => (data) => {
     const result = schema.safeParse(data)
@@ -40,7 +42,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (error.validation) return reply.code(400).send({ message: 'Die Eingabe ist ungültig.' })
     const statusCode = error.statusCode ?? 500
     if (statusCode >= 500) console.error(error)
-    return reply.code(statusCode).send({ message: 'Das hat nicht geklappt. Details stehen im Terminal.' })
+    const details = isHosted ? 'im Protokoll des Servers' : 'im Terminal'
+    return reply.code(statusCode).send({ message: `Das hat nicht geklappt. Details stehen ${details}.` })
   })
   app.addHook('onRequest', async (request, reply) => {
     const site = request.headers['sec-fetch-site']

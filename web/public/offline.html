@@ -14,12 +14,18 @@
   </head>
   <body>
     <main>
-      <h1>Dein Rechner ist nicht erreichbar</h1>
-      <ol>
+      <h1 id="title">Dein Rechner ist nicht erreichbar</h1>
+      <ol id="steps">
         <li>Starte dort die App mit <code>npm run phone</code>.</li>
         <li>Prüfe, dass das Handy im selben WLAN ist.</li>
       </ol>
       <button type="button" onclick="location.reload()">Noch einmal versuchen</button>
     </main>
+    <script>
+      if (!/^(localhost|[\d.]+|.+\.local)$/i.test(location.hostname)) {
+        document.getElementById('title').textContent = 'Der Server ist nicht erreichbar'
+        document.getElementById('steps').outerHTML = '<p>Prüfe, dass du mit dem Internet verbunden bist.</p>'
+      }
+    </script>
   </body>
 </html>

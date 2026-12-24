@@ -9,8 +9,8 @@ export function ImportScreen({ status, onStart }: { status: ImportStatus; onStar
         Die Kartendatenbank ist noch leer
       </Title>
       <Text>
-        Lade einmal alle Magic-Karten von Scryfall herunter. Danach läuft die Suche auf deinem Rechner, nur die
-        Kartenbilder kommen weiter aus dem Internet.
+        Lade einmal alle Magic-Karten von Scryfall herunter. Danach geht die Suche ohne Scryfall, nur die Kartenbilder
+        kommen weiter von dort.
       </Text>
       {status.error && <Alert color="red" title={status.error} />}
       {running ? (

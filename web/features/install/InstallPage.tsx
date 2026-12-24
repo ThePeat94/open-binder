@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { install, useInstall } from '../../install.ts'
+import { isHosted } from '../../isHosted.ts'
 import { type Device, deviceOf } from './device.ts'
 import classes from './InstallPage.module.css'
 
@@ -61,20 +62,36 @@ export function InstallPage() {
           <Title order={2} size="h5">
             Gut zu wissen
           </Title>
-          <Text>
-            Die Karten bleiben auf deinem Rechner. Die App funktioniert, solange dort <code>npm run phone</code> läuft
-            und das Handy im selben WLAN ist.
-          </Text>
-          <Text>Fragt die App nach einem Schlüssel, steht er auf dem Rechner im Terminal.</Text>
-          <Text>
-            Findet die App den Rechner irgendwann nicht mehr, hat er eine neue Adresse bekommen. Im Router lässt sich
-            einstellen, dass er immer dieselbe bekommt.
-          </Text>
+          {isHosted ? <HostedNotes /> : <HomeNotes />}
         </section>
       </div>
     </AppFrame>
   )
 }
+
+const HostedNotes = () => (
+  <>
+    <Text>
+      Deine Karten liegen auf dem Server. Die App braucht eine Internetverbindung, dafür geht sie überall und nicht nur
+      zu Hause.
+    </Text>
+    <Text>Fragt die App nach einem Schlüssel, gib den ein, den du bekommen hast.</Text>
+  </>
+)
+
+const HomeNotes = () => (
+  <>
+    <Text>
+      Die Karten bleiben auf deinem Rechner. Die App funktioniert, solange dort <code>npm run phone</code> läuft und das
+      Handy im selben WLAN ist.
+    </Text>
+    <Text>Fragt die App nach einem Schlüssel, steht er auf dem Rechner im Terminal.</Text>
+    <Text>
+      Findet die App den Rechner irgendwann nicht mehr, hat er eine neue Adresse bekommen. Im Router lässt sich
+      einstellen, dass er immer dieselbe bekommt.
+    </Text>
+  </>
+)
 
 function TrustSteps({ device }: { device: Device }) {
   return (

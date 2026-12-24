@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
-import { createAccessKey } from './access.ts'
+import { loadAccessKey } from './access.ts'
 import { type Certificate, createAuthority, createServerCertificate, isHomeAddress } from './certificates.ts'
 
 const RENEW_BEFORE_DAYS = 30
@@ -16,13 +16,11 @@ export type PhoneSetup = {
 
 export async function loadPhoneSetup(dir: string, addresses = localAddresses()): Promise<PhoneSetup> {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
-  const keyFile = join(dir, 'access-key.txt')
-  if (!existsSync(keyFile)) writePrivate(keyFile, createAccessKey())
   const authority = await loadAuthority(join(dir, 'authority.json'))
   const names = ['localhost', ...localNames(), ...addresses.filter(isHomeAddress)]
   const { key, cert } = await loadCertificate(join(dir, 'certificate.json'), authority, names)
   return {
-    accessKey: readFileSync(keyFile, 'utf8').trim(),
+    accessKey: loadAccessKey(join(dir, 'access-key.txt')),
     addresses,
     https: { key, cert, authority: authority.cert },
   }

@@ -24,7 +24,7 @@ function CardData() {
       </Title>
       <Text>
         {status.cards === 0
-          ? 'Zum Erkennen braucht die App die Liste aller Magic-Karten. Sie kommt von Scryfall und bleibt danach auf deinem Rechner.'
+          ? 'Zum Erkennen braucht die App die Liste aller Magic-Karten. Sie kommt von Scryfall.'
           : 'In deinen Kartendaten fehlt noch, welches Bild zu welcher Karte gehört. Ein Update holt das nach. Deine Sammlung bleibt, wie sie ist.'}
       </Text>
       {status.error && <Alert color="red" title={status.error} />}
@@ -62,8 +62,8 @@ function CardPictures({ status, onStart, onScanNow }: Props) {
         <div>
           <Progress value={percent} animated aria-label="Kartenbilder werden eingelesen" />
           <Text mt="xs" size="sm" c="dimmed">
-            {formatCount(hashed)} von {formatCount(artworks)} eingelesen. Du kannst die Seite verlassen: Es läuft auf
-            dem Rechner weiter, auch nach einem Neustart.
+            {formatCount(hashed)} von {formatCount(artworks)} eingelesen. Du kannst die Seite verlassen: Es läuft im
+            Hintergrund weiter, auch nach einem Neustart.
           </Text>
         </div>
       ) : (

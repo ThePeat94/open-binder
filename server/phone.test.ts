@@ -26,6 +26,15 @@ describe('access key', () => {
     expect((await server.inject({ url: '/api/cards', headers: { cookie } })).statusCode).toBe(200)
   })
 
+  it('does not send people to a terminal they do not have when it runs on a server', async () => {
+    const hosted = buildApp({ db: openDb(':memory:'), accessKey: KEY, isHosted: true })
+    const pages = [await hosted.inject('/'), await hosted.inject('/?key=WRONG')]
+    expect(pages.map(({ body }) => body.match(/<p>(.*)<\/p>/)?.[1])).toEqual([
+      'Gib den Schlüssel ein, den du bekommen hast.',
+      'Dieser Schlüssel stimmt nicht.',
+    ])
+  })
+
   it('accepts the key as typed by hand', async () => {
     expect((await app().inject('/?key=abcd-efgh%202345')).statusCode).toBe(302)
   })

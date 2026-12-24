@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isHosted } from './isHosted.ts'
 
 type InstallPrompt = Event & { prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -24,13 +25,13 @@ export function prepareInstall(): void {
   addEventListener('appinstalled', () => update({ isInstalled: true, prompt: null }))
   if (!import.meta.env.PROD) return
   if (!navigator.serviceWorker) {
-    update({ isTrusted: false })
+    update({ isTrusted: isHosted })
     return
   }
   /** Browsers refuse this while they do not trust the certificate, even when the person has skipped the warning. */
   navigator.serviceWorker.register('/sw.js').then(
     () => update({ isTrusted: true }),
-    () => update({ isTrusted: false }),
+    () => update({ isTrusted: isHosted }),
   )
 }
 

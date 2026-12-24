@@ -1,4 +1,6 @@
 import { randomInt, timingSafeEqual } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import type { FastifyInstance } from 'fastify'
 
 const COOKIE = 'deck_tracker_key'
@@ -13,8 +15,17 @@ export function createAccessKey(): string {
   return Array.from({ length: KEY_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
 }
 
+/** Deleting the file and restarting the server locks out every device. */
+export function loadAccessKey(file: string): string {
+  if (!existsSync(file)) {
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+    writeFileSync(file, `${createAccessKey()}\n`, { mode: 0o600 })
+  }
+  return readFileSync(file, 'utf8').trim()
+}
+
 /** Lets only devices in that opened the link with the key once. */
-export function requireAccessKey(app: FastifyInstance, accessKey: string): void {
+export function requireAccessKey(app: FastifyInstance, accessKey: string, isHosted = false): void {
   let failures: number[] = []
 
   app.addHook('onRequest', async (request, reply) => {
@@ -41,7 +52,7 @@ export function requireAccessKey(app: FastifyInstance, accessKey: string): void 
     return reply
       .code(401)
       .type('text/html; charset=utf-8')
-      .send(connectPage(offered !== undefined))
+      .send(connectPage(offered !== undefined, isHosted))
   })
 }
 
@@ -51,7 +62,14 @@ function matches(offered: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-const connectPage = (wrongKey: boolean) => `<!doctype html>
+const whereToFindKey = (isWrong: boolean, isHosted: boolean) => {
+  if (isHosted) return isWrong ? 'Dieser Schlüssel stimmt nicht.' : 'Gib den Schlüssel ein, den du bekommen hast.'
+  return isWrong
+    ? 'Dieser Schlüssel stimmt nicht. Prüfe ihn im Terminal auf deinem Rechner.'
+    : 'Scanne den QR-Code im Terminal auf deinem Rechner oder gib den Schlüssel ein, der darunter steht.'
+}
+
+const connectPage = (isWrong: boolean, isHosted: boolean) => `<!doctype html>
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,7 +83,7 @@ const connectPage = (wrongKey: boolean) => `<!doctype html>
 </style>
 <main>
   <h1>Gerät verbinden</h1>
-  <p>${wrongKey ? 'Dieser Schlüssel stimmt nicht. Prüfe ihn im Terminal auf deinem Rechner.' : 'Scanne den QR-Code im Terminal auf deinem Rechner oder gib den Schlüssel ein, der darunter steht.'}</p>
+  <p>${whereToFindKey(isWrong, isHosted)}</p>
   <form>
     <input name="key" aria-label="Schlüssel" autocomplete="off" autocapitalize="characters" required>
     <button>Verbinden</button>
