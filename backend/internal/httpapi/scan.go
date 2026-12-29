@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"net/http"
-	"path"
 	"regexp"
 	"slices"
 
@@ -18,7 +17,6 @@ func (s *server) scanRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/scan/artworks", s.handle(s.artworkStatus))
 	mux.Handle("POST /api/scan/artworks", s.handle(s.loadArtworks))
 	mux.Handle("POST /api/scan", s.handle(s.matchPhoto))
-	mux.Handle("GET /api/scan/ocr/{file}", s.handle(s.serveTextRecognition))
 }
 
 func (s *server) artworkStatus(w http.ResponseWriter, r *http.Request) error {
@@ -63,12 +61,4 @@ func (s *server) matchPhoto(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusOK, result)
-}
-
-// serveTextRecognition delivers the files of Tesseract, so that browsers do not have to ask another server.
-func (s *server) serveTextRecognition(w http.ResponseWriter, r *http.Request) error {
-	if !s.sendFile(w, r, "public, max-age=604800", path.Join("ocr", path.Base(r.PathValue("file")))) {
-		return apperr.NotFound("notFound")
-	}
-	return nil
 }

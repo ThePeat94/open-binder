@@ -250,7 +250,7 @@ test('lets the person correct the printing when the number is not readable', asy
     madeUpCard(CARD, { set: 'abc', set_name: 'Later Reprint', collector_number: '12', released_at: '2024-01-01' }),
   ])
   await app.readPictures()
-  await page.route('**/api/scan/ocr/**', (route) => route.abort())
+  await page.route('**/ocr/**', (route) => route.abort())
   await page.goto('/scan')
   const printings = page.getByRole('list', { name: 'Printings of Halosul Halnor' }).first()
 
@@ -321,7 +321,7 @@ test.describe('in phone mode', () => {
     ])
     await app.readPictures()
     const accessKey = await readFile(join(dataDir, 'phone', 'access-key.txt'), 'utf8')
-    expect((await page.request.get(`${app.phoneAddress}/api/scan/ocr/worker.min.js`)).status()).toBe(401)
+    expect((await page.request.get(`${app.phoneAddress}/ocr/worker.min.js`)).status()).toBe(401)
     await page.goto(`${app.phoneAddress}/?key=${accessKey.trim()}`)
     await goTo(page, 'Scan')
     await show(CARD)

@@ -38,7 +38,6 @@ func TestStaticFiles(t *testing.T) {
 		script     = "application/javascript; charset=utf-8"
 		checkAgain = "public, max-age=0"
 		keep       = "public, max-age=31536000, immutable"
-		keepAWeek  = "public, max-age=604800"
 	)
 	for _, test := range []struct{ path, body, contentType, caching string }{
 		{"/", page, html, checkAgain},
@@ -48,8 +47,8 @@ func TestStaticFiles(t *testing.T) {
 		{"/assets/", page, html, checkAgain},
 		{"/assets/index-abc.js", "start()", script, keep},
 		{"/manifest.webmanifest", "{}", "application/manifest+json", checkAgain},
-		{"/api/scan/ocr/worker.min.js", "work()", script, keepAWeek},
-		{"/api/scan/ocr/eng.data.gz", "letters", "application/gzip", keepAWeek},
+		{"/ocr/worker.min.js", "work()", script, checkAgain},
+		{"/ocr/eng.data.gz", "letters", "application/gzip", checkAgain},
 	} {
 		answer := visit(handler, test.path)
 		if answer.Code != http.StatusOK || answer.Body.String() != test.body {
@@ -62,13 +61,9 @@ func TestStaticFiles(t *testing.T) {
 			t.Errorf("got the caching %q for %s, want %q", got, test.path, test.caching)
 		}
 	}
-	for _, path := range []string{
-		"/api/scan/ocr/", "/api/scan/ocr/nope.js", "/api/scan/ocr/..%2Findex.html", "/api/scan/ocr/%2e%2e", "/api/unknown",
-	} {
-		answer := visit(handler, path)
-		if answer.Code != http.StatusNotFound || answer.Body.String() != `{"error":{"id":"notFound"}}` {
-			t.Errorf("got %d %s for %s", answer.Code, answer.Body, path)
-		}
+	answer := visit(handler, "/api/unknown")
+	if answer.Code != http.StatusNotFound || answer.Body.String() != `{"error":{"id":"notFound"}}` {
+		t.Errorf("got %d %s", answer.Code, answer.Body)
 	}
 }
 

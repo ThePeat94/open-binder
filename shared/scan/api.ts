@@ -3,7 +3,7 @@ import type { Finish } from '../collections.ts'
 import type { Message } from '../messages.ts'
 
 /** Folder with worker, program and language data of the text recognition. */
-export const OCR_FILES = '/api/scan/ocr/'
+export const OCR_FILES = '/ocr/'
 
 /** Hashes of the same photo with slightly different corners, as written by `formatHash`. */
 export type ScanInput = { hashes: string[] }

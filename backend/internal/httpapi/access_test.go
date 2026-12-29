@@ -151,7 +151,7 @@ func TestSomeFilesArePublic(t *testing.T) {
 		"/manifest.webmanifest":     http.StatusOK,
 		"/manifest.webmanifest/x":   http.StatusUnauthorized,
 		"/assets/index-abc.js":      http.StatusUnauthorized,
-		"/api/scan/ocr/worker.js":   http.StatusUnauthorized,
+		"/ocr/worker.js":            http.StatusUnauthorized,
 		"/x/../icon.svg":            http.StatusUnauthorized,
 		"/deck-tracker.crt%2F..%2F": http.StatusUnauthorized,
 	} {
