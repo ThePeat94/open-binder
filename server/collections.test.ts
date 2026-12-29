@@ -24,6 +24,7 @@ import {
   moveAll,
   moveCopies,
   removeCopies,
+  restoreCollection,
   restoreCopies,
   searchEntries,
   switchPrinting,
@@ -67,7 +68,7 @@ describe('collections', () => {
   it('keeps the place for unsorted cards as it is', () => {
     add('bolt')
     expect(() => updateCollection(db, UNSORTED, { name: 'Box' })).toThrow('stays as it is')
-    expect(() => deleteCollection(db, UNSORTED)).toThrow('stays as it is')
+    expect(() => deleteCollection(db, UNSORTED, true)).toThrow('stays as it is')
     expect(() => createCollection(db, 'unsorted')).toThrow('There is already')
     expect(find('bolt')[0]?.owned).toBe(1)
   })
@@ -107,11 +108,52 @@ describe('collections', () => {
     expect(() => updateCollection(db, box.id, { coverCardId: 'gone' })).toThrow('Unknown card')
   })
 
-  it('deletes a collection with its entries', () => {
+  it('deletes a collection with its cards or keeps them unsorted, and brings back both', () => {
+    const cover = cardId('delver')
+    const { id } = createCollection(db, 'Box', 'pink')
+    updateCollection(db, id, { note: 'On the shelf', pinned: true, coverCardId: cover })
+    add('bolt', { collectionId: id, quantity: 3 })
+    add('sol ring', { collectionId: id })
+    add('bolt', { collectionId: UNSORTED, quantity: 2 })
+    db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
+    const state = () => ({
+      collections: listCollections(db).map(({ id: _, ...collection }) => collection),
+      entries: allEntries(),
+    })
+    const before = state()
+    const remove = (keepCards: boolean) => {
+      const [box] = listCollections(db)
+      if (!box) throw new Error('There is no collection')
+      return { collection: box, copies: deleteCollection(db, box.id, keepCards), keepCards }
+    }
+
+    const emptied = remove(false)
+    expect(find('bolt')[0]?.owned).toBe(2)
+    restoreCollection(db, emptied)
+    expect(state()).toEqual(before)
+
+    const kept = remove(true)
+    expect(allEntries()).toMatchObject([
+      { collection_id: UNSORTED, quantity: 5 },
+      { collection_id: UNSORTED, quantity: 1 },
+    ])
+    restoreCollection(db, kept)
+    expect(state()).toEqual(before)
+  })
+
+  it('leaves kept cards alone that have found another place before the collection comes back', () => {
     const box = createCollection(db, 'Box')
-    add('bolt', { collectionId: box.id })
-    deleteCollection(db, box.id)
-    expect(find('bolt')[0]?.owned).toBe(0)
+    add('bolt', { collectionId: box.id, quantity: 3 })
+    const copies = deleteCollection(db, box.id, true)
+    const binder = createCollection(db, 'Binder')
+    moveAll(db, UNSORTED, binder.id)
+    restoreCollection(db, { collection: box, copies, keepCards: true })
+    expect(listCollections(db).map(({ name, cards }) => [name, cards])).toEqual([
+      ['Binder', 3],
+      ['Box', 0],
+      ['Unsorted', 0],
+    ])
+    expect(() => restoreCollection(db, { collection: box, copies, keepCards: true })).toThrow('already a collection')
   })
 })
 
@@ -272,7 +314,7 @@ describe('entries', () => {
     restoreCopies(db, removed)
     expect(allEntries()).toEqual(before)
 
-    deleteCollection(db, box.id)
+    deleteCollection(db, box.id, false)
     expect(() => restoreCopies(db, removed)).toThrow('This collection no longer exists.')
   })
 

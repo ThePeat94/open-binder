@@ -6,6 +6,7 @@ import {
   type CollectionPatch,
   type Copy,
   type CopySearch,
+  type DeletedCollection,
   type Entry,
   type EntryPage,
   type EntryPatch,
@@ -90,10 +91,37 @@ export function updateCollection(db: DatabaseSync, id: number, patch: Collection
   )
 }
 
-export function deleteCollection(db: DatabaseSync, id: number): void {
+/** The cards become unsorted or go too. Answers what was in the collection, so that it can come back. */
+export function deleteCollection(db: DatabaseSync, id: number, keepCards: boolean): RemovedCopy[] {
   assertIsOwn(id)
-  const { changes } = db.prepare('DELETE FROM collections WHERE id = ?').run(id)
-  if (changes === 0) throw collectionNotFound()
+  return transaction(db, () => {
+    const copies = db
+      .prepare(
+        `SELECT collection_id AS collectionId, card_id AS cardId, finish, language, condition, quantity,
+                added_at AS addedAt
+         FROM entries WHERE collection_id = ? ORDER BY id`,
+      )
+      .all(id) as RemovedCopy[]
+    if (keepCards) for (const copy of copies) putCopies(db, { ...copy, collectionId: UNSORTED })
+    const { changes } = db.prepare('DELETE FROM collections WHERE id = ?').run(id)
+    if (changes === 0) throw collectionNotFound()
+    return copies
+  })
+}
+
+/** Kept cards that are no longer unsorted stay where they are now. */
+export function restoreCollection(db: DatabaseSync, { collection, copies, keepCards }: DeletedCollection): void {
+  transaction(db, () => {
+    const { name, color, note, pinned, coverCardId } = collection
+    assertNameIsFree(db, name)
+    const { lastInsertRowid } = db
+      .prepare('INSERT INTO collections (name, color, note, pinned, cover_card_id) VALUES (?, ?, ?, ?, ?)')
+      .run(name, color, note, Number(pinned), coverCardId)
+    for (const copy of copies) {
+      const taken = keepCards ? takeCopies(db, { ...copy, collectionId: UNSORTED }) : copy
+      if (taken) putCopies(db, { ...copy, quantity: taken.quantity, collectionId: Number(lastInsertRowid) })
+    }
+  })
 }
 
 function assertExists(db: DatabaseSync, id: number): void {

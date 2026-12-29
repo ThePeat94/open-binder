@@ -11,6 +11,8 @@ import {
   copiesInputSchema,
   copySchema,
   copySearchSchema,
+  type DeletedCollection,
+  deletedCollectionSchema,
   type EntryPatch,
   type EntrySearch,
   entryPatchSchema,
@@ -34,6 +36,7 @@ import {
   moveAll,
   moveCopies,
   removeCopies,
+  restoreCollection,
   restoreCopies,
   searchEntries,
   switchPrinting,
@@ -66,10 +69,21 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
       reply.code(204).send()
     },
   )
-  app.delete<WithId>('/api/collections/:id', { schema: { params: idParams } }, (request, reply) => {
-    deleteCollection(db, request.params.id)
-    reply.code(204).send()
-  })
+  app.delete<WithId & { Querystring: { keepCards: boolean } }>(
+    '/api/collections/:id',
+    { schema: { params: idParams, querystring: z.object({ keepCards: z.stringbool() }) } },
+    (request, reply) => {
+      reply.send(deleteCollection(db, request.params.id, request.query.keepCards))
+    },
+  )
+  app.post<{ Body: DeletedCollection }>(
+    '/api/collections/restore',
+    { schema: { body: deletedCollectionSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      restoreCollection(db, request.body)
+      reply.code(204).send()
+    },
+  )
 
   app.post<WithId & { Body: z.infer<typeof moveAllInputSchema> }>(
     '/api/collections/:id/move',

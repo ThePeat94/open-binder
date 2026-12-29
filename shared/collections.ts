@@ -89,6 +89,14 @@ export const removedCopySchema = copySchema.extend({ addedAt: z.string() })
 export type RemovedCopy = z.output<typeof removedCopySchema>
 export const removedCopiesSchema = z.object({ copies: z.array(removedCopySchema) })
 
+/** `keepCards` says that the cards are now unsorted. */
+export const deletedCollectionSchema = z.object({
+  collection: collectionPatchSchema.required(),
+  copies: z.array(removedCopySchema),
+  keepCards: z.boolean(),
+})
+export type DeletedCollection = z.output<typeof deletedCollectionSchema>
+
 /** `quantity` copies go from one collection to another and keep their date. `addedAt` is for moving them back. */
 export const moveSchema = copySchema.extend({ to: z.number().int(), addedAt: z.string().optional() })
 export type Move = z.output<typeof moveSchema>

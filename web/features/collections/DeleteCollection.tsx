@@ -1,24 +1,48 @@
-import { Button, Group, Modal, Text } from '@mantine/core'
+import { Button, Group, Modal, Radio, Stack, Text } from '@mantine/core'
+import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { useDeleteCollection } from '../../api/collections.ts'
 import { formatCards } from '../../format.ts'
 import { t } from './messages.tsx'
 
-type Props = { collection: Collection; opened: boolean; onClose: () => void; onDeleted: () => void }
+type FormProps = { collection: Collection; onClose: () => void; onDeleted: () => void }
 
-export function DeleteCollection({ collection: { id, name, cards }, opened, onClose, onDeleted }: Props) {
-  const remove = useDeleteCollection(onDeleted)
+export function DeleteCollection({ opened, ...props }: FormProps & { opened: boolean }) {
   return (
-    <Modal opened={opened} onClose={onClose} title={t.deleteQuestion(name)}>
-      <Text>{cards > 0 ? t.deleteWarning(formatCards(cards)) : t.collectionIsEmpty}</Text>
+    <Modal opened={opened} onClose={props.onClose} title={t.deleteQuestion(props.collection.name)}>
+      <Form {...props} />
+    </Modal>
+  )
+}
+
+function Form({ collection, onClose, onDeleted }: FormProps) {
+  const { cards } = collection
+  const [keepCards, setKeepCards] = useState(true)
+  const remove = useDeleteCollection(collection, onDeleted)
+  return (
+    <>
+      {cards > 0 && (
+        <Radio.Group
+          mb="md"
+          label={t.whatAboutCards(formatCards(cards), cards)}
+          value={keepCards ? 'keep' : 'delete'}
+          onChange={(value) => setKeepCards(value === 'keep')}
+        >
+          <Stack gap="sm" mt="sm">
+            <Radio value="keep" label={t.keepCards} description={t.keptCards} />
+            <Radio value="delete" label={t.deleteCards} description={t.deletedCards} />
+          </Stack>
+        </Radio.Group>
+      )}
+      <Text>{t.undoDeleting}</Text>
       <Group justify="flex-end" mt="lg">
         <Button variant="default" data-autofocus onClick={onClose}>
           {t.cancel}
         </Button>
-        <Button color="red" loading={remove.isPending} onClick={() => remove.mutate(id)}>
+        <Button color="red" loading={remove.isPending} onClick={() => remove.mutate(keepCards)}>
           {t.deleteCollection}
         </Button>
       </Group>
-    </Modal>
+    </>
   )
 }

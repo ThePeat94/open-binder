@@ -6,6 +6,7 @@ import {
   type CollectionPatch,
   type Copy,
   type CopySearch,
+  type DeletedCollection,
   type Entry,
   type EntryPatch,
   type Move,
@@ -42,8 +43,19 @@ export const useCreateCollection = (onCreated: (collection: Collection) => void)
 export const useUpdateCollection = (id: number, onDone?: () => void) =>
   useChange((patch: CollectionPatch) => send('PATCH', `/api/collections/${id}`, patch), onDone)
 
-export const useDeleteCollection = (onDone: () => void) =>
-  useChange((id: number) => send('DELETE', `/api/collections/${id}`), onDone)
+export function useDeleteCollection(collection: Collection, onDone: () => void) {
+  const restore = useChange((deleted: DeletedCollection) => send('POST', '/api/collections/restore', deleted))
+  return useChange(
+    (keepCards: boolean) =>
+      send<RemovedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
+    (copies, keepCards) => {
+      onDone()
+      const bringBack = () => void restore.mutateAsync({ collection, copies, keepCards }).catch(offerUndo)
+      const offerUndo = () => showUndo(t.collectionDeleted(collection.name), bringBack, LONG_VISIBLE_MS)
+      offerUndo()
+    },
+  )
+}
 
 export const useSetTags = (oracleId: string) =>
   useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))
