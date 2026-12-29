@@ -29,7 +29,7 @@ const LOOKS_LIKE_DIGIT: Record<string, string> = {
 
 type Printing = { id: string; setCode: string; collectorNumber: string }
 
-export type PrintingChoice<T extends Printing> = {
+export type FoundPrinting<T extends Printing> = {
   printing: T
   /** Number and set were both read. With the number alone a single wrong digit could name another printing. */
   isCertain: boolean
@@ -39,7 +39,7 @@ export type PrintingChoice<T extends Printing> = {
 }
 
 /** Finds the printing whose number and set are in the text, or null when the text fits none or several. */
-export function choosePrinting<T extends Printing>(printings: T[], text: string): PrintingChoice<T> | null {
+export function findPrinting<T extends Printing>(printings: T[], text: string): FoundPrinting<T> | null {
   const words = text
     .toUpperCase()
     .split(/[^A-Z0-9/]+/)

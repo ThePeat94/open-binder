@@ -17,7 +17,7 @@ import { cutCollectorLine } from './collectorLine.ts'
 import { placeOf } from './place.ts'
 import { createSearch } from './search.ts'
 import { createSteadyCheck } from './steady.ts'
-import type { Look, View } from './vision.ts'
+import type { Crop, Look } from './vision.ts'
 
 const hashOf = async (artwork: number) => hashArtwork(brightnessOf(await drawThumb(await drawCard(makeCard(artwork)))))
 const wholeOf = ({ width, height }: Pixels) => ({ x: 0, y: 0, width, height })
@@ -36,9 +36,9 @@ describe('a photo of a card', () => {
     const index = await indexOf(1, 2, 3, 4)
     const { photo, card } = await takePhoto(await drawCard(makeCard(1)), DIFFICULTIES.normal, 1)
     const look = (await createSearch()(openPhoto(photo), true, wholeOf(photo), { known: [] })) as Look
-    const views = look.found[0] as View[]
+    const crops = look.found[0] as Crop[]
     const matches = index.nearest(
-      views.map(({ hash }) => parseHash(hash)),
+      crops.map(({ hash }) => parseHash(hash)),
       70,
       10,
     )
@@ -46,7 +46,7 @@ describe('a photo of a card', () => {
     const { distance, hash } = matches[0] as Nearest<number>
     expect(distance).toBeLessThan(40)
 
-    const { corners } = views[hash] as View
+    const { corners } = crops[hash] as Crop
     expect(farthest(corners, card as Quad)).toBeLessThan(25)
 
     const line = cutCollectorLine(photo, corners, 'corner')
@@ -69,22 +69,22 @@ describe('a small card at the edge, beside a card back and a letter', () => {
     const { photo, corners } = await shoot(1)
     const look = (await search(openPhoto(photo), true, wholeOf(photo), { known: [] })) as Look
     const index = await indexOf(1)
-    const [match] = look.found.flatMap((views) =>
+    const [match] = look.found.flatMap((crops) =>
       index
         .nearest(
-          views.map(({ hash }) => parseHash(hash)),
+          crops.map(({ hash }) => parseHash(hash)),
           46,
           1,
         )
-        .map(({ hash }) => views[hash] as View),
+        .map(({ hash }) => crops[hash] as Crop),
     )
     expect(farthest(match?.corners as Quad, corners)).toBeLessThan(0.05 * placeOf(corners).width)
 
-    const second = await search(openPhoto(photo), true, wholeOf(photo), { known: [], again: [(match as View).corners] })
-    expect(second?.found[0]?.[0]?.corners).toEqual((match as View).corners)
+    const second = await search(openPhoto(photo), true, wholeOf(photo), { known: [], again: [(match as Crop).corners] })
+    expect(second?.found[0]?.[0]?.corners).toEqual((match as Crop).corners)
     expect(differentBits(parseHash(second?.found[0]?.[0]?.hash ?? ''), await hashOf(1))).toBeLessThan(46)
 
-    const known = [{ ...(match as View), maxChange: 45 }]
+    const known = [{ ...(match as Crop), maxChange: 45 }]
     const again = await search(openPhoto(photo), true, wholeOf(photo), { known })
     expect(again).toMatchObject({ still: [expect.any(String)], hasChanged: false })
     expect(await search(openPhoto(photo), true, wholeOf(photo), { known, onlyChanges: true })).toBeNull()

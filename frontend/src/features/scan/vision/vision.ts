@@ -3,7 +3,7 @@ import type { Pixels } from '../../../shared/scan/hash.ts'
 import { t } from '../messages.ts'
 import type { LineStyle } from './collectorLine.ts'
 
-export type View = {
+export type Crop = {
   /** In pixels of the camera image. */
   corners: Quad
   /** Of the artwork that would be there. */
@@ -12,7 +12,7 @@ export type View = {
   score: number
 }
 /** A card that was recognised before. It is still there if at most `maxChange` bits of its hash are different. */
-export type KnownCard = Pick<View, 'corners' | 'hash'> & { maxChange: number }
+export type KnownCard = Pick<Crop, 'corners' | 'hash'> & { maxChange: number }
 export type Wanted = {
   known: readonly KnownCard[]
   /** Where to look first. */
@@ -22,8 +22,8 @@ export type Wanted = {
 }
 
 export type Look = {
-  /** For every place that was searched, some slightly different views. The server knows which one is right. */
-  found: View[][]
+  /** For every place that was searched, some slightly different crops. The server knows which one is right. */
+  found: Crop[][]
   /** For every known card the hash that it has now, or null if it is not there any more. */
   still: (string | null)[]
   /** The part of all places looking like a card that was searched. */

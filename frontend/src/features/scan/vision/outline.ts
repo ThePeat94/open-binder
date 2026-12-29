@@ -70,7 +70,7 @@ const sidesOf = ({ left, top, right, bottom }: Region): Side[] => [
   { isUpright: false, from: { x: left, y: top }, to: { x: right, y: top } },
   { isUpright: false, from: { x: left, y: bottom }, to: { x: right, y: bottom } },
 ]
-const OUTLINE = sidesOf(WHOLE_CARD)
+const CARD_SIDES = sidesOf(WHOLE_CARD)
 /** What has straight edges inside a card: the illustration on modern and on old frames, or title and type line. */
 const LAYOUTS = [
   sidesOf({ left: 0.079, top: 0.113, right: 0.921, bottom: 0.553 }),
@@ -81,7 +81,7 @@ const LAYOUTS = [
   ],
 ]
 
-type FoundCard = { corners: Quad; score: number }
+type Outline = { corners: Quad; score: number }
 
 type Edges = {
   /** For finding the outline exactly. */
@@ -93,7 +93,7 @@ type Edges = {
 type Line = { from: number; to: number; support: number }
 
 /** Finds rectangles that are built like a card near the place, the most convincing first. */
-export function findCards(image: Brightness, limit: number): FoundCard[] {
+export function findOutlines(image: Brightness, limit: number): Outline[] {
   const sharp = findEdges(image, EDGE_STRENGTH)
   const edges = { sharp, wide: widen(sharp) }
   const quads = combine(
@@ -108,7 +108,7 @@ export function findCards(image: Brightness, limit: number): FoundCard[] {
   })
   cards.sort((a, b) => b.score - a.score)
 
-  const found: FoundCard[] = []
+  const found: Outline[] = []
   for (const card of cards) {
     if (found.length === limit) break
     if (found.some((other) => farthestCorner(other.corners, card.corners) < MIN_DIFFERENCE * PLACE_WIDTH)) continue
@@ -223,7 +223,7 @@ function cross(upright: Line, level: Line): Point {
 function rate(edges: Edges, corners: Quad): number {
   const card = perspective(corners)
   const layouts = LAYOUTS.map((sides) => rateSides(edges.wide, card, sides, CELL))
-  return 0.2 * rateSides(edges.sharp, card, OUTLINE, 1) + 0.8 * Math.max(...layouts)
+  return 0.2 * rateSides(edges.sharp, card, CARD_SIDES, 1) + 0.8 * Math.max(...layouts)
 }
 
 /** `scale` is the size of a pixel of the edge map. */
@@ -259,7 +259,7 @@ function rateSides({ across, down, width, height }: EdgeMap, card: Matrix, sides
 }
 
 /** Moves sides and corners as long as the card fits better. */
-function improve(edges: Edges, card: FoundCard): FoundCard {
+function improve(edges: Edges, card: Outline): Outline {
   let best = card
   for (const step of [2.5, 1.25, 0.6]) {
     for (let round = 0; round < 4; round++) {
@@ -286,5 +286,6 @@ function improve(edges: Edges, card: FoundCard): FoundCard {
 
 const MOVES = [[0, 1, 2, 3], [0, 1], [1, 2], [2, 3], [3, 0], [0], [1], [2], [3]]
 
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-const farthestCorner = (a: Quad, b: Quad) => Math.max(...a.map((point, index) => distance(point, b[index] as Point)))
+const cornerDistance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const farthestCorner = (a: Quad, b: Quad) =>
+  Math.max(...a.map((point, index) => cornerDistance(point, b[index] as Point)))

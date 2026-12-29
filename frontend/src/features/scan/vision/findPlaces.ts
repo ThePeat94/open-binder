@@ -12,11 +12,11 @@ const ANGLES = [-7, -3.5, 0, 3.5, 7]
 const MIN_SCORE = 0.8
 /** The larger a card is, the less likely its edges are there by chance. */
 const LARGE_BONUS = 0.08
-const EDGE_STRENGTH = 3.5
+const ROUGH_EDGE_STRENGTH = 3.5
 /** Cards may stick out of the image by a few pixels. */
 const PADDING = 6
 /** Only the best place counts in every square of so many pixels. */
-const CELL = 14
+const ROUGH_CELL = 14
 
 type Rated = Place & { score: number }
 
@@ -62,7 +62,7 @@ function tryPlaces(
   sizeStep: number,
   step: number,
 ): Rated[] {
-  const edges = widen(findEdges(image, EDGE_STRENGTH))
+  const edges = widenAndPad(findEdges(image, ROUGH_EDGE_STRENGTH))
   const columns = edges.width
   const cells: Rated[] = []
   const scores = Array.from({ length: 4 }, () => new Float32Array(columns))
@@ -106,12 +106,12 @@ function tryPlaces(
             }
           }
         }
-        const cellRow = Math.floor(y / CELL) * Math.ceil(columns / CELL)
+        const cellRow = Math.floor(y / ROUGH_CELL) * Math.ceil(columns / ROUGH_CELL)
         for (let x = left; x <= right; x += step) {
           const score =
             0.65 * withHalf(outline[x] as number, border[x] as number, 0.5) +
             0.35 * withHalf(art[x] as number, bars[x] as number, 0.15)
-          const cell = cellRow + Math.floor(x / CELL)
+          const cell = cellRow + Math.floor(x / ROUGH_CELL)
           if (score > (cells[cell]?.score ?? 0)) cells[cell] = { x: x - PADDING, y: y - PADDING, width, score }
         }
       }
@@ -159,7 +159,7 @@ function addUp({ across, down, width, height }: EdgeMap, slope: number) {
 }
 
 /** Strength of the edges only, three pixels wide because a card never fits exactly, with PADDING on all sides. */
-function widen({ across, down, width, height }: EdgeMap): EdgeMap {
+function widenAndPad({ across, down, width, height }: EdgeMap): EdgeMap {
   const wide = {
     across: new Float32Array((width + 2 * PADDING) * (height + 2 * PADDING)),
     down: new Float32Array((width + 2 * PADDING) * (height + 2 * PADDING)),

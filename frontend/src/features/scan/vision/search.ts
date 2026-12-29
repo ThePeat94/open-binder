@@ -1,12 +1,12 @@
 import { CARD_RATIO, type Point, type Quad, type Rectangle } from '../../../shared/scan/geometry.ts'
 import { type Brightness, differentBits, formatHash, hashArtwork, parseHash } from '../../../shared/scan/hash.ts'
-import { findViews } from './crops.ts'
+import { findCrops } from './crops.ts'
 import { findPlaces, LARGEST_CARD } from './findPlaces.ts'
 import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto, toSearchImage } from './outline.ts'
 import { isSamePlace, type Place, placeOf } from './place.ts'
 import { createPlan } from './plan.ts'
 import { createSteadyCheck } from './steady.ts'
-import type { Look, View, Wanted } from './vision.ts'
+import type { Crop, Look, Wanted } from './vision.ts'
 
 export type Photo = {
   width: number
@@ -53,11 +53,11 @@ export function createSearch() {
       first.filter((place) => isInside(place, view)),
     )
 
-    const found: View[][] = []
+    const found: Crop[][] = []
     for (const place of next.places) {
       const before = again.filter((corners) => isSamePlace(placeOf(corners), place))
-      const views = await lookClosely(photo, place, before, turn)
-      if (views.length) found.push(views)
+      const crops = await lookClosely(photo, place, before, turn)
+      if (crops.length) found.push(crops)
     }
     turn++
     return { found, still, share: next.share, hasChanged }
@@ -65,22 +65,22 @@ export function createSearch() {
 }
 
 /** A card that lies still is recognised best with the corners of the last image, given in `before`. */
-async function lookClosely(photo: Photo, { x, y, width }: Place, before: Quad[], turn: number): Promise<View[]> {
+async function lookClosely(photo: Photo, { x, y, width }: Place, before: Quad[], turn: number): Promise<Crop[]> {
   const height = width / CARD_RATIO
   const area = searchArea({ x: x - width / 2, y: y - height / 2, width, height })
   const image = await photo.cut(area, SEARCH_WIDTH, SEARCH_HEIGHT)
-  const views = findViews(image, turn).map(({ corners, hash, score }) => ({
+  const crops = findCrops(image, turn).map(({ corners, hash, score }) => ({
     corners: toPhoto(corners, area),
     hash: formatHash(hash),
     score,
   }))
-  const score = Math.max(0, ...views.map((view) => view.score))
+  const score = Math.max(0, ...crops.map((crop) => crop.score))
   const same = before.map((corners) => ({
     corners,
     hash: formatHash(hashArtwork(image, toSearchImage(corners, area))),
     score,
   }))
-  return [...same, ...views]
+  return [...same, ...crops]
 }
 
 function enlarge(view: Rectangle, margin: number, photo: { width: number; height: number }): Rectangle {

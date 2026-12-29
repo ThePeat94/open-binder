@@ -1,6 +1,6 @@
 import type { Finish, Language } from '../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting } from '../../shared/scan/api.ts'
-import { choosePrinting, guessPrinting, type PrintingChoice } from './vision/printing.ts'
+import { type FoundPrinting, findPrinting, guessPrinting } from './vision/printing.ts'
 
 export type FoundCard = {
   printing: ScanPrinting
@@ -14,18 +14,18 @@ export type FoundCard = {
 
 /** Number and set were read, or the same number twice. */
 export const isIdentified = ({ printings }: ScanCandidate, texts: string[]): boolean => {
-  const choices = texts.flatMap((text) => choosePrinting(printings, text) ?? [])
+  const choices = texts.flatMap((text) => findPrinting(printings, text) ?? [])
   return choices.some(({ isCertain }) => isCertain) || countOf(choices, choices[0]) > 1
 }
 
 const countOf = (choices: Choice[], choice: Choice | undefined) =>
   choices.filter(({ printing }) => printing === choice?.printing).length
 
-type Choice = PrintingChoice<ScanPrinting>
+type Choice = FoundPrinting<ScanPrinting>
 
 /** The printing that the small print names, otherwise the most likely one. */
 export function decide({ printings }: ScanCandidate, texts: string[]): FoundCard {
-  const choices = texts.flatMap((text) => choosePrinting(printings, text) ?? [])
+  const choices = texts.flatMap((text) => findPrinting(printings, text) ?? [])
   const choice =
     choices.find(({ isCertain }) => isCertain) ??
     choices.toSorted((a, b) => countOf(choices, b) - countOf(choices, a))[0]

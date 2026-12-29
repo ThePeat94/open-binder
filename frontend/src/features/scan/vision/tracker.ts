@@ -1,5 +1,5 @@
 import type { Quad } from '../../../shared/scan/geometry.ts'
-import { distance, isSamePlace, type Place, placeOf } from './place.ts'
+import { isSamePlace, type Place, placeDistance, placeOf } from './place.ts'
 import type { KnownCard } from './vision.ts'
 
 /** `searches` is how often a card has to be missing, because a single blurred image must not be enough. */
@@ -61,7 +61,7 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
   }
 
   /** Marks the counted cards that are in this image and returns the sightings that are none of them. */
-  const recognize = ({ seen, unclear = [], still = [], share = 1 }: Sightings<Seen>, time: number): Seen[] => {
+  const confirmCounted = ({ seen, unclear = [], still = [], share = 1 }: Sightings<Seen>, time: number): Seen[] => {
     const missing = new Set(counted)
     const confirm = (entry: Entry<Seen>, change: Partial<Entry<Seen>>) => {
       Object.assign(entry, change, { lastSeen: time, missed: 0, isCovered: false })
@@ -69,7 +69,7 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
     }
     const isCounted = ({ card, corners, hash }: Seen) => {
       const place = placeOf(corners)
-      const away = (entry: Entry<Seen>) => distance(placeOf(entry.corners), place)
+      const away = (entry: Entry<Seen>) => placeDistance(placeOf(entry.corners), place)
       const copies = counted.filter((entry) => entry.card === card)
       if (copies.some((entry) => !missing.has(entry) && isHere(entry, corners))) return true
       const [closest] = copies
@@ -101,7 +101,7 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
   return {
     /** Call for every camera image. Returns the cards that count from now on. */
     see(sightings: Sightings<Seen>, time: number): TrackedCard<Seen>[] {
-      const unknown = recognize(sightings, time)
+      const unknown = confirmCounted(sightings, time)
       counted = counted.filter((entry) => !isGone(entry, time, FORGOTTEN))
       const before = unconfirmed
       unconfirmed = []

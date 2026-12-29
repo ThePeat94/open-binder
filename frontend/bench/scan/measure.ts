@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { createWorker, PSM } from 'tesseract.js'
 import { recognize } from '../../src/features/scan/sightings.ts'
 import { cutCollectorLine } from '../../src/features/scan/vision/collectorLine.ts'
-import { choosePrinting } from '../../src/features/scan/vision/printing.ts'
+import { findPrinting } from '../../src/features/scan/vision/printing.ts'
 import { createSearch, type Photo } from '../../src/features/scan/vision/search.ts'
 import type { KnownCard, Look } from '../../src/features/scan/vision/vision.ts'
 import { ocrDirectories } from '../../src/ocrFiles.ts'
@@ -144,7 +144,7 @@ await defineTask('photo', async (shared) => {
       const { setCode, number: collectorNumber } = makeCard(FIRST_SEED + number + (offset + 1) * 1000)
       return { id: 'wrong', setCode: setCode.toLowerCase(), collectorNumber }
     })
-    const choice = choosePrinting([...others, right], data.text)
+    const choice = findPrinting([...others, right], data.text)
     if (!choice) return { ...row, printing: 'unread', readTime }
     const rating = choice.isCertain ? 'certain' : 'likely'
     return { ...row, printing: choice.printing === right ? rating : `wrong, ${rating}`, readTime }

@@ -12,11 +12,11 @@ export function placeOf([a, b, c, d]: Quad): Place {
   }
 }
 
-export const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y)
+export const placeDistance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y)
 
 export function isSamePlace(a: Place, b: Place): boolean {
   const width = Math.max(a.width, b.width)
-  return distance(a, b) < 0.4 * width && Math.min(a.width, b.width) > 0.7 * width
+  return placeDistance(a, b) < 0.4 * width && Math.min(a.width, b.width) > 0.7 * width
 }
 
 const WHOLE_CARD: Region = { left: 0, top: 0, right: 1, bottom: 1 }

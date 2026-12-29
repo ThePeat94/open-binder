@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choosePrinting } from './printing.ts'
+import { findPrinting } from './printing.ts'
 
 const printing = (setCode: string, collectorNumber: string) => ({
   id: `${setCode}-${collectorNumber}`,
@@ -9,11 +9,11 @@ const printing = (setCode: string, collectorNumber: string) => ({
 const bolts = [printing('m10', '146'), printing('m11', '149'), printing('2xm', '141'), printing('clu', '141')]
 
 const choose = (printings: ReturnType<typeof printing>[], text: string) => {
-  const choice = choosePrinting(printings, text)
+  const choice = findPrinting(printings, text)
   return choice && { ...choice, printing: choice.printing.id, twins: choice.twins.map(({ id }) => id) }
 }
 
-describe('choosePrinting', () => {
+describe('findPrinting', () => {
   it.each([
     ['141/332 U\n2XM • EN CHRISTOPHER M', '2xm-141', 'en'],
     ['U 0141\nCLU • DE Christopher', 'clu-141', 'de'],
