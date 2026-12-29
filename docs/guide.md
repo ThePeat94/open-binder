@@ -79,6 +79,24 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
 The selection stays the same when you search, filter or sort. So you can search for a card, mark it, and search for the
 next one. A marked card always stands for all of its copies in that row. The number at the bottom counts these copies.
 
+## Build and organize decks
+
+1. Under **Decks**, click **Create deck**, or **Paste a list** if you already have one, for example from Moxfield or
+   Arena.
+2. In the deck, click **Add cards** and search. On a wide screen the search field is also at the top of the page.
+3. To change how many copies are in the deck, move the mouse over a row and use −/+, or click the number and type. On
+   the phone, tap the number first. With the keyboard, go to the number with Tab and press + or −.
+4. Above the cards you choose how they are grouped, and whether you see a list or pictures.
+5. **Edit** changes the name, format, labels, note and cover. There you also choose if the deck is built or only an idea.
+
+The menu of each deck can pin it, duplicate it, copy its list, move it to the archive or delete it. Pinned decks come
+first. Decks in the archive are behind the button **Archive** below the other decks, and the app does not offer them
+when you add cards to a deck. Search and filters appear once you have five decks.
+
+A deck can contain cards that you do not own, and the app says nothing about it. To see which cards you own, which are
+missing and which are in another deck, open a deck and turn on **Compare with collection** in the menu at the top right.
+The settings have the same switch. It applies to all decks on this device.
+
 ## Find the cards missing from a set
 
 - Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers.
