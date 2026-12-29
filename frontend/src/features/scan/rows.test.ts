@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Finish } from '../../shared/collections.ts'
+import type { ScanPrinting } from '../../shared/scan/api.ts'
 import {
   addScan,
   finishReading,
@@ -14,6 +15,7 @@ import {
   setPrinting,
   setQuantity,
   stopReading,
+  toRow,
   totalsOf,
 } from './rows.ts'
 
@@ -45,6 +47,15 @@ const row = (id: string, changes: Partial<SessionRow> = {}): SessionRow => ({
 const pile = (...rows: SessionRow[]) => rows.reduce(addScan, [])
 const summary = (rows: SessionRow[]) => rows.map(({ card, finish, quantity }) => `${quantity} ${card.id} ${finish}`)
 const idOf = (rows: SessionRow[], name: string) => rows.find(({ card }) => card.id === name)?.id as number
+
+it('keeps of every printing only what the list shows', () => {
+  const printing = { ...card('Bolt', ['foil']), oracleId: 'bolt', image: '/bolt.jpg', sameLook: true } as ScanPrinting
+  const found = { printing, printings: [printing], isCertain: false, language: null }
+  const added = toRow(found, { finish: 'nonfoil', language: 'de', condition: 'near_mint' }, { id: 7, isReading: true })
+  expect(added.card).toEqual(card('Bolt', ['foil']))
+  expect(added.printings).toEqual([card('Bolt', ['foil'])])
+  expect(added).toMatchObject({ id: 7, finish: 'foil', language: 'de', quantity: 1, isReading: true, scans: [7] })
+})
 
 it('adds up equal copies in one row, the latest first', () => {
   const rows = pile(row('Bolt'), row('Bolt', { finish: 'foil' }), row('Ring', { finish: 'etched' }), row('Bolt'))

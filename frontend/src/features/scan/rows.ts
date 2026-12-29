@@ -3,19 +3,21 @@ import type { ScanPrinting } from '../../shared/scan/api.ts'
 import { type CopyKind, pickFinish } from '../card/useAddDefaults.ts'
 import type { FoundCard } from './scanner.ts'
 
-export type ScannedCard = Pick<
-  ScanPrinting,
-  | 'id'
-  | 'name'
-  | 'flavorName'
-  | 'thumb'
-  | 'setCode'
-  | 'setName'
-  | 'collectorNumber'
-  | 'releasedAt'
-  | 'finishes'
-  | 'prices'
-> & {
+/** Only what the list shows, because every row is stored on the device. */
+const SHOWN = [
+  'id',
+  'name',
+  'flavorName',
+  'thumb',
+  'setCode',
+  'setName',
+  'collectorNumber',
+  'releasedAt',
+  'finishes',
+  'prices',
+] as const
+
+export type ScannedCard = Pick<ScanPrinting, (typeof SHOWN)[number]> & {
   /** In the language of the copy. Only for showing it, never stored. */
   localName?: string
 }
@@ -71,35 +73,14 @@ export const finishesOf = (row: SessionRow): Finish[] =>
 
 export const priceOf = ({ card, finish }: SessionRow): number | null => card.prices[finish]
 
+const toCard = (printing: ScanPrinting) => Object.fromEntries(SHOWN.map((key) => [key, printing[key]])) as ScannedCard
+
 /** One copy, in the wanted finish if the printing exists in it. */
 export function toRow(
   { printing, printings, isCertain, language }: FoundCard,
   kind: CopyKind,
   { id = newId(), isReading = false } = {},
 ): SessionRow {
-  const toCard = ({
-    id,
-    name,
-    flavorName,
-    thumb,
-    setCode,
-    setName,
-    collectorNumber,
-    releasedAt,
-    finishes,
-    prices,
-  }: ScanPrinting): ScannedCard => ({
-    id,
-    name,
-    flavorName,
-    thumb,
-    setCode,
-    setName,
-    collectorNumber,
-    releasedAt,
-    finishes,
-    prices,
-  })
   return {
     id,
     card: toCard(printing),
