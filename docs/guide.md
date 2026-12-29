@@ -111,6 +111,10 @@ next one. A marked card always stands for all of its copies in that row. The num
 4. Above the cards you choose how they are grouped, and whether you see a list or pictures.
 5. **Edit** changes the name, format, labels, note and cover. There you also choose if the deck is built or only an idea.
 
+If a list does not say which printing it means, the deck gets a regular cheap one, no matter which one you own. The
+search in a deck does the same. If the deck already has the card, it stays with that printing. To change it, open the
+card, choose another printing and click **Use this printing in the deck**.
+
 The menu of each deck can pin it, duplicate it, copy its list, move it to the archive or delete it. Pinned decks come
 first. Decks in the archive are behind the button **Archive** below the other decks, and the app does not offer them
 when you add cards to a deck. Search and filters appear once you have five decks.

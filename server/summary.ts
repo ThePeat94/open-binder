@@ -6,7 +6,17 @@ import { type CardRow, colorsFromMask } from './scryfall.ts'
 export const PRICE = 'coalesce(eur, eur_foil, eur_etched)'
 
 /** Leaves out Summer Magic, which hardly anyone can buy and where some prices are placeholders of 2 cents. */
-export const LOWEST_PRICE = `min(CASE WHEN set_code != 'sum' THEN ${PRICE} END)`
+const REAL_PRICE = `CASE WHEN set_code != 'sum' THEN ${PRICE} END`
+
+export const LOWEST_PRICE = `min(${REAL_PRICE})`
+
+/**
+ * The printing with the highest value is the one for a deck when nobody asked for a certain one: with a price, regular
+ * and cheap. Up to 50 cents the newest one is better than the cheapest. Ends with the ID of the printing.
+ */
+export const FOR_DECKS = `(${REAL_PRICE} IS NOT NULL) || substr(preference, 1, 2) ||
+  (set_code != 'sld' AND substr(preference, 3, 1) = '1') ||
+  printf('%08d', 99999999 - 100 * max(coalesce(${REAL_PRICE}, 0), 0.5)) || substr(preference, 4)`
 
 export function toSummary(row: CardRow): CardSummary {
   return {

@@ -45,7 +45,7 @@ const removeAll = (db: DatabaseSync, id: number) =>
     .all(id) as DeckChange[]
 
 function applyLines(db: DatabaseSync, deck: Deck, lines: DeckLine[], removals: DeckChange[] = []): DeckImportResult {
-  const finder = createCardFinder(db, deck.format)
+  const finder = createCardFinder(db, deck)
   const changes = [...removals]
   const result: DeckImportResult = { added: 0, problems: [], changes }
   for (const { line, text, section, quantity, name, fullName, setCode, collectorNumber } of lines) {

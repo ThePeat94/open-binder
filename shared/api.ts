@@ -49,6 +49,8 @@ export const cardSearchSchema = z.object({
   sort: z.enum(SORTS).default('name'),
   desc: flag,
   prints: flag,
+  /** Shows the printing that this deck has or should get, instead of one from the newest set. */
+  deck: z.coerce.number().int().optional(),
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(200).default(60),
 })

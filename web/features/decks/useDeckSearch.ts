@@ -24,7 +24,7 @@ export function useDeckSearch(deck: DeckDetail | undefined) {
   const { tab, q, sort, desc, all, to } = useDeckUrl()
   const fit = deck ? fitQuery(deck, to) : ''
   const results = useInfiniteQuery({
-    ...cardsQuery({ q: all ? q : `${fit} ${q}`.trim(), sort, desc, prints: false }),
+    ...cardsQuery({ q: all ? q : `${fit} ${q}`.trim(), sort, desc, prints: false, deck: deck?.id }),
     enabled: deck !== undefined && tab === 'search',
   })
   const cards = results.data?.pages.flatMap((page) => page.cards) ?? []

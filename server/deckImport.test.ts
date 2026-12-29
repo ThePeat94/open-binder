@@ -27,6 +27,8 @@ const create = (text: string, input: { format?: 'oldschool' } = {}) =>
   createDeckFromText(db, newDeckSchema.parse({ name: 'Burn', text, ...input }))
 const contents = (deck: number) =>
   getDeck(db, deck).list.map(({ section, quantity, card }) => `${section} ${quantity} ${card.name} (${card.setCode})`)
+const shownInSearch = (q: string, deck: number) =>
+  searchCards(db, cardSearchSchema.parse({ q, deck })).cards[0]?.setCode
 
 describe('importing a deck list', () => {
   it('finds cards by printing, front name, split name and without accents', () => {
@@ -89,27 +91,47 @@ describe('importing a deck list', () => {
     expect(contents(id)).toEqual(['main 1 Lightning Bolt (clu)', 'main 1 Sol Ring (blc)'])
   })
 
-  it('prefers a printing that is allowed in the format, then one you own, then one with a price', () => {
+  it('prefers a printing that is allowed in the format, then the cheapest regular one with a price', () => {
     db.exec(`UPDATE cards SET legalities = '{"oldschool":"legal"}' WHERE set_code = 'lea'`)
     expect(contents(create('Lightning Bolt', { format: 'oldschool' }).id)).toEqual(['main 1 Lightning Bolt (lea)'])
     db.exec(`UPDATE cards SET legalities = '{}'`)
     expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (clu)'])
     db.exec(`UPDATE cards SET eur = NULL, eur_foil = NULL WHERE set_code = 'clu'`)
     expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (lea)'])
-    db.exec(`UPDATE cards SET eur = NULL WHERE set_code = 'lea'`)
-    const lea = searchCards(db, cardSearchSchema.parse({ q: 'bolt s:lea' })).cards[0]?.id
-    addEntry(db, newEntrySchema.parse({ cardId: lea }))
-    expect(contents(create('Lightning Bolt').id)).toEqual(['main 1 Lightning Bolt (lea)'])
   })
 
-  it('prefers the printing you own most of', () => {
-    const own = (set: string, quantity: number) => {
-      const cardId = searchCards(db, cardSearchSchema.parse({ q: `bolt s:${set}` })).cards[0]?.id
-      addEntry(db, newEntrySchema.parse({ cardId, quantity }))
-    }
-    own('clu', 1)
-    own('lea', 3)
-    expect(contents(create('4 Lightning Bolt').id)).toEqual(['main 4 Lightning Bolt (lea)'])
+  it('takes a regular cheap basic land, the newest one when it costs cents, no matter which one you own', () => {
+    const forest = (set: string, eur: string, day: string, more = {}) =>
+      scryfallCard({
+        name: 'Forest',
+        set,
+        released_at: day,
+        prices: { eur, eur_foil: null, eur_etched: null },
+        ...more,
+      })
+    insertCards(db, [
+      forest('sld', '43.20', '2026-05-01'),
+      forest('sld', '0.05', '2026-05-02'),
+      forest('fdn', '0.12', '2024-11-15'),
+      forest('usg', '0.04', '1998-10-12'),
+      forest('unh', '0.03', '2025-01-01', { full_art: true }),
+      forest('sum', '0.02', '1994-06-21'),
+    ])
+    const { id: cardId } = db.prepare('SELECT id FROM cards WHERE eur = 43.2').get() as { id: string }
+    addEntry(db, newEntrySchema.parse({ cardId, quantity: 20 }))
+    const { id } = create('10 Forest')
+    expect(contents(id)).toEqual(['main 10 Forest (fdn)'])
+    expect(shownInSearch('forest', create('').id)).toBe('fdn')
+  })
+
+  it('stays with the printing that the deck already has', () => {
+    const { id } = create('3 Lightning Bolt (LEA)')
+    importDeckText(db, id, deckImportSchema.parse({ text: '1 Lightning Bolt', replace: false }))
+    expect(contents(id)).toEqual(['main 4 Lightning Bolt (lea)'])
+    expect(shownInSearch('bolt', id)).toBe('lea')
+    expect(shownInSearch('bolt s:clu', id)).toBe('clu')
+    importDeckText(db, id, deckImportSchema.parse({ text: '2 Lightning Bolt', replace: true }))
+    expect(contents(id)).toEqual(['main 2 Lightning Bolt (lea)'])
   })
 
   it('creates an empty deck without a list, but none from a list without a known card', () => {

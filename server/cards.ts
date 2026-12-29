@@ -6,7 +6,7 @@ import { coverReader } from './cover.ts'
 import { listCardDecks } from './deckNeeds.ts'
 import { NUMBER, numberOrder } from './numberOrder.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
-import { LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
+import { FOR_DECKS, LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
 const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
@@ -19,8 +19,15 @@ const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
 /** From the newest set the lowest number, because special versions come after the regular ones. */
 const SHOWN_PRINTING = `substr(max(substr(preference, 1, 3) || set_day || printf('%06d', 999999 - ${NUMBER}) || id), -36)`
 
+const PRINTING_FOR_DECK = `substr(max((id IN (SELECT card_id FROM deck_cards WHERE deck_id = ?)) || ${FOR_DECKS}), -36)`
+
 export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const { sql, params } = toCondition(search.q, search.prints)
+  const [printing, printingParams] = search.prints
+    ? ['id', []]
+    : search.deck
+      ? [`${PRINTING_FOR_DECK} AS id`, [search.deck]]
+      : [`${SHOWN_PRINTING} AS id`, []]
   const order =
     search.sort === 'number'
       ? numberOrder(search.desc)
@@ -28,7 +35,7 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const matches = db
     .prepare(
       `WITH matches AS (
-         SELECT ${search.prints ? 'id' : `${SHOWN_PRINTING} AS id`}, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
+         SELECT ${printing}, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
                 coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings
          FROM cards ${search.prints ? '' : 'LEFT JOIN set_days USING (set_code)'}
          WHERE ${sql}
@@ -39,7 +46,7 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
        ORDER BY ${order}, id
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, search.limit, search.offset) as {
+    .all(...printingParams, ...params, search.limit, search.offset) as {
     id: string
     price: number | null
     printings: number

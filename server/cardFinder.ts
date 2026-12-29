@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Format } from '../shared/api.ts'
+import type { Deck } from '../shared/decks.ts'
 import type { Message } from '../shared/messages.ts'
 import { normalizeName } from './scryfall.ts'
-import { PRICE } from './summary.ts'
+import { FOR_DECKS } from './summary.ts'
 
 type WantedCard = {
   name: string
@@ -26,8 +26,11 @@ type CardFinder = {
   suggest(name: string): Printing | null
 }
 
-/** Without a printing it takes one that is allowed in the format, if possible the one the user owns most of or one with a price. */
-export function createCardFinder(db: DatabaseSync, format: Format | null = null): CardFinder {
+/**
+ * Without a printing it takes the one with the most copies in the deck, or in the collections when the cards are not for
+ * a deck. Otherwise it takes a regular cheap one.
+ */
+export function createCardFinder(db: DatabaseSync, deck?: Pick<Deck, 'id' | 'format'>): CardFinder {
   const byId = db.prepare('SELECT id, name, finishes FROM cards WHERE id = ?')
   const byNumber = db.prepare(
     'SELECT id, name, finishes FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
@@ -36,8 +39,9 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
     `SELECT id, name, finishes, set_code = :set AS inSet FROM cards
      WHERE oracle_id IN (SELECT value FROM json_each(:oracleIds))
      ORDER BY inSet DESC, is_extra, json_extract(legalities, :format) IN ('legal', 'restricted') DESC,
-              (SELECT coalesce(sum(quantity), 0) FROM entries WHERE card_id = cards.id) DESC, ${PRICE} IS NULL,
-              preference DESC
+              (SELECT sum(quantity) FROM deck_cards WHERE deck_id = :deck AND card_id = cards.id) DESC,
+              (SELECT sum(quantity) FROM entries WHERE :deck IS NULL AND card_id = cards.id) DESC,
+              ${FOR_DECKS} DESC
      LIMIT 1`,
   )
   let knownNames: Map<string, string[]> | null = null
@@ -55,8 +59,12 @@ export function createCardFinder(db: DatabaseSync, format: Format | null = null)
     return ''
   }
   function choosePrinting(oracleIds: string[], set: string) {
-    const parameters = { oracleIds: JSON.stringify(oracleIds), set, format: `$.${format ?? 'vintage'}` }
-    const { inSet, ...printing } = best.get(parameters) as Printing & { inSet: number }
+    const { inSet, ...printing } = best.get({
+      oracleIds: JSON.stringify(oracleIds),
+      set,
+      format: `$.${deck?.format ?? 'vintage'}`,
+      deck: deck?.id ?? null,
+    }) as Printing & { inSet: number }
     return { inSet: inSet === 1, printing }
   }
 

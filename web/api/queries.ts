@@ -20,7 +20,7 @@ export const toParams = (values: Record<string, string | number | boolean | unde
       .map(([key, value]) => [key, String(value)]),
   )
 
-export function cardsQuery(search: { q: string; sort: Sort; desc: boolean; prints: boolean }) {
+export function cardsQuery(search: { q: string; sort: Sort; desc: boolean; prints: boolean; deck?: number }) {
   return infiniteQueryOptions({
     queryKey: ['cards', 'search', search],
     queryFn: ({ pageParam, signal }) =>
