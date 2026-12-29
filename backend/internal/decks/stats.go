@@ -56,54 +56,66 @@ func NewStats(list []Card) Stats {
 	}
 
 	played := filter(list, isPlayed)
+	stats.countCards(played)
+	stats.countSources(played)
+	stats.addPrices(list)
+	return stats
+}
+
+func (s *Stats) countCards(played []Card) {
 	spells, manaValues := 0, 0.0
 	for _, card := range played {
-		if cards.MainType(card.Card.TypeLine) == "land" {
+		mainType := cards.MainType(card.Card.TypeLine)
+		s.Types[mainType] += card.Quantity
+		if mainType == "land" {
 			continue
 		}
-		stats.Curve[min(int(card.ManaValue), curveEnd)] += card.Quantity
+		s.Curve[min(int(card.ManaValue), curveEnd)] += card.Quantity
 		spells += card.Quantity
 		manaValues += multiply(card.ManaValue, card.Quantity)
 		for _, symbol := range manaSymbol.FindAllStringSubmatch(card.Card.ManaCost, -1) {
 			halves := strings.Split(symbol[1], "/")
 			for _, each := range mana {
 				if slices.Contains(halves, each) {
-					stats.Symbols[each] += card.Quantity
+					s.Symbols[each] += card.Quantity
 				}
 			}
 		}
 	}
 	if spells > 0 {
-		stats.AverageManaValue = new(manaValues / float64(spells))
+		s.AverageManaValue = new(manaValues / float64(spells))
 	}
+}
 
+// countSources comes after countCards, because the symbols tell which colors the deck needs.
+func (s *Stats) countSources(played []Card) {
 	deckColors := slices.DeleteFunc(slices.Clone(mana), func(each string) bool {
-		return each == "C" || stats.Symbols[each] == 0
+		return each == "C" || s.Symbols[each] == 0
 	})
 	for _, card := range played {
-		mainType := cards.MainType(card.Card.TypeLine)
-		stats.Types[mainType] += card.Quantity
+		isLand := cards.MainType(card.Card.TypeLine) == "land"
 		for _, each := range producedMana(card, deckColors) {
-			sources := stats.Sources[each]
-			if mainType == "land" {
+			sources := s.Sources[each]
+			if isLand {
 				sources.Lands += card.Quantity
 			} else {
 				sources.Others += card.Quantity
 			}
-			stats.Sources[each] = sources
+			s.Sources[each] = sources
 		}
 	}
+}
 
+func (s *Stats) addPrices(list []Card) {
 	for _, card := range list {
 		switch {
 		case card.Section == Maybe:
 		case card.Card.Price == nil:
-			stats.WithoutPrice += card.Quantity
+			s.WithoutPrice += card.Quantity
 		default:
-			stats.Price += multiply(*card.Card.Price, card.Quantity)
+			s.Price += multiply(*card.Card.Price, card.Quantity)
 		}
 	}
-	return stats
 }
 
 // multiply rounds the product before it is added to something. Some processors would do both in one step, and then sums
