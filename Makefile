@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help install start phone api api-phone web web-phone move db setup deploy deploy-api deploy-web backup restore link \
-	dev web-dev check check-server check-web e2e format
+	dev web-dev check check-server check-web e2e measure format
 
 DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
 WEB := cd frontend &&
@@ -85,6 +85,9 @@ check-web:
 
 e2e: db ## Run the browser tests for desktop and phone
 	$(WEB) E2E_DATABASE_URL="$(DEV_DB)" npm run e2e
+
+measure: ## Measure the scanner with computer-made photos, takes a few minutes
+	$(WEB) npm run scan:measure
 
 format: ## Format the code
 	cd backend && gofmt -w .
