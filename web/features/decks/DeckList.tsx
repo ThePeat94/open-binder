@@ -10,6 +10,7 @@ import classes from './DeckList.module.css'
 import { describeBorrowed, describeEdit } from './describe.ts'
 import { groupDeck } from './groupDeck.ts'
 import { t } from './messages.ts'
+import { useComparison } from './useComparison.ts'
 
 type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => void }
 
@@ -50,7 +51,9 @@ type RowProps = { entry: DeckCard; deck: DeckDetail; selected: boolean; onSelect
 function Row({ entry, deck, selected, onSelect }: RowProps) {
   const edit = useEditDeck(deck.id)
   const { card, section, quantity } = entry
-  const need = section === 'maybe' ? undefined : deck.needs.find(({ oracleId }) => oracleId === card.oracleId)
+  const [isCompared] = useComparison()
+  const need =
+    !isCompared || section === 'maybe' ? undefined : deck.needs.find(({ oracleId }) => oracleId === card.oracleId)
   const problems = deck.problems.filter(({ oracleId }) => oracleId === card.oracleId)
   return (
     <li className={classes.item} data-selected={selected || undefined}>

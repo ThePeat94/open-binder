@@ -10,6 +10,10 @@ export const t = defineMessages({
     design: 'Design',
     designs: { auto: 'Like the device', light: 'Light', dark: 'Dark' },
 
+    decks: 'Decks',
+    compare: 'Compare decks with your collection',
+    compareHint: 'Shows which cards of a deck you own, which are missing and which are in another deck.',
+
     cardData: 'Cards and prices',
     allCards: 'Card database',
     printings: (count: string, day: string) => `${count} printings, prices from ${day}`,
@@ -47,6 +51,10 @@ export const t = defineMessages({
     language: 'Sprache',
     design: 'Design',
     designs: { auto: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' },
+
+    decks: 'Decks',
+    compare: 'Decks mit deiner Sammlung vergleichen',
+    compareHint: 'Zeigt, welche Karten eines Decks du hast, welche fehlen und welche in einem anderen Deck stecken.',
 
     cardData: 'Karten und Preise',
     allCards: 'Kartendatenbank',

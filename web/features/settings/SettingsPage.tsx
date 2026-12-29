@@ -1,4 +1,4 @@
-import { Alert, Button, SegmentedControl, Text, Title, useMantineColorScheme } from '@mantine/core'
+import { Alert, Button, SegmentedControl, Switch, Text, Title, useMantineColorScheme } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useId } from 'react'
@@ -11,6 +11,7 @@ import { formatCount, formatDate, formatPercent } from '../../format.ts'
 import { LOCALE_NAME, locale, setLocale, textOf } from '../../i18n.ts'
 import { useInstall } from '../../install.ts'
 import { useIsWide } from '../../useIsWide.ts'
+import { useComparison } from '../decks/useComparison.ts'
 import { HelpModal } from '../help/HelpModal.tsx'
 import { BackfillOffer } from '../prices/BackfillOffer.tsx'
 import { t } from './messages.ts'
@@ -22,6 +23,7 @@ export function SettingsPage() {
     <AppFrame header={<PageTitle {...(!isWide && { back: { to: '/', label: t.back } })}>{t.settings}</PageTitle>}>
       <div className={classes.page}>
         <Appearance />
+        <Decks />
         <CardData />
         <App />
         <section>
@@ -60,6 +62,22 @@ function Appearance() {
           value={colorScheme}
           onChange={setColorScheme}
           data={(['auto', 'light', 'dark'] as const).map((value) => ({ value, label: t.designs[value] }))}
+        />
+      </Row>
+    </Section>
+  )
+}
+
+function Decks() {
+  const [isCompared, setCompared] = useComparison()
+  return (
+    <Section title={t.decks}>
+      <Row title={t.compare} details={t.compareHint}>
+        <Switch
+          size="md"
+          aria-label={t.compare}
+          checked={isCompared}
+          onChange={(event) => setCompared(event.currentTarget.checked)}
         />
       </Row>
     </Section>

@@ -5,16 +5,18 @@ import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, formatDecimal, formatPrice }
 import classes from './DeckStats.module.css'
 import { MissingCards } from './MissingCards.tsx'
 import { t } from './messages.ts'
+import { useComparison } from './useComparison.ts'
 
 const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: t.colorless }
 
 export function DeckStats({ deck: { cards, list, needs, missing, stats } }: { deck: DeckDetail }) {
+  const [isCompared] = useComparison()
   if (cards === 0) return <Text c="dimmed">{t.noStatistics}</Text>
   const hasSideboard = list.some(({ section }) => section === 'side')
   const withoutPrice = stats.withoutPrice > 0 ? formatCards(stats.withoutPrice) : null
   return (
     <div className={classes.stats}>
-      <MissingCards needs={needs} missing={missing} />
+      {isCompared && <MissingCards needs={needs} missing={missing} />}
       <Curve stats={stats} />
       <Colors stats={stats} />
       <Types stats={stats} />

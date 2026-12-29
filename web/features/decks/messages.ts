@@ -6,7 +6,7 @@ export const t = defineMessages({
     decks: 'Decks',
     deck: 'Deck',
     firstDeck:
-      'Build your decks here and see which cards you still need for them. Give your first deck a name or paste a finished list, for example from Moxfield or Arena.',
+      'Build your decks here, with any cards you like. Give your first deck a name or paste a finished list, for example from Moxfield or Arena.',
     newDeckName: 'Name of the new deck',
     newDeckExample: 'Mono-Red, Elves, Krenko…',
     createDeck: 'Create deck',
@@ -18,6 +18,7 @@ export const t = defineMessages({
     built: 'Built',
     idea: 'Idea',
 
+    compare: 'Compare with collection',
     allThere: 'All cards there',
     missing: (cards: number) => (cards === 1 ? '1 card missing' : `${formatCount(cards)} missing`),
     missingFor: (cards: number, price: string) =>
@@ -106,7 +107,7 @@ export const t = defineMessages({
     decks: 'Decks',
     deck: 'Deck',
     firstDeck:
-      'Hier baust du deine Decks und siehst, welche Karten dir dafür noch fehlen. Gib deinem ersten Deck einen Namen oder füge eine fertige Liste ein, zum Beispiel aus Moxfield oder Arena.',
+      'Hier baust du deine Decks, mit welchen Karten du willst. Gib deinem ersten Deck einen Namen oder füge eine fertige Liste ein, zum Beispiel aus Moxfield oder Arena.',
     newDeckName: 'Name des neuen Decks',
     newDeckExample: 'Mono-Rot, Elfen, Krenko …',
     createDeck: 'Deck anlegen',
@@ -118,6 +119,7 @@ export const t = defineMessages({
     built: 'Gebaut',
     idea: 'Idee',
 
+    compare: 'Mit Sammlung vergleichen',
     allThere: 'Alle Karten da',
     missing: (cards) => (cards === 1 ? '1 Karte fehlt' : `${formatCount(cards)} fehlen`),
     missingFor: (cards, price) =>

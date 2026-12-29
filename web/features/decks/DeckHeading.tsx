@@ -9,6 +9,7 @@ import { useCopyDeck, useDeleteDeck, useUpdateDeck } from '../../api/decks.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { copyText } from '../../copyText.ts'
 import { t } from './messages.ts'
+import { useComparison } from './useComparison.ts'
 
 const nameCopy = (name: string) => t.copyOf(name.slice(0, MAX_DECK_NAME - 10))
 
@@ -19,6 +20,7 @@ export function DeckHeading({ deck, onImport }: { deck: DeckDetail; onImport: ()
     navigate({ to: '/decks/$deckId', params: { deckId: String(id) }, search: {} }),
   )
   const remove = useDeleteDeck(deck, () => void navigate({ to: '/decks' }))
+  const [isCompared, setCompared] = useComparison()
   const isEmpty = deck.list.length === 0
   return (
     <>
@@ -47,6 +49,9 @@ export function DeckHeading({ deck, onImport }: { deck: DeckDetail; onImport: ()
           >
             {t.copyNames}
           </Menu.Item>
+          <Menu.CheckboxItem closeMenuOnClick checked={isCompared} onChange={setCompared}>
+            {t.compare}
+          </Menu.CheckboxItem>
           <Menu.Divider />
           <Menu.Item leftSection={<IconPencil size={16} />} onClick={renameActions.open}>
             {t.rename}

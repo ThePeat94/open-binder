@@ -15,6 +15,7 @@ import { describeMissing } from './describe.ts'
 import { NewDeckFromListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
 import { NewDeck } from './NewDeck.tsx'
+import { useComparison } from './useComparison.ts'
 
 export function DecksPage() {
   const decks = useQuery(decksQuery)
@@ -54,6 +55,7 @@ export function DecksPage() {
 
 function Row({ deck }: { deck: DeckSummary }) {
   const { missing, problems } = deck
+  const [isCompared] = useComparison()
   return (
     <li>
       <Link className={classes.row} to="/decks/$deckId" params={{ deckId: String(deck.id) }}>
@@ -71,7 +73,7 @@ function Row({ deck }: { deck: DeckSummary }) {
           <span>{deck.built ? t.built : t.idea}</span>
           {problems.length > 0 && <span className={classes.problems}>{t.ruleProblems(problems.length)}</span>}
         </span>
-        {deck.cards > 0 && (
+        {isCompared && deck.cards > 0 && (
           <span className={missing.cards > 0 ? classes.missing : classes.complete}>{describeMissing(missing)}</span>
         )}
       </Link>

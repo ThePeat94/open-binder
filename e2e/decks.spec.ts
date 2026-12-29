@@ -34,7 +34,6 @@ test('changes quantities and takes the last change back', async ({ page, db }) =
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
   await expect(inMain(page, 'The deck needs 54 more cards.')).toBeVisible()
   await expect(inMain(page, '“Sol Ring” is not legal in Modern.')).toBeVisible()
-  await expect(inMain(page, '4 missing')).toBeVisible()
 
   await page.getByRole('button', { name: 'Lightning Bolt: one less' }).click()
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
@@ -51,6 +50,24 @@ test('changes quantities and takes the last change back', async ({ page, db }) =
   await expect(page.getByRole('heading', { name: 'Sideboard' })).toBeHidden()
   await page.keyboard.press('z')
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
+})
+
+test('compares a deck with the collection only when asked', async ({ page, db }) => {
+  const id = addDeck(db, 'Burn', '4 Lightning Bolt')
+  await page.goto(`/decks/${id}`)
+  await expect(page.getByRole('heading', { name: 'Main deck 4' })).toBeVisible()
+  await expect(page.getByText(/missing/)).toBeHidden()
+
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Compare decks with your collection' }).press('Space')
+  await page.goto('/decks')
+  await expect(page.getByRole('link', { name: /4 missing for/ })).toBeVisible()
+  await page.getByRole('link', { name: /Burn/ }).click()
+  await expect(inMain(page, '4 missing')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit deck' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Compare with collection' }).click()
+  await expect(page.getByText(/missing/)).toBeHidden()
 })
 
 test('turns a pasted list into a deck and helps with unknown names', async ({ page }) => {
@@ -126,6 +143,8 @@ test('shows statistics and copies the missing cards for a shop', async ({ page, 
   const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets')
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.goto(`/decks/${id}`)
+  await page.getByRole('button', { name: 'Edit deck' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Compare with collection' }).click()
   if (isMobile) await page.getByText('Statistics', { exact: true }).click()
   await expect(page.getByRole('heading', { name: /^7 missing for/ })).toBeVisible()
   await expect(page.getByText('Mana value 1: 5 cards')).toBeAttached()

@@ -10,6 +10,7 @@ import classes from './DeckView.module.css'
 import { describeMissing } from './describe.ts'
 import { FormatSelect } from './FormatSelect.tsx'
 import { t } from './messages.ts'
+import { useComparison } from './useComparison.ts'
 import { useDeckUrl } from './useDeckSearch.ts'
 
 type Props = {
@@ -61,12 +62,15 @@ function Settings({ deck }: { deck: DeckDetail }) {
 }
 
 function Summary({ deck: { cards, missing, stats } }: { deck: DeckDetail }) {
+  const [isCompared] = useComparison()
   return (
     <div className={classes.summary}>
       <span>
         {formatCards(cards)}, {formatPrice(stats.price)}
       </span>
-      <span className={missing.cards > 0 ? classes.missing : classes.complete}>{describeMissing(missing)}</span>
+      {isCompared && (
+        <span className={missing.cards > 0 ? classes.missing : classes.complete}>{describeMissing(missing)}</span>
+      )}
     </div>
   )
 }
