@@ -109,19 +109,19 @@ function Preview({
   onImport,
   onBack,
 }: StepsProps & { list: CardList; onBack: () => void }) {
-  const [target, setTarget] = useState<string | null>(null)
+  const [target, setTarget] = useState(AS_IN_FILE)
   const [name, setName] = useState('')
-  const [folders, setFolders] = useState<string[] | null>(null)
+  const [chosenFolders, setChosenFolders] = useState<string[] | null>(null)
   const [onlyMissing, setOnlyMissing] = useState(true)
   const newName = name.trim()
   const [settledName] = useDebouncedValue(newName, 250)
 
   const toCollection = (newCollection: string) => {
     if (collection) return collection.id
-    if (target === null || target === AS_IN_FILE) return null
+    if (target === AS_IN_FILE) return null
     return target === NEW ? newCollection || UNSORTED : Number(target)
   }
-  const preview = useQuery(listPreviewQuery(list, { to: toCollection(settledName), folders }))
+  const preview = useQuery(listPreviewQuery(list, { to: toCollection(settledName), folders: chosenFolders }))
 
   if (preview.isError) {
     return (
@@ -135,8 +135,9 @@ function Preview({
   }
   if (!preview.data) return <Text>{t.searching}</Text>
 
-  const { source, cards, present, redated, problems } = preview.data
-  const chosen = folders ?? preview.data.folders.filter(({ isChosen }) => isChosen).map(({ id }) => id)
+  const { source, folders, cards, present, redated, problems } = preview.data
+  const hasFolders = folders.length > 0
+  const chosen = chosenFolders ?? folders.filter(({ isChosen }) => isChosen).map(({ id }) => id)
   const count = onlyMissing ? cards - present : cards
   const takesDates = onlyMissing && redated > 0
   const isNameMissing = target === NEW && !newName
@@ -151,20 +152,14 @@ function Preview({
         </Button>
       </div>
       {!collection && (
-        <Target
-          hasFolders={preview.data.folders.length > 0}
-          value={target}
-          onChange={setTarget}
-          name={name}
-          onNameChange={setName}
-        />
+        <Target hasFolders={hasFolders} value={target} onChange={setTarget} name={name} onNameChange={setName} />
       )}
-      {preview.data.folders.length > 0 && (
+      {hasFolders && (
         <ListFolders
-          folders={preview.data.folders}
+          folders={folders}
           chosen={chosen}
-          onChange={setFolders}
-          areCollections={!collection && (target ?? AS_IN_FILE) === AS_IN_FILE}
+          onChange={setChosenFolders}
+          areCollections={!collection && target === AS_IN_FILE}
         />
       )}
       {present > 0 && (
@@ -188,11 +183,16 @@ function Preview({
           loading={isPending}
           onClick={() => onImport({ text: list.text, to: toCollection(newName), folders: chosen, onlyMissing })}
         >
-          {count > 0 || cards === 0 ? t.importCount(formatCards(count)) : takesDates ? t.takeDates : t.allPresent}
+          {importLabel(count, cards, takesDates)}
         </Button>
       </DialogActions>
     </Stack>
   )
+}
+
+function importLabel(count: number, cards: number, takesDates: boolean) {
+  if (count > 0 || cards === 0) return t.importCount(formatCards(count))
+  return takesDates ? t.takeDates : t.allPresent
 }
 
 function describeList({ source, folders, cards }: ListPreview) {
@@ -202,8 +202,8 @@ function describeList({ source, folders, cards }: ListPreview) {
 
 type TargetProps = {
   hasFolders: boolean
-  value: string | null
-  onChange: (value: string | null) => void
+  value: string
+  onChange: (value: string) => void
   name: string
   onNameChange: (name: string) => void
 }
@@ -221,8 +221,9 @@ function Target({ hasFolders, value, onChange, name, onNameChange }: TargetProps
           ...own.map((collection) => ({ value: String(collection.id), label: collection.name })),
           { value: NEW, label: t.toNewCollection },
         ]}
-        value={value ?? (hasFolders ? AS_IN_FILE : String(UNSORTED))}
-        onChange={onChange}
+        // Without folders, all cards of the file stay unsorted.
+        value={value === AS_IN_FILE && !hasFolders ? String(UNSORTED) : value}
+        onChange={(next) => next && onChange(next)}
       />
       {value === NEW && (
         <TextInput

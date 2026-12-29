@@ -2,6 +2,7 @@ import { Checkbox, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { collectionsQuery } from '../../api/collections.ts'
 import { formatCards } from '../../format.ts'
+import { isSameName } from '../../isSameName.ts'
 import type { ListFolder } from '../../shared/listImport.ts'
 import classes from './ListFolders.module.css'
 import { t } from './messages.tsx'
@@ -20,7 +21,7 @@ export function ListFolders({ folders, chosen, onChange, areCollections }: Props
   const describe = (folder: ListFolder) => {
     const notes = [folder.kind === 'list' && t.list, folder.kind === 'deck' && t.deck]
     if (areCollections && folder.name) {
-      const exists = collections.some(({ name }) => name.toLowerCase() === folder.name.toLowerCase())
+      const exists = collections.some(({ name }) => isSameName(name, folder.name))
       notes.push(exists ? t.toExisting : t.becomesNew)
     }
     return notes.filter(Boolean).join(', ')
