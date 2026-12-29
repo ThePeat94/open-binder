@@ -74,10 +74,10 @@ const collectionRoute = createRoute({
     q,
     sort: withDefault(z.enum(ENTRY_SORTS), 'added'),
     desc: withDefault(z.boolean(), true),
-    view: withDefault(view, 'table'),
+    view: withDefault(view, 'grid'),
     card,
   }),
-  search: { middlewares: [stripSearchParams({ q: '', sort: 'added', desc: true, view: 'table', card: '' })] },
+  search: { middlewares: [stripSearchParams({ q: '', sort: 'added', desc: true, view: 'grid', card: '' })] },
   component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
 })
 

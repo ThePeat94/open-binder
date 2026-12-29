@@ -24,12 +24,37 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await expect(page.getByRole('link', { name: /All cards/ })).toContainText('3 cards')
   await page.getByRole('link', { name: /Unsorted/ }).click()
   await expect(inMain(page, '3 cards, €3.18')).toBeVisible()
+  await page.getByRole('button', { name: 'Show as a table' }).click()
   await page.getByRole('button', { name: 'Lightning Bolt: one less' }).click()
   await expect(inMain(page, '2 cards, €2.29')).toBeVisible()
   await page.getByRole('button', { name: 'Lightning Bolt: 1, enter a quantity' }).first().click()
   await page.getByRole('textbox', { name: 'Lightning Bolt: quantity' }).fill('8')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main').getByText(/^9 cards/)).toBeVisible()
+})
+
+test('opens a collection as pictures and keeps the table once it is chosen', async ({ page, db }) => {
+  const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
+  addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))
+  addEntry(db, newEntrySchema.parse({ ...card, finish: 'foil', language: 'de', condition: 'played' }))
+  await page.goto('/collections')
+  await page.getByRole('link', { name: /All cards/ }).click()
+  await expect(page.getByRole('button', { name: /3× Sol Ring €1\.10$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /1× Sol Ring .*Foil DE PL$/ })).toBeVisible()
+  await expect(page.getByRole('table')).toBeHidden()
+
+  await page.getByRole('button', { name: 'Show as a table' }).click()
+  await expect(page).toHaveURL(/\/collections\/all\?view=table$/)
+  await page.reload()
+  await expect(page.getByRole('table')).toBeVisible()
+
+  await goTo(page, 'Collections')
+  await expect(page.getByRole('table')).toBeHidden()
+  await page.goBack()
+  await expect(page.getByRole('table')).toBeVisible()
+  await page.getByRole('button', { name: 'Show as pictures' }).click()
+  await expect(page).toHaveURL(/\/collections\/all$/)
+  await expect(page.getByRole('table')).toBeHidden()
 })
 
 test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {

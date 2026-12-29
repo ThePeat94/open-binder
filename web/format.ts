@@ -140,11 +140,14 @@ const CONDITION_CODE: Record<Condition, string> = {
 }
 
 /** The abbreviations collectors know from Cardmarket, for example "Foil DE NM". */
-export const describeCopyShort = (copy: { finish: Finish; language: Language; condition: Condition }) =>
+export const describeCopyShort = (
+  copy: { finish: Finish; language: Language; condition: Condition },
+  { unusualOnly = false } = {},
+) =>
   [
     copy.finish === 'nonfoil' ? '' : copy.finish === 'foil' ? 'Foil' : 'Etched',
-    copy.language.toUpperCase(),
-    CONDITION_CODE[copy.condition],
+    unusualOnly && copy.language === 'en' ? '' : copy.language.toUpperCase(),
+    unusualOnly && copy.condition === 'near_mint' ? '' : CONDITION_CODE[copy.condition],
   ]
     .filter(Boolean)
     .join(' ')

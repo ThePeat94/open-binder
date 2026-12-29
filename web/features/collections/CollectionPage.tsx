@@ -10,7 +10,7 @@ import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
-import { collectionName, FINISH_LABEL, formatCards, formatPrice } from '../../format.ts'
+import { collectionName, describeCopyShort, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
@@ -121,7 +121,12 @@ export function CollectionPage() {
   )
 }
 
-function describeEntry({ card, finish, price }: EntryPage['entries'][number], sort: EntrySort): string {
-  if (sort === 'number') return `#${card.collectorNumber}`
-  return finish === 'nonfoil' ? formatPrice(price) : FINISH_LABEL[finish]
+function describeEntry(entry: EntryPage['entries'][number], sort: EntrySort) {
+  const copy = describeCopyShort(entry, { unusualOnly: true })
+  return (
+    <span className={classes.note}>
+      <span>{sort === 'number' ? `#${entry.card.collectorNumber}` : formatPrice(entry.price)}</span>
+      {copy && <span>{copy}</span>}
+    </span>
+  )
 }
