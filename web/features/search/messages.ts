@@ -75,7 +75,7 @@ export const t = defineMessages({
     examples: [
       { label: 'Goblins', query: 't:goblin' },
       { label: 'Rote Kreaturen bis 2 Mana', query: 't:creature c=r mv<=2' },
-      { label: 'Karten, mit denen du ziehst', query: 'o:"draw a card"' },
+      { label: 'Karten zum Nachziehen', query: 'o:"draw a card"' },
       { label: 'Meine seltenen Karten', query: 'is:owned r:rare,mythic' },
     ],
     showCards: (cards) => `${cards} zeigen`,
