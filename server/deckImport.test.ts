@@ -124,6 +124,23 @@ describe('importing a deck list', () => {
     expect(shownInSearch('forest', create('').id)).toBe('fdn')
   })
 
+  it('takes a printing that is not only there in foil, even if the foil is newer and cheaper', () => {
+    const swamp = { name: 'Swamp', full_art: true }
+    insertCards(db, [
+      scryfallCard({
+        ...swamp,
+        set: 'trk',
+        released_at: '2026-11-01',
+        finishes: ['foil'],
+        prices: { eur_foil: '0.05' },
+      }),
+      scryfallCard({ ...swamp, set: 'fdn', released_at: '2024-11-15', prices: { eur: '0.80', eur_foil: '2.00' } }),
+    ])
+    const { id } = create('20 Swamp')
+    expect(contents(id)).toEqual(['main 20 Swamp (fdn)'])
+    expect(shownInSearch('swamp', create('').id)).toBe('fdn')
+  })
+
   it('stays with the printing that the deck already has', () => {
     const { id } = create('3 Lightning Bolt (LEA)')
     importDeckText(db, id, deckImportSchema.parse({ text: '1 Lightning Bolt', replace: false }))

@@ -20,7 +20,8 @@ const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
 const NOT_SUMMER_MAGIC = `(set_code != 'sum')`
 
 /** From the newest set the lowest number, because special versions come after the regular ones. */
-const SHOWN_FIRST = `${NOT_SUMMER_MAGIC} || substr(preference, 1, 3) || set_day || printf('%06d', 999999 - ${NUMBER}) || id`
+const SHOWN_FIRST = `${NOT_SUMMER_MAGIC} || substr(preference, 1, 2) || (instr(finishes, 'nonfoil') > 0) ||
+  substr(preference, 3, 1) || set_day || printf('%06d', 999999 - ${NUMBER}) || id`
 
 const FOR_DECK_FIRST = `(id IN (SELECT card_id FROM deck_cards WHERE deck_id = ?)) || ${NOT_SUMMER_MAGIC} || ${FOR_DECKS}`
 

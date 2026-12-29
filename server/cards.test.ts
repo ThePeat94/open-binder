@@ -137,6 +137,13 @@ describe('searchCards by number', () => {
     expect(numbers('')).toEqual(['new 12'])
   })
 
+  it('shows a printing that is not only there in foil', () => {
+    insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
+    insert('new', '2024-01-01', ['50'], 'Llanowar Elves')
+    db.exec("UPDATE cards SET finishes = 'foil' WHERE set_code = 'new'")
+    expect(numbers('')).toEqual(['old 1'])
+  })
+
   it('uses the number and the set of the printing it shows', () => {
     insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
     insert('new', '2024-01-01', ['50'], 'Llanowar Elves')
