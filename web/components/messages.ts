@@ -23,6 +23,8 @@ export const t = defineMessages({
 
     updating: (percent: string) => `Card data: ${percent}`,
 
+    cover: 'Cover',
+
     undo: 'Undo',
     tryAgain: 'Try again',
     showAsTable: 'Show as a table',
@@ -58,6 +60,8 @@ export const t = defineMessages({
     closeHint: 'Hinweis schließen',
 
     updating: (percent) => `Kartendaten: ${percent}`,
+
+    cover: 'Titelbild',
 
     undo: 'Rückgängig',
     tryAgain: 'Noch einmal versuchen',
