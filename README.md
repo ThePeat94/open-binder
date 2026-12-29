@@ -117,7 +117,7 @@ No wrong card was added.
 - **Interface and backend apart.** A web server delivers the interface, and the Go program only answers requests for
   data. Each has its own image and its own deploy command, and an interface that is updated never restarts the backend.
 - **Same examples for both sides.** The browser and the server both read the search text and calculate fingerprints of
-  pictures. The tests in TypeScript and in Go use the same examples from `shared/examples/`, so that the two versions
+  pictures. The tests in TypeScript and in Go use the same examples from `examples/`, so that the two versions
   cannot drift apart.
 - **Prices as packed lists.** One row per printing instead of one per change: 72 MB instead of 451 MB for a year of
   prices. [Decision 0002](docs/decisions/0002-price-history.md)
@@ -165,7 +165,8 @@ key.
 
 - `backend/`: Go program with one package per topic in `backend/internal/`
 - `web/`: React, one folder per feature in `web/features/`
-- `shared/`: API types, search parser, fingerprints and messages for the browser, examples for the tests of both sides
+- `shared/`: API types, search parser, fingerprints and messages for the browser
+- `examples/`: examples that the tests of both sides read
 - `e2e/`: Playwright tests
 - `deploy/`: scripts for a server and the rules for nginx
 - `bench/scan/`: computer-made cards and photos for measuring the scanner

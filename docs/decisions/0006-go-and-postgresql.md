@@ -28,7 +28,7 @@ is no `user_id` in the database yet, because there is only one user. Accounts wi
 | Prices       | packed lists as before ([0002](0002-price-history.md)) | one row per change, which is six times as large                              |
 
 Both sides read the search text, calculate the fingerprint of a picture and find the type that a card is listed under.
-The examples for these rules are JSON files in `shared/examples/`, and the tests in TypeScript and in Go read the same
+The examples for these rules are JSON files in `examples/`, and the tests in TypeScript and in Go read the same
 ones. Checking decks and reading card lists only exist in Go, because the interface gets the results from the server.
 
 ## How we know that it does the same

@@ -67,7 +67,7 @@ card picture, the text of a deck list and the messages of the server. The server
 decks, calculates their statistics and reads lists of cards, and the interface shows the results.
 
 Some rules exist twice, in TypeScript and in Go. For the search text, the fingerprint and the type that a card is listed
-under, the tests of both sides read the same examples from `shared/examples/`, so a rule that changes on one side only
+under, the tests of both sides read the same examples from `examples/`, so a rule that changes on one side only
 fails there. The filters and the search bar edit the same text, and the server turns it into SQL.
 
 ## Changing the API

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import examples from './examples/queries.json' with { type: 'json' }
+import examples from '../examples/queries.json' with { type: 'json' }
 import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, setTerms } from './query.ts'
 
 const brief = (query: string) =>

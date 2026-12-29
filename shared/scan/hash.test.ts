@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import examples from '../examples/fingerprints.json' with { type: 'json' }
+import examples from '../../examples/fingerprints.json' with { type: 'json' }
 import { brightnessOf, formatHash, hashArtwork, parseHash } from './hash.ts'
 
 const hashOf = (data: Uint8Array, width: number, height: number) =>

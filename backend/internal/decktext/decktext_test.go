@@ -11,7 +11,7 @@ import (
 )
 
 func TestParse(t *testing.T) {
-	content, err := os.ReadFile("../../../shared/examples/deckText.json")
+	content, err := os.ReadFile("../../../examples/deckText.json")
 	if err != nil {
 		t.Fatal(err)
 	}

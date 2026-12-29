@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatDeckText, readDeckName } from './deckText.ts'
-import examples from './examples/deckText.json' with { type: 'json' }
+import examples from '../examples/deckText.json' with { type: 'json' }
 import { deckCard } from './testing/deckCards.ts'
 
 it.each(examples)('finds the name of the deck in $name', ({ text, deckName }) => {

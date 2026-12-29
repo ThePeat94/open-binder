@@ -12,7 +12,7 @@ import (
 
 func readExamples(t *testing.T, name string, examples any) {
 	t.Helper()
-	content, err := os.ReadFile("../../../shared/examples/" + name)
+	content, err := os.ReadFile("../../../examples/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

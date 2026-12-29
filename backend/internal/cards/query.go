@@ -72,7 +72,7 @@ var (
 	numberPattern  = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 )
 
-// ParseQuery follows the same rules as shared/query.ts, see shared/examples/queries.json.
+// ParseQuery follows the same rules as shared/query.ts, see examples/queries.json.
 func ParseQuery(search string) []Term {
 	matches := termPattern.FindAllStringSubmatch(search, -1)
 	terms := make([]Term, 0, len(matches))

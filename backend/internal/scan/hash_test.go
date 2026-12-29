@@ -23,7 +23,7 @@ type fingerprintExamples struct {
 
 func readExamples(t *testing.T) fingerprintExamples {
 	t.Helper()
-	content, err := os.ReadFile("../../../shared/examples/fingerprints.json")
+	content, err := os.ReadFile("../../../examples/fingerprints.json")
 	if err != nil {
 		t.Fatal(err)
 	}

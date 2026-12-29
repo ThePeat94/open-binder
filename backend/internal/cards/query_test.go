@@ -32,7 +32,7 @@ type queryExamples struct {
 
 func readQueryExamples(t *testing.T) queryExamples {
 	t.Helper()
-	content, err := os.ReadFile("../../../shared/examples/queries.json")
+	content, err := os.ReadFile("../../../examples/queries.json")
 	if err != nil {
 		t.Fatal(err)
 	}
