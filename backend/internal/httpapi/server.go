@@ -40,13 +40,10 @@ type Dependencies struct {
 	Authority []byte
 }
 
-type server struct {
-	Dependencies
-	keys guard
-}
+type server struct{ Dependencies }
 
 func New(dependencies Dependencies) http.Handler {
-	s := &server{Dependencies: dependencies}
+	s := &server{dependencies}
 	data := http.NewServeMux()
 	s.cardRoutes(data)
 	s.collectionRoutes(data)

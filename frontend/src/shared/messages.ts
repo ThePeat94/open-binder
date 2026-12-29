@@ -15,7 +15,6 @@ const en = {
   notFound: 'Not found.',
   notConnected: 'This device is not connected.',
   wrongKey: 'This key is not correct.',
-  tooManyKeys: 'Too many wrong keys. Try again in a minute.',
 
   unknownCard: 'Unknown card.',
   collectionExists: ({ name }: { name: string }) => `There is already a collection “${name}”.`,
@@ -99,7 +98,6 @@ const de: Catalog = {
   notFound: 'Nicht gefunden.',
   notConnected: 'Dieses Gerät ist nicht verbunden.',
   wrongKey: 'Dieser Schlüssel stimmt nicht.',
-  tooManyKeys: 'Zu viele falsche Schlüssel. Versuch es in einer Minute noch einmal.',
 
   unknownCard: 'Unbekannte Karte.',
   collectionExists: ({ name }) => `Es gibt schon eine Kollektion „${name}“.`,

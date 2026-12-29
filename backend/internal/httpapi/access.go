@@ -3,21 +3,16 @@ package httpapi
 import (
 	"crypto/subtle"
 	"net/http"
-	"slices"
 	"strings"
-	"sync"
-	"time"
 	"unicode"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 )
 
 const (
-	accessCookie  = "deck_tracker_key"
-	maxFailures   = 20
-	failureWindow = time.Minute
-	oneYear       = 60 * 60 * 24 * 365
-	maxKey        = 100
+	accessCookie = "deck_tracker_key"
+	oneYear      = 60 * 60 * 24 * 365
+	maxKey       = 100
 )
 
 // requireAccessKey only lets devices in that have connected with the key once.
@@ -43,14 +38,15 @@ func (input *keyInput) IsValid() bool {
 	return input.Key != "" && len(input.Key) <= maxKey
 }
 
-// connect keeps the device connected for a year when it knows the key.
+// connect keeps the device connected for a year when it knows the key. Wrong keys are not counted, because nobody can
+// guess 60 random bits.
 func (s *server) connect(w http.ResponseWriter, r *http.Request) error {
 	var input keyInput
 	if err := read(r, maxBody, &input); err != nil {
 		return err
 	}
-	if err := s.keys.check(s.isAccessKey(input.Key)); err != nil {
-		return err
+	if !s.isAccessKey(input.Key) {
+		return apperr.New(http.StatusForbidden, "wrongKey", nil)
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: accessCookie, Value: s.AccessKey, Path: "/", MaxAge: oneYear,
@@ -61,26 +57,6 @@ func (s *server) connect(w http.ResponseWriter, r *http.Request) error {
 
 func (s *server) isAccessKey(offered string) bool {
 	return subtle.ConstantTimeCompare([]byte(offered), []byte(s.AccessKey)) == 1
-}
-
-// guard stops looking at keys for a while after too many wrong ones, so that nobody can guess the right one.
-type guard struct {
-	mu       sync.Mutex
-	failures []time.Time
-}
-
-func (g *guard) check(isRight bool) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	g.failures = slices.DeleteFunc(g.failures, func(failure time.Time) bool { return time.Since(failure) >= failureWindow })
-	if len(g.failures) >= maxFailures {
-		return apperr.New(http.StatusTooManyRequests, "tooManyKeys", nil)
-	}
-	if !isRight {
-		g.failures = append(g.failures, time.Now())
-		return apperr.New(http.StatusForbidden, "wrongKey", nil)
-	}
-	return nil
 }
 
 // typedKey also accepts a key with small letters, spaces and dashes.

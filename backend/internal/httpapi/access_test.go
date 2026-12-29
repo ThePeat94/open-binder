@@ -74,17 +74,15 @@ func TestDoesNotConnectADeviceWithoutTheKey(t *testing.T) {
 	}
 }
 
-func TestStopsLookingAtKeysAfterTooManyWrongOnes(t *testing.T) {
+func TestWrongKeysOfOthersDoNotStopTheRightOne(t *testing.T) {
 	handler := New(Dependencies{AccessKey: testKey})
-	for range maxFailures {
-		offerKey(handler, `{"key":"WRONG"}`)
+	for range 100 {
+		if got := offerKey(handler, `{"key":"WRONG"}`).Code; got != http.StatusForbidden {
+			t.Fatalf("got %d for a wrong key", got)
+		}
 	}
-	answer := offerKey(handler, `{"key":"`+testKey+`"}`)
-	if want := `{"error":{"id":"tooManyKeys"}}`; answer.Code != http.StatusTooManyRequests || answer.Body.String() != want {
+	if answer := offerKey(handler, `{"key":"`+testKey+`"}`); answer.Code != http.StatusNoContent {
 		t.Errorf("got %d %s", answer.Code, answer.Body)
-	}
-	if got := visit(handler, "/api/unknown", &http.Cookie{Name: accessCookie, Value: testKey}).Code; got != http.StatusNotFound {
-		t.Errorf("got %d on a connected device", got)
 	}
 }
 
