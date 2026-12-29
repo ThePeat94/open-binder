@@ -11,6 +11,7 @@ import { FORMATS, SORTS } from '../shared/api.ts'
 import { ENTRY_SORTS } from '../shared/collections.ts'
 import { SECTIONS } from '../shared/decks.ts'
 import { MOVER_PERIODS } from '../shared/prices.ts'
+import { BrokenPage } from './components/BrokenPage.tsx'
 import { HomePage } from './features/home/HomePage.tsx'
 
 /** A wrong value in the URL falls back to the default instead of breaking the page. */
@@ -180,6 +181,7 @@ export const router = createRouter({
     unknownRoute,
   ]),
   defaultPreload: 'intent',
+  defaultErrorComponent: BrokenPage,
   scrollRestoration: true,
 })
 

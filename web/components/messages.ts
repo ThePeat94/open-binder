@@ -27,6 +27,10 @@ export const t = defineMessages({
 
     undo: 'Undo',
     tryAgain: 'Try again',
+    pageBroke: 'This page cannot be shown',
+    reloadHelps: 'Your cards and decks are safe. Most of the time it helps to load the page again.',
+    reload: 'Load again',
+    toStart: 'Go to the start page',
     showAsTable: 'Show as a table',
     showAsPictures: 'Show as pictures',
     showAsTiles: 'Show as tiles',
@@ -67,6 +71,10 @@ export const t = defineMessages({
 
     undo: 'Rückgängig',
     tryAgain: 'Noch einmal versuchen',
+    pageBroke: 'Diese Seite lässt sich nicht anzeigen',
+    reloadHelps: 'Deinen Karten und Decks ist nichts passiert. Meistens hilft es, die Seite neu zu laden.',
+    reload: 'Neu laden',
+    toStart: 'Zur Startseite',
     showAsTable: 'Als Tabelle zeigen',
     showAsPictures: 'Als Bilder zeigen',
     showAsTiles: 'Als Kacheln zeigen',

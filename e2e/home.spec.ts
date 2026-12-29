@@ -30,3 +30,12 @@ test('shows what is pinned beside the pages', async ({ page, isMobile, request, 
   await goTo(page, 'Home')
   await expect(page.getByRole('region', { name: 'Collections' }).getByRole('link', { name: /Binder/ })).toBeVisible()
 })
+
+test('offers a way out when a page breaks', async ({ page }) => {
+  await page.route('**/api/decks', (route) => route.fulfill({ json: { not: 'a list' } }))
+  await page.goto('/decks')
+  await expect(page.getByRole('heading', { name: 'This page cannot be shown' })).toBeVisible()
+  await page.unroute('**/api/decks')
+  await page.getByRole('button', { name: 'Load again' }).click()
+  await expect(page.getByRole('heading', { name: 'Your first deck' })).toBeVisible()
+})
