@@ -41,6 +41,9 @@ test('a server on the internet asks for the key and never mentions the computer 
   await page.goto('/offline.html')
   await expect(page.getByRole('heading', { name: 'The server cannot be reached' })).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|make phone/i)
+  const reloaded = page.waitForEvent('load')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await reloaded
 })
 
 test('the link connects a device and leaves no trace of the key', async ({ page, accessKey }) => {

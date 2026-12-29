@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test as base, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { type App, createApp } from './app.ts'
 import { SAMPLE_CARDS } from './cards.ts'
 import { createCertificate } from './certificate.ts'
@@ -79,12 +79,17 @@ export const test = base.extend<Options & Fixtures>({
   },
   baseURL: async ({ app }, use) => use(app.address),
   page: async ({ page }, use) => {
+    const refused: string[] = []
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) refused.push(message.text())
+    })
     await page.route('https://cards.scryfall.io/**', (route) => route.abort())
     await use(page)
+    expect(refused).toEqual([])
   },
 })
 
-export { expect } from '@playwright/test'
+export { expect }
 
 export const search = (page: Page) => page.getByRole('textbox', { name: 'Search cards' })
 export const panel = (page: Page) => page.getByRole('region', { name: 'Card details' })

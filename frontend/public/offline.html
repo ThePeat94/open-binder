@@ -19,12 +19,13 @@
         <li>Start the app there with <code>make phone</code>.</li>
         <li>Check that the phone is on the same Wi-Fi.</li>
       </ol>
-      <button id="retry" type="button" onclick="location.reload()">Try again</button>
+      <button id="retry" type="button">Try again</button>
     </main>
     <script>
       const isGerman = localStorage.getItem('locale') === 'de'
       const isHosted = !/^(localhost|[\d.]+|.+\.local)$/i.test(location.hostname)
       const byId = (id) => document.getElementById(id)
+      byId('retry').onclick = () => location.reload()
       if (isGerman) {
         document.documentElement.lang = 'de'
         byId('title').textContent = 'Dein Rechner ist nicht erreichbar'

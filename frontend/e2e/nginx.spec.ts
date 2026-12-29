@@ -18,6 +18,7 @@ const PROTECTION = {
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'x-robots-tag': 'noindex',
+  'content-security-policy': expect.stringContaining("default-src 'self'"),
 }
 
 const dist = join(import.meta.dirname, '..', 'dist')
