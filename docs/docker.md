@@ -95,7 +95,7 @@ Make a backup first, then run this in the folder of the app:
 ```sh
 git pull
 docker compose build --pull
-docker compose up -d --wait --remove-orphans
+docker compose up -d --wait
 ```
 
 An app that is open during the update has to be loaded again.
