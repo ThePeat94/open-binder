@@ -9,6 +9,7 @@ import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
+import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { SORT_OPTIONS } from '../search/sortOptions.ts'
 import classes from './DeckSearch.module.css'
@@ -19,7 +20,7 @@ import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => void }
 
 export function DeckSearch({ deck, selectedId, onSelect }: Props) {
-  const { sort, desc, all, to, update } = useDeckUrl()
+  const { q, sort, desc, all, to, update } = useDeckUrl()
   const { fit, results, cards, total } = useDeckSearch(deck)
   const edit = useEditDeck(deck.id)
   const add = (card: CardSummary) => {
@@ -60,6 +61,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           onChange={(section) => section && update({ to: section })}
         />
       </div>
+      <ActiveFilters query={q} onQueryChange={(next) => update({ q: next })} />
       <ResultToolbar
         summary={formatCards(total)}
         sort={sort}

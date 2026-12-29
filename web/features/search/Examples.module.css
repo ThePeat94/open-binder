@@ -1,0 +1,49 @@
+.examples,
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 14.5px;
+}
+
+.examples {
+  margin-bottom: 14px;
+}
+
+.label {
+  margin-right: 4px;
+  color: var(--muted);
+
+  @media (max-width: 48em) {
+    display: none;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* On phones the cards should not start too far down. */
+  > :nth-child(n + 3) {
+    @media (max-width: 48em) {
+      display: none;
+    }
+  }
+}
+
+.example {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+}

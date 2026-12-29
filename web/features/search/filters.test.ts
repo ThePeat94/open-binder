@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
+  listFilters,
   readColors,
   readManaValue,
   readOwnership,
   readRarities,
+  readTypes,
+  removeTerms,
   writeColors,
   writeManaValue,
   writeOwnership,
   writeRarities,
+  writeTypes,
 } from './filters.ts'
 
 describe('colors', () => {
@@ -47,4 +51,30 @@ it('combines rarities in one term', () => {
 
 it.each(['owned', 'missing', 'all'] as const)('switches the ownership filter to %s', (ownership) => {
   expect(readOwnership(writeOwnership('elf -is:owned', ownership))).toBe(ownership)
+})
+
+describe('types', () => {
+  it.each([
+    ['', { main: [], more: [] }],
+    ['t:Creature,instant', { main: ['creature', 'instant'], more: [] }],
+    ['t:goblin t:creature', { main: ['creature'], more: ['goblin'] }],
+    ['t:artifact t:creature', { main: ['artifact'], more: ['creature'] }],
+    ['t:goblin,elf -t:land', { main: [], more: ['goblin,elf'] }],
+  ])('reads %j', (query, expected) => {
+    expect(readTypes(query)).toEqual(expected)
+  })
+
+  it('writes the types that a card can have one of as one term', () => {
+    expect(writeTypes('bolt t:goblin', { main: ['creature', 'land'], more: ['Legendary Elf'] })).toBe(
+      'bolt t:creature,land t:"Legendary Elf"',
+    )
+  })
+})
+
+it('lists everything but names as a filter and takes any of them away', () => {
+  const query = 'sol c:r "ring" -bolt mv<=2 c:pink'
+  const filters = listFilters(query)
+  expect(filters.map(({ kind, value }) => `${kind} ${value}`)).toEqual(['color r', 'name bolt', 'mv 2'])
+  expect(removeTerms(query, filters.slice(2))).toBe('sol c:r "ring" -bolt c:pink')
+  expect(removeTerms(query, filters)).toBe('sol "ring" c:pink')
 })

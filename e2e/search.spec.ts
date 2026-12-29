@@ -46,6 +46,34 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
   }
 })
 
+test('shows the active filters above the results and removes them', async ({ page, db }) => {
+  createCollection(db, 'Binder')
+  await page.goto('/cards')
+  await page.getByRole('button', { name: 'Red creatures for up to 2 mana' }).click()
+  await expect(search(page)).toHaveValue('t:creature c=r mv<=2')
+  const active = page.getByRole('list', { name: 'Active filters' })
+  await expect(active.getByRole('listitem')).toHaveText(['Creatures', 'Exactly', 'Mana value ≤ 2', 'Clear all'])
+  await active.getByRole('button', { name: 'Remove filter: Creatures' }).click()
+  await expect(inMain(page, '1 card')).toBeVisible()
+  await active.getByRole('button', { name: 'Remove filter: Exactly red' }).click()
+  await expect(search(page)).toHaveValue('mv<=2')
+
+  await page.goto('/cards?q=bolt in=Binder&prints=true')
+  await expect(page.getByText('No card matches the search and all of these filters.')).toBeVisible()
+  await active.getByRole('button', { name: 'Remove filter: In “Binder”' }).click()
+  await expect(inMain(page, '2 cards')).toBeVisible()
+  await active.getByRole('button', { name: 'Clear all' }).click()
+  await expect(active).toBeHidden()
+  await expect(search(page)).toHaveValue('bolt')
+  await expect(inMain(page, '1 card')).toBeVisible()
+})
+
+test('says what to try when no card has the name', async ({ page }) => {
+  await page.goto('/cards?q=goblin')
+  await page.getByRole('button', { name: 'Search tokens and extras too' }).click()
+  await expect(page.getByRole('button', { name: 'Goblin €0.10' })).toBeVisible()
+})
+
 test('opens a card, switches the printing and closes with the back button', async ({ page }) => {
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /^Lightning Bolt/ }).click()

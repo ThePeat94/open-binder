@@ -1,4 +1,3 @@
-import { Text } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -17,10 +16,13 @@ import { AddTarget } from '../card/AddTarget.tsx'
 import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { ImportScreen } from '../import/ImportScreen.tsx'
+import { ActiveFilters } from './ActiveFilters.tsx'
 import { CardGrid, type GridItem } from './CardGrid.tsx'
 import { CardTable } from './CardTable.tsx'
+import { Examples } from './Examples.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { t } from './messages.ts'
+import { NoMatch } from './NoMatch.tsx'
 import { QueryInput } from './QueryInput.tsx'
 import { SORT_OPTIONS } from './sortOptions.ts'
 
@@ -71,7 +73,7 @@ export function SearchPage() {
       filters={
         <FilterPanel
           query={q}
-          onQueryChange={(next) => update(next ? { q: next } : { q: next, prints: false })}
+          onQueryChange={(next) => update({ q: next })}
           prints={prints}
           onPrintsChange={(next) => update({ prints: next })}
         />
@@ -85,6 +87,16 @@ export function SearchPage() {
       ) : (
         <>
           <CardsTabs value="/cards" />
+          {q || prints ? (
+            <ActiveFilters
+              query={q}
+              onQueryChange={(next) => update({ q: next })}
+              prints={prints}
+              onPrintsChange={(next) => update({ prints: next })}
+            />
+          ) : (
+            <Examples onChoose={(next) => update({ q: next })} />
+          )}
           <ResultToolbar
             summary={formatCards(total)}
             sort={sort}
@@ -94,7 +106,7 @@ export function SearchPage() {
           >
             <AddTarget />
           </ResultToolbar>
-          {results.isSuccess && total === 0 && <Text>{t.noMatch}</Text>}
+          {results.isSuccess && total === 0 && <NoMatch query={q} onQueryChange={(next) => update({ q: next })} />}
           {view === 'grid' ? (
             <CardGrid items={items} selectedId={selectedId} onSelect={open} />
           ) : (

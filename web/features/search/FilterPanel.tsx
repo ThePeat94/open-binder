@@ -9,19 +9,25 @@ import {
   Stack,
   TagsInput,
   TextInput,
+  Title,
   UnstyledButton,
 } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { COLORS, FORMATS, type Rarity } from '../../../shared/api.ts'
+import { UNSORTED } from '../../../shared/collections.ts'
 import { findTerms, setTerms } from '../../../shared/query.ts'
-import { setsQuery, tagsQuery } from '../../api/queries.ts'
+import { collectionsQuery, setsQuery, tagsQuery } from '../../api/queries.ts'
+import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { COLOR_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
+import { CARD_TYPE_LABEL, COLOR_LABEL, collectionName, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import classes from './FilterPanel.module.css'
+import { FilterToggles } from './FilterToggles.tsx'
 import {
   type ColorMode,
+  listFilters,
+  MAIN_TYPES,
   MV_MAX,
   type Ownership,
   readColors,
@@ -29,47 +35,87 @@ import {
   readManaValue,
   readOwnership,
   readRarities,
+  readTypes,
+  removeTerms,
   writeColors,
   writeManaValue,
   writeOwnership,
   writeRarities,
+  writeTypes,
 } from './filters.ts'
 import { t } from './messages.ts'
 
-const CARD_TYPES = [
-  'Creature',
-  'Instant',
-  'Sorcery',
-  'Artifact',
-  'Enchantment',
-  'Planeswalker',
-  'Land',
-  'Battle',
+const SUBTYPES = [
   'Legendary',
+  'Basic',
+  'Aura',
+  'Equipment',
+  'Vehicle',
+  'Angel',
+  'Dragon',
+  'Elf',
+  'Goblin',
+  'Human',
+  'Merfolk',
+  'Vampire',
+  'Wizard',
+  'Zombie',
 ]
 const MAIN_RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'mythic']
+
+const TYPE_OPTIONS = MAIN_TYPES.map((type) => ({
+  value: type,
+  label: CARD_TYPE_LABEL[type],
+  icon: <i className={`ms ms-${type}`} />,
+}))
+const RARITY_OPTIONS = MAIN_RARITIES.map((rarity) => ({
+  value: rarity,
+  label: RARITY_LABEL[rarity],
+  icon: <span className={classes.gem} />,
+  color: `var(--rarity-${rarity})`,
+}))
 
 type Props = {
   query: string
   onQueryChange: (query: string) => void
-  /** Only for the search over all cards, not inside a collection. */
+  /** On the page of a collection there is no question about owning the cards or where they are. */
+  isInCollection?: boolean
+  /** Only for the search over all cards. */
   prints?: boolean
   onPrintsChange?: (prints: boolean) => void
 }
 
-export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChange }: Props) {
-  const sets = useQuery(setsQuery)
-  const tags = useQuery(tagsQuery).data ?? []
+export function FilterPanel({ query, onQueryChange, isInCollection, prints = false, onPrintsChange }: Props) {
+  const { data: sets = [] } = useQuery(setsQuery)
+  const { data: tags = [] } = useQuery(tagsQuery)
   const selectedTags = findTerms(query, 'tag').map((term) => term.value)
-  const color = readColors(query)
-  const rarities = readRarities(query)
+  const types = readTypes(query)
+  const filters = listFilters(query)
 
   return (
-    <Stack gap="md">
-      {onPrintsChange && (
+    <Stack gap={18}>
+      <div className={classes.heading}>
+        <Title order={2} size="h4">
+          {t.filters}
+        </Title>
+        {(filters.length > 0 || prints) && (
+          <Button
+            variant="subtle"
+            size="compact-md"
+            onClick={() => {
+              onQueryChange(removeTerms(query, filters))
+              if (prints) onPrintsChange?.(false)
+            }}
+          >
+            {t.clearFilters}
+          </Button>
+        )}
+      </div>
+
+      {!isInCollection && (
         <SegmentedControl
           fullWidth
-          aria-label={t.collection}
+          aria-label={t.ownership}
           value={readOwnership(query)}
           onChange={(value) => onQueryChange(writeOwnership(query, value as Ownership))}
           data={[
@@ -80,96 +126,33 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
         />
       )}
 
-      <Input.Wrapper role="group" aria-label={t.color} label={t.color} labelElement="div">
-        <div className={classes.mana}>
-          {COLORS.map((letter) => {
-            const active = color.colors.includes(letter)
-            return (
-              <UnstyledButton
-                key={letter}
-                className={classes.pip}
-                aria-pressed={active}
-                aria-label={COLOR_LABEL[letter]}
-                onClick={() => {
-                  const colors = active ? color.colors.filter((other) => other !== letter) : [...color.colors, letter]
-                  const sorted = COLORS.filter((other) => colors.includes(other))
-                  onQueryChange(writeColors(query, { ...color, colors: sorted, colorless: false }))
-                }}
-              >
-                <ManaSymbol symbol={letter} />
-              </UnstyledButton>
-            )
-          })}
-          <UnstyledButton
-            className={classes.pip}
-            aria-pressed={color.colorless}
-            aria-label={t.colorless}
-            onClick={() => onQueryChange(writeColors(query, { ...color, colors: [], colorless: !color.colorless }))}
-          >
-            <ManaSymbol symbol="C" />
-          </UnstyledButton>
-        </div>
-        <SegmentedControl
-          fullWidth
-          size="xs"
-          mt="sm"
-          aria-label={t.colorMatch}
-          disabled={!color.colors.length && !color.colorless}
-          value={color.mode}
-          onChange={(mode) => onQueryChange(writeColors(query, { ...color, mode: mode as ColorMode }))}
-          data={[
-            { value: 'includes', label: t.includes },
-            { value: 'exactly', label: t.exactly },
-            { value: 'commander', label: t.commander },
-          ]}
+      <ColorFilters query={query} onQueryChange={onQueryChange} />
+
+      <div>
+        <FilterToggles
+          label={t.type}
+          options={TYPE_OPTIONS}
+          value={types.main}
+          onChange={(main) => onQueryChange(writeTypes(query, { ...types, main }))}
         />
-      </Input.Wrapper>
-
-      <TagsInput
-        label={t.type}
-        placeholder={t.typeExample}
-        data={CARD_TYPES}
-        value={findTerms(query, 'type').map((term) => term.value)}
-        onChange={(types) =>
-          onQueryChange(
-            setTerms(
-              query,
-              'type',
-              types.map((value) => ({ value })),
-            ),
-          )
-        }
-      />
-
-      <RulesText
-        value={findTerms(query, 'text')[0]?.value ?? ''}
-        onChange={(value) => onQueryChange(setTerms(query, 'text', value ? [{ value }] : []))}
-      />
+        <TagsInput
+          mt="sm"
+          aria-label={t.subtype}
+          placeholder={types.more.length ? undefined : t.subtypeExample}
+          data={SUBTYPES}
+          value={types.more}
+          onChange={(more) => onQueryChange(writeTypes(query, { ...types, more }))}
+        />
+      </div>
 
       <ManaValue value={readManaValue(query)} onChange={(range) => onQueryChange(writeManaValue(query, range))} />
 
-      <Input.Wrapper role="group" aria-label={t.rarity} label={t.rarity} labelElement="div">
-        <div className={classes.rarities}>
-          {MAIN_RARITIES.map((rarity) => {
-            const active = rarities.includes(rarity)
-            return (
-              <UnstyledButton
-                key={rarity}
-                className={classes.rarity}
-                style={{ '--rarity': `var(--rarity-${rarity})` }}
-                aria-pressed={active}
-                onClick={() =>
-                  onQueryChange(
-                    writeRarities(query, active ? rarities.filter((other) => other !== rarity) : [...rarities, rarity]),
-                  )
-                }
-              >
-                {RARITY_LABEL[rarity]}
-              </UnstyledButton>
-            )
-          })}
-        </div>
-      </Input.Wrapper>
+      <FilterToggles
+        label={t.rarity}
+        options={RARITY_OPTIONS}
+        value={readRarities(query)}
+        onChange={(rarities) => onQueryChange(writeRarities(query, rarities))}
+      />
 
       <Select
         label={t.set}
@@ -178,19 +161,12 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
         clearable
         limit={60}
         nothingFoundMessage={t.noSetFound}
-        data={(sets.data ?? []).map((set) => ({ value: set.code, label: `${set.name} (${set.code.toUpperCase()})` }))}
+        data={sets.map((set) => ({ value: set.code, label: `${set.name} (${set.code.toUpperCase()})` }))}
         value={findTerms(query, 'set')[0]?.value.toLowerCase() ?? null}
         onChange={(value) => onQueryChange(setTerms(query, 'set', value ? [{ operator: '=', value }] : []))}
       />
 
-      <Select
-        label={t.legalIn}
-        placeholder={t.allFormats}
-        clearable
-        data={FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] }))}
-        value={readFormat(query)}
-        onChange={(value) => onQueryChange(setTerms(query, 'format', value ? [{ value }] : []))}
-      />
+      {!isInCollection && <CollectionFilter query={query} onQueryChange={onQueryChange} />}
 
       {(tags.length > 0 || selectedTags.length > 0) && (
         <MultiSelect
@@ -212,8 +188,22 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
         />
       )}
 
+      <Select
+        label={t.legalIn}
+        placeholder={t.allFormats}
+        clearable
+        data={FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] }))}
+        value={readFormat(query)}
+        onChange={(value) => onQueryChange(setTerms(query, 'format', value ? [{ value }] : []))}
+      />
+
+      <RulesText
+        value={findTerms(query, 'text')[0]?.value ?? ''}
+        onChange={(value) => onQueryChange(setTerms(query, 'text', value ? [{ value }] : []))}
+      />
+
       {onPrintsChange && (
-        <Stack gap="xs">
+        <Stack gap="sm">
           <Checkbox
             label={t.everyPrinting}
             checked={prints}
@@ -228,11 +218,93 @@ export function FilterPanel({ query, onQueryChange, prints = false, onPrintsChan
           />
         </Stack>
       )}
-
-      <Button variant="default" disabled={!query && !prints} onClick={() => onQueryChange('')}>
-        {t.resetFilters}
-      </Button>
     </Stack>
+  )
+}
+
+type FilterProps = Pick<Props, 'query' | 'onQueryChange'>
+
+function ColorFilters({ query, onQueryChange }: FilterProps) {
+  const color = readColors(query)
+  const isActive = color.colors.length > 0 || color.colorless
+  return (
+    <Input.Wrapper role="group" aria-label={t.color} label={t.color} labelElement="div">
+      <div className={classes.mana}>
+        {COLORS.map((letter) => {
+          const active = color.colors.includes(letter)
+          return (
+            <UnstyledButton
+              key={letter}
+              className={classes.pip}
+              aria-pressed={active}
+              aria-label={COLOR_LABEL[letter]}
+              onClick={() => {
+                const colors = active ? color.colors.filter((other) => other !== letter) : [...color.colors, letter]
+                const sorted = COLORS.filter((other) => colors.includes(other))
+                onQueryChange(writeColors(query, { ...color, colors: sorted, colorless: false }))
+              }}
+            >
+              <ManaSymbol symbol={letter} />
+            </UnstyledButton>
+          )
+        })}
+        <UnstyledButton
+          className={classes.pip}
+          aria-pressed={color.colorless}
+          aria-label={t.colorless}
+          onClick={() => onQueryChange(writeColors(query, { ...color, colors: [], colorless: !color.colorless }))}
+        >
+          <ManaSymbol symbol="C" />
+        </UnstyledButton>
+      </div>
+      {isActive && (
+        <SegmentedControl
+          fullWidth
+          size="xs"
+          mt="sm"
+          aria-label={t.colorMatch}
+          value={color.mode}
+          onChange={(mode) => onQueryChange(writeColors(query, { ...color, mode: mode as ColorMode }))}
+          data={[
+            { value: 'includes', label: t.includes },
+            { value: 'exactly', label: t.exactly },
+            { value: 'commander', label: t.commander },
+          ]}
+        />
+      )}
+    </Input.Wrapper>
+  )
+}
+
+function CollectionFilter({ query, onQueryChange }: FilterProps) {
+  const { data: collections = [] } = useQuery(collectionsQuery)
+  const typed = findTerms(query, 'collection')[0]?.value
+  const names = collections.map(collectionName)
+  const selected = names.find((name) => name.toLowerCase() === typed?.toLowerCase()) ?? typed
+  const colorOf = (name: string) => collections.find((collection) => collectionName(collection) === name)?.color
+  const mark = (name: string) => <CollectionMark color={colorOf(name) ?? 'gray'} />
+  /** The unsorted cards have a name in every language, so an exact comparison would not find them. */
+  const isUnsorted = (name: string) => name === collectionName({ id: UNSORTED, name })
+  return (
+    <Select
+      label={t.collection}
+      placeholder={t.allCollections}
+      clearable
+      data={[...new Set([...names, ...(selected ? [selected] : [])])]}
+      leftSection={selected && mark(selected)}
+      renderOption={({ option }) => (
+        <span className={classes.collection}>
+          {mark(option.value)}
+          {option.label}
+        </span>
+      )}
+      value={selected ?? null}
+      onChange={(name) =>
+        onQueryChange(
+          setTerms(query, 'collection', name ? [{ operator: isUnsorted(name) ? ':' : '=', value: name }] : []),
+        )
+      }
+    />
   )
 }
 

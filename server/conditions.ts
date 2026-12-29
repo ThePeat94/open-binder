@@ -4,7 +4,8 @@ import { colorMask, normalizeName } from './scryfall.ts'
 
 type Condition = { sql: string; params: (string | number)[] }
 
-const contains = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&')
+const contains = (value: string) => `%${escapeLike(value)}%`
 
 /** `prints` decides whether owning counts for the exact printing or for the card in any printing. */
 export function toCondition(query: string, prints = false): Condition {
@@ -29,8 +30,11 @@ function positiveCondition({ kind, operator, value }: Term, prints: boolean): Co
       const name = normalizeName(value)
       return name ? { sql: '(search_name LIKE ?)', params: [`%${name}%`] } : null
     }
-    case 'type':
-      return allWords('type_line', value)
+    case 'type': {
+      const types = value.split(',').flatMap((words) => allWords('type_line', words) ?? [])
+      if (!types.length) return null
+      return { sql: `(${types.map(({ sql }) => sql).join(' OR ')})`, params: types.flatMap(({ params }) => params) }
+    }
     case 'text':
       return { sql: `(oracle_text LIKE ? ESCAPE '\\')`, params: [contains(value)] }
     case 'color':
@@ -65,7 +69,7 @@ function positiveCondition({ kind, operator, value }: Term, prints: boolean): Co
         sql: `(cards.id IN (SELECT card_id FROM entries JOIN collections ON collections.id = collection_id
                WHERE iif(collection_id = ${UNSORTED}, '${Object.values(UNSORTED_NAME).join(' / ')}', collections.name)
                  LIKE ? ESCAPE '\\'))`,
-        params: [contains(value)],
+        params: [operator === '=' ? escapeLike(value) : contains(value)],
       }
     default:
       return null

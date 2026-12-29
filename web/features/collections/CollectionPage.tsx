@@ -15,6 +15,7 @@ import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
+import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
 import { CollectionMat } from './CollectionMat.tsx'
@@ -81,7 +82,7 @@ export function CollectionPage() {
           <ViewToggle view={view} onChange={(next) => update({ view: next })} />
         </>
       }
-      filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
+      filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} isInCollection />}
       filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
       showResults={t.showCards(formatCards(summary?.cards ?? 0))}
       aside={panel}
@@ -94,6 +95,7 @@ export function CollectionPage() {
         <>
           <CollectionMat collection={collection} collections={collections.data ?? []} />
           <div className={classes.list}>
+            <ActiveFilters query={q} onQueryChange={(next) => update({ q: next })} />
             {hasCards && (
               <ResultToolbar
                 summary={

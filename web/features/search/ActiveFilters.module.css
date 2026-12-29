@@ -1,0 +1,56 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    min-width: 0;
+  }
+}
+
+.filter,
+.clear {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14.5px;
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+}
+
+.filter {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  flex: none;
+  color: var(--muted);
+}
+
+.clear {
+  color: var(--accent);
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

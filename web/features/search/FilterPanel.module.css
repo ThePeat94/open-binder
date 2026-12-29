@@ -1,51 +1,56 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+
 .mana {
   display: flex;
   justify-content: space-between;
+
+  /* Bright until one is chosen, then the others step back. */
+  &:has([aria-pressed="true"]) .pip[aria-pressed="false"]:not(:hover) {
+    opacity: 0.4;
+  }
 }
 
 .pip {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  font-size: 32px;
-  opacity: 0.45;
+  font-size: 31px;
 
   &:hover {
-    opacity: 0.8;
+    box-shadow: 0 0 0 2px var(--line);
   }
 
   &[aria-pressed="true"] {
     box-shadow: 0 0 0 2px var(--ink);
-    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    width: 46px;
+    height: 46px;
+    font-size: 38px;
   }
 }
 
-.rarities {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.rarity {
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--rarity);
-  font-size: 14px;
-
-  &:hover {
-    border-color: var(--rarity);
-  }
-
-  &[aria-pressed="true"] {
-    border-color: var(--rarity);
-    background: color-mix(in srgb, var(--rarity) 18%, transparent);
-    font-weight: 700;
-  }
+.gem {
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  transform: rotate(45deg);
 }
 
 .slider {
   margin: 6px 8px 22px;
+}
+
+.collection {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }

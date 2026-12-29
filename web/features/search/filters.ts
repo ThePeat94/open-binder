@@ -1,5 +1,14 @@
 import { COLORS, type Color, type Format, type Rarity } from '../../../shared/api.ts'
-import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, setTerms } from '../../../shared/query.ts'
+import type { CardType } from '../../../shared/decks.ts'
+import {
+  findTerms,
+  parseColors,
+  parseFormat,
+  parseQuery,
+  parseRarities,
+  setTerms,
+  type Term,
+} from '../../../shared/query.ts'
 
 export const MV_MAX = 10
 
@@ -53,6 +62,40 @@ export const readRarities = (query: string): Rarity[] =>
 export const writeRarities = (query: string, rarities: Rarity[]) =>
   setTerms(query, 'rarity', rarities.length ? [{ value: rarities.join(',') }] : [])
 
+/** The most common ones first. */
+export const MAIN_TYPES = [
+  'creature',
+  'instant',
+  'sorcery',
+  'artifact',
+  'enchantment',
+  'land',
+  'planeswalker',
+  'battle',
+] as const satisfies CardType[]
+export type MainType = (typeof MAIN_TYPES)[number]
+
+export type TypeFilter = {
+  /** The card has one of these. */
+  main: MainType[]
+  /** And all of these, for example "Goblin" and "Legendary". */
+  more: string[]
+}
+
+export function readTypes(query: string): TypeFilter {
+  const values = findTerms(query, 'type').map(({ value }) => value)
+  const asMain = (value: string) => value.toLowerCase().split(',') as MainType[]
+  const position = values.findIndex((value) => asMain(value).every((type) => MAIN_TYPES.includes(type)))
+  return { main: asMain(values[position] ?? '').filter(Boolean), more: values.filter((_, index) => index !== position) }
+}
+
+export const writeTypes = (query: string, { main, more }: TypeFilter) =>
+  setTerms(
+    query,
+    'type',
+    [main.join(','), ...more].filter(Boolean).map((value) => ({ value })),
+  )
+
 export const readFormat = (query: string): Format | null => {
   const term = findTerms(query, 'format')[0]
   return term ? parseFormat(term.value) : null
@@ -68,3 +111,14 @@ export function readOwnership(query: string): Ownership {
 
 export const writeOwnership = (query: string, ownership: Ownership) =>
   setTerms(query, 'is', ownership === 'all' ? [] : [{ value: 'owned', negated: ownership === 'missing' }])
+
+/** Names stay in the search field, and everything else has a label of its own above the results. */
+export const listFilters = (query: string): Term[] =>
+  parseQuery(query).filter(({ kind, negated, problem }) => !problem && (kind !== 'name' || negated))
+
+export const removeTerms = (query: string, terms: Pick<Term, 'start' | 'end'>[]) =>
+  terms
+    .toSorted((a, b) => b.start - a.start)
+    .reduce((rest, { start, end }) => rest.slice(0, start) + rest.slice(end), query)
+    .replace(/\s+/g, ' ')
+    .trim()

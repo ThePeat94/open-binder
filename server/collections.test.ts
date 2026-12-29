@@ -439,6 +439,13 @@ describe('owned cards in the search', () => {
     expect(names(query)).toEqual(expected)
   })
 
+  it('finds collections by a part of their name or exactly', () => {
+    add('elf', { collectionId: createCollection(db, 'Binder').id })
+    add('delver', { collectionId: createCollection(db, 'Red binder').id })
+    expect(names('in:binder')).toHaveLength(2)
+    expect(names('in=binder')).toEqual(['Bloodbraid Elf'])
+  })
+
   it('counts any printing for the card, but only the exact one for printings', () => {
     expect(find('bolt s:lea')[0]?.owned).toBe(4)
     expect(find('bolt -is:owned', { prints: true }).map((card) => card.setCode)).toEqual(['lea'])

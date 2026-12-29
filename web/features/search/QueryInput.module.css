@@ -55,6 +55,7 @@
 
   &::placeholder {
     color: var(--muted);
+    font-family: var(--mantine-font-family);
     opacity: 1;
   }
 
