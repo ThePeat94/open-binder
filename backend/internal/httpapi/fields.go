@@ -38,6 +38,14 @@ func (f field[T]) pointer() *T {
 	return nil
 }
 
+// emptyForNull is for patches, where an empty text means none and nil means that nothing was sent.
+func emptyForNull(text field[*string]) *string {
+	if text.isSet && text.value == nil {
+		return new("")
+	}
+	return text.value
+}
+
 func isOneOf(text field[string], allowed []string) bool {
 	return !text.isSet || slices.Contains(allowed, text.value)
 }

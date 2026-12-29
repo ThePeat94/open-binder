@@ -78,10 +78,7 @@ func Update(ctx context.Context, db store.DB, id int, patch Patch) (Deck, error)
 }
 
 func (p Patch) assertCoverExists(ctx context.Context, db store.DB) error {
-	if p.CoverCardID == nil || *p.CoverCardID == "" {
-		return nil
-	}
-	return cards.AssertExists(ctx, db, *p.CoverCardID)
+	return cards.AssertCoverExists(ctx, db, p.CoverCardID)
 }
 
 func Copy(ctx context.Context, db store.DB, id int, name string) (Deck, error) {

@@ -33,14 +33,13 @@ type Collection struct {
 	Cover *cards.Cover `json:"cover"`
 }
 
-// Patch changes only the fields that are set.
+// Patch changes only the fields that are set. An empty cover card means that the collection has none.
 type Patch struct {
-	Name   *string
-	Color  *string
-	Note   *string
-	Pinned *bool
-	// CoverCardID may point to nil, which chooses the most valuable card.
-	CoverCardID **string
+	Name        *string
+	Color       *string
+	Note        *string
+	Pinned      *bool
+	CoverCardID *string
 }
 
 // Deleted is everything it takes to bring a collection back.
@@ -158,20 +157,14 @@ func Update(ctx context.Context, db store.DB, id int, patch Patch) error {
 				return err
 			}
 		}
-		var cover *string
-		if patch.CoverCardID != nil {
-			cover = *patch.CoverCardID
-		}
-		if cover != nil {
-			if err := cards.AssertExists(ctx, tx, *cover); err != nil {
-				return err
-			}
+		if err := cards.AssertCoverExists(ctx, tx, patch.CoverCardID); err != nil {
+			return err
 		}
 		changed, err := tx.Exec(ctx, `
 			UPDATE collections SET name = coalesce($2, name), color = coalesce($3, color), note = coalesce($4, note),
-			  pinned = coalesce($5, pinned), cover_card_id = CASE WHEN $6 THEN $7 ELSE cover_card_id END
+			  pinned = coalesce($5, pinned), cover_card_id = nullif(coalesce($6, cover_card_id), '')
 			WHERE id = $1`,
-			id, patch.Name, patch.Color, patch.Note, patch.Pinned, patch.CoverCardID != nil, cover)
+			id, patch.Name, patch.Color, patch.Note, patch.Pinned, patch.CoverCardID)
 		if err == nil && changed.RowsAffected() == 0 {
 			return errCollectionGone
 		}

@@ -176,10 +176,13 @@ func ReadCovers(ctx context.Context, db store.DB, ids []string) (map[string]*Cov
 	return covers, rows.Err()
 }
 
-// AssertExists fails for the ID of an unknown card.
-func AssertExists(ctx context.Context, db store.DB, id string) error {
+// AssertCoverExists fails for the ID of an unknown card. An empty one takes the cover away, nil leaves it as it is.
+func AssertCoverExists(ctx context.Context, db store.DB, id *string) error {
+	if id == nil || *id == "" {
+		return nil
+	}
 	var exists bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM cards WHERE id = $1)", id).Scan(&exists); err != nil {
+	if err := db.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM cards WHERE id = $1)", *id).Scan(&exists); err != nil {
 		return err
 	}
 	if !exists {

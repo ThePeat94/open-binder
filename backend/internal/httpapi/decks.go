@@ -60,13 +60,6 @@ func (f *deckFields) patch() decks.Patch {
 	}
 }
 
-func emptyForNull(text field[*string]) *string {
-	if text.isSet && text.value == nil {
-		return new("")
-	}
-	return text.value
-}
-
 func (s *server) listDecks(w http.ResponseWriter, r *http.Request) error {
 	list, err := decks.List(r.Context(), s.DB)
 	if err != nil {

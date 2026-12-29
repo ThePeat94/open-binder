@@ -90,15 +90,14 @@ func TestCover(t *testing.T) {
 		CardID: b.bolt, Name: "Lightning Bolt", Artist: new("Christopher Moeller"),
 		Image: new("https://cards.scryfall.io/display/" + b.bolt + ".webp"), Colors: []string{"R"},
 	})
-	chosen := update(collections.Patch{CoverCardID: new(&b.delver), Note: new("On the shelf"), Pinned: new(true)})
+	chosen := update(collections.Patch{CoverCardID: &b.delver, Note: new("On the shelf"), Pinned: new(true)})
 	equal(t, chosen.Cover.CardID, b.delver)
 	equal(t, []any{chosen.Name, chosen.Note, chosen.Pinned}, []any{"Box", "On the shelf", true})
-	again := update(collections.Patch{CoverCardID: new((*string)(nil))})
+	again := update(collections.Patch{CoverCardID: new("")})
 	equal(t, again.Cover.CardID, b.bolt)
 	equal(t, []any{again.Note, again.Pinned, again.CoverCardID}, []any{"On the shelf", true, (*string)(nil)})
 
-	unknown := "gone"
-	err := collections.Update(t.Context(), b.db, created.ID, collections.Patch{CoverCardID: new(&unknown)})
+	err := collections.Update(t.Context(), b.db, created.ID, collections.Patch{CoverCardID: new("gone")})
 	fails(t, err, "unknownCard")
 	fails(t, collections.Update(t.Context(), b.db, 99, collections.Patch{Note: new("")}), "collectionGone")
 }
@@ -121,7 +120,7 @@ func TestDeleteAndRestore(t *testing.T) {
 	b := newBox(t)
 	id := must(collections.Create(t.Context(), b.db, "Box", "pink")).ID
 	b.create("Newer one")
-	patch := collections.Patch{Note: new("On the shelf"), Pinned: new(true), CoverCardID: new(&b.delver)}
+	patch := collections.Patch{Note: new("On the shelf"), Pinned: new(true), CoverCardID: &b.delver}
 	if err := collections.Update(t.Context(), b.db, id, patch); err != nil {
 		t.Fatal(err)
 	}
