@@ -50,7 +50,7 @@ func Update(ctx context.Context, db store.DB, id int, patch Patch) (Deck, error)
 		if _, err := Find(ctx, tx, id); err != nil {
 			return err
 		}
-		if err := patch.assertCoverExists(ctx, tx); err != nil {
+		if err := cards.AssertCoverExists(ctx, tx, patch.CoverCardID); err != nil {
 			return err
 		}
 		// A deck that is only pinned or archived keeps its place in the list.
@@ -75,10 +75,6 @@ func Update(ctx context.Context, db store.DB, id int, patch Patch) (Deck, error)
 		return err
 	})
 	return deck, err
-}
-
-func (p Patch) assertCoverExists(ctx context.Context, db store.DB) error {
-	return cards.AssertCoverExists(ctx, db, p.CoverCardID)
 }
 
 func Copy(ctx context.Context, db store.DB, id int, name string) (Deck, error) {

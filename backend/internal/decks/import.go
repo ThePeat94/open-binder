@@ -46,7 +46,7 @@ func Create(ctx context.Context, db store.DB, fields Patch, text string) (Create
 	lines := decktext.Parse(text)
 	var created Created
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
-		if err := fields.assertCoverExists(ctx, tx); err != nil {
+		if err := cards.AssertCoverExists(ctx, tx, fields.CoverCardID); err != nil {
 			return err
 		}
 		var err error
