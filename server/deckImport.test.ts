@@ -134,6 +134,17 @@ describe('importing a deck list', () => {
     expect(contents(id)).toEqual(['main 2 Lightning Bolt (lea)'])
   })
 
+  it.each([
+    ['cheap', '', 'clu'],
+    ['already in the deck', '1 Lightning Bolt (LEA)', 'lea'],
+  ])('shows the price of the printing that the search adds when it is %s', (_reason, text, setCode) => {
+    const { id } = create(text)
+    const [shown] = searchCards(db, cardSearchSchema.parse({ q: 'bolt', deck: id, sort: 'price' })).cards
+    changeDeck(db, id, [{ cardId: shown?.id ?? '', section: 'side', quantity: 1 }])
+    const added = getDeck(db, id).list.find(({ section }) => section === 'side')
+    expect(added?.card).toMatchObject({ setCode, price: shown?.price })
+  })
+
   it('creates an empty deck without a list, but none from a list without a known card', () => {
     expect(create('')).toMatchObject({ added: 0, problems: [] })
     expect(() => create('Hello world, how are you?')).toThrow('There is no known card in this text.')

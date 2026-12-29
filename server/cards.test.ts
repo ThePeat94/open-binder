@@ -54,8 +54,15 @@ describe('searchCards', () => {
     expect(names(query)).toEqual(expected)
   })
 
-  it('shows one entry per card with the lowest price and the preferred printing', () => {
+  it('shows one entry per card with the preferred printing', () => {
     expect(search('bolt')).toMatchObject({ total: 1, cards: [{ setCode: 'clu', price: 0.89, printings: 2 }] })
+  })
+
+  it('shows and sorts by the price of the printing in the picture, even if another one is cheaper', () => {
+    db.exec(`UPDATE cards SET eur = 700 WHERE set_code = 'clu'`)
+    expect(search('bolt').cards[0]).toMatchObject({ setCode: 'clu', price: 700 })
+    expect(names('', { sort: 'price', desc: true })[0]).toBe('Lightning Bolt')
+    expect(names('', { sort: 'price' }).at(-1)).toBe('Lightning Bolt')
   })
 
   it('shows every printing on request', () => {
@@ -66,7 +73,7 @@ describe('searchCards', () => {
     expect(search('bolt s:lea').cards[0]).toMatchObject({ setCode: 'lea', price: 412.5 })
   })
 
-  it('ignores the placeholder prices of Summer Magic, unless only that printing is asked for', () => {
+  it('does not show Summer Magic, unless only that printing is asked for', () => {
     db.exec(`UPDATE cards SET set_code = 'sum', eur = 0.02 WHERE set_code = 'clu'`)
     expect(search('bolt').cards[0]?.price).toBe(412.5)
     expect(search('bolt s:sum').cards[0]?.price).toBe(0.02)

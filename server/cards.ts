@@ -6,7 +6,7 @@ import { coverReader } from './cover.ts'
 import { listCardDecks } from './deckNeeds.ts'
 import { NUMBER, numberOrder } from './numberOrder.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
-import { FOR_DECKS, LOWEST_PRICE, PRICE, toFinishes, toSummary } from './summary.ts'
+import { FOR_DECKS, PRICE, toFinishes, toSummary } from './summary.ts'
 import { listCardTags } from './tags.ts'
 
 const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
@@ -16,42 +16,40 @@ const SORT_COLUMN: Record<Exclude<Sort, 'number'>, string> = {
   released: 'released_at',
 }
 
-/** From the newest set the lowest number, because special versions come after the regular ones. */
-const SHOWN_PRINTING = `substr(max(substr(preference, 1, 3) || set_day || printf('%06d', 999999 - ${NUMBER}) || id), -36)`
+/** Summer Magic comes last, since hardly anyone has it and some of its prices are placeholders of 2 cents. */
+const NOT_SUMMER_MAGIC = `(set_code != 'sum')`
 
-const PRINTING_FOR_DECK = `substr(max((id IN (SELECT card_id FROM deck_cards WHERE deck_id = ?)) || ${FOR_DECKS}), -36)`
+/** From the newest set the lowest number, because special versions come after the regular ones. */
+const SHOWN_FIRST = `${NOT_SUMMER_MAGIC} || substr(preference, 1, 3) || set_day || printf('%06d', 999999 - ${NUMBER}) || id`
+
+const FOR_DECK_FIRST = `(id IN (SELECT card_id FROM deck_cards WHERE deck_id = ?)) || ${NOT_SUMMER_MAGIC} || ${FOR_DECKS}`
 
 export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   const { sql, params } = toCondition(search.q, search.prints)
-  const [printing, printingParams] = search.prints
+  const [first, firstParams] = search.prints
     ? ['id', []]
     : search.deck
-      ? [`${PRINTING_FOR_DECK} AS id`, [search.deck]]
-      : [`${SHOWN_PRINTING} AS id`, []]
+      ? [FOR_DECK_FIRST, [search.deck]]
+      : [SHOWN_FIRST, []]
   const order =
     search.sort === 'number'
       ? numberOrder(search.desc)
       : `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name, released_at DESC`
+  // With a single max() in the query, SQLite takes all other columns from the printing it belongs to.
   const matches = db
     .prepare(
       `WITH matches AS (
-         SELECT ${printing}, oracle_id, min(search_name) AS search_name, min(cmc) AS cmc,
-                coalesce(${LOWEST_PRICE}, min(${PRICE})) AS price, max(released_at) AS released_at, count(*) AS printings
+         SELECT max(${first}), id, search_name, cmc, ${PRICE} AS price, released_at, count(*) AS printings
          FROM cards ${search.prints ? '' : 'LEFT JOIN set_days USING (set_code)'}
          WHERE ${sql}
          GROUP BY ${search.prints ? 'id' : 'oracle_id'}
        )
-       SELECT id, price, printings, count(*) OVER () AS total
+       SELECT id, printings, count(*) OVER () AS total
        FROM matches ${search.sort === 'number' ? 'JOIN cards USING (id) LEFT JOIN set_days USING (set_code)' : ''}
        ORDER BY ${order}, id
        LIMIT ? OFFSET ?`,
     )
-    .all(...printingParams, ...params, search.limit, search.offset) as {
-    id: string
-    price: number | null
-    printings: number
-    total: number
-  }[]
+    .all(...firstParams, ...params, search.limit, search.offset) as { id: string; printings: number; total: number }[]
 
   const byId = db.prepare('SELECT * FROM cards WHERE id = ?')
   const ownedCopies = db.prepare(
@@ -60,10 +58,10 @@ export function searchCards(db: DatabaseSync, search: CardSearch): CardPage {
   )
   return {
     total: matches[0]?.total ?? 0,
-    cards: matches.map(({ id, price, printings }) => {
+    cards: matches.map(({ id, printings }) => {
       const card = toSummary(byId.get(id) as CardRow)
       const { owned } = ownedCopies.get(search.prints ? id : card.oracleId) as { owned: number }
-      return { ...card, price, printings, owned }
+      return { ...card, printings, owned }
     }),
   }
 }
