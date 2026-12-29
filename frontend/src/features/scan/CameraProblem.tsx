@@ -13,7 +13,6 @@ type Props = { problem: Problem; onRetry: () => void; results: ScanResults; card
 
 /** Says what to do about it. What was scanned before can still be added to a collection. */
 export function CameraProblem({ problem, onRetry, results, cardPanel }: Props) {
-  const { rows } = results
   const { title, text } = t.problems[problem]
   return (
     <AppFrame title={t.scan} aside={cardPanel.panel}>
@@ -36,20 +35,7 @@ export function CameraProblem({ problem, onRetry, results, cardPanel }: Props) {
             </Button>
           </div>
         </section>
-        {rows.length > 0 && (
-          <SessionList
-            rows={rows}
-            selectedId={cardPanel.selectedId}
-            onOpen={cardPanel.open}
-            onChange={results.changeQuantity}
-            onChoosePrinting={results.choosePrinting}
-            languagesFor={results.languagesFor}
-            onChangeKind={results.changeCopies}
-            onAddTo={results.addTo}
-            isAdding={results.isAdding}
-            onDiscard={results.discard}
-          />
-        )}
+        {results.rows.length > 0 && <SessionList results={results} cardPanel={cardPanel} />}
       </div>
     </AppFrame>
   )

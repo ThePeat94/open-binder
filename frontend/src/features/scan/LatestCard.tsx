@@ -4,23 +4,15 @@ import { useState } from 'react'
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
 import { formatPrice, printingCode } from '../../format.ts'
-import type { Language } from '../../shared/collections.ts'
 import { KindSwitch } from './KindSwitch.tsx'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
-import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow } from './rows.ts'
+import { isPrintingOpen, priceOf, type SessionRow } from './rows.ts'
+import type { ScanResults } from './useScanResults.ts'
 
-type Props = {
-  row: SessionRow | undefined
-  languagesFor: (row: SessionRow) => Language[]
-  onUndo: (row: SessionRow) => void
-  onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
-  onChangeKind: (row: SessionRow, change: Partial<OwnKind>) => void
-  meant: (row: SessionRow) => SessionRow
-}
-
-export function LatestCard({ row, languagesFor, onUndo, onChoosePrinting, onChangeKind, meant }: Props) {
+export function LatestCard({ results }: { results: ScanResults }) {
+  const [row] = results.rows
   const [toggled, setToggled] = useState<SessionRow | null>(null)
   if (!row) return <div role="status" />
   const isUnread = isPrintingOpen(row)
@@ -57,14 +49,23 @@ export function LatestCard({ row, languagesFor, onUndo, onChoosePrinting, onChan
           </Tooltip>
         )}
         <Tooltip label={t.undo}>
-          <UnstyledButton className={classes.action} aria-label={t.undo} onClick={() => onUndo(meant(row))}>
+          <UnstyledButton
+            className={classes.action}
+            aria-label={t.undo}
+            onClick={() => results.undo(results.meant(row))}
+          >
             <IconArrowBackUp size={22} />
           </UnstyledButton>
         </Tooltip>
       </div>
-      {isExpanded && <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, 1)} />}
+      {isExpanded && <PrintingChoice row={row} onChoose={(printing) => results.choosePrinting(row, printing, 1)} />}
       <div className={classes.kind}>
-        <KindSwitch row={row} languages={languagesFor(row)} onChange={onChangeKind} meant={meant} />
+        <KindSwitch
+          row={row}
+          languages={results.languagesFor(row)}
+          onChange={results.changeCopies}
+          meant={results.meant}
+        />
       </div>
     </>
   )

@@ -3,7 +3,6 @@ import { IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { formatPercent } from '../../format.ts'
-import type { Collection } from '../../shared/collections.ts'
 import type { ArtworkStatus } from '../../shared/scan/api.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
@@ -70,22 +69,11 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   const isBeginning = useIsBeginning(camera.state === 'running')
   const progress = artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null
   const notice = error ?? (looksAgain ? t.scanningAgain : progress) ?? (isBeginning && isEmpty ? t.hint : null)
-  const addTo = (collection: Collection) => {
-    results.addTo(collection)
-    if (!isWide) onCloseSheet()
-  }
   const list = cardPanel.panel ?? (
     <SessionList
-      rows={rows}
-      selectedId={cardPanel.selectedId}
-      onOpen={cardPanel.open}
-      onChange={results.changeQuantity}
-      onChoosePrinting={results.choosePrinting}
-      languagesFor={results.languagesFor}
-      onChangeKind={results.changeCopies}
-      onAddTo={addTo}
-      isAdding={results.isAdding}
-      onDiscard={results.discard}
+      results={results}
+      cardPanel={cardPanel}
+      onAdd={isWide ? undefined : onCloseSheet}
       onClose={onCloseSheet}
     />
   )
@@ -112,12 +100,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
         <div className={classes.bottom}>
           {notice && <p className={classes.notice}>{notice}</p>}
-          <CardsBefore
-            rows={question ? rows.slice(0, SMALL_BARS) : rows.slice(1, 1 + SMALL_BARS)}
-            languagesFor={results.languagesFor}
-            onChangeKind={(row, change) => results.changeCopies(row, change)}
-            meant={results.meant}
-          />
+          <CardsBefore rows={question ? rows.slice(0, SMALL_BARS) : rows.slice(1, 1 + SMALL_BARS)} results={results} />
           <div
             className={classes.result}
             data-question={question !== undefined || undefined}
@@ -132,14 +115,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
                 onDismiss={() => results.close(question)}
               />
             ) : (
-              <LatestCard
-                row={rows[0]}
-                languagesFor={results.languagesFor}
-                onUndo={results.undo}
-                onChoosePrinting={results.choosePrinting}
-                onChangeKind={(row, change) => results.changeCopies(row, change)}
-                meant={results.meant}
-              />
+              <LatestCard results={results} />
             )}
           </div>
         </div>

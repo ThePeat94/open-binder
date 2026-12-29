@@ -1,23 +1,21 @@
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
-import type { Language } from '../../shared/collections.ts'
 import classes from './CardsBefore.module.css'
 import { KindSwitch } from './KindSwitch.tsx'
 import { t } from './messages.ts'
-import type { OwnKind, SessionRow } from './rows.ts'
+import type { SessionRow } from './rows.ts'
+import type { ScanResults } from './useScanResults.ts'
 
 type Props = {
   /** The latest card first. It is shown at the bottom, closest to the thumb. */
   rows: SessionRow[]
-  languagesFor: (row: SessionRow, count: number) => Language[]
-  onChangeKind: (row: SessionRow, change: Partial<OwnKind>) => void
-  meant: (row: SessionRow) => SessionRow
+  results: ScanResults
 }
 
 const LANGUAGES_WITH_SPACE = 2
 
 /** Small bars for the cards that have just been scanned, for whoever is slower than the pile. */
-export function CardsBefore({ rows, languagesFor, onChangeKind, meant }: Props) {
+export function CardsBefore({ rows, results }: Props) {
   if (!rows.length) return null
   return (
     <ul className={classes.cards} aria-label={t.cardsBefore}>
@@ -32,9 +30,9 @@ export function CardsBefore({ rows, languagesFor, onChangeKind, meant }: Props) 
           </span>
           <KindSwitch
             row={row}
-            languages={languagesFor(row, LANGUAGES_WITH_SPACE)}
-            onChange={onChangeKind}
-            meant={meant}
+            languages={results.languagesFor(row, LANGUAGES_WITH_SPACE)}
+            onChange={results.changeCopies}
+            meant={results.meant}
             isSmall
           />
         </li>

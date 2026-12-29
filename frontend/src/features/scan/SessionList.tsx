@@ -5,36 +5,35 @@ import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { CONDITION_CODE, FINISH_SHORT, formatCards, formatPrice, fullName, printingCode } from '../../format.ts'
-import type { Collection, Language } from '../../shared/collections.ts'
+import type { Collection } from '../../shared/collections.ts'
+import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { useAddTarget } from '../collections/useAddTarget.ts'
 import { EditRow } from './EditRow.tsx'
 import { t } from './messages.ts'
-import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow, totalsOf } from './rows.ts'
+import { isPrintingOpen, priceOf, type SessionRow, totalsOf } from './rows.ts'
 import classes from './SessionList.module.css'
+import type { ScanResults } from './useScanResults.ts'
 
 type Props = {
-  rows: SessionRow[]
-  selectedId: string
-  onOpen: (cardId: string) => void
-  onChange: (row: SessionRow, quantity: number) => void
-  onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
-  languagesFor: (row: SessionRow) => Language[]
-  onChangeKind: (row: SessionRow, change: Partial<OwnKind>, quantity: number) => void
-  onAddTo: (collection: Collection) => void
-  isAdding: boolean
-  onDiscard: () => void
+  results: ScanResults
+  cardPanel: CardPanelControl
+  /** As soon as a collection is chosen, before the cards are in it. */
+  onAdd?: () => void
   /** For a list that can be closed. */
   onClose?: () => void
 }
 
-export function SessionList(props: Props) {
-  const { rows, selectedId, onOpen, onChange, onChoosePrinting, languagesFor, onChangeKind } = props
-  const { onAddTo, isAdding, onDiscard, onClose } = props
+export function SessionList({ results, cardPanel, onAdd, onClose }: Props) {
+  const { rows, isAdding } = results
   const { cards, value } = totalsOf(rows)
   const target = useAddTarget()
   const [openRow, setOpenRow] = useState<number | null>(null)
   const toggle = ({ id }: SessionRow) => setOpenRow(openRow === id ? null : id)
+  const addTo = (collection: Collection) => {
+    results.addTo(collection)
+    onAdd?.()
+  }
   return (
     <section className={classes.session} aria-label={t.scannedCards}>
       <div className={classes.head}>
@@ -42,7 +41,7 @@ export function SessionList(props: Props) {
           {formatCards(cards)}, {formatPrice(value)}
         </Title>
         {rows.length > 0 && (
-          <Button h={40} variant="subtle" onClick={onDiscard}>
+          <Button h={40} variant="subtle" onClick={results.discard}>
             {t.discardAll}
           </Button>
         )}
@@ -62,7 +61,7 @@ export function SessionList(props: Props) {
               classNames={{ root: classes.addTo, label: classes.target }}
               leftSection={<IconFolderPlus size={18} />}
               loading={isAdding}
-              onClick={() => onAddTo(target)}
+              onClick={() => addTo(target)}
             >
               {t.addTo(target.name)}
             </Button>
@@ -72,7 +71,7 @@ export function SessionList(props: Props) {
             except={target}
             cards={cards}
             loading={isAdding}
-            onChoose={onAddTo}
+            onChoose={addTo}
           >
             {target ? t.addToOther : t.addToCollection}
           </AddToCollection>
@@ -81,11 +80,15 @@ export function SessionList(props: Props) {
       {rows.length === 0 && <Text c="dimmed">{target ? t.emptyListFor(target.name) : t.emptyList}</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
-          <li key={row.id} data-selected={row.card.id === selectedId || undefined}>
+          <li key={row.id} data-selected={row.card.id === cardPanel.selectedId || undefined}>
             <span className={classes.thumb}>
               <CardThumb src={row.card.thumb} />
             </span>
-            <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
+            <UnstyledButton
+              className={classes.card}
+              data-card={row.card.id}
+              onClick={() => cardPanel.open(row.card.id)}
+            >
               <span className={classes.name}>
                 <CardName card={row.card} />
               </span>
@@ -97,7 +100,7 @@ export function SessionList(props: Props) {
               <QuantityStepper
                 value={row.quantity}
                 label={fullName(row.card)}
-                onChange={(quantity) => onChange(row, quantity)}
+                onChange={(quantity) => results.changeQuantity(row, quantity)}
               />
               <UnstyledButton
                 className={classes.edit}
@@ -126,10 +129,10 @@ export function SessionList(props: Props) {
               <div className={classes.editor}>
                 <EditRow
                   row={row}
-                  languages={languagesFor(row)}
-                  onChangeKind={(change, quantity) => onChangeKind(row, change, quantity)}
+                  languages={results.languagesFor(row)}
+                  onChangeKind={(change, quantity) => results.changeCopies(row, change, quantity)}
                   onChoosePrinting={(printing, quantity) => {
-                    onChoosePrinting(row, printing, quantity)
+                    results.choosePrinting(row, printing, quantity)
                     setOpenRow(null)
                   }}
                 />
