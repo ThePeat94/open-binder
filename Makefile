@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help install start phone dev check e2e format setup deploy upload backup restore link
+.PHONY: help install start phone move db setup deploy backup restore link dev dev-server dev-web check check-server check-web e2e format
+
+DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
+APP := cd backend && DATABASE_URL="$(DEV_DB)" DATA_DIR=../data WEB_ROOT=../dist go run ./cmd/deck-tracker
 
 help: ## Show this overview
 	@awk -F ':.*## ' '/^##@/ { printf "\n%s\n", substr($$0, 5) } /^[a-z0-9-]+:.*## / { printf "  make %-9s %s\n", $$1, $$2 }' Makefile
@@ -9,44 +12,62 @@ help: ## Show this overview
 install: ## Install the packages
 	npm ci
 
-start: ## Start the app: http://localhost:4600
-	npm start
+start: db ## Start the app: http://localhost:4600
+	npx vite build
+	$(APP) serve
 
-phone: ## Start the app and open it for the phone on your Wi-Fi
-	npm run phone
+phone: db ## Start the app and open it for the phone on your Wi-Fi
+	npx vite build
+	$(APP) serve --phone
+
+move: db ## Take over the cards from before PostgreSQL: make move file=data/cards.db
+	@test -n "$(file)" || { echo "Which file? make move file=data/cards.db"; exit 1; }
+	@$(APP) move "$(abspath $(file))"
+
+db:
+	@docker compose -f compose.dev.yaml up -d --wait
 
 ##@ On the server
 
-deploy: backup ## Save the collection, then bring the current version to the server
-	@npm run -s server update
+deploy: ## Save the collection, then bring the current version to the server
+	@bash deploy/server.sh deploy
 
 backup: ## Save the collection from the server to data/backups/
-	@npm run -s server backup
+	@bash deploy/server.sh backup
+
+restore: ## Bring back a backup: make restore file=data/backups/….dump
+	@test -n "$(file)" || { echo "Which backup? make restore file=data/backups/….dump"; exit 1; }
+	@bash deploy/server.sh restore "$(file)"
 
 link: ## Show the QR code and the link with the key
-	@npm run -s server link
-
-upload: ## Copy the collection from this computer to the server
-	@npm run -s server upload
-
-restore: ## Bring back a backup: make restore file=data/backups/….db.gz
-	@test -n "$(file)" || { echo "Which backup? make restore file=data/backups/….db.gz"; exit 1; }
-	@npm run -s server upload "$(file)"
+	@bash deploy/server.sh link
 
 setup: ## Set up once: make setup host=name@server domain=cards.example.com
 	@test -n "$(host)" -a -n "$(domain)" || { echo "Usage: make setup host=name@server domain=cards.example.com"; exit 1; }
-	@npm run -s server setup "$(host)" "$(domain)"
+	@bash deploy/server.sh setup "$(host)" "$(domain)"
 
 ##@ Development
 
-dev: ## Start with live reload: http://localhost:4601
+dev: db ## Start with live reload: http://localhost:4601
+	@$(MAKE) -j2 dev-server dev-web
+
+dev-server:
+	$(APP) serve
+
+dev-web:
 	npm run dev
 
-check: ## Check style, types and unit tests
+check: check-server check-web ## Check style, types and unit tests
+
+check-server: db
+	cd backend && test -z "$$(gofmt -l .)" && go vet ./... && TEST_DATABASE_URL="$(DEV_DB)" go test -race ./...
+
+check-web:
 	npm run check
 
-e2e: ## Run the browser tests for desktop and phone
-	npm run e2e
+e2e: db ## Run the browser tests for desktop and phone
+	E2E_DATABASE_URL="$(DEV_DB)" npm run e2e
 
 format: ## Format the code
+	cd backend && gofmt -w .
 	npm run format

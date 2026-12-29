@@ -1,15 +1,16 @@
 [Unit]
 Description=Deck Tracker
-After=network-online.target
-Wants=network-online.target
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
 
 [Service]
 User=deck-tracker
-WorkingDirectory=/opt/deck-tracker/app
-Environment=NODE_ENV=production
-Environment=DB_PATH=/var/lib/deck-tracker/cards.db
+Environment=DATABASE_URL=postgres://deck-tracker@/deck-tracker?host=/var/run/postgresql&port=__DB_PORT__
+Environment=DATA_DIR=/var/lib/deck-tracker
+Environment=WEB_ROOT=/opt/deck-tracker/app/dist
 Environment=PORT=4600
-ExecStart=/opt/deck-tracker/node/bin/node server/main.ts --hosted
+Environment=GOMEMLIMIT=800MiB
+ExecStart=/opt/deck-tracker/app/deck-tracker serve --hosted
 Restart=always
 RestartSec=5
 MemoryMax=1G

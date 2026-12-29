@@ -8,16 +8,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "vite build && node server/main.ts",
-    "phone": "vite build && node server/main.ts --phone",
-    "dev": "concurrently -k -n server,web \"node --watch server/main.ts\" \"vite\"",
+    "dev": "vite",
+    "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc -p .",
     "lint": "biome check .",
     "format": "biome check --write .",
     "check": "npm run lint && npm run typecheck && npm test",
     "e2e": "vite build && playwright test",
-    "server": "bash deploy/server.sh",
     "scan:measure": "node bench/scan/measure.ts"
   },
   "dependencies": {
