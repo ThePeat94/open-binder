@@ -3,6 +3,9 @@
 As of 24 December 2026. Two things are decided: the app is for a circle of friends with invitations, and it runs on its
 own server. Running it on a server without accounts is built ([guide](../server.md)). Accounts and profiles are not.
 
+**Changed on 29 December 2026:** the backend first moves to Go and PostgreSQL ([concept](go-backend.md)). This replaces
+the choice of SQLite below, and libraries for JavaScript are out. Everything else still applies.
+
 ## Summary
 
 - **Goal:** Several people use the same server. Everyone has their own collection and decks and, if they want, a profile

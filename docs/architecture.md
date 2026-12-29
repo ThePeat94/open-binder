@@ -120,4 +120,5 @@ from other sites.
 - **One process:** `node:sqlite` works synchronously, so a slow query holds up all other requests. The fingerprints and
   the status of the jobs are in memory, so a second process would not know about them.
 - **One access key for all:** whoever has the link sees and changes the same collection.
-- **No accounts yet:** there is a [concept](concepts/accounts-and-profiles.md) for them.
+- **No accounts yet:** there is a [concept](concepts/accounts-and-profiles.md) for them. Before that, the backend
+  [moves to Go and PostgreSQL](concepts/go-backend.md).
