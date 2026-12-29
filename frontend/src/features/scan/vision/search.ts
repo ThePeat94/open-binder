@@ -1,11 +1,11 @@
 import { CARD_RATIO, type Point, type Quad, type Rectangle } from '../../../shared/scan/geometry.ts'
 import { type Brightness, differentBits, formatHash, hashArtwork, parseHash } from '../../../shared/scan/hash.ts'
-import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto, toSearchImage } from './locate.ts'
+import { findViews } from './crops.ts'
+import { findPlaces, LARGEST_CARD } from './findPlaces.ts'
+import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto, toSearchImage } from './outline.ts'
 import { isSamePlace, type Place, placeOf } from './place.ts'
-import { findPlaces, LARGEST_CARD } from './places.ts'
 import { createPlan } from './plan.ts'
 import { createSteadyCheck } from './steady.ts'
-import { findViews } from './views.ts'
 import type { Look, View, Wanted } from './vision.ts'
 
 export type Photo = {

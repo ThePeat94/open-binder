@@ -1,6 +1,6 @@
 import type { Quad } from '../../../shared/scan/geometry.ts'
 import { type Brightness, type Hash, hashArtwork } from '../../../shared/scan/hash.ts'
-import { findCards } from './locate.ts'
+import { findCards } from './outline.ts'
 
 const CARDS = 4
 /** Shifts in card widths and zoom: the hash forgives about one percent, the edges are sometimes off by three. */

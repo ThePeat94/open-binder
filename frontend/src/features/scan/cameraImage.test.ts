@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { partOnScreen } from './viewfinder.ts'
+import { partOnScreen } from './cameraImage.ts'
 
 it('knows which part of the camera image is on the screen', () => {
   const phone = { width: 400, height: 800 }
