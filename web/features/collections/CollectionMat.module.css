@@ -11,6 +11,8 @@
   grid-template: "title menu" "numbers numbers" "note note" "actions actions" "credit credit" / minmax(0, 1fr) auto;
   gap: 0 12px;
   align-items: center;
+  /* The filters and an open card take room from the mat, so its own width decides about the sizes. */
+  container-type: inline-size;
   /* For bright art. */
   text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
 
@@ -31,6 +33,7 @@
   min-width: 0;
 
   h1 {
+    display: -webkit-box;
     margin: 0;
     overflow: hidden;
     font-weight: 700;
@@ -38,10 +41,11 @@
     font-family: var(--heading-font);
     line-height: 1.2;
     letter-spacing: -0.01em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 
-    @media (max-width: 48em) {
+    @container (max-width: 560px) {
       font-size: 25px;
     }
   }
@@ -73,7 +77,7 @@
   grid-area: numbers;
   font-size: 18px;
 
-  @media (max-width: 48em) {
+  @container (max-width: 560px) {
     font-size: 16px;
   }
 }
@@ -104,7 +108,7 @@
     flex: 1 0 100%;
   }
 
-  @media (max-width: 48em) {
+  @container (max-width: 560px) {
     gap: 8px;
     margin-top: 12px;
   }
@@ -115,7 +119,7 @@
   justify-self: end;
   overflow: hidden;
   max-width: 100%;
-  margin-bottom: -12px;
+  margin: 8px 0 -12px;
   padding: 1px 8px;
   border-radius: 10px;
   background: rgb(12 16 17 / 45%);
@@ -128,7 +132,7 @@
   display: none;
 }
 
-@media (max-width: 48em) {
+@container (max-width: 560px) {
   .long {
     display: none;
   }
@@ -142,7 +146,7 @@
   }
 }
 
-@media (max-width: 24em) {
+@container (max-width: 300px) {
   .actions [data-position="left"] {
     display: none;
   }
