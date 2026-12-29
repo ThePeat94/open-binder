@@ -1,55 +1,67 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { DatabaseSync } from 'node:sqlite'
 import { test as base, type Page } from '@playwright/test'
-import { buildApp } from '../server/app.ts'
-import { createBackfill } from '../server/backfill.ts'
-import { openDb } from '../server/db.ts'
-import type { Importer } from '../server/import.ts'
-import { createLocalNames } from '../server/localNames.ts'
-import { createArtworkIndex } from '../server/scan/artworks.ts'
-import { insertCards, sampleCards } from '../server/testing/cards.ts'
+import { type App, createApp } from './app.ts'
+import { SAMPLE_CARDS } from './cards.ts'
+import { createDatabase, dropDatabases, startProgram } from './program.ts'
+import { createScryfall } from './scryfall.ts'
+import { offline, startUpstream } from './upstream.ts'
 
-const webRoot = join(import.meta.dirname, '..', 'dist')
+type Options = {
+  /** False for the very first start, before any cards were loaded. */
+  hasCards: boolean
+  /** For the command that starts the program. */
+  args: string[]
+  mtgjson: typeof fetch
+  /** Answers when the program asks for card pictures. */
+  pictures: typeof fetch
+  /** Answers when the program asks for the names of cards in other languages. */
+  names: typeof fetch
+}
 
 type Fixtures = {
-  db: DatabaseSync
-  importer: Importer | undefined
-  mtgjson: typeof fetch
-  /** Answers the server's requests for card pictures. */
-  pictures: typeof fetch
-  /** Answers when the server asks for the names of cards in other languages. */
-  names: typeof fetch
-  baseURL: string
+  database: string
+  /** Where the program keeps the access key. */
+  dataDir: string
+  app: App
 }
 
-const offline: typeof fetch = async () => {
-  throw new TypeError('fetch failed')
-}
-
-/** Every test gets its own server and database. */
-export const test = base.extend<Fixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
-  db: async ({}, use) => {
-    const db = openDb(':memory:')
-    insertCards(db, sampleCards())
-    await use(db)
-    db.close()
-  },
-  importer: undefined,
+/** Every test gets its own program and database. */
+export const test = base.extend<Options & Fixtures>({
+  hasCards: [true, { option: true }],
+  args: [[], { option: true }],
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
   mtgjson: async ({}, use) => use(offline),
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
   pictures: async ({}, use) => use(offline),
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
   names: async ({}, use) => use(offline),
-  baseURL: async ({ db, importer, mtgjson, pictures, names }, use) => {
-    const backfill = createBackfill(db, mtgjson)
-    const artworks = createArtworkIndex(db, pictures, 0)
-    const localNames = createLocalNames(db, names, 0)
-    const app = buildApp({ db, webRoot, backfill, artworks, localNames, ...(importer && { importer }) })
-    await use(await app.listen({ port: 0, host: '127.0.0.1' }))
-    await app.close()
+  database: async ({ hasCards }, use) => {
+    const database = await createDatabase(String(hasCards ? process.env.E2E_WITH_CARDS : process.env.E2E_EMPTY))
+    await use(database)
+    await dropDatabases(database)
   },
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+  dataDir: async ({}, use) => {
+    const directory = await mkdtemp(join(tmpdir(), 'deck-tracker-data-'))
+    await use(directory)
+    await rm(directory, { recursive: true })
+  },
+  app: async ({ database, dataDir, args, mtgjson, pictures, names }, use) => {
+    const scryfall = createScryfall(SAMPLE_CARDS)
+    const upstream = await startUpstream((url, options) => {
+      const { host, pathname } = new URL(String(url))
+      if (host === 'mtgjson.com') return mtgjson(url, options)
+      if (host === 'cards.scryfall.io') return pictures(url, options)
+      return pathname.startsWith('/cards/') ? names(url, options) : scryfall.answer(url, options)
+    })
+    const program = await startProgram({ database, dataDir, args, upstream: upstream.url })
+    await use(createApp(program, scryfall))
+    await program.stop()
+    await upstream.stop()
+  },
+  baseURL: async ({ app }, use) => use(app.address),
   page: async ({ page }, use) => {
     await page.route('https://cards.scryfall.io/**', (route) => route.abort())
     await use(page)

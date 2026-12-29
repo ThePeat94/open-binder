@@ -1,9 +1,8 @@
 import sharp from 'sharp'
 import { type CardSpec, drawCard, drawThumb, makeCard } from '../bench/scan/card.ts'
 import { DIFFICULTIES, takePhoto } from '../bench/scan/scene.ts'
-import type { ScryfallCard } from '../server/scryfall.ts'
-import { scryfallCard } from '../server/testing/cards.ts'
 import type { Pixels } from '../shared/scan/hash.ts'
+import { type ScryfallCard, scryfallCard } from './cards.ts'
 
 export const encode = ({ data, width, height }: Pixels) => sharp(data, { raw: { width, height, channels: 4 } })
 
@@ -25,16 +24,19 @@ export function madeUpCard(seed: number, overrides: Partial<ScryfallCard> = {}):
   })
 }
 
+const drawPicture = async (seed: number) =>
+  encode(await drawThumb(await drawCard(makeCard(seed))))
+    .webp()
+    .toBuffer()
+
+const pictures = new Map<number, ReturnType<typeof drawPicture>>()
+
 /** Stands in for Scryfall's picture server. */
 export const madeUpPictures: typeof fetch = async (url) => {
   const seed = Number(/(\d+)\.webp$/.exec(String(url))?.[1])
-  return new Response(
-    new Uint8Array(
-      await encode(await drawThumb(await drawCard(makeCard(seed))))
-        .webp()
-        .toBuffer(),
-    ),
-  )
+  const picture = pictures.get(seed) ?? drawPicture(seed)
+  pictures.set(seed, picture)
+  return new Response(new Uint8Array(await picture))
 }
 
 export async function photoOf(card: CardSpec | null, seed: number): Promise<Buffer> {

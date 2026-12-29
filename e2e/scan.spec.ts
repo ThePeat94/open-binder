@@ -1,6 +1,4 @@
-import { createArtworkIndex } from '../server/scan/artworks.ts'
-import { insertCards } from '../server/testing/cards.ts'
-import { madeUpCard, madeUpPictures } from './cardPictures.ts'
+import { madeUpCard } from './cardPictures.ts'
 import { testWithFilm } from './film.ts'
 import { expect, goTo, panel } from './fixtures.ts'
 
@@ -19,10 +17,10 @@ const test = testWithFilm([
 
 test('reads the card pictures once, then collects every card in front of the camera once', async ({
   page,
-  db,
+  app,
   isMobile,
 }) => {
-  insertCards(db, [
+  await app.addCards([
     madeUpCard(BORDERLESS),
     madeUpCard(MODERN),
     madeUpCard(MODERN, { set: 'abc', collector_number: '12', released_at: '2024-01-01' }),
@@ -44,15 +42,14 @@ test('reads the card pictures once, then collects every card in front of the cam
   await page.getByRole('button', { name: '3 cards scanned' }).click()
   const list = page.getByRole('region', { name: 'Scanned cards' })
   await expect(list.getByRole('heading', { name: '3 cards, €4.50' })).toBeVisible()
-  const added = () =>
-    db
-      .prepare(
-        `SELECT collections.name AS place, cards.name, set_code, quantity
-         FROM entries JOIN cards ON cards.id = card_id JOIN collections ON collections.id = collection_id
-         ORDER BY cards.name`,
-      )
-      .all()
-  expect(added()).toEqual([])
+  const added = async () =>
+    (await app.entries()).map(({ collectionName, card, quantity }) => ({
+      place: collectionName,
+      name: card.name,
+      set: card.setCode,
+      quantity,
+    }))
+  expect(await added()).toEqual([])
 
   await list.getByRole('button', { name: 'Add to a collection' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add 3 cards' })
@@ -61,23 +58,23 @@ test('reads the card pictures once, then collects every card in front of the cam
   await expect(page.getByText('Added 3 cards to “Binder”')).toBeVisible()
   await expect(page.getByRole('button', { name: '0 cards scanned' })).toBeVisible()
   await expect(list).toBeVisible({ visible: !isMobile })
-  expect(added()).toEqual([
-    { place: 'Binder', name: 'Fenel Nortor', set_code: '3mp', quantity: 1 },
-    { place: 'Binder', name: 'Halosul Halnor', set_code: '1xk', quantity: 1 },
-    { place: 'Binder', name: 'Ossardra Elquil', set_code: 'vc2', quantity: 1 },
+  expect(await added()).toEqual([
+    { place: 'Binder', name: 'Fenel Nortor', set: '3mp', quantity: 1 },
+    { place: 'Binder', name: 'Halosul Halnor', set: '1xk', quantity: 1 },
+    { place: 'Binder', name: 'Ossardra Elquil', set: 'vc2', quantity: 1 },
   ])
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: '3 cards scanned' })).toBeVisible()
-  expect(added()).toEqual([])
+  expect(await added()).toEqual([])
   if (isMobile) await page.getByRole('button', { name: '3 cards scanned' }).click()
   await list.getByText('Halosul Halnor').click()
   await expect(panel(page).getByRole('heading', { name: 'Halosul Halnor' })).toBeVisible()
 })
 
-test('fills the screen and closes one thing after another when going back', async ({ page, db, isMobile }) => {
-  insertCards(db, [madeUpCard(UNSEEN)])
-  await createArtworkIndex(db, madeUpPictures).run()
+test('fills the screen and closes one thing after another when going back', async ({ page, app, isMobile }) => {
+  await app.addCards([madeUpCard(UNSEEN)])
+  await app.readPictures()
   await page.goto('/sets')
   await goTo(page, 'Scan')
   const hint = page.getByText('Put a card anywhere in front of the camera.')
@@ -118,17 +115,17 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect.poll(isWithoutBars).toBe(false)
 })
 
-test('closes to the collection when the scanner was the first page', async ({ page, db }) => {
-  insertCards(db, [madeUpCard(UNSEEN)])
-  await createArtworkIndex(db, madeUpPictures).run()
+test('closes to the collection when the scanner was the first page', async ({ page, app }) => {
+  await app.addCards([madeUpCard(UNSEEN)])
+  await app.readPictures()
   await page.goto('/scan')
   await page.getByRole('button', { name: 'Close scanner' }).click()
   await expect(page).toHaveURL(/\/collections$/)
 })
 
-test('switches the light of the camera when it has one', async ({ page, db }) => {
-  insertCards(db, [madeUpCard(UNSEEN)])
-  await createArtworkIndex(db, madeUpPictures).run()
+test('switches the light of the camera when it has one', async ({ page, app }) => {
+  await app.addCards([madeUpCard(UNSEEN)])
+  await app.readPictures()
   await page.addInitScript(() => {
     MediaStreamTrack.prototype.getCapabilities = () => ({ torch: true }) as MediaTrackCapabilities
     MediaStreamTrack.prototype.applyConstraints = async (constraints) => console.log(JSON.stringify(constraints))

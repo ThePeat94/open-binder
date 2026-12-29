@@ -1,4 +1,3 @@
-import { createCollection } from '../server/collections.ts'
 import { expect, goTo, inMain, panel, test } from './fixtures.ts'
 
 test('leads to the first cards and then shows what is there', async ({ page }) => {
@@ -20,10 +19,9 @@ test('leads to the first cards and then shows what is there', async ({ page }) =
   await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
 })
 
-test('shows what is pinned beside the pages', async ({ page, isMobile, request, baseURL }) => {
+test('shows what is pinned beside the pages', async ({ page, app, isMobile }) => {
   test.skip(isMobile, 'phones have no room for it')
-  const { id } = await (await request.post(`${baseURL}/api/collections`, { data: { name: 'Binder' } })).json()
-  await request.patch(`${baseURL}/api/collections/${id}`, { data: { pinned: true } })
+  const id = await app.createCollection('Binder', { pinned: true })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/decks')
   await page.getByRole('navigation', { name: 'Pinned' }).getByRole('link', { name: 'Binder' }).click()
@@ -41,8 +39,8 @@ test('offers a way out when a page breaks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Your first deck' })).toBeVisible()
 })
 
-test('names the open page in the title of the window', async ({ page, db }) => {
-  const { id } = createCollection(db, 'Binder')
+test('names the open page in the title of the window', async ({ page, app }) => {
+  const id = await app.createCollection('Binder')
   await page.goto(`/collections/${id}`)
   await expect(page).toHaveTitle('Binder – Deck Tracker')
   await goTo(page, 'Cards')

@@ -1,29 +1,18 @@
-import type { DatabaseSync } from 'node:sqlite'
 import type { Locator, Page } from '@playwright/test'
-import { addEntry, createCollection, updateCollection } from '../server/collections.ts'
-import { changeDeck, createDeck } from '../server/decks.ts'
-import { changeTags, listTags } from '../server/tags.ts'
-import { insertCards, scryfallCard } from '../server/testing/cards.ts'
-import { type NewEntry, newEntrySchema, UNSORTED } from '../shared/collections.ts'
+import { type NewEntry, UNSORTED } from '../shared/collections.ts'
+import type { App } from './app.ts'
+import { SAMPLE_CARDS, type ScryfallCard, scryfallCard } from './cards.ts'
 import { expect, inMain, panel, search, test } from './fixtures.ts'
 
-const add = (db: DatabaseSync, name: string, input: Partial<NewEntry> = {}) => {
-  const { id } = db.prepare('SELECT id FROM cards WHERE name = ? ORDER BY released_at DESC').get(name) as { id: string }
-  return addEntry(db, newEntrySchema.parse({ cardId: id, ...input }))
-}
-
 /** One entry each for `count` cards from "Card 0" on, added in this order. */
-const addMany = (db: DatabaseSync, count: number, input: Partial<NewEntry> = {}) => {
+const addMany = async (app: App, count: number, input: Partial<NewEntry> = {}) => {
   const cards = Array.from({ length: count }, (_, index) => scryfallCard({ name: `Card ${index}` }))
-  insertCards(db, cards)
-  for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id, ...input }))
+  await app.addCards(cards)
+  for (const card of cards) await app.add(card, input)
 }
 
 const PICTURE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" fill="#775"/></svg>'
-
-const allEntries = (db: DatabaseSync) => db.prepare('SELECT * FROM entries ORDER BY card_id, finish').all()
-const withoutId = (entries: ReturnType<typeof allEntries>) => entries.map(({ id: _, ...entry }) => entry)
 
 const card = (page: Page, name: RegExp) => page.getByRole('button', { name })
 const mark = (page: Page, name: RegExp) => page.getByRole('checkbox', { name })
@@ -46,7 +35,7 @@ async function touch(page: Page, target: Locator, { forMs, moveBy = 0 }: { forMs
   await session.detach()
 }
 
-test('selects cards by holding one and brings removed cards back', async ({ page, db, isMobile }) => {
+test('selects cards by holding one and brings removed cards back', async ({ page, app, isMobile }) => {
   test.skip(!isMobile, 'needs a touch screen')
   await page.route('https://cards.scryfall.io/**', (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: PICTURE }),
@@ -56,11 +45,11 @@ test('selects cards by holding one and brings removed cards back', async ({ page
       setTimeout(() => sessionStorage.setItem('menu', `${!event.defaultPrevented}`)),
     )
   })
-  add(db, 'Lightning Bolt', { quantity: 3 })
-  add(db, 'Sol Ring', { quantity: 2, finish: 'foil', language: 'de', condition: 'played' })
-  add(db, 'Bloodbraid Elf')
-  db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
-  const before = allEntries(db)
+  const before = await app.addLongAgo([
+    ['Lightning Bolt', { quantity: 3 }],
+    ['Sol Ring', { quantity: 2, finish: 'foil', language: 'de', condition: 'played' }],
+    ['Bloodbraid Elf'],
+  ])
 
   await page.goto('/collections')
   await page.getByRole('link', { name: /All cards/ }).tap()
@@ -81,16 +70,16 @@ test('selects cards by holding one and brings removed cards back', async ({ page
   await expect(inMain(page, '1 card, €0.35')).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).tap()
   await expect(card(page, /3× Lightning Bolt/)).toBeVisible()
-  expect(withoutId(allEntries(db))).toEqual(withoutId(before))
+  expect(await app.removeAll()).toEqual(before)
 })
 
 test('does not select while scrolling, and the back button ends the selection first', async ({
   page,
-  db,
+  app,
   isMobile,
 }) => {
   test.skip(!isMobile, 'needs a touch screen')
-  addMany(db, 60)
+  await addMany(app, 60)
   await page.goto('/collections')
   await page.getByRole('link', { name: /All cards/ }).tap()
   await touch(page, card(page, /Card 50\b/), { forMs: 700, moveBy: -60 })
@@ -108,9 +97,9 @@ test('does not select while scrolling, and the back button ends the selection fi
   await expect(page).toHaveURL(/\/collections$/)
 })
 
-test('selects everything that matches the search, also what is not loaded yet', async ({ page, db }) => {
-  addMany(db, 150, { quantity: 2 })
-  add(db, 'Sol Ring')
+test('selects everything that matches the search, also what is not loaded yet', async ({ page, app }) => {
+  await addMany(app, 150, { quantity: 2 })
+  await app.add('Sol Ring')
   await page.goto('/collections/all?q=card')
   await page.getByRole('button', { name: 'Select cards' }).click()
   await isSelected(page, '0 cards')
@@ -130,16 +119,16 @@ test('selects everything that matches the search, also what is not loaded yet', 
   await bar(page).getByRole('button', { name: 'Remove' }).click()
   await question.getByRole('button', { name: 'Remove cards' }).click()
   await expect(page.getByText('Removed 299 cards')).toBeVisible()
-  expect(allEntries(db)).toHaveLength(1)
+  expect(await app.copies()).toHaveLength(1)
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(card(page, /Sol Ring/)).toBeVisible()
-  expect(allEntries(db)).toHaveLength(151)
+  expect(await app.copies()).toHaveLength(151)
 })
 
-test('selects by holding with the mouse, and Escape leaves the open card alone', async ({ page, db, isMobile }) => {
+test('selects by holding with the mouse, and Escape leaves the open card alone', async ({ page, app, isMobile }) => {
   test.skip(isMobile, 'needs a mouse')
-  addMany(db, 3)
+  await addMany(app, 3)
   await page.goto('/collections/all')
   await card(page, /Card 0\b/).click()
   await expect(panel(page)).toBeVisible()
@@ -157,10 +146,10 @@ test('selects by holding with the mouse, and Escape leaves the open card alone',
   await expect(panel(page)).toBeHidden()
 })
 
-test('ends the selection when another collection opens', async ({ page, db, isMobile }) => {
+test('ends the selection when another collection opens', async ({ page, app, isMobile }) => {
   test.skip(isMobile, 'phones have no sidebar')
-  add(db, 'Lightning Bolt')
-  updateCollection(db, createCollection(db, 'Binder').id, { pinned: true })
+  await app.add('Lightning Bolt')
+  await app.createCollection('Binder', { pinned: true })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/collections/0')
   await page.getByRole('button', { name: 'Select cards' }).click()
@@ -171,9 +160,9 @@ test('ends the selection when another collection opens', async ({ page, db, isMo
   await expect(bar(page)).toBeHidden()
 })
 
-test('selects rows of the table with the keyboard', async ({ page, db, isMobile }) => {
+test('selects rows of the table with the keyboard', async ({ page, app, isMobile }) => {
   test.skip(isMobile, 'needs a keyboard')
-  addMany(db, 8)
+  await addMany(app, 8)
   await page.goto('/collections/0?view=table&sort=name&desc=false')
   await page.getByRole('button', { name: 'Select cards' }).focus()
   await page.keyboard.press('Enter')
@@ -197,8 +186,8 @@ test('selects rows of the table with the keyboard', async ({ page, db, isMobile 
   await expect(panel(page)).toBeVisible()
 })
 
-test('keeps the selection when the server does not answer', async ({ page, db }) => {
-  add(db, 'Sol Ring', { quantity: 2 })
+test('keeps the selection when the server does not answer', async ({ page, app }) => {
+  await app.add('Sol Ring', { quantity: 2 })
   await page.goto('/collections/all')
   await page.getByRole('button', { name: 'Select cards' }).click()
   await mark(page, /Sol Ring/).click()
@@ -208,12 +197,13 @@ test('keeps the selection when the server does not answer', async ({ page, db })
   await isSelected(page, '2 cards')
 })
 
-test('moves cards to another collection and back', async ({ page, db }) => {
-  const binder = createCollection(db, 'Binder')
-  add(db, 'Lightning Bolt', { quantity: 3, collectionId: binder.id })
-  add(db, 'Sol Ring', { quantity: 2, collectionId: UNSORTED })
-  db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
-  const before = allEntries(db)
+test('moves cards to another collection and back', async ({ page, app }) => {
+  const binder = await app.createCollection('Binder')
+  const before = await app.addLongAgo([
+    ['Lightning Bolt', { quantity: 3, collectionId: binder }],
+    ['Sol Ring', { quantity: 2, collectionId: UNSORTED }],
+  ])
+  const places = async () => (await app.copies()).map(({ collectionId }) => collectionId)
   await page.goto('/collections')
   await page.getByRole('link', { name: /All cards/ }).click()
   await page.getByRole('button', { name: 'Select cards' }).click()
@@ -234,19 +224,21 @@ test('moves cards to another collection and back', async ({ page, db }) => {
     .click()
   await expect(page.getByText('Moved 2 cards to “Binder”')).toBeVisible()
   await expect(bar(page)).toBeHidden()
-  expect(db.prepare('SELECT DISTINCT collection_id AS id FROM entries').all()).toEqual([{ id: binder.id }])
+  expect(await places()).toEqual([binder, binder])
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect.poll(() => withoutId(allEntries(db))).toEqual(withoutId(before))
+  await expect.poll(places).toEqual([binder, UNSORTED])
+  expect(await app.removeAll()).toEqual(before)
 })
 
-test('moves only some copies of a card, and changes only some of them', async ({ page, db }) => {
-  createCollection(db, 'Binder')
-  add(db, 'Sol Ring', { quantity: 4, collectionId: UNSORTED })
-  const copies = () =>
-    db
-      .prepare('SELECT collection_id AS id, condition, quantity FROM entries ORDER BY collection_id, condition')
-      .all()
-      .map(({ id, condition, quantity }) => `${quantity} ${id === UNSORTED ? 'unsorted' : 'binder'} ${condition}`)
+test('moves only some copies of a card, and changes only some of them', async ({ page, app }) => {
+  await app.createCollection('Binder')
+  await app.add('Sol Ring', { quantity: 4, collectionId: UNSORTED })
+  const copies = async () =>
+    (await app.copies())
+      .toSorted((one, other) => one.collectionId - other.collectionId || one.condition.localeCompare(other.condition))
+      .map(({ collectionId, condition, quantity }) => {
+        return `${quantity} ${collectionId === UNSORTED ? 'unsorted' : 'binder'} ${condition}`
+      })
 
   await page.goto('/collections/all')
   await page.getByRole('button', { name: 'Select cards' }).click()
@@ -261,7 +253,7 @@ test('moves only some copies of a card, and changes only some of them', async ({
   await dialog.getByRole('button', { name: /Binder/ }).click()
   await expect(page.getByText('Moved 1 card to “Binder”')).toBeVisible()
   await expect(bar(page)).toBeHidden()
-  expect(copies()).toEqual(['3 unsorted near_mint', '1 binder near_mint'])
+  expect(await copies()).toEqual(['3 unsorted near_mint', '1 binder near_mint'])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(copies).toEqual(['4 unsorted near_mint'])
 
@@ -274,18 +266,18 @@ test('moves only some copies of a card, and changes only some of them', async ({
     await expect(page.getByRole('combobox', { name: field })).toBeHidden()
   }
   await change('Condition', 'Played')
-  expect(copies()).toEqual(['1 unsorted near_mint', '3 unsorted played'])
+  expect(await copies()).toEqual(['1 unsorted near_mint', '3 unsorted played'])
   await expect(panel(page).getByRole('button', { name: 'Edit entry' })).toHaveCount(2)
   await change('Collection', 'Binder')
-  expect(copies()).toEqual(['1 unsorted near_mint', '1 unsorted played', '2 binder played'])
+  expect(await copies()).toEqual(['1 unsorted near_mint', '1 unsorted played', '2 binder played'])
 })
 
-test('tags many cards at once and takes that back', async ({ page, db }) => {
-  const { cardId } = add(db, 'Sol Ring', { quantity: 3 })
-  add(db, 'Lightning Bolt')
-  add(db, 'Bloodbraid Elf')
-  changeTags(db, [{ tag: 'Lent to Anna', isSet: true, cardIds: [cardId] }])
-  const tags = () => listTags(db).map(({ name, cards }) => `${name}: ${cards}`)
+test('tags many cards at once and takes that back', async ({ page, app }) => {
+  const { cardId } = await app.add('Sol Ring', { quantity: 3 })
+  await app.add('Lightning Bolt')
+  await app.add('Bloodbraid Elf')
+  await app.changeTags([{ tag: 'Lent to Anna', isSet: true, cardIds: [cardId] }])
+  const tags = async () => (await app.tags()).map(({ name, cards }) => `${name}: ${cards}`)
 
   await page.goto('/collections/all')
   await page.getByRole('button', { name: 'Select cards' }).click()
@@ -303,19 +295,22 @@ test('tags many cards at once and takes that back', async ({ page, db }) => {
   await expect(page.getByText('Changed the tags of 4 cards')).toBeVisible()
   await expect(dialog).toBeHidden()
   await isSelected(page, '4 cards')
-  expect(tags()).toEqual(['For sale: 4'])
+  expect(await tags()).toEqual(['For sale: 4'])
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(tags).toEqual(['Lent to Anna: 3'])
 })
 
-test('copies into a deck only what its format allows', async ({ page, db }) => {
-  const deck = createDeck(db, { name: 'Burn', format: 'modern' })
-  const bolts = db.prepare("SELECT id FROM cards WHERE name = 'Lightning Bolt' ORDER BY released_at").all()
-  changeDeck(db, deck.id, [{ cardId: String(bolts[0]?.id), section: 'side', quantity: 1 }])
-  add(db, 'Lightning Bolt', { quantity: 6 })
-  add(db, 'Bloodbraid Elf', { quantity: 2 })
-  const inDeck = () => db.prepare('SELECT section, quantity FROM deck_cards ORDER BY section, quantity').all()
+test('copies into a deck only what its format allows', async ({ page, app }) => {
+  const deck = await app.createDeck({ name: 'Burn', format: 'modern' })
+  const oldBolt = SAMPLE_CARDS.find(({ set }) => set === 'lea') as ScryfallCard
+  await app.changeDeck(deck, [{ cardId: oldBolt.id, section: 'side', quantity: 1 }])
+  await app.add('Lightning Bolt', { quantity: 6 })
+  await app.add('Bloodbraid Elf', { quantity: 2 })
+  const inDeck = async () =>
+    (await app.deck(deck)).list
+      .map(({ section, quantity }) => ({ section, quantity }))
+      .toSorted((one, other) => one.section.localeCompare(other.section) || one.quantity - other.quantity)
 
   await page.goto('/collections/all')
   await page.getByRole('button', { name: 'Select cards' }).click()
@@ -327,7 +322,7 @@ test('copies into a deck only what its format allows', async ({ page, db }) => {
   const message = 'Copied 5 cards to “Burn”. Left out 3 cards, because Modern allows no more copies.'
   await expect(page.getByText(message)).toBeVisible()
   await isSelected(page, '8 cards')
-  expect(inDeck()).toEqual([
+  expect(await inDeck()).toEqual([
     { section: 'main', quantity: 2 },
     { section: 'main', quantity: 3 },
     { section: 'side', quantity: 1 },

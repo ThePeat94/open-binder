@@ -1,9 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { addEntry, createCollection as insertCollection, updateCollection } from '../server/collections.ts'
-import { importList } from '../server/listImport.ts'
-import { changeTags } from '../server/tags.ts'
-import { insertCards, scryfallCard } from '../server/testing/cards.ts'
-import { newEntrySchema } from '../shared/collections.ts'
+import { scryfallCard } from './cards.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 /** The names stand on the tiles, and a second time beside the ring with the shares. */
@@ -55,10 +51,9 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await expect(page.getByRole('main').getByText(/^9 cards/)).toBeVisible()
 })
 
-test('opens a collection as pictures and keeps the table once it is chosen', async ({ page, db }) => {
-  const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
-  addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))
-  addEntry(db, newEntrySchema.parse({ ...card, finish: 'foil', language: 'de', condition: 'played' }))
+test('opens a collection as pictures and keeps the table once it is chosen', async ({ page, app }) => {
+  await app.add('Sol Ring', { quantity: 3 })
+  await app.add('Sol Ring', { finish: 'foil', language: 'de', condition: 'played' })
   await page.goto('/collections')
   await page.getByRole('link', { name: /All cards/ }).click()
   await expect(page.getByRole('button', { name: /3× Sol Ring €1\.10 Unsorted$/ })).toBeVisible()
@@ -79,11 +74,11 @@ test('opens a collection as pictures and keeps the table once it is chosen', asy
   await expect(page.getByRole('table')).toBeHidden()
 })
 
-test('stays at the same card in a long collection when it opens and closes', async ({ page, db }) => {
+test('stays at the same card in a long collection when it opens and closes', async ({ page, app }) => {
   const cards = Array.from({ length: 60 }, (_, index) => scryfallCard({ name: `Card ${index}` }))
-  insertCards(db, cards)
-  for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id }))
-  addEntry(db, newEntrySchema.parse({ cardId: cards[20]?.id, finish: 'foil' }))
+  await app.addCards(cards)
+  for (const card of cards) await app.add(card)
+  await app.add('Card 20', { finish: 'foil' })
 
   for (const view of ['', '&view=table']) {
     await page.goto(`/collections/0?sort=name${view}`)
@@ -97,13 +92,13 @@ test('stays at the same card in a long collection when it opens and closes', asy
   }
 })
 
-test('sorts into groups with a heading that counts all of their cards', async ({ page, db }) => {
+test('sorts into groups with a heading that counts all of their cards', async ({ page, app }) => {
   const cards = [
     ...Array.from({ length: 70 }, (_, index) => scryfallCard({ name: `Bear ${index}`, type_line: 'Creature — Bear' })),
     scryfallCard({ name: 'Forest', type_line: 'Basic Land — Forest' }),
   ]
-  insertCards(db, cards)
-  for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id, quantity: 2 }))
+  await app.addCards(cards)
+  for (const card of cards) await app.add(card, { quantity: 2 })
   await page.goto('/collections/all')
   await page.getByRole('combobox', { name: 'Sort by' }).click()
   await page.getByRole('option', { name: 'Card type' }).click()
@@ -119,8 +114,8 @@ test('sorts into groups with a heading that counts all of their cards', async ({
   await expect(page.getByRole('rowheader')).toHaveText(['Lands2 cards'])
 })
 
-test('keeps the headings of the old order until the new one is there', async ({ page, db }) => {
-  addEntry(db, newEntrySchema.parse(db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()))
+test('keeps the headings of the old order until the new one is there', async ({ page, app }) => {
+  await app.add('Sol Ring')
   let answer = () => {}
   const isAnswered = new Promise<void>((resolve) => {
     answer = resolve
@@ -140,9 +135,8 @@ test('keeps the headings of the old order until the new one is there', async ({ 
   await expect(headings).toHaveText(['Mana value 11 card'])
 })
 
-test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {
-  const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
-  addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))
+test('adds all unsorted cards to a new collection and takes that back', async ({ page, app }) => {
+  await app.add('Sol Ring', { quantity: 3 })
   await page.goto('/collections')
   await page.getByRole('link', { name: /Unsorted/ }).click()
   await page.getByRole('button', { name: 'Add all to a collection' }).click()
@@ -161,15 +155,10 @@ test('adds all unsorted cards to a new collection and takes that back', async ({
   await expect(page.getByRole('link', { name: /Unsorted/ })).toBeHidden()
 })
 
-test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
+test('creates, edits, pins and deletes a collection', async ({ page, app }) => {
   await createCollection(page, 'Binder')
-  const chosen = (name: string) => {
-    const card = db.prepare('SELECT id FROM cards WHERE name = ?').get(name) as { id: string }
-    addEntry(db, newEntrySchema.parse({ cardId: card.id }))
-    return card.id
-  }
-  chosen('Sol Ring')
-  const elf = chosen('Bloodbraid Elf')
+  await app.add('Sol Ring')
+  const { cardId: elf } = await app.add('Bloodbraid Elf')
 
   await page.reload()
   await page.getByRole('button', { name: 'Actions for “Binder”' }).click()
@@ -184,13 +173,12 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Red binder' })).toBeVisible()
-  expect(
-    db.prepare('SELECT name, color, note, pinned, cover_card_id AS cover FROM collections WHERE id > 0').get(),
-  ).toEqual({ name: 'Red binder', color: 'red', note: 'On the shelf', pinned: 1, cover: elf })
+  const changed = { name: 'Red binder', color: 'red', note: 'On the shelf', pinned: true, coverCardId: elf }
+  expect(await app.collections()).toMatchObject([changed])
 
   await page.getByRole('button', { name: 'Actions for “Red binder”' }).click()
   await page.getByRole('menuitem', { name: 'Unpin' }).click()
-  await expect.poll(() => db.prepare('SELECT pinned FROM collections WHERE id > 0').get()).toEqual({ pinned: 0 })
+  await expect.poll(app.collections).toMatchObject([{ pinned: false }])
   await page.getByRole('button', { name: 'Actions for “Red binder”' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   const question = page.getByRole('dialog', { name: 'Delete “Red binder”?' })
@@ -210,16 +198,18 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   await question.getByRole('radio', { name: 'Delete the cards too' }).click()
   await question.getByRole('button', { name: 'Delete collection' }).click()
   await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
-  expect(db.prepare('SELECT * FROM entries').all()).toEqual([])
+  expect(await app.copies()).toEqual([])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(tile(page, 'Red binder')).toContainText('2 cards')
 })
 
-test('shows the note and the cover of a collection and adds the cards found from there to it', async ({ page, db }) => {
+test('shows the note and the cover of a collection and adds the cards found from there to it', async ({
+  page,
+  app,
+}) => {
   const printing = scryfallCard({ name: 'Elvish Mystic', artist: 'Wesley Burt' })
-  insertCards(db, [printing])
-  const { id } = insertCollection(db, 'Binder')
-  updateCollection(db, id, { note: 'On the shelf', coverCardId: printing.id })
+  await app.addCards([printing])
+  const id = await app.createCollection('Binder', { note: 'On the shelf', coverCardId: printing.id })
   await page.goto(`/collections/${id}`)
   await expect(inMain(page, 'On the shelf')).toBeVisible()
   await expect(inMain(page, 'Art: Wesley Burt')).toBeVisible()
@@ -246,9 +236,9 @@ test('shows the note and the cover of a collection and adds the cards found from
   await expect(page.getByRole('button', { name: 'Adds to Binder' })).toBeVisible()
 })
 
-test('adds to the chosen collection even before the collections have loaded', async ({ page, db }) => {
-  insertCollection(db, 'Older one')
-  const { id } = insertCollection(db, 'Binder')
+test('adds to the chosen collection even before the collections have loaded', async ({ page, app }) => {
+  await app.createCollection('Older one')
+  const id = await app.createCollection('Binder')
   await page.goto(`/collections/${id}`)
   await page.getByRole('link', { name: 'Find cards' }).click()
   let answer = () => {}
@@ -282,15 +272,13 @@ const chooseManaBoxFile = async (page: Page) => {
   await expect(importDialog(page).getByText('9 cards from ManaBox')).toBeVisible()
 }
 
-test('finds, sorts and pins collections', async ({ page, db }) => {
+test('finds, sorts and pins collections', async ({ page, app }) => {
   for (const [name, quantity] of [
     ['Commander box', 1],
     ['Red binder', 3],
     ['Trade binder', 2],
   ] as const) {
-    const { id: collectionId } = insertCollection(db, name)
-    const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
-    addEntry(db, newEntrySchema.parse({ ...card, quantity, collectionId }))
+    await app.add('Sol Ring', { quantity, collectionId: await app.createCollection(name) })
   }
   await page.goto('/collections')
   const names = page.getByRole('main').getByRole('link', { name: /cards?/ })
@@ -315,8 +303,8 @@ test('finds, sorts and pins collections', async ({ page, db }) => {
   await expect(names).toHaveCount(4)
 })
 
-test('keeps the cursor in its place while searching for a collection', async ({ page, db }) => {
-  addEntry(db, newEntrySchema.parse(db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()))
+test('keeps the cursor in its place while searching for a collection', async ({ page, app }) => {
+  await app.add('Sol Ring')
   await page.goto('/collections')
   const field = page.getByRole('searchbox', { name: 'Search collections' })
   await field.fill('red binder')
@@ -326,12 +314,12 @@ test('keeps the cursor in its place while searching for a collection', async ({ 
   await expect(page).toHaveURL(/q=reddish/)
 })
 
-test('the tables fit on a phone', async ({ page, db, isMobile }) => {
+test('the tables fit on a phone', async ({ page, app, isMobile }) => {
   test.skip(!isMobile, 'needs a small screen')
-  const cards = [scryfallCard({ name: 'Assault // Battery', mana_cost: '{3}{R}{R} // {3}{G}{G}' })]
-  insertCards(db, cards)
-  const { id } = insertCollection(db, 'Everything from my old school days and the attic')
-  for (const card of cards) addEntry(db, newEntrySchema.parse({ cardId: card.id, collectionId: id, quantity: 12 }))
+  const card = scryfallCard({ name: 'Assault // Battery', mana_cost: '{3}{R}{R} // {3}{G}{G}' })
+  await app.addCards([card])
+  const id = await app.createCollection('Everything from my old school days and the attic')
+  await app.add(card, { collectionId: id, quantity: 12 })
   for (const path of ['/collections/all?view=table', `/collections/${id}?view=table`, '/cards?q=assault&view=table']) {
     await page.goto(path)
     await expect(page.getByRole('button', { name: /^Assault/ }).first()).toBeVisible()
@@ -359,8 +347,8 @@ test('imports the binders of ManaBox as collections and takes them back', async 
   await expect(page.getByRole('link', { name: /Hobbit/ })).toBeHidden()
 })
 
-test('shows how much each collection makes up and opens it from the ring', async ({ page, db, isMobile }) => {
-  importList(db, { text: MANABOX, to: null, folders: null, onlyMissing: true })
+test('shows how much each collection makes up and opens it from the ring', async ({ page, app, isMobile }) => {
+  await app.importList(MANABOX)
   await page.goto('/collections')
   const [hobbit, rares] = ['Hobbit', 'Rares'].map((name) => shares(page).getByRole('link', { name })) as [
     Locator,
@@ -395,8 +383,8 @@ test('shows how much each collection makes up and opens it from the ring', async
   await expect(page.getByRole('heading', { name: 'Rares' })).toBeVisible()
 })
 
-test('counts nothing twice when the same file is imported again', async ({ page, db }) => {
-  importList(db, { text: MANABOX, to: null, folders: null, onlyMissing: true })
+test('counts nothing twice when the same file is imported again', async ({ page, app }) => {
+  await app.importList(MANABOX)
   await chooseManaBoxFile(page)
   const dialog = importDialog(page)
   await expect(dialog.getByRole('button', { name: 'All cards are already there' })).toBeDisabled()
@@ -458,14 +446,10 @@ test('tags a card and finds it by its tag', async ({ page }) => {
   await expect(inMain(page, '1 card')).toBeVisible()
 })
 
-test('renames, joins and deletes tags', async ({ page, db }) => {
-  const own = (name: string, quantity: number) => {
-    const card = db.prepare('SELECT id AS cardId FROM cards WHERE name = ?').get(name) as { cardId: string }
-    addEntry(db, newEntrySchema.parse({ ...card, quantity }))
-    return card.cardId
-  }
-  const [ring, elf] = [own('Sol Ring', 3), own('Bloodbraid Elf', 1)]
-  changeTags(db, [
+test('renames, joins and deletes tags', async ({ page, app }) => {
+  const { cardId: ring } = await app.add('Sol Ring', { quantity: 3 })
+  const { cardId: elf } = await app.add('Bloodbraid Elf')
+  await app.changeTags([
     { tag: 'Trade', isSet: true, cardIds: [ring] },
     { tag: 'to trade', isSet: true, cardIds: [ring, elf] },
   ])

@@ -1,43 +1,46 @@
-import type { DatabaseSync } from 'node:sqlite'
-import { addEntry, createCollection } from '../server/collections.ts'
-import { IDENTIFIERS_URL } from '../server/mtgjson.ts'
-import { recordDay } from '../server/testing/prices.ts'
-import { newEntrySchema } from '../shared/collections.ts'
+import type { App } from './app.ts'
+import { SAMPLE_CARDS, type ScryfallCard } from './cards.ts'
 import { expect, goTo, panel, test } from './fixtures.ts'
+import { answerInParts } from './upstream.ts'
 
 const OFFER = 'Load prices of the last 90 days'
 
-const printing = (db: DatabaseSync, set: string) =>
-  db.prepare('SELECT id FROM cards WHERE set_code = ?').get(set) as { id: string }
+const printing = (set: string) => SAMPLE_CARDS.find((card) => card.set === set) as ScryfallCard
+const [BOLT, RING] = [printing('clu'), printing('blc')]
 
-function collect(db: DatabaseSync) {
-  const { id: collectionId } = createCollection(db, 'Binder')
-  const [bolt, ring] = [printing(db, 'clu'), printing(db, 'blc')]
-  for (const [card, quantity] of [[bolt, 2] as const, [ring, 1] as const]) {
-    addEntry(db, newEntrySchema.parse({ cardId: card.id, collectionId, quantity }))
-  }
-  return { collectionId, bolt, ring }
-}
+/** Only the days that a test records have prices. */
+test.use({ hasCards: false })
 
-async function recordMonth(db: DatabaseSync) {
-  const { collectionId, bolt, ring } = collect(db)
-  await recordDay(db, '2026-11-23', [
-    [bolt, { eur: 2, eur_foil: 4 }],
-    [ring, { eur: 30 }],
-  ])
-  await recordDay(db, '2026-12-16', [
-    [bolt, { eur: 1, eur_foil: 5 }],
-    [ring, { eur: 25 }],
-  ])
-  await recordDay(db, '2026-12-23', [
-    [bolt, { eur: 1.5, eur_foil: 5.5 }],
-    [ring, { eur: 20 }],
-  ])
+async function collect(app: App) {
+  const collectionId = await app.createCollection('Binder')
+  await app.add(BOLT, { collectionId, quantity: 2 })
+  await app.add(RING, { collectionId })
   return collectionId
 }
 
-test('shows how the price of a card has changed', async ({ page, db }) => {
-  await recordMonth(db)
+async function recordMonth(app: App) {
+  await app.recordDay('2026-11-23', [
+    [BOLT, { eur: '2', eur_foil: '4' }],
+    [RING, { eur: '30' }],
+  ])
+  await app.recordDay('2026-12-16', [
+    [BOLT, { eur: '1', eur_foil: '5' }],
+    [RING, { eur: '25' }],
+  ])
+  await app.recordDay('2026-12-23', [
+    [BOLT, { eur: '1.5', eur_foil: '5.5' }],
+    [RING, { eur: '20' }],
+  ])
+  return collect(app)
+}
+
+async function recordFirstDay(app: App) {
+  await app.recordDay('2026-12-23')
+  await collect(app)
+}
+
+test('shows how the price of a card has changed', async ({ page, app }) => {
+  await recordMonth(app)
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   const curve = panel(page).getByRole('slider', { name: 'Price history of Lightning Bolt' })
@@ -46,8 +49,8 @@ test('shows how the price of a card has changed', async ({ page, db }) => {
   await expect(curve).toHaveAttribute('aria-valuetext', /^16 Dec 2026, Normal €1\.00, Foil €5\.00$/)
 })
 
-test('shows the value over time and the biggest price changes', async ({ page, db }) => {
-  await recordMonth(db)
+test('shows the value over time and the biggest price changes', async ({ page, app }) => {
+  await recordMonth(app)
   await page.goto('/collections')
   const value = page.getByRole('slider', { name: 'Value over time' })
   await expect(value).toHaveAttribute('aria-valuetext', /^23 Dec 2026, Value €23\.00$/)
@@ -74,8 +77,8 @@ test('shows the value over time and the biggest price changes', async ({ page, d
   await expect(page).toHaveURL(/\/\?days=30&by=amount$/)
 })
 
-test('unfolds the value over time of one collection and keeps it open', async ({ page, db }) => {
-  const id = await recordMonth(db)
+test('unfolds the value over time of one collection and keeps it open', async ({ page, app }) => {
+  const id = await recordMonth(app)
   await page.goto(`/collections/${id}`)
   const value = page.getByRole('slider', { name: 'Value over time' })
   await expect(page.getByRole('button', { name: 'Value over time' })).toHaveAttribute('aria-expanded', 'false')
@@ -86,18 +89,16 @@ test('unfolds the value over time of one collection and keeps it open', async ({
   await expect(value).toBeVisible()
 })
 
-test('explains why there is no curve on the first day', async ({ page, db }) => {
-  collect(db)
-  await recordDay(db, '2026-12-23')
+test('explains why there is no curve on the first day', async ({ page, app }) => {
+  await recordFirstDay(app)
   await page.goto('/collections')
   await expect(page.getByText('So far only the prices from 23 Dec 2026 are stored.')).toBeVisible()
   await expect(page.getByRole('slider')).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Biggest price changes' })).toBeHidden()
 })
 
-test('says why older prices could not be loaded', async ({ page, db }) => {
-  collect(db)
-  await recordDay(db, '2026-12-23')
+test('says why older prices could not be loaded', async ({ page, app }) => {
+  await recordFirstDay(app)
   await page.goto('/collections')
   await expect(
     page.getByText('Optional: Cardmarket prices from MTGJSON, a one-time download of about 150 MB.'),
@@ -114,33 +115,24 @@ test.describe('older prices', () => {
   })
 
   test.use({
-    mtgjson: async ({ db }, use) => {
-      const { id } = printing(db, 'clu')
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+    mtgjson: async ({}, use) => {
       const days = Array.from({ length: 90 }, (_, index) => new Date(Date.UTC(2026, 8, 24 + index)))
       const normal = Object.fromEntries(days.map((day) => [day.toISOString().slice(0, 10), 0.5]))
       const prices = JSON.stringify({
         meta: {},
         data: { bolt: { paper: { cardmarket: { currency: 'EUR', retail: { normal } } } } },
       })
-      const half = prices.length / 2
-      await use(async (url) => {
-        if (String(url) === IDENTIFIERS_URL) return new Response(`scryfallId,uuid\n${id},bolt`)
-        const body = new ReadableStream<Uint8Array>({
-          async start(controller) {
-            controller.enqueue(Buffer.from(prices.slice(0, half)))
-            await download.promise
-            controller.enqueue(Buffer.from(prices.slice(half)))
-            controller.close()
-          },
-        })
-        return new Response(body, { headers: { 'content-length': String(prices.length) } })
-      })
+      await use(async (url) =>
+        String(url).includes('cardIdentifiers')
+          ? new Response(`scryfallId,uuid\n${BOLT.id},bolt`)
+          : answerInParts(prices, 0.5, download.promise),
+      )
     },
   })
 
-  test('are loaded on request and turn the first day into a curve', async ({ page, db }) => {
-    collect(db)
-    await recordDay(db, '2026-12-23')
+  test('are loaded on request and turn the first day into a curve', async ({ page, app }) => {
+    await recordFirstDay(app)
     await page.goto('/collections')
     await page.getByRole('button', { name: OFFER }).click()
     await expect(page.getByText('Loading prices: 50%.')).toBeVisible()

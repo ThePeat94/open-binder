@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test'
-import { createCollection } from '../server/collections.ts'
-import { openDb } from '../server/db.ts'
-import { insertCards, sampleCards, scryfallCard } from '../server/testing/cards.ts'
-import type { ImportStatus } from '../shared/api.ts'
+import { scryfallCard } from './cards.ts'
 import { expect, inMain, panel, search, test } from './fixtures.ts'
+import { answerInParts } from './upstream.ts'
 
 test('finds cards with the search syntax and keeps the search in the link', async ({ page }) => {
   await page.goto('/cards')
@@ -57,8 +55,8 @@ test('a filter clicked right after typing keeps the typed text', async ({ page, 
   await expect(page).toHaveURL(/q=bolt\+c%3Ar/)
 })
 
-test('shows the active filters above the results and removes them', async ({ page, db }) => {
-  createCollection(db, 'Binder')
+test('shows the active filters above the results and removes them', async ({ page, app }) => {
+  await app.createCollection('Binder')
   await page.goto('/cards')
   await page.getByRole('button', { name: 'Red creatures for up to 2 mana' }).click()
   await expect(search(page)).toHaveValue('t:creature c=r mv<=2')
@@ -99,9 +97,9 @@ test('opens a card, switches the printing and closes with the back button', asyn
   await expect(search(page)).toHaveValue('bolt')
 })
 
-test('adds cards from the results to the chosen collection and takes one back', async ({ page, db }) => {
-  createCollection(db, 'Binder')
-  createCollection(db, 'Trade box')
+test('adds cards from the results to the chosen collection and takes one back', async ({ page, app }) => {
+  await app.createCollection('Binder')
+  await app.createCollection('Trade box')
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: 'Stays unsorted' }).click()
   await page.getByRole('button', { name: 'Trade box' }).click()
@@ -119,15 +117,15 @@ test('adds cards from the results to the chosen collection and takes one back', 
   await expect(page.getByRole('button', { name: /2× Lightning Bolt/ })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: /1× Lightning Bolt/ })).toBeVisible()
-  expect(db.prepare('SELECT finish, quantity FROM entries').all()).toMatchObject([{ finish: 'foil', quantity: 1 }])
+  expect(await app.copies()).toMatchObject([{ finish: 'foil', quantity: 1 }])
 })
 
 test('a card on the page of a collection goes to this collection, and the card search keeps its own choice', async ({
   page,
-  db,
+  app,
 }) => {
-  const { id } = createCollection(db, 'Binder')
-  createCollection(db, 'Trade box')
+  const id = await app.createCollection('Binder')
+  await app.createCollection('Trade box')
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await panel(page).getByRole('button', { name: 'Choose finish, language and condition' }).click()
@@ -223,9 +221,8 @@ test('keeps a search that was changed beside an open card', async ({ page, isMob
   await expect(search(page)).toHaveValue('sol')
 })
 
-test('finds one of many printings and adds exactly this one', async ({ page, db }) => {
-  insertCards(
-    db,
+test('finds one of many printings and adds exactly this one', async ({ page, app }) => {
+  await app.addCards(
     Array.from({ length: 12 }, (_, index) =>
       scryfallCard({ name: 'Forest', set: `s${index}`, set_name: `Set ${index}` }),
     ),
@@ -240,14 +237,11 @@ test('finds one of many printings and adds exactly this one', async ({ page, db 
     .getByRole('button', { name: /^Add the printing Set 11/ })
     .click()
   await expect(panel(page).getByRole('button', { name: /^Set 11 .*1×$/ })).toBeVisible()
-  expect(db.prepare('SELECT set_code FROM entries JOIN cards ON cards.id = card_id').all()).toMatchObject([
-    { set_code: 's11' },
-  ])
+  expect(await app.entries()).toMatchObject([{ card: { setCode: 's11' } }])
 })
 
-test('sorts a set by number and shows the numbers', async ({ page, db }) => {
-  insertCards(
-    db,
+test('sorts a set by number and shows the numbers', async ({ page, app }) => {
+  await app.addCards(
     ['10', '12b', '9', '12a'].map((collector_number) => scryfallCard({ set: 'blb', collector_number })),
   )
   await page.goto('/cards?q=s:blb')
@@ -259,11 +253,8 @@ test('sorts a set by number and shows the numbers', async ({ page, db }) => {
   await expect(numbers).toHaveText(['#12b', '#12a', '#10', '#9'])
 })
 
-test('loads more cards while scrolling', async ({ page, db }) => {
-  insertCards(
-    db,
-    Array.from({ length: 90 }, (_, index) => scryfallCard({ name: `Zombie ${index}` })),
-  )
+test('loads more cards while scrolling', async ({ page, app }) => {
+  await app.addCards(Array.from({ length: 90 }, (_, index) => scryfallCard({ name: `Zombie ${index}` })))
   await page.goto('/cards?q=zombie')
   await expect(inMain(page, '90 cards')).toBeVisible()
   await expect(async () => {
@@ -273,31 +264,17 @@ test('loads more cards while scrolling', async ({ page, db }) => {
 })
 
 test.describe('first start', () => {
-  test.use({
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
-    db: async ({}, use) => use(openDb(':memory:')),
-    importer: async ({ db }, use) => {
-      const status: ImportStatus = { state: 'idle', percent: 0, error: null, cards: 0, dataFrom: null }
-      await use({
-        status: () => status,
-        run: async () => {
-          Object.assign(status, { state: 'running', percent: 40 })
-          setTimeout(() => {
-            insertCards(db, sampleCards())
-            Object.assign(status, { state: 'idle', percent: 99, cards: 7, dataFrom: '2026-12-23T10:00:00Z' })
-          }, 1200)
-        },
-        refresh: async () => {},
-      })
-    },
-  })
+  test.use({ hasCards: false })
 
-  test('loads the card data', async ({ page }) => {
+  test('loads the card data', async ({ page, app }) => {
+    const download = Promise.withResolvers<void>()
+    app.scryfall.send = (file) => answerInParts(file, 0.4, download.promise)
     await page.goto('/sets')
     await expect(page.getByRole('heading', { name: 'Welcome to Deck Tracker' })).toBeVisible()
     await page.goto('/')
     await page.getByRole('button', { name: 'Load all cards' }).click()
     await expect(page.getByText('Loading cards: 40%')).toBeVisible()
+    download.resolve()
     await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
   })
 })

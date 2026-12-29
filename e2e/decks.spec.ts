@@ -1,8 +1,6 @@
-import type { DatabaseSync } from 'node:sqlite'
 import type { Page } from '@playwright/test'
-import { createDeckFromText, importDeckText } from '../server/deckImport.ts'
-import { getDeck, updateDeck } from '../server/decks.ts'
-import { newDeckSchema } from '../shared/decks.ts'
+import type { NewDeck } from '../shared/decks.ts'
+import type { App } from './app.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 const openMenu = (page: Page) => page.getByRole('button', { name: /^Actions for/ }).click()
@@ -17,8 +15,10 @@ async function compare(page: Page) {
   await page.getByRole('menuitemcheckbox', { name: 'Compare with collection' }).click()
 }
 
-const addDeck = (db: DatabaseSync, name: string, text = '') =>
-  createDeckFromText(db, newDeckSchema.parse({ name, format: 'modern', text })).id
+const addDeck = (app: App, name: string, text = '', more: Partial<NewDeck> = {}) =>
+  app.createDeck({ name, format: 'modern', text, ...more })
+
+const allowInCommander = (app: App) => app.changeCards((card) => ({ ...card, legalities: { commander: 'legal' } }))
 
 const decksList = (page: Page) => page.getByRole('list', { name: 'Decks' })
 
@@ -42,15 +42,15 @@ test('creates a deck and finds it in the overview', async ({ page }) => {
   await expect(decksList(page).getByRole('link', { name: 'Mono-Red Modern 0 cards' })).toBeVisible()
 })
 
-test('finds decks again by name, label, color and format', async ({ page, db, isMobile }) => {
-  addDeck(db, 'Burn', '4 Lightning Bolt')
+test('finds decks again by name, label, color and format', async ({ page, app, isMobile }) => {
+  await addDeck(app, 'Burn', '4 Lightning Bolt')
   await page.goto('/decks')
   await expect(decksList(page).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('searchbox', { name: 'Search decks' })).toBeHidden()
 
-  updateDeck(db, addDeck(db, 'Elves', '4 Bloodbraid Elf'), { labels: ['Tournament'], pinned: true })
-  updateDeck(db, addDeck(db, 'Zombies', '1 Sol Ring'), { format: 'commander' })
-  for (const name of ['Affinity', 'Dredge']) addDeck(db, name)
+  await addDeck(app, 'Elves', '4 Bloodbraid Elf', { labels: ['Tournament'], pinned: true })
+  await addDeck(app, 'Zombies', '1 Sol Ring', { format: 'commander' })
+  for (const name of ['Affinity', 'Dredge']) await addDeck(app, name)
   await page.reload()
   const names = () => decksList(page).getByRole('link').allInnerTexts()
   const shown = async () => (await names()).map((text) => text.split('\n')[0])
@@ -79,9 +79,9 @@ test('finds decks again by name, label, color and format', async ({ page, db, is
   await expect.poll(shown).toEqual(['Elves', 'Affinity', 'Burn', 'Dredge', 'Zombies'])
 })
 
-test('puts a deck into the archive and brings it back', async ({ page, db }) => {
-  addDeck(db, 'Burn')
-  addDeck(db, 'Zoo')
+test('puts a deck into the archive and brings it back', async ({ page, app }) => {
+  await addDeck(app, 'Burn')
+  await addDeck(app, 'Zoo')
   const act = async (deck: string, item: string) => {
     await page.getByRole('button', { name: `Actions for “${deck}”` }).click()
     await page.getByRole('menuitem', { name: item }).click()
@@ -103,8 +103,8 @@ test('puts a deck into the archive and brings it back', async ({ page, db }) => 
   await expect(deck('Burn')).toBeVisible()
 })
 
-test('changes quantities and takes the last change back', async ({ page, db, isMobile }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Sol Ring\n\nSideboard\n1 Bloodbraid Elf')
+test('changes quantities and takes the last change back', async ({ page, app, isMobile }) => {
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt\n2 Sol Ring\n\nSideboard\n1 Bloodbraid Elf')
   await page.goto(`/decks/${id}`)
   await expect(page.getByRole('heading', { name: 'Main deck 6' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Instants 4' })).toBeVisible()
@@ -131,8 +131,12 @@ test('changes quantities and takes the last change back', async ({ page, db, isM
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
 })
 
-test('shows the cards as piles of pictures, grouped as the person likes', async ({ page, db }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Sol Ring\n\nSideboard\n1 Delver of Secrets')
+test('shows the cards as piles of pictures, grouped as the person likes', async ({ page, app }) => {
+  const id = await addDeck(
+    app,
+    'Burn',
+    '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Sol Ring\n\nSideboard\n1 Delver of Secrets',
+  )
   await page.goto(`/decks/${id}`)
   await page.getByRole('button', { name: 'Show as pictures' }).click()
   await expect(page.getByRole('heading', { name: 'Instants 4' })).toBeVisible()
@@ -151,10 +155,10 @@ test('shows the cards as piles of pictures, grouped as the person likes', async 
   await expect(panel(page).getByRole('heading', { name: '3× in “Burn”' })).toBeVisible()
 })
 
-test('gives a deck labels, a note and a cover', async ({ page, db }) => {
-  addDeck(db, 'Zoo')
-  updateDeck(db, addDeck(db, 'Elves'), { labels: ['Casual', 'Tournament'] })
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n1 Bloodbraid Elf')
+test('gives a deck labels, a note and a cover', async ({ page, app }) => {
+  await addDeck(app, 'Zoo')
+  await addDeck(app, 'Elves', '', { labels: ['Casual', 'Tournament'] })
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt\n1 Bloodbraid Elf')
   await page.goto(`/decks/${id}`)
   await menu(page, 'Edit')
   const dialog = page.getByRole('dialog', { name: 'Edit deck' })
@@ -170,21 +174,21 @@ test('gives a deck labels, a note and a cover', async ({ page, db }) => {
   await dialog.getByRole('radio', { name: 'Bloodbraid Elf' }).click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
-  const { labels, note, cover } = getDeck(db, id)
+  const { labels, note, cover } = await app.deck(id)
   expect([labels, note, cover?.name]).toEqual([
     ['Casual', 'Red', 'Tournament'],
     'Needs an answer to lifegain.',
     'Bloodbraid Elf',
   ])
 
-  importDeckText(db, id, { text: '4 Lightning Bolt', replace: true })
+  await app.replaceDeck(id, '4 Lightning Bolt')
   await page.reload()
   await menu(page, 'Edit')
   await expect(dialog.getByRole('radio', { name: 'Bloodbraid Elf' })).toBeChecked()
 })
 
-test('going back closes the dialog of a deck instead of keeping it for the next one', async ({ page, db }) => {
-  await page.goto(`/decks/${addDeck(db, 'Burn', '4 Lightning Bolt')}`)
+test('going back closes the dialog of a deck instead of keeping it for the next one', async ({ page, app }) => {
+  await page.goto(`/decks/${await addDeck(app, 'Burn', '4 Lightning Bolt')}`)
   await menu(page, 'Duplicate')
   await expect(page.getByRole('heading', { name: 'Burn (copy)' })).toBeVisible()
   await menu(page, 'Edit')
@@ -194,8 +198,8 @@ test('going back closes the dialog of a deck instead of keeping it for the next 
   await expect(page.getByRole('dialog', { name: 'Edit deck' })).toBeHidden()
 })
 
-test('compares a deck with the collection only when asked', async ({ page, db }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt')
+test('compares a deck with the collection only when asked', async ({ page, app }) => {
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt')
   await page.goto(`/decks/${id}`)
   await expect(page.getByRole('heading', { name: 'Main deck 4' })).toBeVisible()
   await expect(page.getByText(/missing/)).toBeHidden()
@@ -211,8 +215,8 @@ test('compares a deck with the collection only when asked', async ({ page, db })
   await expect(page.getByText(/missing/)).toBeHidden()
 })
 
-test('turns a pasted list into a deck and helps with unknown names', async ({ page, db }) => {
-  addDeck(db, 'Zoo')
+test('turns a pasted list into a deck and helps with unknown names', async ({ page, app }) => {
+  await addDeck(app, 'Zoo')
   await page.goto('/decks')
   await page.getByRole('button', { name: 'Create deck' }).click()
   await page.getByRole('button', { name: 'Start with a finished list' }).click()
@@ -228,8 +232,8 @@ test('turns a pasted list into a deck and helps with unknown names', async ({ pa
   await expect(decksList(page).getByRole('listitem')).toHaveCount(2)
 })
 
-test('replaces a deck with a pasted list and takes it back', async ({ page, db }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt\nSideboard\n1 Sol Ring')
+test('replaces a deck with a pasted list and takes it back', async ({ page, app }) => {
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt\nSideboard\n1 Sol Ring')
   await page.goto(`/decks/${id}`)
   await menu(page, 'Paste a list')
   await page.getByRole('textbox', { name: 'List' }).fill('2 Bloodbraid Elf')
@@ -242,8 +246,8 @@ test('replaces a deck with a pasted list and takes it back', async ({ page, db }
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
 })
 
-test('finds fitting cards and adds them while the deck stays in reach', async ({ page, db, isMobile }) => {
-  const id = addDeck(db, 'Burn', '1 Sol Ring')
+test('finds fitting cards and adds them while the deck stays in reach', async ({ page, app, isMobile }) => {
+  const id = await addDeck(app, 'Burn', '1 Sol Ring')
   await page.goto(`/decks/${id}`)
   if (isMobile) await page.getByText('Search', { exact: true }).click()
   await search(page).fill('t:instant')
@@ -267,10 +271,9 @@ test('finds fitting cards and adds them while the deck stays in reach', async ({
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
 })
 
-test('looks for a commander first', async ({ page, db }) => {
-  db.exec(`UPDATE cards SET legalities = '{"commander":"legal"}'`)
-  const id = addDeck(db, 'Lim-Dûl')
-  updateDeck(db, id, { format: 'commander' })
+test('looks for a commander first', async ({ page, app }) => {
+  await allowInCommander(app)
+  const id = await addDeck(app, 'Lim-Dûl', '', { format: 'commander' })
   await page.goto(`/decks/${id}`)
   const target = page.getByRole('combobox', { name: 'Add cards' })
   await page.getByRole('button', { name: 'Find a commander' }).click()
@@ -294,10 +297,9 @@ test('looks for a commander first', async ({ page, db }) => {
   await expect(page.getByRole('heading', { name: 'Commander 1' })).toBeVisible()
 })
 
-test('looks for other cards once a pasted list has brought the commander', async ({ page, db }) => {
-  db.exec(`UPDATE cards SET legalities = '{"commander":"legal"}'`)
-  const id = addDeck(db, 'Lim-Dûl')
-  updateDeck(db, id, { format: 'commander' })
+test('looks for other cards once a pasted list has brought the commander', async ({ page, app }) => {
+  await allowInCommander(app)
+  const id = await addDeck(app, 'Lim-Dûl', '', { format: 'commander' })
   await page.goto(`/decks/${id}`)
   await page.getByRole('button', { name: 'Find a commander' }).click()
   await page.getByText('Deck', { exact: true }).click()
@@ -311,8 +313,8 @@ test('looks for other cards once a pasted list has brought the commander', async
   await expect(search(page)).toHaveValue('')
 })
 
-test('the search adds the printing that the deck has by now', async ({ page, db }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt')
+test('the search adds the printing that the deck has by now', async ({ page, app }) => {
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt')
   await page.goto(`/decks/${id}?tab=search&q=bolt`)
   await page.getByRole('button', { name: /Lightning Bolt .*€0\.89/ }).click()
   await panel(page)
@@ -324,12 +326,12 @@ test('the search adds the printing that the deck has by now', async ({ page, db 
   await expect(page.getByRole('button', { name: /Lightning Bolt .*€412\.50/ })).toBeVisible()
   await page.getByRole('button', { name: 'Add Lightning Bolt' }).click()
   await expect
-    .poll(() => getDeck(db, id).list.map(({ quantity, card }) => `${quantity} ${card.setCode}`))
+    .poll(async () => (await app.deck(id)).list.map(({ quantity, card }) => `${quantity} ${card.setCode}`))
     .toEqual(['5 lea'])
 })
 
-test('shows statistics and copies the missing cards for a shop', async ({ page, db, isMobile }) => {
-  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets')
+test('shows statistics and copies the missing cards for a shop', async ({ page, app, isMobile }) => {
+  const id = await addDeck(app, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets')
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.goto(`/decks/${id}`)
   await compare(page)
@@ -348,10 +350,10 @@ test('shows statistics and copies the missing cards for a shop', async ({ page, 
   )
 })
 
-test('copies a deck as text, duplicates it and brings it back after deleting', async ({ page, db, context }) => {
+test('copies a deck as text, duplicates it and brings it back after deleting', async ({ page, app, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  const id = addDeck(db, 'Burn', '3 Lightning Bolt (LEA)\n1 Lightning Bolt (CLU)\n\nSideboard\n2 Sol Ring')
-  updateDeck(db, id, { built: true })
+  const list = '3 Lightning Bolt (LEA)\n1 Lightning Bolt (CLU)\n\nSideboard\n2 Sol Ring'
+  const id = await addDeck(app, 'Burn', list, { built: true })
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   await page.goto(`/decks/${id}`)
   await menu(page, 'Copy list')
@@ -371,9 +373,9 @@ test('copies a deck as text, duplicates it and brings it back after deleting', a
   await expect(page.getByRole('heading', { name: 'Sideboard 2' })).toBeVisible()
 })
 
-test('adds an open card to a deck, moves it and changes its printing', async ({ page, db }) => {
-  const burn = addDeck(db, 'Burn', '4 Lightning Bolt (LEA)')
-  const zoo = addDeck(db, 'Zoo')
+test('adds an open card to a deck, moves it and changes its printing', async ({ page, app }) => {
+  const burn = await addDeck(app, 'Burn', '4 Lightning Bolt (LEA)')
+  const zoo = await addDeck(app, 'Zoo')
   await page.goto('/cards?q=bolt')
   await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await expect(panel(page).getByRole('heading', { name: 'In 1 deck' })).toBeVisible()

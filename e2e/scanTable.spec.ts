@@ -1,6 +1,4 @@
-import { createArtworkIndex } from '../server/scan/artworks.ts'
-import { insertCards } from '../server/testing/cards.ts'
-import { madeUpCard, madeUpPictures } from './cardPictures.ts'
+import { madeUpCard } from './cardPictures.ts'
 import { CAMERAS, type Lying, testWithFilm } from './film.ts'
 import { expect } from './fixtures.ts'
 
@@ -19,12 +17,9 @@ const test = testWithFilm([
   [[onPile(FIRST, 4), onPile(SECOND, -3), LAST], 20],
 ])
 
-test('counts every card once, wherever it lies and as long as it can be seen', async ({ page, db }, { project }) => {
-  insertCards(
-    db,
-    [FIRST, SECOND, THIRD, UNSEEN].map((seed) => madeUpCard(seed)),
-  )
-  await createArtworkIndex(db, madeUpPictures).run()
+test('counts every card once, wherever it lies and as long as it can be seen', async ({ page, app }, { project }) => {
+  await app.addCards([FIRST, SECOND, THIRD, UNSEEN].map((seed) => madeUpCard(seed)))
+  await app.readPictures()
   await page.goto('/scan')
   const status = page.getByRole('status')
   await expect(status).toContainText('Ossardra Elquil')

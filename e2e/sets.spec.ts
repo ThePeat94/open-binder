@@ -1,9 +1,8 @@
-import { saveSets } from '../server/releases.ts'
-import { insertCards, scryfallCard } from '../server/testing/cards.ts'
+import { scryfallCard } from './cards.ts'
 import { expect, goToSets, inMain, panel, test } from './fixtures.ts'
 
-test('fills a set and shows what is missing', async ({ page, db, isMobile }) => {
-  insertCards(db, [scryfallCard({ name: 'Moldgraf Monstrosity', set: 'isd', set_name: 'Innistrad' })])
+test('fills a set and shows what is missing', async ({ page, app, isMobile }) => {
+  await app.addCards([scryfallCard({ name: 'Moldgraf Monstrosity', set: 'isd', set_name: 'Innistrad' })])
   await page.goto('/sets')
   await expect(page.getByRole('heading', { name: 'All sets' })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search sets' }).fill('innistrad')
@@ -30,19 +29,13 @@ test('fills a set and shows what is missing', async ({ page, db, isMobile }) => 
   await expect(page.getByRole('heading', { name: 'Other sets' })).toBeVisible()
 })
 
-test('shows the sets of a release as one', async ({ page, db, isMobile }) => {
+test('shows the sets of a release as one', async ({ page, app, isMobile }) => {
   const names = { fra: 'Reality Fracture', frc: 'Reality Fracture Commander', pfra: 'Reality Fracture Promos' }
-  for (const [set, set_name] of Object.entries(names)) {
-    insertCards(db, [scryfallCard({ name: `Card of ${set}`, set, set_name, released_at: '2026-10-02' })])
-  }
-  saveSets(
-    db,
-    Object.entries(names).map(([code, name]) => ({
-      code,
-      name,
-      released_at: '2026-10-02',
-      ...(code !== 'fra' && { parent_set_code: 'fra' }),
-    })),
+  app.scryfall.parentSets = { frc: 'fra', pfra: 'fra' }
+  await app.addCards(
+    Object.entries(names).map(([set, set_name]) =>
+      scryfallCard({ name: `Card of ${set}`, set, set_name, released_at: '2026-10-02' }),
+    ),
   )
   const main = page.getByRole('main')
   const commander = main.getByRole('link', { name: 'Reality Fracture Commander, FRC' })
