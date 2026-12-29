@@ -5,7 +5,8 @@
 !package-lock.json
 !tsconfig.json
 !vite.config.ts
-!server
+!backend
 !shared
 !web
 **/.DS_Store
+**/.env*

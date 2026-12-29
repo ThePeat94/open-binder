@@ -1,36 +1,49 @@
 # With Docker
 
-The app runs in a container on your server. A second container, [Caddy](https://caddyserver.com), gets a certificate and
-takes care of HTTPS. If you already have a reverse proxy, leave Caddy out.
-
-You need a server with Docker and a domain. Without a domain, there is no HTTPS, and without HTTPS, browsers do not let
-the scanner use the camera. At home, `npm run phone` solves this in another way ([guide](guide.md)).
+The app and its database run in containers, at home or on a server. You need nothing but Docker.
 
 There are no accounts yet. **Whoever has the link with the key can see and change your collection.** Do not pass it on
 until there are invitations ([concept](concepts/accounts-and-profiles.md)).
 
-## Set up
+## At home
 
-1. At the provider of your domain, create an **A record**, for example `cards.example.com`, that points to the IP
-   address of the server. The ports 80 and 443 of the server must be free and open to the internet.
-2. Clone this repo on the server and create a file called `.env` in its folder:
+1. Clone this repo and create a file called `.env` in its folder. It holds a password that only the two containers use:
 
    ```sh
-   DOMAIN=cards.example.com
-   COMPOSE_PROFILES=https
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
    ```
 
-3. Start the app. The first time takes a few minutes, because Docker builds it. That needs about 700 MB of free memory:
+2. Start the app. The first time takes a few minutes, because Docker builds it:
 
    ```sh
    docker compose up -d
    ```
 
-4. Show the QR code and the link with the key, and open the link once on every device:
+3. Show the link with the key and open it once in the browser:
 
    ```sh
-   docker compose exec deck-tracker node server/link.ts
+   docker compose exec deck-tracker /deck-tracker link
    ```
+
+The app then runs at http://localhost:4600 and only on this computer. Use Chrome, Edge or Firefox, because Safari does
+not remember the key without HTTPS. For the phone, `make phone` creates a certificate by itself ([guide](guide.md)).
+
+## On a server
+
+You need a server with Docker and a domain. Without a domain, there is no HTTPS, and without HTTPS, browsers do not let
+the scanner use the camera. [Caddy](https://caddyserver.com) runs in a container of its own, gets a certificate and
+takes care of HTTPS. If you already have a reverse proxy, leave Caddy out.
+
+1. At the provider of your domain, create an **A record**, for example `cards.example.com`, that points to the IP
+   address of the server. The ports 80 and 443 of the server must be free and open to the internet.
+2. Clone this repo on the server and create the file `.env`:
+
+   ```sh
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+   printf 'DOMAIN=cards.example.com\nCOMPOSE_PROFILES=https\n' >> .env
+   ```
+
+3. Start the app and show the QR code and the link with the key, as at home. Open the link once on every device.
 
 After that, the device is connected. The app starts again by itself when the server restarts.
 
@@ -70,42 +83,60 @@ docker compose up -d --wait
 ```
 
 If the new version does not start, `docker compose logs deck-tracker` shows why. `git switch --detach ORIG_HEAD` goes
-back to the version before, then build and start again. `git switch -` ends that before the next update.
+back to the version before, then build and start again. If that one does not start either, bring back the backup. `git
+switch -` ends that before the next update.
 
-`docker compose pull caddy` brings a new version of Caddy, and `docker image prune` deletes old versions of the app.
+`docker compose pull caddy db` brings new versions of Caddy and PostgreSQL, and `docker image prune` deletes old
+versions of the app.
 
 ## Save the collection and bring it back
 
 A backup is one packed file. The app keeps running while you save it:
 
 ```sh
-docker compose exec -T deck-tracker node server/backup.ts save > backup.db.gz
+docker compose exec -T db pg_dump -U deck-tracker --format=custom deck-tracker > backup.dump
 ```
 
-Bringing it back **replaces the collection on the server**. The one before is kept as `previous.db` until the next time:
+Bringing it back **replaces everything in the database**. It either works completely or changes nothing:
 
 ```sh
 docker compose stop deck-tracker
-docker compose run --rm -T deck-tracker node server/backup.ts restore < backup.db.gz
+docker compose exec -T db pg_restore -U deck-tracker -d deck-tracker --clean --if-exists --no-owner --single-transaction < backup.dump
 docker compose start deck-tracker
 ```
 
-Backups do not happen by themselves, and a backup on the same server does not help when the server is gone.
+Backups do not happen by themselves, and a backup on the same server does not help when the server is gone. Files from
+`make backup` work here too.
 
-**Do you already have a collection on your computer?** Run `node server/backup.ts save > backup.db.gz` there, copy the
-file to the server and bring it back as above. Files from `npm run server backup` work too.
+## Take over the file from an earlier version
+
+Up to December 2026, the app kept everything in one file, `cards.db`. After the update, the new database is empty. This
+moves the file from the volume into it. It only reads the file, so you can repeat it with `--replace`:
+
+```sh
+docker compose stop deck-tracker
+docker compose run --rm deck-tracker move /data/cards.db
+docker compose start deck-tracker
+```
+
+A packed backup (`.db.gz`) or a file from your computer works in the same way:
+
+```sh
+docker compose run --rm -T deck-tracker move - < backup.db.gz
+```
 
 ## Good to know
 
-- **Has the link fallen into the wrong hands?** This disconnects every device. Then show the new link as in step 4:
+- **Has the link fallen into the wrong hands?** This disconnects every device. Then show the new link:
 
   ```sh
-  docker compose exec deck-tracker rm /data/access-key.txt
+  docker run --rm -v deck-tracker_data:/data postgres:16-alpine rm /data/access-key.txt
   docker compose restart deck-tracker
   ```
 
-- **Data:** the database and the access key are in the volume `deck-tracker_data`, not in the image.
-- **Rights:** the app does not run as root and can only write to its data.
+- **Data:** the database is in the volume `deck-tracker_db`, the access key in `deck-tracker_data`, nothing in the
+  image.
+- **Rights:** the app does not run as root and can only write to its data. Only the app can reach the database.
 - **Messages of the app:** `docker compose logs deck-tracker`
 
 ## Remove it again

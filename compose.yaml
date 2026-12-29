@@ -4,23 +4,45 @@ services:
   deck-tracker:
     build: .
     environment:
-      DOMAIN: ${DOMAIN:?Write your domain into the file .env, see docs/docker.md}
+      DATABASE_URL: postgres://deck-tracker:${POSTGRES_PASSWORD:?is missing. Create the file .env first, see docs/docker.md}@db:5432/deck-tracker?sslmode=disable
+      DOMAIN: ${DOMAIN:-http://localhost:${PORT:-4600}}
     ports:
       # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
       - "127.0.0.1:${PORT:-4600}:4600"
     volumes:
       - data:/data
+    networks: [default, database]
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     read_only: true
     tmpfs: /tmp
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  db:
+    image: postgres:16-alpine
+    # Searches of several processes need more than the 64 MB that Docker gives.
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: deck-tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deck-tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
   caddy:
     image: caddy:2
     profiles: [https]
     environment:
-      DOMAIN: ${DOMAIN}
+      DOMAIN: ${DOMAIN:-}
     ports:
       - "80:80"
       - "443:443"
@@ -31,6 +53,12 @@ services:
     depends_on: [deck-tracker]
     restart: unless-stopped
 
+networks:
+  # Not connected to the internet.
+  database:
+    internal: true
+
 volumes:
   data:
+  db:
   caddy:

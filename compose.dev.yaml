@@ -1,0 +1,24 @@
+# The database for using the app on this computer, for development and for tests.
+name: deck-tracker-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    # Searches of several processes need more than the 64 MB that Docker gives.
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: deck-tracker
+      POSTGRES_PASSWORD: deck-tracker
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deck-tracker"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  db:
