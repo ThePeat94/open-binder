@@ -1,6 +1,8 @@
 package cards_test
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -96,6 +98,19 @@ func TestLocalNameIsAskedForOnce(t *testing.T) {
 		both.Go(func() { f.expect("Weitsicht") })
 	}
 	both.Wait()
+	f.expect("Weitsicht")
+	f.expectAsked(samePrinting)
+}
+
+func TestLocalNameIsLookedUpForOthersWhenTheFirstHasLeft(t *testing.T) {
+	f := setupLocalNames(t, map[string]string{samePrinting: `{"printed_name": "Weitsicht"}`})
+	ctx, leave := context.WithCancel(t.Context())
+	leave()
+	f.mu.Lock() // Scryfall takes its time.
+	if _, err := f.names.Find(ctx, "farseek", "de"); !errors.Is(err, context.Canceled) {
+		t.Errorf("got %v after leaving", err)
+	}
+	f.mu.Unlock()
 	f.expect("Weitsicht")
 	f.expectAsked(samePrinting)
 }
