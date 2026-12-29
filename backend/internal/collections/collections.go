@@ -137,7 +137,7 @@ func create(ctx context.Context, tx pgx.Tx, name, color string) (int, error) {
 	return id, err
 }
 
-// unusedColor is the first color that the fewest others have.
+// unusedColor is the first color that the fewest others have, as in frontend/src/shared/collections.ts.
 func unusedColor(ctx context.Context, tx pgx.Tx) (string, error) {
 	rows, err := tx.Query(ctx, "SELECT color FROM collections")
 	if err != nil {

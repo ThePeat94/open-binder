@@ -1,0 +1,14 @@
+{
+  "finishes": ["nonfoil", "foil", "etched"],
+  "languages": ["en", "de", "fr", "it", "es", "pt", "ja", "ko", "ru", "zhs", "zht"],
+  "conditions": ["mint", "near_mint", "excellent", "good", "light_played", "played", "poor"],
+  "collectionColors": ["teal", "amber", "blue", "orange", "red", "green", "violet", "pink", "gray"],
+  "nextColors": [
+    { "used": [], "next": "teal" },
+    { "used": ["teal", "blue", "gray"], "next": "amber" },
+    {
+      "used": ["pink", "violet", "green", "red", "orange", "blue", "amber", "teal", "amber", "teal"],
+      "next": "blue"
+    }
+  ]
+}
