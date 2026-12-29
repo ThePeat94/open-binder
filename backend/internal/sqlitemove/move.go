@@ -53,6 +53,9 @@ func Move(ctx context.Context, db store.DB, path string, options Options) (Moved
 		if err := continueNumbers(ctx, tx); err != nil {
 			return err
 		}
+		if err := fillDays(ctx, tx); err != nil {
+			return err
+		}
 		if err := compare(ctx, tx, file); err != nil {
 			return err
 		}
@@ -101,6 +104,17 @@ func continueNumbers(ctx context.Context, tx pgx.Tx) error {
 		}
 	}
 	return nil
+}
+
+// fillDays lets the cards count from the day they were added. The database has counted them on today.
+func fillDays(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, "DELETE FROM collection_days"); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO collection_days (collection_id, day, change)
+		SELECT collection_id, (added_at AT TIME ZONE 'UTC')::date, sum(quantity) FROM entries GROUP BY 1, 2`)
+	return err
 }
 
 // compare asks both databases the same questions.

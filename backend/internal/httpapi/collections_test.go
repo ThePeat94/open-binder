@@ -145,6 +145,7 @@ func TestEntryRoutes(t *testing.T) {
 		204, "")
 	s.expect("POST", "/api/entries/move", `{"moves": `+strings.Replace(copies, "}]", `,"to":0}]`, 1)+`}`, 200,
 		strings.Replace(copies, "}]", `,"to":0,"addedAt":"2020-01-01T00:00:00.000Z"}]`, 1))
+	s.expect("GET", "/api/entries/growth?collection=7", "", 200, `{"days":[],"cards":[]}`)
 	s.expect("GET", "/api/entries?collection=1&sort=color", "", 200,
 		`{"total":0,"cards":0,"value":0,"sort":"color","groups":{},"entries":[]}`)
 	page := s.send("GET", "/api/entries?sort=color&desc=no&limit=1", "").Body.String()
@@ -183,6 +184,7 @@ func TestEntryRoutesRefuseInvalidInput(t *testing.T) {
 		s.refuses("GET", "/api/entries"+address, "")
 	}
 	s.refuses("GET", "/api/entries/copies?collection=x", "")
+	s.refuses("GET", "/api/entries/growth?collection=x", "")
 	s.refuses("GET", "/api/export?collection=x", "")
 }
 

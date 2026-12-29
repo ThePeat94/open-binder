@@ -33,6 +33,7 @@ func (s *server) collectionRoutes(mux *http.ServeMux) {
 
 	mux.Handle("GET /api/entries", s.handle(s.searchEntries))
 	mux.Handle("GET /api/entries/copies", s.handle(s.listCopies))
+	mux.Handle("GET /api/entries/growth", s.handle(s.readGrowth))
 	mux.Handle("POST /api/entries", s.handle(s.addEntry))
 	mux.Handle("POST /api/entries/add", s.handle(s.addCopies))
 	mux.Handle("POST /api/entries/remove", s.handle(s.removeCopies))
@@ -313,6 +314,19 @@ func (s *server) listCopies(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusOK, copies)
+}
+
+func (s *server) readGrowth(w http.ResponseWriter, r *http.Request) error {
+	query := newQuery(r)
+	collection := query.optionalNumber("collection")
+	if err := query.err(); err != nil {
+		return err
+	}
+	growth, err := collections.ReadGrowth(r.Context(), s.DB, collection)
+	if err != nil {
+		return err
+	}
+	return send(w, http.StatusOK, growth)
 }
 
 // copyInput leaves out what is usual.

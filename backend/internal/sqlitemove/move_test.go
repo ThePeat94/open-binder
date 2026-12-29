@@ -231,6 +231,22 @@ func TestMoveKeepsEverything(t *testing.T) {
 	}
 }
 
+func TestMoveCountsCardsFromTheirDate(t *testing.T) {
+	db := storetest.New(t)
+	for _, replace := range []bool{false, true} {
+		path := newFile(t, newest)
+		run(t, openFile(t, path), "UPDATE entries SET added_at = '2026-12-20T00:30:00.000Z' WHERE card_id = 'second'")
+		if _, err := moveFile(t, db, path, replace); err != nil {
+			t.Fatal(err)
+		}
+		answer := ask[string](t, db, `
+			SELECT string_agg(collection_id || ' ' || day || ' ' || change, ', ' ORDER BY day) FROM collection_days`)
+		if answer != "0 2026-12-20 1, 3 2026-12-23 4" {
+			t.Errorf("cards were added on %s", answer)
+		}
+	}
+}
+
 func TestMoveMarksCardsWithoutIllustration(t *testing.T) {
 	for _, test := range []struct {
 		card string
