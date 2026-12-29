@@ -71,6 +71,8 @@ func TestDeckRoutes(t *testing.T) {
 	c.expect("PATCH", "/api/decks/1", `{"format":"pauper"}`, 200, `{"name":"Burn","format":"pauper"}`)
 	withCover := fmt.Sprintf(`{"format":null,"coverCardId":%q}`, c.bolt)
 	c.expect("PATCH", "/api/decks/1", withCover, 200, withCover)
+	c.expect("PATCH", "/api/decks/1", `{"built":false}`, 200, withCover)
+	c.expect("PATCH", "/api/decks/1", `{"coverCardId":"gone"}`, 404, `{"error":{"id":"unknownCard"}}`)
 	c.expect("PATCH", "/api/decks/1", `{"coverCardId":null}`, 200, `{"coverCardId":null}`)
 	c.expect("POST", "/api/decks/1/copy", `{"name":"Burn 2"}`, 201, `{"id":2,"name":"Burn 2"}`)
 	c.expect("POST", "/api/decks/1/copies", `{"copies":[]}`, 200, `{"added":0,"leftOut":0,"changes":[]}`)

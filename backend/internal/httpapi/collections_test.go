@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -95,6 +96,37 @@ func TestCollectionRoutes(t *testing.T) {
 	s.expect("POST", "/api/collections/restore", restored, 204, "")
 	s.expect("DELETE", "/api/collections/1?keepCards=false", "", 200, `[{"collectionId":1,"cardId":"RING",`+
 		`"finish":"nonfoil","language":"en","condition":"near_mint","quantity":1,"addedAt":"2020-01-02T03:04:05.000Z"}]`)
+}
+
+func TestChoosingACover(t *testing.T) {
+	s := newShelf(t)
+	s.expect("POST", "/api/collections", `{"name": "Box"}`, 201, `{"id":1,"name":"Box","color":"teal","note":"",`+
+		`"pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,"lastAddedAt":null,"cover":null}`)
+	coverIs := func(want string) {
+		s.Helper()
+		var list []struct{ CoverCardID *string }
+		if err := json.Unmarshal(s.send("GET", "/api/collections", "").Body.Bytes(), &list); err != nil {
+			s.Fatal(err)
+		}
+		got := "none"
+		if list[0].CoverCardID != nil {
+			got = s.names.Replace(*list[0].CoverCardID)
+		}
+		if got != want {
+			s.Errorf("the cover is %s, want %s", got, want)
+		}
+	}
+	s.expect("PATCH", "/api/collections/1", `{"coverCardId": "BOLT"}`, 204, "")
+	coverIs("BOLT")
+	s.expect("PATCH", "/api/collections/1", `{"note": "On the shelf"}`, 204, "")
+	coverIs("BOLT")
+	for _, unknown := range []string{"gone", ""} {
+		s.expect("PATCH", "/api/collections/1", fmt.Sprintf(`{"coverCardId": %q}`, unknown), 404,
+			`{"error":{"id":"unknownCard"}}`)
+		coverIs("BOLT")
+	}
+	s.expect("PATCH", "/api/collections/1", `{"coverCardId": null}`, 204, "")
+	coverIs("none")
 }
 
 func TestCollectionRoutesRefuseInvalidInput(t *testing.T) {
