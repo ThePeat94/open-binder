@@ -1,51 +1,32 @@
-import {
-  Button,
-  Checkbox,
-  Input,
-  MultiSelect,
-  RangeSlider,
-  SegmentedControl,
-  Select,
-  Stack,
-  TagsInput,
-  TextInput,
-  Title,
-  UnstyledButton,
-} from '@mantine/core'
-import { useDebouncedCallback } from '@mantine/hooks'
+import { Button, Checkbox, MultiSelect, SegmentedControl, Select, Stack, TagsInput, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
 import { setsQuery } from '../../api/cards.ts'
-import { collectionsQuery } from '../../api/collections.ts'
 import { tagsQuery } from '../../api/tags.ts'
-import { CollectionMark } from '../../components/CollectionMark.tsx'
-import { ManaSymbol } from '../../components/Mana.tsx'
-import { CARD_TYPE_LABEL, COLOR_LABEL, collectionName, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
-import { COLORS, FORMATS, type Rarity } from '../../shared/api.ts'
-import { UNSORTED } from '../../shared/collections.ts'
+import { CARD_TYPE_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
+import { FORMATS, type Rarity } from '../../shared/api.ts'
 import { findTerms, setTerms } from '../../shared/query.ts'
+import { CollectionFilter } from './CollectionFilter.tsx'
+import { ColorFilter } from './ColorFilter.tsx'
 import classes from './FilterPanel.module.css'
 import { FilterToggles } from './FilterToggles.tsx'
 import {
-  type ColorMode,
   listFilters,
   MAIN_TYPES,
-  MV_MAX,
   type Ownership,
-  readColors,
   readFormat,
   readManaValue,
   readOwnership,
   readRarities,
   readTypes,
   removeTerms,
-  writeColors,
   writeManaValue,
   writeOwnership,
   writeRarities,
   writeTypes,
 } from './filters.ts'
+import { ManaValueFilter } from './ManaValueFilter.tsx'
 import { t } from './messages.ts'
+import { RulesTextFilter } from './RulesTextFilter.tsx'
 
 const SUBTYPES = [
   'Legendary',
@@ -128,7 +109,7 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         />
       )}
 
-      <ColorFilters query={query} onQueryChange={onQueryChange} />
+      <ColorFilter query={query} onQueryChange={onQueryChange} />
 
       <div>
         <FilterToggles
@@ -147,7 +128,7 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         />
       </div>
 
-      <ManaValue value={readManaValue(query)} onChange={(range) => onQueryChange(writeManaValue(query, range))} />
+      <ManaValueFilter value={readManaValue(query)} onChange={(range) => onQueryChange(writeManaValue(query, range))} />
 
       <FilterToggles
         label={t.rarity}
@@ -199,7 +180,7 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         onChange={(value) => onQueryChange(setTerms(query, 'format', value ? [{ value }] : []))}
       />
 
-      <RulesText
+      <RulesTextFilter
         value={findTerms(query, 'text')[0]?.value ?? ''}
         onChange={(value) => onQueryChange(setTerms(query, 'text', value ? [{ value }] : []))}
       />
@@ -221,145 +202,5 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         </Stack>
       )}
     </Stack>
-  )
-}
-
-type FilterProps = Pick<Props, 'query' | 'onQueryChange'>
-
-function ColorFilters({ query, onQueryChange }: FilterProps) {
-  const color = readColors(query)
-  const isActive = color.colors.length > 0 || color.colorless
-  return (
-    <Input.Wrapper role="group" aria-label={t.color} label={t.color} labelElement="div">
-      <div className={classes.mana}>
-        {COLORS.map((letter) => {
-          const active = color.colors.includes(letter)
-          return (
-            <UnstyledButton
-              key={letter}
-              className={classes.pip}
-              aria-pressed={active}
-              aria-label={COLOR_LABEL[letter]}
-              onClick={() => {
-                const colors = active ? color.colors.filter((other) => other !== letter) : [...color.colors, letter]
-                const sorted = COLORS.filter((other) => colors.includes(other))
-                onQueryChange(writeColors(query, { ...color, colors: sorted, colorless: false }))
-              }}
-            >
-              <ManaSymbol symbol={letter} />
-            </UnstyledButton>
-          )
-        })}
-        <UnstyledButton
-          className={classes.pip}
-          aria-pressed={color.colorless}
-          aria-label={MANA_LABEL.C}
-          onClick={() => onQueryChange(writeColors(query, { ...color, colors: [], colorless: !color.colorless }))}
-        >
-          <ManaSymbol symbol="C" />
-        </UnstyledButton>
-      </div>
-      {isActive && (
-        <SegmentedControl
-          fullWidth
-          size="xs"
-          mt="sm"
-          aria-label={t.colorMatch}
-          value={color.mode}
-          onChange={(mode) => onQueryChange(writeColors(query, { ...color, mode: mode as ColorMode }))}
-          data={[
-            { value: 'includes', label: t.includes },
-            { value: 'exactly', label: t.exactly },
-            { value: 'commander', label: t.commander },
-          ]}
-        />
-      )}
-    </Input.Wrapper>
-  )
-}
-
-function CollectionFilter({ query, onQueryChange }: FilterProps) {
-  const { data: collections = [] } = useQuery(collectionsQuery)
-  const typed = findTerms(query, 'collection')[0]?.value
-  const names = collections.map(collectionName)
-  const selected = names.find((name) => name.toLowerCase() === typed?.toLowerCase()) ?? typed
-  const colorOf = (name: string) => collections.find((collection) => collectionName(collection) === name)?.color
-  const mark = (name: string) => <CollectionMark color={colorOf(name) ?? 'gray'} />
-  /** The unsorted cards have a name in every language, so an exact comparison would not find them. */
-  const isUnsorted = (name: string) => name === collectionName({ id: UNSORTED, name })
-  return (
-    <Select
-      label={t.collection}
-      placeholder={t.allCollections}
-      clearable
-      data={[...new Set([...names, ...(selected ? [selected] : [])])]}
-      leftSection={selected && mark(selected)}
-      renderOption={({ option }) => (
-        <span className={classes.collection}>
-          {mark(option.value)}
-          {option.label}
-        </span>
-      )}
-      value={selected ?? null}
-      onChange={(name) =>
-        onQueryChange(
-          setTerms(query, 'collection', name ? [{ operator: isUnsorted(name) ? ':' : '=', value: name }] : []),
-        )
-      }
-    />
-  )
-}
-
-function RulesText({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [draft, setDraft] = useState(value)
-  const lastSent = useRef(value)
-  useEffect(() => {
-    if (value === lastSent.current) return
-    lastSent.current = value
-    setDraft(value)
-  }, [value])
-  const send = useDebouncedCallback((next: string) => {
-    lastSent.current = next
-    onChange(next)
-  }, 300)
-
-  return (
-    <TextInput
-      label={t.rulesText}
-      placeholder={t.rulesTextExample}
-      value={draft}
-      onChange={(event) => {
-        const next = event.currentTarget.value.replaceAll('"', '')
-        setDraft(next)
-        send(next.trim())
-      }}
-    />
-  )
-}
-
-function ManaValue({ value, onChange }: { value: [number, number]; onChange: (value: [number, number]) => void }) {
-  const [dragged, setDragged] = useState<[number, number] | null>(null)
-  const [min, max] = dragged ?? value
-  const label = (mark: number) => (mark === MV_MAX ? `${MV_MAX}+` : String(mark))
-
-  return (
-    <Input.Wrapper role="group" aria-label={t.manaValue} label={t.manaValue} labelElement="div">
-      <RangeSlider
-        className={classes.slider}
-        min={0}
-        max={MV_MAX}
-        minRange={0}
-        label={label}
-        thumbFromLabel={t.minManaValue}
-        thumbToLabel={t.maxManaValue}
-        marks={[0, 2, 4, 6, 8, MV_MAX].map((mark) => ({ value: mark, label: label(mark) }))}
-        value={[min, max]}
-        onChange={setDragged}
-        onChangeEnd={(range) => {
-          setDragged(null)
-          onChange(range)
-        }}
-      />
-    </Input.Wrapper>
   )
 }
