@@ -65,7 +65,7 @@ export function DeckFilters({ decks, filter, onChange, sort, onSort, view, onVie
         </Indicator>
       )}
       <div className={classes.view}>
-        <ViewToggle view={view} onChange={onView} labels={{ grid: t.showAsTiles, table: t.showAsList }} />
+        <ViewToggle view={view} onChange={onView} grid="tiles" rows="list" />
       </div>
       {(isWide || isOpen) && (
         <div className={classes.choices}>

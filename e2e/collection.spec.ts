@@ -145,7 +145,7 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   const elf = chosen('Bloodbraid Elf')
 
   await page.reload()
-  await page.getByRole('button', { name: 'Options for “Binder”' }).click()
+  await page.getByRole('button', { name: 'Actions for “Binder”' }).click()
   await page.getByRole('menuitem', { name: 'Edit' }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit collection' })
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Red binder')
@@ -161,10 +161,10 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
     db.prepare('SELECT name, color, note, pinned, cover_card_id AS cover FROM collections WHERE id > 0').get(),
   ).toEqual({ name: 'Red binder', color: 'red', note: 'On the shelf', pinned: 1, cover: elf })
 
-  await page.getByRole('button', { name: 'Options for “Red binder”' }).click()
+  await page.getByRole('button', { name: 'Actions for “Red binder”' }).click()
   await page.getByRole('menuitem', { name: 'Unpin' }).click()
   await expect.poll(() => db.prepare('SELECT pinned FROM collections WHERE id > 0').get()).toEqual({ pinned: 0 })
-  await page.getByRole('button', { name: 'Options for “Red binder”' }).click()
+  await page.getByRole('button', { name: 'Actions for “Red binder”' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(page.getByRole('dialog', { name: 'Delete “Red binder”?' })).toContainText('the entries for 2 cards')
   await page.getByRole('button', { name: 'Delete collection' }).click()
@@ -224,7 +224,7 @@ test('finds, sorts and pins collections', async ({ page, db }) => {
   await page.getByRole('combobox', { name: 'Sort by' }).click()
   await page.getByRole('option', { name: 'Number of cards' }).click()
   await expect(names).toContainText(['All cards', 'Red binder', 'Trade binder', 'Commander box'])
-  await page.getByRole('button', { name: 'Options for “Commander box”' }).click()
+  await page.getByRole('button', { name: 'Actions for “Commander box”' }).click()
   await page.getByRole('menuitem', { name: 'Pin' }).click()
   await expect(names).toContainText(['All cards', 'Commander box', 'Red binder', 'Trade binder'])
 
@@ -340,7 +340,7 @@ test('imports into an open collection and exports it', async ({ page }) => {
   })
   await dialog.getByRole('button', { name: 'Import 4 cards' }).click()
   await expect(inMain(page, '4 cards, €4.40')).toBeVisible()
-  await page.getByRole('button', { name: 'Options for “Binder”' }).click()
+  await page.getByRole('button', { name: 'Actions for “Binder”' }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('menuitem', { name: 'Export as CSV' }).click()
   expect((await download).suggestedFilename()).toContain('.csv')

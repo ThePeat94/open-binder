@@ -1,6 +1,6 @@
-import { ActionIcon, Button, Select, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import { Button, Select, Text, TextInput, Title } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
-import { IconFileImport, IconLayoutGrid, IconList, IconPlus, IconSearch } from '@tabler/icons-react'
+import { IconFileImport, IconPlus, IconSearch } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { UNSORTED } from '../../../shared/collections.ts'
@@ -9,6 +9,7 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import tiles from '../../components/tiles.module.css'
+import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
 import { useIsWide } from '../../useIsWide.ts'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
@@ -44,9 +45,9 @@ export function CollectionsPage() {
     defaultValue: 'name',
     getInitialValueInEffect: false,
   })
-  const [view, setView] = useLocalStorage<'tiles' | 'list'>({
+  const [view, setView] = useLocalStorage<View>({
     key: 'collections-view',
-    defaultValue: 'tiles',
+    defaultValue: 'grid',
     getInitialValueInEffect: false,
   })
 
@@ -59,7 +60,6 @@ export function CollectionsPage() {
   const shown = arrangeCollections(all, sort, q)
   const groups = groupCollections(all)
   const search = (next: string) => void navigate({ search: { q: next }, replace: true })
-  const [viewLabel, ViewIcon] = view === 'tiles' ? [t.showAsList, IconList] : [t.showAsTiles, IconLayoutGrid]
 
   const actions = (
     <div className={classes.actions}>
@@ -110,14 +110,10 @@ export function CollectionsPage() {
                 value={sort}
                 onChange={(value) => value && setSort(value as CollectionSort)}
               />
-              <Tooltip label={viewLabel}>
-                <ActionIcon aria-label={viewLabel} onClick={() => setView(view === 'tiles' ? 'list' : 'tiles')}>
-                  <ViewIcon size={22} />
-                </ActionIcon>
-              </Tooltip>
+              <ViewToggle view={view} onChange={setView} grid="tiles" rows="list" />
             </div>
 
-            {view === 'tiles' ? (
+            {view === 'grid' ? (
               <ul className={tiles.tiles}>
                 <li className={classes.all}>
                   <AllCardsTile collections={all} {...total} />

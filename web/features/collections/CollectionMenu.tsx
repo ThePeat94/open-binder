@@ -26,18 +26,18 @@ export function CollectionMenu({ collection, className, onDeleted }: Props) {
     <>
       <Menu position="bottom-end" width={220}>
         <Menu.Target>
-          <ActionIcon className={className} aria-label={t.optionsFor(name)}>
+          <ActionIcon className={className} aria-label={t.actionsFor(name)}>
             <IconDots size={20} />
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
           {own && (
             <>
-              <Menu.Item leftSection={<PinIcon size={16} />} onClick={() => update.mutate({ pinned: !own.pinned })}>
-                {own.pinned ? t.unpin : t.pin}
-              </Menu.Item>
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => setDialog('edit')}>
                 {t.edit}
+              </Menu.Item>
+              <Menu.Item leftSection={<PinIcon size={16} />} onClick={() => update.mutate({ pinned: !own.pinned })}>
+                {own.pinned ? t.unpin : t.pin}
               </Menu.Item>
             </>
           )}

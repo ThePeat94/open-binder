@@ -58,7 +58,7 @@ export function DeckView({ deck, beside, selectedId, onSelect, onImport }: Props
                 value={grouping}
                 onChange={(next) => next && setGrouping(next)}
               />
-              <ViewToggle view={view} onChange={setView} labels={{ grid: t.showAsPictures, table: t.showAsList }} />
+              <ViewToggle view={view} onChange={setView} rows="list" />
             </div>
           )}
           <List deck={deck} selectedId={selectedId} onSelect={onSelect} />

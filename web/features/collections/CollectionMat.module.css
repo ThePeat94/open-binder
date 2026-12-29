@@ -110,21 +110,6 @@
   }
 }
 
-.main {
-  --button-bg: #f6f8f6;
-  --button-hover: #ffffff;
-
-  color: color-mix(in oklab, var(--mat), black 45%);
-  text-shadow: none;
-}
-
-.other {
-  --button-bg: rgb(0 0 0 / 34%);
-  --button-hover: rgb(0 0 0 / 50%);
-
-  color: #ffffff;
-}
-
 .credit {
   grid-area: credit;
   justify-self: end;
@@ -152,8 +137,7 @@
     display: inline;
   }
 
-  .main,
-  .other {
+  .actions .action {
     padding: 0 12px;
   }
 }

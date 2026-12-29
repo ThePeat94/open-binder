@@ -5,6 +5,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useAddAllToCollection } from '../../api/collections.ts'
 import { Mat } from '../../components/Mat.tsx'
+import buttons from '../../components/matButtons.module.css'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { useAddDefaults } from '../card/useAddDefaults.ts'
 import { AddToCollection } from './AddToCollection.tsx'
@@ -75,7 +76,7 @@ function SortCards({ cards }: { cards: number }) {
     <>
       <p>{t.unsorted}</p>
       <AddToCollection
-        className={classes.main}
+        className={`${buttons.main} ${classes.action}`}
         cards={cards}
         loading={addAll.isPending}
         onChoose={(to) => addAll.mutate({ to })}
@@ -96,7 +97,7 @@ function AddCards({ collection }: Pick<Props, 'collection'>) {
       <Button
         component={Link}
         to="/scan"
-        className={classes.main}
+        className={`${buttons.main} ${classes.action}`}
         aria-label={t.scanCards}
         leftSection={<IconScan size={19} />}
         onClick={aimHere}
@@ -106,7 +107,7 @@ function AddCards({ collection }: Pick<Props, 'collection'>) {
       <Button
         component={Link}
         to="/cards"
-        className={classes.other}
+        className={`${buttons.other} ${classes.action}`}
         aria-label={t.findCards}
         leftSection={<IconSearch size={18} />}
         onClick={aimHere}
@@ -114,7 +115,7 @@ function AddCards({ collection }: Pick<Props, 'collection'>) {
         <Label long={t.findCards} short={t.find} />
       </Button>
       <Button
-        className={classes.other}
+        className={`${buttons.other} ${classes.action}`}
         aria-label={t.importCards}
         leftSection={<IconFileImport size={18} />}
         onClick={importActions.open}
