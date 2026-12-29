@@ -1,13 +1,15 @@
 # With Docker
 
-The app and its database run in containers, at home or on a server. You need nothing but Docker.
+The app runs in three containers, at home or on a server: `web` delivers the interface with nginx and passes requests
+for data on to `api`, the program, which keeps everything in `db`. You need nothing but Docker.
 
 There are no accounts yet. **Whoever has the link with the key can see and change your collection.** Do not pass it on
 until there are invitations ([concept](concepts/accounts-and-profiles.md)).
 
 ## At home
 
-1. Clone this repo and create a file called `.env` in its folder. It holds a password that only the two containers use:
+1. Clone this repo and create a file called `.env` in its folder. It holds a password that only the program and the
+   database use:
 
    ```sh
    echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
@@ -22,7 +24,7 @@ until there are invitations ([concept](concepts/accounts-and-profiles.md)).
 3. Show the link with the key and open it once in the browser:
 
    ```sh
-   docker compose exec deck-tracker /deck-tracker link
+   docker compose exec api /deck-tracker link
    ```
 
 The app then runs at http://localhost:4600 and only on this computer. Use Chrome, Edge or Firefox, because Safari does
@@ -56,16 +58,30 @@ Leave out `COMPOSE_PROFILES` in `.env`. The app can then only be reached from th
 - Turn off the access log for this domain, because the link contains the key.
 - Allow requests of up to 20 MB, because exports of other apps can be large.
 
-[deploy/nginx-https.conf](../deploy/nginx-https.conf) is an example for nginx.
+For nginx, this goes into the `server` block of the domain:
 
-If the proxy runs in Docker too, it cannot reach that address. Put the app into the network of the proxy with a file
-called `compose.override.yaml`, and let the proxy pass your domain on to `http://deck-tracker:4600`. Here, the network is
-called `proxy`:
+```nginx
+access_log off;
+client_max_body_size 20m;
+
+location / {
+    proxy_pass http://127.0.0.1:4600;
+    proxy_set_header Host $host;
+    proxy_read_timeout 5m;
+}
+```
+
+If the proxy runs in Docker too, it cannot reach that address. Put the interface into the network of the proxy with a
+file called `compose.override.yaml`, and let the proxy pass your domain on to `http://deck-tracker:8080`. Here, the
+network is called `proxy`:
 
 ```yaml
 services:
-  deck-tracker:
-    networks: [proxy]
+  web:
+    networks:
+      default:
+      proxy:
+        aliases: [deck-tracker]
 
 networks:
   proxy:
@@ -79,12 +95,21 @@ Make a backup first, then run this in the folder of the app:
 ```sh
 git pull
 docker compose build --pull
-docker compose up -d --wait
+docker compose up -d --wait --remove-orphans
 ```
 
-If the new version does not start, `docker compose logs deck-tracker` shows why. `git switch --detach ORIG_HEAD` goes
-back to the version before, then build and start again. If that one does not start either, bring back the backup. `git
-switch -` ends that before the next update.
+An app that is open during the update has to be loaded again.
+
+The two parts can also be updated on their own, for example the interface. If both have changed, `api` goes first:
+
+```sh
+docker compose build --pull web
+docker compose up -d --wait --no-deps web
+```
+
+If the new version does not start, `docker compose logs api` shows why. `git switch --detach ORIG_HEAD` goes back to the
+version before, then build and start again. If that one does not start either, bring back the backup. `git switch -`
+ends that before the next update.
 
 `docker compose pull caddy db` brings new versions of Caddy and PostgreSQL, and `docker image prune` deletes old
 versions of the app.
@@ -100,9 +125,9 @@ docker compose exec -T db pg_dump -U deck-tracker --format=custom deck-tracker >
 Bringing it back **replaces everything in the database**. It either works completely or changes nothing:
 
 ```sh
-docker compose stop deck-tracker
+docker compose stop api
 docker compose exec -T db pg_restore -U deck-tracker -d deck-tracker --clean --if-exists --no-owner --single-transaction < backup.dump
-docker compose start deck-tracker
+docker compose start api
 ```
 
 Backups do not happen by themselves, and a backup on the same server does not help when the server is gone. Files from
@@ -114,15 +139,15 @@ Up to December 2026, the app kept everything in one file, `cards.db`. After the 
 moves the file from the volume into it. It only reads the file, so you can repeat it with `--replace`:
 
 ```sh
-docker compose stop deck-tracker
-docker compose run --rm deck-tracker move /data/cards.db
-docker compose start deck-tracker
+docker compose stop api
+docker compose run --rm api move /data/cards.db
+docker compose start api
 ```
 
 A packed backup (`.db.gz`) or a file from your computer works in the same way:
 
 ```sh
-docker compose run --rm -T deck-tracker move - < backup.db.gz
+docker compose run --rm -T api move - < backup.db.gz
 ```
 
 ## Good to know
@@ -131,13 +156,13 @@ docker compose run --rm -T deck-tracker move - < backup.db.gz
 
   ```sh
   docker run --rm -v deck-tracker_data:/data postgres:16-alpine rm /data/access-key.txt
-  docker compose restart deck-tracker
+  docker compose restart api
   ```
 
 - **Data:** the database is in the volume `deck-tracker_db`, the access key in `deck-tracker_data`, nothing in the
   image.
 - **Rights:** the app does not run as root and can only write to its data. Only the app can reach the database.
-- **Messages of the app:** `docker compose logs deck-tracker`
+- **Messages of the app:** `docker compose logs api`
 
 ## Remove it again
 

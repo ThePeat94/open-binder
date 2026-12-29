@@ -32,15 +32,30 @@ server needs neither.
 
 | Command                    | Effect                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------- |
-| `make deploy`              | Saves the collection, then brings the current version to the server                           |
+| `make deploy`              | Saves the collection, then brings the current program and interface to the server             |
+| `make deploy-api`          | The same, but only the program                                                                |
+| `make deploy-web`          | Brings only the interface to the server. The app keeps running, nothing restarts              |
 | `make backup`              | Saves the collection from the server to `data/backups/`                                       |
 | `make restore file=<file>` | Brings back a backup, after asking you. Also takes the `.db.gz` and `.db` of earlier versions |
 | `make link`                | Shows the QR code and the link again                                                          |
 
 The server gets the version that is on your computer. To bring that one up to date first, run `git pull` and `make
-install`. `make deploy` asks for the password twice: for the backup and for the update.
+install`. `make deploy` and `make deploy-api` ask for the password twice, for the backup and for the update, and `make
+deploy-web` once.
 
-If the backup fails, the server stays as it is. If the new version does not start, the one before runs again by itself.
+**Which one?** `make deploy` is always right. If a change is only in `web/` or `shared/`, `make deploy-web` is enough.
+If the interface needs something new from the program, the program goes first.
+
+**If something goes wrong:** if the backup fails, the server stays as it is. If the new program does not start, the one
+before runs again by itself. The interface from before stays on the server too. This brings it back:
+
+```sh
+sudo ln -sfn "$(readlink /opt/deck-tracker/web-before)" /opt/deck-tracker/web
+```
+
+**Up to 29 December 2026, the program also delivered the interface.** The first `make deploy` after that separates the
+two by itself, and all devices stay connected. `make deploy-web` cannot be the first command, so it says that and
+changes nothing.
 
 **Has the link fallen into the wrong hands?** Run this on the server. It disconnects every device, and `make link` shows
 the new link:
@@ -67,30 +82,8 @@ make restore file=data/backups/night-2026-12-29.dump
 
 A backup only fits the same or a newer version of PostgreSQL. Docker and Ubuntu 24.04 both use version 16.
 
-## The update from Node to Go
-
-Up to December 2026, the app was written for Node and kept everything in the file `cards.db`. The first `make deploy`
-after that does the move by itself:
-
-1. It installs PostgreSQL from Ubuntu, if there is none. An existing one stays as it is and gets one more database.
-2. It stops the app, brings the cards, collections, decks and prices from the file into PostgreSQL and counts them
-   again.
-3. It starts the new version. All devices stay connected.
-
-If something fails, the version for Node runs again with the old file, which is never changed. You can run `make deploy`
-again at any time.
-
-**You want to go back later?** The version for Node stays on the server for two weeks. This starts it again with the
-collection from before the move. **What you have changed since then is missing there:**
-
-```sh
-sudo cp /opt/deck-tracker/node.service /etc/systemd/system/deck-tracker.service
-sudo systemctl daemon-reload && sudo systemctl restart deck-tracker
-```
-
-The next `make deploy` moves the file again. The database from before is then in the backups as `before-….dump`.
-
-The old file stays until you delete it. When everything has been fine for a while:
+The first versions of the app kept everything in the file `cards.db`. If it is still on your server, you can delete it
+as soon as your cards are in the new version:
 
 ```sh
 sudo rm -f /var/lib/deck-tracker/cards.db /var/lib/deck-tracker/previous.db
@@ -98,14 +91,18 @@ sudo rm -f /var/lib/deck-tracker/cards.db /var/lib/deck-tracker/previous.db
 
 ## What happens on the server
 
-- **App:** `/opt/deck-tracker`, one program and the files of the interface. The previous version is kept for
-  emergencies.
-- **Data:** the database `deck-tracker` in PostgreSQL. The app reaches it as its own user through a socket, so there is
-  no password. The access key and the backups are in `/var/lib/deck-tracker`, readable only for the user `deck-tracker`.
-- **Services:** `deck-tracker` starts with the server and restarts after a crash. It can only be reached through nginx.
-  `deck-tracker-backup.timer` saves the database every night.
+- **Program:** `/opt/deck-tracker/app` is a link to the version in use in `/opt/deck-tracker/releases`. It only answers
+  requests for data. The version before is kept for emergencies.
+- **Interface:** `/opt/deck-tracker/web` is a link to the version in use in `/opt/deck-tracker/web-releases`, and
+  `web-before` to the one before. nginx delivers these files itself. An app that is open during an update still finds
+  the files of its version.
+- **Data:** the database `deck-tracker` in PostgreSQL, which the setup installs if there is none. The app reaches it as
+  its own user through a socket, so there is no password. The access key and the backups are in `/var/lib/deck-tracker`,
+  readable only for the user `deck-tracker`.
+- **Services:** `deck-tracker` starts with the server and restarts after a crash. It can only be reached through nginx,
+  which passes on every address under `/api/`. `deck-tracker-backup.timer` saves the database every night.
 - **nginx:** one new file, `/etc/nginx/conf.d/deck-tracker.conf`. nginx loads it only after checking it. If nginx
-  rejects it, the file is removed again.
+  rejects it, the file from before comes back.
 - **Certificate:** from Let's Encrypt through certbot, renews itself. If certbot is missing, it is installed.
 
 Messages of the app: `sudo journalctl -u deck-tracker -n 50`

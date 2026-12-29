@@ -31,9 +31,9 @@ left on every page. The **Settings** hold the language, the light or dark design
 make phone
 ```
 
-Scan the QR code in the terminal with the phone. Both devices have to be on the same Wi-Fi. The browser warns about the
-certificate, because the app has created it itself. Choose “Advanced” and then “Proceed” (iPhone: “Show Details”, “visit
-this website”).
+This is `make start` and also opens the app for phones. Scan the QR code in the terminal with the phone. Both devices
+have to be on the same Wi-Fi. The browser warns about the certificate, because the app has created it itself. Choose
+“Advanced” and then “Proceed” (iPhone: “Show Details”, “visit this website”).
 
 ### Install as an app
 

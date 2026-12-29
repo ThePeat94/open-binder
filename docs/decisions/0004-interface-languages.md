@@ -32,8 +32,7 @@ many languages, translation services and lazy loading. The price would be anothe
 - Both languages are in the bundle. The German texts add about 10 kB (gzipped).
 - A third language would mean touching every `messages.ts` file.
 - Plural forms are written by hand, as a condition in the text.
-- The output in the terminal and the page that asks for the access key are only in English, because the server does not
-  know which language was chosen.
+- The output in the terminal is only in English, because the server does not know which language was chosen.
 
 ## When to reconsider
 

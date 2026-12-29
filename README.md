@@ -51,7 +51,7 @@ the reverse proxy that you already have. [All steps](docs/docker.md)
 ```sh
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up -d
-docker compose exec deck-tracker /deck-tracker link    # the link that opens the app: http://localhost:4600
+docker compose exec api /deck-tracker link    # the link that opens the app: http://localhost:4600
 ```
 
 **With Go, Node and Docker** for the database, for the phone on your Wi-Fi and for changing the code:
@@ -111,6 +111,8 @@ No wrong card was added.
 
 - **Few moving parts.** The backend is one Go program with the standard library for HTTP and plain SQL for PostgreSQL.
   It replaced a Node server with SQLite. [Decision 0006](docs/decisions/0006-go-and-postgresql.md)
+- **Interface and backend apart.** A web server delivers the interface, and the Go program only answers requests for
+  data. Each has its own image and its own deploy command, and an interface that is updated never restarts the backend.
 - **Same examples for both sides.** The browser and the server both read the search text and calculate fingerprints of
   pictures. The tests in TypeScript and in Go use the same examples from `shared/examples/`, so that the two versions
   cannot drift apart.
@@ -151,16 +153,18 @@ corrected the course. The five parts of the app date from 23 December 2026, the 
 | `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes                   |
 
 `make` lists all commands. They start PostgreSQL in Docker on port 5460 when they need it. The same checks run on GitHub
-for every change.
+for every change. There, the browser tests use nginx with the rules of the server instead of Vite, as
+`NGINX_PATH=/usr/sbin/nginx make e2e` does on Linux.
 
-`backend/internal/config` lists the environment variables of the program. Only `DATABASE_URL` is required. Without
-`--phone`, only this computer can reach the app. `LISTEN_ADDRESS` changes that for `serve --hosted`, which always asks
-for the access key.
+`backend/internal/config` lists the environment variables of the program. Only `DATABASE_URL` is required. Only this
+computer can reach the program. `LISTEN_ADDRESS` changes that for `serve --hosted`, which always asks for the access
+key.
 
 - `backend/`: Go program with one package per topic in `backend/internal/`
 - `web/`: React, one folder per feature in `web/features/`
 - `shared/`: API types, search parser, fingerprints and messages for the browser, examples for the tests of both sides
 - `e2e/`: Playwright tests
+- `deploy/`: scripts for a server and the rules for nginx
 - `bench/scan/`: computer-made cards and photos for measuring the scanner
 
 To change the database, add a file to `backend/internal/store/migrations/` and never edit an existing one.

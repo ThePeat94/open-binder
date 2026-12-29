@@ -1,21 +1,25 @@
 # Architecture
 
-Deck Tracker is one Go program with a PostgreSQL database. It serves a React app and a JSON API, and it loads the card
-data from Scryfall. This page shows the parts and where to find them. The [decisions](decisions/) explain the reasons.
+Deck Tracker has two parts that are built and updated on their own: the interface, a React app that a web server
+delivers as files, and a Go program with a JSON API. The program keeps everything in a PostgreSQL database and loads the
+card data from Scryfall. This page shows the parts and where to find them. The [decisions](decisions/) explain the
+reasons.
 
 ```mermaid
 flowchart LR
   app["Browser app<br>React, image search, Tesseract"]
   subgraph host["Your computer or your server"]
-    proxy["nginx or Caddy<br>only on a server"]
+    web["Web server<br>nginx, at home Vite"]
+    files["Built interface"]
     server["Go program"]
     db[("PostgreSQL")]
   end
   scryfall["Scryfall"]
   mtgjson["MTGJSON"]
 
-  app -- "at home" --> server
-  app -- "on the internet" --> proxy --> server
+  app --> web
+  web --> files
+  web -- "/api/" --> server
   server <--> db
   scryfall -- "card data, prices, pictures to read" --> server
   mtgjson -- "older prices, on request" --> server
@@ -37,11 +41,16 @@ sorting and the open card are part of the URL. Zod checks them, and a wrong valu
 
 The app does not work offline. The service worker (`web/public/sw.js`) only shows a page that says so.
 
+The interface is only code and needs no key. When the API answers that it does not know the device,
+`web/features/connect` asks for the key. The link with the key does the same without typing: the interface takes the key
+out of the address and the history of the browser before it shows anything.
+
 ## Backend
 
-`backend/cmd/deck-tracker` starts everything and has a few more commands, for example to show the link or to move the
-file of an earlier version. `backend/internal/httpapi` has all routes. They are thin and call the package of their
-topic, such as `cards`, `collections` or `decks`, which works on the database with plain SQL.
+The program only answers addresses under `/api/`. `backend/cmd/deck-tracker` starts it and has a few more commands, for
+example to show the link or to move the file of an earlier version. `backend/internal/httpapi` has all routes. They are
+thin and call the package of their topic, such as `cards`, `collections` or `decks`, which works on the database with
+plain SQL.
 
 Three jobs take longer than a request: loading the cards (`internal/cards`), adding older prices (`internal/prices`) and
 reading the card pictures (`internal/scan`). `POST` starts a job, `GET` returns its status, and the interface asks twice
@@ -57,6 +66,18 @@ decks, calculates their statistics and reads lists of cards, and the interface s
 Some rules exist twice, in TypeScript and in Go. For the search text, the fingerprint and the type that a card is listed
 under, the tests of both sides read the same examples from `shared/examples/`, so a rule that changes on one side only
 fails there. The filters and the search bar edit the same text, and the server turns it into SQL.
+
+## Changing the API
+
+The two parts can have different versions for a while. On a server they are updated one after the other, and an app that
+is open keeps the old interface until it is loaded again. So the program always has to understand the interface from
+before:
+
+- **Add first:** new addresses and fields come with the program, which `make deploy` updates first. An interface that
+  does not know them ignores them. A new field in a request is optional at first.
+- **Remove later:** what the interface no longer uses stays in the API for at least one more version. Renaming is adding
+  and removing.
+- **Never change a meaning:** a field with another unit or type gets a new name.
 
 ## Persistence
 
@@ -93,10 +114,11 @@ the server takes the commander or the most valuable card.
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | Finds the card in the camera image and calculates fingerprints | Has read every card picture once and keeps the fingerprints |
 | Reads the small print with Tesseract                           | Returns the most similar cards with their printings         |
-| Chooses the printing and asks if the card is unclear           | Delivers the files for Tesseract                            |
+| Chooses the printing and asks if the card is unclear           |                                                             |
 
 Finding the card runs in a web worker, so the camera image does not stutter. Only fingerprints are sent to the server,
-never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresholds and measurements.
+never the photo. The files for Tesseract belong to the interface, under `/ocr/`. [Decision
+0003](decisions/0003-card-scanner.md) has the thresholds and measurements.
 
 ## Outside sources
 
@@ -109,22 +131,34 @@ never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresho
 
 ## Running at home and on a server
 
-| Start                         | Reachable from                            | Access key        |
-| ----------------------------- | ----------------------------------------- | ----------------- |
-| `make start`                  | this computer, port 4600                  | no                |
-| `make phone`                  | also the home network, HTTPS on port 4643 | only on port 4643 |
-| `deck-tracker serve --hosted` | the internet, through a proxy with HTTPS  | yes               |
+| Start               | Interface                                     | Program                         | Access key        |
+| ------------------- | --------------------------------------------- | ------------------------------- | ----------------- |
+| `make dev`          | Vite with live reload, port 4601              | port 4602                       | no                |
+| `make start`        | `vite preview`, port 4600                     | port 4602                       | no                |
+| `make phone`        | also for the home network, HTTPS on port 4643 | also port 4603                  | only on port 4643 |
+| Server with nginx   | nginx, HTTPS                                  | `serve --hosted`, port 4600     | yes               |
+| `docker compose up` | nginx in a container, port 4600               | `serve --hosted` in a container | yes               |
 
-At home, the app creates its own certificate (`backend/internal/phone`). On a server, `deploy/server.sh` builds the
-program on your computer and sends it over SSH. `deploy/remote.sh` sets up PostgreSQL, nginx, a certificate from Let's
-Encrypt and the services for systemd. If a new version does not start, the previous one runs again. [On your own
+Only the web server can be reached from outside. It passes `/api/` on to the program, which only listens on
+`127.0.0.1`, or with Docker in the network between the containers.
+
+**At home,** the program creates its own certificate for phones (`backend/internal/phone`), and
+`vite.phone.config.ts` uses it.
+
+**With nginx,** the rules for caching, compression, security headers and missing files are in `deploy/nginx-app.conf`,
+the same file on a server and in Docker. The browser tests can run with it too (`e2e/nginx.ts`), as they do on GitHub.
+
+**On a server,** `deploy/server.sh` builds on your computer and sends the result over SSH. `make deploy-web` replaces
+only the interface, `make deploy-api` only the program and `make deploy` both. `deploy/remote.sh` sets up PostgreSQL,
+nginx, a certificate from Let's Encrypt and the services for systemd. If a new program does not start, the previous one
+runs again. The files of the previous interface stay available, because an open app may still ask for them. [On your own
 server](server.md) has the steps.
 
-With Docker, `compose.yaml` starts the app, its database and, unless there is already a proxy, Caddy for HTTPS ([with
-Docker](docker.md)). A hosted app only listens on `127.0.0.1`. In the container, `LISTEN_ADDRESS` opens it to the
-network between the containers, and Docker publishes its port only on the server itself.
+**With Docker,** `compose.yaml` starts an image with nginx and the interface, an image with the program, the database
+and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)).
 
-The link with the key sets a cookie that is valid for a year. The server refuses changes that come from other sites.
+The key, typed or in the link, sets a cookie that is valid for a year. The server refuses changes that come from other
+sites.
 
 ## Limits
 
