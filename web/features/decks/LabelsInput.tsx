@@ -11,7 +11,7 @@ import { t } from './messages.ts'
 
 type Props = { value: string[]; onChange: (labels: string[]) => void }
 
-/** Enter takes the best suggestion, so half of a name does not become another label. */
+/** Enter and leaving the field take the best suggestion, so half of a name does not become another label. */
 export function LabelsInput({ value, onChange }: Props) {
   const [input, setInput] = useState('')
   const typed = input.trim()
@@ -22,6 +22,13 @@ export function LabelsInput({ value, onChange }: Props) {
     return label.toLowerCase().startsWith(typed.toLowerCase()) ? 1 : 2
   }
   const suggestions = known.toSorted((a, b) => distance(a) - distance(b))
+  const addTyped = () => {
+    const matches = suggestions.filter((label) => label.toLowerCase().includes(typed.toLowerCase()))
+    const label = matches.find((label) => !value.includes(label)) ?? typed
+    if (typed && value.length < MAX_LABELS && !value.some((other) => isSameName(other, typed)))
+      onChange([...value, label])
+    setInput('')
+  }
   return (
     <TagsInput
       label={t.labels}
@@ -38,6 +45,8 @@ export function LabelsInput({ value, onChange }: Props) {
         )
       }
       selectFirstOptionOnChange={typed !== ''}
+      acceptValueOnBlur={false}
+      onBlur={addTyped}
       maxTags={MAX_LABELS}
       maxLength={MAX_LABEL}
       searchValue={input}

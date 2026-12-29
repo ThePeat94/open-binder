@@ -153,24 +153,29 @@ test('shows the cards as piles of pictures, grouped as the person likes', async 
 
 test('gives a deck labels, a note and a cover', async ({ page, db }) => {
   addDeck(db, 'Zoo')
-  updateDeck(db, addDeck(db, 'Elves'), { labels: ['Tournament'] })
+  updateDeck(db, addDeck(db, 'Elves'), { labels: ['Casual', 'Tournament'] })
   const id = addDeck(db, 'Burn', '4 Lightning Bolt\n1 Bloodbraid Elf')
   await page.goto(`/decks/${id}`)
   await menu(page, 'Edit')
   const dialog = page.getByRole('dialog', { name: 'Edit deck' })
   await expect(dialog.getByRole('radio', { name: 'Commander or most valuable card' })).toBeChecked()
   const label = dialog.getByRole('combobox', { name: 'Labels' })
-  await label.fill('tour')
-  await expect(page.getByRole('option')).toHaveText(['Tournament', 'Create “tour”'])
+  await label.fill('cas')
+  await expect(page.getByRole('option')).toHaveText(['Casual', 'Create “cas”'])
   await label.press('Enter')
   await label.fill('Red')
   await page.getByRole('option', { name: 'Create “Red”' }).click()
+  await label.fill('tour')
   await dialog.getByRole('textbox', { name: 'Note' }).fill('Needs an answer to lifegain.')
   await dialog.getByRole('radio', { name: 'Bloodbraid Elf' }).click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   const { labels, note, cover } = getDeck(db, id)
-  expect([labels, note, cover?.name]).toEqual([['Tournament', 'Red'], 'Needs an answer to lifegain.', 'Bloodbraid Elf'])
+  expect([labels, note, cover?.name]).toEqual([
+    ['Casual', 'Red', 'Tournament'],
+    'Needs an answer to lifegain.',
+    'Bloodbraid Elf',
+  ])
 
   importDeckText(db, id, { text: '4 Lightning Bolt', replace: true })
   await page.reload()
