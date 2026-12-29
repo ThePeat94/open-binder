@@ -1,15 +1,15 @@
 # Architecture
 
-Deck Tracker is one Node process with one SQLite file. It serves a React app and a JSON API, and it loads the card data
-from Scryfall. This page shows the parts and where to find them. The [decisions](decisions/) explain the reasons.
+Deck Tracker is one Go program with a PostgreSQL database. It serves a React app and a JSON API, and it loads the card
+data from Scryfall. This page shows the parts and where to find them. The [decisions](decisions/) explain the reasons.
 
 ```mermaid
 flowchart LR
   app["Browser app<br>React, image search, Tesseract"]
   subgraph host["Your computer or your server"]
     proxy["nginx or Caddy<br>only on a server"]
-    server["Fastify server<br>Node"]
-    db[("SQLite file<br>cards.db")]
+    server["Go program"]
+    db[("PostgreSQL")]
   end
   scryfall["Scryfall"]
   mtgjson["MTGJSON"]
@@ -39,48 +39,54 @@ The app does not work offline. The service worker (`web/public/sw.js`) only show
 
 ## Backend
 
-Node runs the TypeScript in `server/` directly, without a build step. `server/main.ts` starts everything, and
-`server/app.ts` puts the Fastify app together. The routes in `server/routes/` are thin and call functions that work on
-the database with plain SQL.
+`backend/cmd/deck-tracker` starts everything and has a few more commands, for example to show the link or to move the
+file of an earlier version. `backend/internal/httpapi` has all routes. They are thin and call the package of their
+topic, such as `cards`, `collections` or `decks`, which works on the database with plain SQL.
 
-Three jobs take longer than a request: loading the cards (`server/import.ts`), adding older prices
-(`server/backfill.ts`) and reading the card pictures (`server/scan/artworks.ts`). `POST` starts a job, `GET` returns its
-status, and the interface asks twice a second while it runs. The user starts the first import and the first reading of
-the pictures. After that, the server checks once an hour whether there is card data from a newer day, loads it and reads
-the pictures of new cards.
+Three jobs take longer than a request: loading the cards (`internal/cards`), adding older prices (`internal/prices`) and
+reading the card pictures (`internal/scan`). `POST` starts a job, `GET` returns its status, and the interface asks twice
+a second while it runs. The user starts the first import and the first reading of the pictures. After that, the server
+checks once an hour whether there is card data from a newer day, loads it and reads the pictures of new cards.
 
 ## Shared code
 
-`shared/` is used by both sides: the types and Zod schemas of the API, the search parser, the deck rules and statistics,
-the parser for deck lists, the fingerprint of a card picture and the messages of the server. The filters and the search
-bar edit the same text, and the server turns it into SQL with the same parser (`server/conditions.ts`).
+`shared/` has what the interface knows about the server: the types of the API, the search parser, the fingerprint of a
+card picture, the text of a deck list and the messages of the server. The server checks all input itself. It also checks
+decks, calculates their statistics and reads lists of cards, and the interface shows the results.
+
+Some rules exist twice, in TypeScript and in Go. For the search text, the fingerprint and the type that a card is listed
+under, the tests of both sides read the same examples from `shared/examples/`, so a rule that changes on one side only
+fails there. The filters and the search bar edit the same text, and the server turns it into SQL.
 
 ## Persistence
 
-All card data and personal data is in one file, `data/cards.db`, opened with `node:sqlite`.
+All card data and personal data is in one PostgreSQL database.
 
-| Kind             | Tables                                                                   |
-| ---------------- | ------------------------------------------------------------------------ |
-| Common card data | `cards`, `sets`, `price_days`, `price_history`, `artwork_hashes`, `meta` |
-| Personal data    | `collections`, `entries`, `tags`, `card_tags`, `decks`, `deck_cards`     |
+| Kind             | Tables                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta` |
+| Personal data    | `collections`, `entries`, `tags`, `card_tags`, `decks`, `deck_cards`                    |
 
-- **Migrations** are a list of SQL texts in `server/db.ts` and run when the server starts. New ones are appended and
-  existing ones are never edited, because `user_version` in the file only counts how many have run.
+- **Migrations** are SQL files in `backend/internal/store/migrations` and run when the program starts. New ones are
+  added and existing ones are never edited, because the database remembers which files have run.
+- **Changes** by the user run one after the other, each in its own transaction (`store.Change`). So a change can read
+  something and rely on it while it writes.
+- **Prepared columns:** the price of a card, its number and its rank among the printings of the same card are columns
+  that are worked out when a card is stored. Searches then only compare them.
 - **Card updates** first go into a second table and are refused if they have fewer than half as many cards as before.
   Cards in a collection or a deck stay, even if Scryfall drops them.
 - **Prices** are one row per printing with a packed list of changes for each finish: days since the last change and the
   difference in cents, about two bytes per change ([decision 0002](decisions/0002-price-history.md)). `price_days` lists
   the recorded days and their source.
-- **Backups** are copies made with `VACUUM INTO` (`server/copyDb.ts`), which is safe while the app is running. They do
-  not run by themselves. `server/backup.ts` packs such a copy into one file and brings it back.
+- **Backups** are made with `pg_dump` while the app is running, on a server also every night by themselves.
 
 Collections and decks are independent. A deck lists cards by name and printing, whether they are in a collection or not,
 and only the count of owned and missing cards connects the two. A cover is a printing chosen by the user. Without one,
-the server takes the commander or the most valuable card (`server/cover.ts`).
+the server takes the commander or the most valuable card.
 
 ## Scanner
 
-| Browser (`web/features/scan/`)                                 | Server (`server/scan/`)                                     |
+| Browser (`web/features/scan/`)                                 | Server (`backend/internal/scan`)                            |
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | Finds the card in the camera image and calculates fingerprints | Has read every card picture once and keeps the fingerprints |
 | Reads the small print with Tesseract                           | Returns the most similar cards with their printings         |
@@ -91,36 +97,35 @@ never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresho
 
 ## Outside sources
 
-- **Scryfall:** one file with all cards and their current prices, loaded once a day, the list of sets that says which ones
-  belong together (`server/releases.ts`), and the small card pictures that the server reads for the scanner. The daily
-  file has no names in other languages, so the server asks for each one when a scanned card needs it, and keeps it
-  (`server/localNames.ts`). The browser loads the pictures it shows directly from Scryfall.
+- **Scryfall:** one file with all cards and their current prices, loaded once a day, the list of sets that says which
+  ones belong together, and the small card pictures that the server reads for the scanner. The daily file has no names
+  in other languages, so the server asks for each one when a scanned card needs it, and keeps it. The browser loads the
+  pictures it shows directly from Scryfall.
 - **MTGJSON:** Cardmarket prices of the last 90 days, only on request. Days that the app has recorded itself stay as
   they are.
 
 ## Running at home and on a server
 
-| Start                     | Reachable from                            | Access key        |
-| ------------------------- | ----------------------------------------- | ----------------- |
-| `npm start`               | this computer, port 4600                  | no                |
-| `npm run phone`           | also the home network, HTTPS on port 4643 | only on port 4643 |
-| `server/main.ts --hosted` | the internet, through a proxy with HTTPS  | yes               |
+| Start                         | Reachable from                            | Access key        |
+| ----------------------------- | ----------------------------------------- | ----------------- |
+| `make start`                  | this computer, port 4600                  | no                |
+| `make phone`                  | also the home network, HTTPS on port 4643 | only on port 4643 |
+| `deck-tracker serve --hosted` | the internet, through a proxy with HTTPS  | yes               |
 
-At home, the app creates its own certificate (`server/certificates.ts`). On a server, `deploy/server.sh` sends the built
-app over SSH, and `deploy/remote.sh` sets up nginx, a certificate from Let's Encrypt and a systemd service. If a new
-version does not start, the previous one runs again. [On your own server](server.md) has the steps.
+At home, the app creates its own certificate (`backend/internal/phone`). On a server, `deploy/server.sh` builds the
+program on your computer and sends it over SSH. `deploy/remote.sh` sets up PostgreSQL, nginx, a certificate from Let's
+Encrypt and the services for systemd. If a new version does not start, the previous one runs again. [On your own
+server](server.md) has the steps.
 
-With Docker, `compose.yaml` starts the app and, unless there is already a proxy, Caddy for HTTPS
-([with Docker](docker.md)). A hosted app only listens on `127.0.0.1`. In the container, `LISTEN_ADDRESS` opens it to the
+With Docker, `compose.yaml` starts the app, its database and, unless there is already a proxy, Caddy for HTTPS ([with
+Docker](docker.md)). A hosted app only listens on `127.0.0.1`. In the container, `LISTEN_ADDRESS` opens it to the
 network between the containers, and Docker publishes its port only on the server itself.
 
-The link with the key sets a cookie that is valid for a year (`server/access.ts`). The server refuses changes that come
-from other sites.
+The link with the key sets a cookie that is valid for a year. The server refuses changes that come from other sites.
 
 ## Limits
 
-- **One process:** `node:sqlite` works synchronously, so a slow query holds up all other requests. The fingerprints and
-  the status of the jobs are in memory, so a second process would not know about them.
+- **One process:** the fingerprints and the status of the jobs are in memory, so a second process would not know about
+  them.
 - **One access key for all:** whoever has the link sees and changes the same collection.
-- **No accounts yet:** there is a [concept](concepts/accounts-and-profiles.md) for them. Before that, the backend
-  [moves to Go and PostgreSQL](concepts/go-backend.md).
+- **No accounts yet:** there is a [concept](concepts/accounts-and-profiles.md) for them.

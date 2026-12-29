@@ -2,17 +2,24 @@
 
 ## Start
 
-Needs Node 24 or newer.
+Needs [Go](https://go.dev/dl/) 1.26, Node 24 and Docker, which runs the database.
 
 ```sh
-npm ci
-npm start
+make install
+make start
 ```
 
-Then open http://localhost:4600 and click **Load all cards** once. The data is stored in `data/cards.db`. After that,
-the server fetches new card data once a day while it is running, and records the prices for the price history.
+Then open http://localhost:4600 and click **Load all cards** once. After that, the server fetches new card data once a
+day while it is running, and records the prices for the price history. `make` alone lists all commands.
 
-All commands also have a short form with `make`, for example `make phone`. `make` alone lists them.
+With Docker alone, there is another way to start the app ([with Docker](docker.md)).
+
+**Did you use the app before it had PostgreSQL?** Your cards are in the file `data/cards.db`. This takes them over and
+leaves the file as it is:
+
+```sh
+make move file=data/cards.db
+```
 
 The start page shows how many cards you have and what they are worth, your collections and decks, the cards you added
 last and the biggest price changes. What you pin is always first there, and on a wide screen it is in the bar on the
@@ -21,7 +28,7 @@ left on every page. The **Settings** hold the language, the light or dark design
 ## On the phone
 
 ```sh
-npm run phone
+make phone
 ```
 
 Scan the QR code in the terminal with the phone. Both devices have to be on the same Wi-Fi. The browser warns about the
@@ -47,8 +54,8 @@ delete this folder, all devices have to connect again and trust the new certific
    short fingerprint of it. Later it compares the camera image with these fingerprints. This happens only once. After
    that, only the pictures of new cards are added. You can start scanning while it is still running, because the newest
    cards come first.
-2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
-   the camera.
+2. Open the app on the phone with `make phone`. Without this secure connection, the browser does not let the app use the
+   camera.
 3. Set the condition with the gear icon, and the language that cards have when the app cannot read it.
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once, so put your piles where the camera does not see them.

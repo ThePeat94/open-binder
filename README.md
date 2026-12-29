@@ -4,7 +4,7 @@ A self-hosted web app to organize Magic: The Gathering collections and decks. Ho
 and they land in your collection. Give every binder and box its own color and cover, search all 111,000 printings, and
 build decks with or without the cards you own.
 
-It runs on your own computer or server, needs no account and keeps everything in one SQLite file. The interface is in
+It runs on your own computer or server, needs no account and keeps everything in your own database. The interface is in
 English, with German as a choice. The [guide](docs/guide.md) explains how to use the app.
 
 ![The start page with the value of the collection, the newest cards, collections and decks](docs/images/home.webp)
@@ -45,27 +45,27 @@ shows the real card pictures.
 
 ## Getting started
 
-**On your computer**, with Node 24 or newer:
+**With Docker**, at home or on a server with a domain. On a server, the app gets a certificate by itself or works behind
+the reverse proxy that you already have. [All steps](docs/docker.md)
 
 ```sh
-npm ci
-npm start        # on this computer: http://localhost:4600
-npm run phone    # on the phone too: scan the QR code in the terminal
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
+docker compose exec deck-tracker /deck-tracker link    # the link that opens the app: http://localhost:4600
 ```
 
-**With Docker**, on a server with a domain. The app gets a certificate by itself, or works behind the reverse proxy that
-you already have. [All steps](docs/docker.md)
+**With Go, Node and Docker** for the database, for the phone on your Wi-Fi and for changing the code:
 
 ```sh
-printf 'DOMAIN=cards.example.com\nCOMPOSE_PROFILES=https\n' > .env
-docker compose up -d
-docker compose exec deck-tracker node server/link.ts    # the link that connects your phone
+make install
+make start    # on this computer: http://localhost:4600
+make phone    # on the phone too: scan the QR code in the terminal
 ```
 
 **On a server with nginx**, next to other sites. Your computer does the work over SSH. [All steps](docs/server.md)
 
 ```sh
-npm run server setup name@server cards.example.com
+make setup host=name@server domain=cards.example.com
 ```
 
 Then click **Load all cards** once to download the card data. For the scanner, click **Read card pictures** once on the
@@ -109,10 +109,11 @@ No wrong card was added.
 
 ## Design decisions
 
-- **Few moving parts.** Node runs the TypeScript directly and brings SQLite along, so there is no build step for the server
-  and no database to install.
-- **One schema for both sides.** Zod schemas, the search parser and the deck rules live in `shared/` and are used by the
-  server and the interface.
+- **Few moving parts.** The backend is one Go program with the standard library for HTTP and plain SQL for PostgreSQL.
+  It replaced a Node server with SQLite. [Decision 0006](docs/decisions/0006-go-and-postgresql.md)
+- **Same examples for both sides.** The browser and the server both read the search text and calculate fingerprints of
+  pictures. The tests in TypeScript and in Go use the same examples from `shared/examples/`, so that the two versions
+  cannot drift apart.
 - **Prices as packed lists.** One row per printing instead of one per change: 72 MB instead of 451 MB for a year of
   prices. [Decision 0002](docs/decisions/0002-price-history.md)
 - **A small chart of its own.** 3 kB instead of 128 kB for the chart package, with visible gaps where data is missing.
@@ -121,8 +122,7 @@ No wrong card was added.
 - **Color comes from the cards.** The interface is graphite with teal for actions, and each collection has a color of its
   own. [Decision 0005](docs/decisions/0005-look.md)
 
-[Architecture](docs/architecture.md) explains on one page how the parts work together. Two things are planned but not
-built yet: [a backend in Go with PostgreSQL](docs/concepts/go-backend.md), and after that
+[Architecture](docs/architecture.md) explains on one page how the parts work together. Planned but not built yet:
 [accounts and profiles](docs/concepts/accounts-and-profiles.md).
 
 ## Built with AI
@@ -142,26 +142,28 @@ corrected the course. The five parts of the app date from 23 December 2026, the 
 
 ## Development
 
-| Command                | Purpose                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`          | Server and interface with live reload on http://localhost:4601                |
-| `npm run check`        | Lint, types and unit tests                                                    |
-| `npm run e2e`          | Browser tests for desktop and phone (`CHROMIUM_PATH` for an existing browser) |
-| `npm run format`       | Format the code                                                               |
-| `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes            |
+| Command                | Purpose                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `make dev`             | Interface with live reload on http://localhost:4601. Start again after changes in Go |
+| `make check`           | Style, types and unit tests of both sides                                            |
+| `make e2e`             | Browser tests for desktop and phone (`CHROMIUM_PATH` for an existing browser)        |
+| `make format`          | Format the code                                                                      |
+| `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes                   |
 
-`make` lists short forms for all commands, such as `make phone` or `make deploy`.
+`make` lists all commands. They start PostgreSQL in Docker on port 5460 when they need it. The same checks run on GitHub
+for every change.
 
-`PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
-reach the server. `LISTEN_ADDRESS` changes that for `server/main.ts --hosted`, which always asks for the access key.
+`backend/internal/config` lists the environment variables of the program. Only `DATABASE_URL` is required. Without
+`--phone`, only this computer can reach the app. `LISTEN_ADDRESS` changes that for `serve --hosted`, which always asks
+for the access key.
 
-- `shared/`: API types, search parser, deck rules and fingerprints
-- `server/`: Fastify, SQLite, imports from Scryfall and MTGJSON
+- `backend/`: Go program with one package per topic in `backend/internal/`
 - `web/`: React, one folder per feature in `web/features/`
-- `e2e/`: Playwright tests with their own test server
+- `shared/`: API types, search parser, fingerprints and messages for the browser, examples for the tests of both sides
+- `e2e/`: Playwright tests
 - `bench/scan/`: computer-made cards and photos for measuring the scanner
 
-To change the database, append a migration to `MIGRATIONS` in `server/db.ts` and never edit an existing one.
+To change the database, add a file to `backend/internal/store/migrations/` and never edit an existing one.
 
 ## License
 

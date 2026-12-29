@@ -13,7 +13,7 @@ for letters. Everything runs in the browser and on your own server, and photos n
 2. **Find the cards:** In a small version of the camera image, the browser looks for all places whose edges match the
    layout of a Magic card. It looks closely at two or three of them per image and calculates fingerprints of up to 28
    slightly different crops for each (`web/features/scan/vision/`). The next images show the other places.
-3. **Compare:** For every place, the server looks for the most similar stored fingerprint (`server/scan/match.ts`).
+3. **Compare:** For every place, the server looks for the most similar stored fingerprint (`backend/internal/scan`).
 4. **Find the printing:** Tesseract reads the number, set code and language from the bottom edge of the card. The files
    for the text recognition come from your own server.
 

@@ -3,8 +3,8 @@
 As of 24 December 2026. Two things are decided: the app is for a circle of friends with invitations, and it runs on its
 own server. Running it on a server without accounts is built ([guide](../server.md)). Accounts and profiles are not.
 
-**Changed on 29 December 2026:** the backend first moves to Go and PostgreSQL ([concept](go-backend.md)). This replaces
-the choice of SQLite below, and libraries for JavaScript are out. Everything else still applies.
+**Changed on 29 December 2026:** the backend is now written in Go and uses PostgreSQL
+([decision](../decisions/0006-go-and-postgresql.md)). This page is up to date with that.
 
 ## Summary
 
@@ -16,8 +16,8 @@ the choice of SQLite below, and libraries for JavaScript are out. Everything els
 - **Everything is private at first.** Nobody else ever sees the value of a collection, unless its owner allows it.
 - **Without an invitation you see nothing**, not even the search. Only an open site (stage 2) needs the search, sets and
   public profiles without an account. That is how I read the fan content policy of Wizards.
-- **SQLite stays.** A small server is enough, and the app does not get a second database.
-- **At home everything stays as it is today:** `npm start` and `npm run phone` need no account.
+- **A small server is enough.** The app keeps its one program and its one database.
+- **At home everything stays as it is today:** `make start` and `make phone` need no account.
 
 ## Who is it for?
 
@@ -113,10 +113,8 @@ Changes to existing tables:
   because it needs email delivery.
 - **Session:** a random key in an `HttpOnly` cookie. The database only holds its hash. Valid for 30 days after the last
   use. The profile lists the devices, and each of them can be signed out.
-- **Technology:** a proven library for passkeys (SimpleWebAuthn), sessions and permissions in the app's own code.
-  [Better Auth](https://better-auth.com/docs/plugins/passkey) uses the same library for passkeys. It is worth using if
-  email or Discord sign-in is added later. Before that, check whether it works without an email address and with
-  `node:sqlite`.
+- **Technology:** a proven library for passkeys ([go-webauthn](https://github.com/go-webauthn/webauthn)), sessions and
+  permissions in the app's own code.
 - **At home**, today's access key from the QR code stays. Technically there is a single account that nobody sees.
 
 ## Who may see what?
@@ -157,22 +155,15 @@ The existing addresses stay and always mean the person who is signed in.
 
 ## Server and database
 
-| Option                               | For                                            | Against                                                     |
-| ------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------- |
-| **One SQLite file** (recommendation) | smallest change, nothing to operate, fast      | only one server, only one person writes at a time           |
-| One SQLite file per person           | data is separate by itself                     | friends and trades would need queries across many files     |
-| PostgreSQL                           | several servers, many writers at the same time | rewrite all database functions, one more service to operate |
-
 - **Operation:** a small server in the EU with its own domain, behind nginx with Let's Encrypt. This also removes the
   need for the certificate on the phone, and the installed app works everywhere, not only in your own Wi-Fi.
-- **SQLite** switched to WAL mode, so that reading and writing do not block each other.
-- **Backup:** every night a copy of the personal data to a second place, and a practice restore once a month. The backup
-  does not need the cards and fingerprints, because they can be loaded again.
+- **Changes** to the data run one after the other today. With accounts, only the changes of one person have to wait for
+  each other.
+- **Backup:** the one from every night also goes to a second place, with a practice restore once a month. That one does
+  not need the fingerprints, because they can be calculated again.
 - **Scanner:** Today the server looks for the matching fingerprint for every camera image. That is several requests per
   second for each phone. All 62,731 fingerprints together are only 2 MB. It would be better if the phone loaded them
   once and searched by itself. Scanning would then cost the server almost nothing.
-
-**Switch to PostgreSQL only** when a second server is needed or writing has to wait measurably.
 
 ## Security and privacy
 
@@ -186,8 +177,7 @@ The existing addresses stay and always mean the person who is signed in.
 
 ## Moving the existing data
 
-1. The migration creates an account and gives it everything that is already there. At home you do not notice it.
-2. One command brings the whole database to the server (`npm run server upload`), including the price history.
+The migration creates an account and gives it everything that is already there. At home you do not notice it.
 
 ## Order
 
@@ -195,8 +185,8 @@ Each step can be released on its own.
 
 1. **Server without accounts** (built, [guide](../server.md)): one person, access with the key in the link.
 2. **Owners in the database:** `user_id`, counting per person, the test with two accounts.
-3. **Sign-in:** passkey, sessions, recovery codes, invitations, list of devices. Also backups that run by themselves,
-   because from here on the server also holds other people's cards.
+3. **Sign-in:** passkey, sessions, recovery codes, invitations, list of devices. Also backups in a second place, because
+   from here on the server also holds other people's cards.
 4. **Profiles and sharing:** profile page, visibility per deck and collection, export, deleting the account.
 5. **Friends and trades:** requests, trade list, “Who has what I am missing?”, shared collections.
 
