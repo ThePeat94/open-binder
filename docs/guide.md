@@ -50,9 +50,10 @@ delete this folder, all devices have to connect again and trust the new certific
 2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
    the camera. Choosing photos still works, also several at once with one card in each. On a computer you can drop them
    on the page.
-3. Set the language and condition with the gear icon, and Normal or Foil below the frame.
-4. Hold a card in the frame. If its size does not fit, adjust the zoom with −/+ or two fingers. This helps most when the
-   phone is mounted in a holder.
+3. Set the language and condition with the gear icon, and Normal or Foil at the bottom of the screen.
+4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
+   it. Every card in the image counts once. If other cards lie beside it, for example when the phone is mounted in a
+   holder, zoom in with −/+ or two fingers until you no longer see them.
 5. Recognized cards are added to **All cards** right away. The bottom of the screen shows the name, printing and price.
 6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
    or create a new one, and the list is empty again. Cards that you do not put into a collection are under

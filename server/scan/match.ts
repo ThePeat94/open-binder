@@ -8,7 +8,7 @@ import type { HashIndex } from './nearest.ts'
 
 /** `npm run scan:measure` shows how close unrelated pictures come: rarely below 60 bits, never below 46 so far. */
 const SURE_DISTANCE = 46
-const MAX_DISTANCE = 66
+export const MAX_DISTANCE = 66
 /** So much closer than any other card a sure result has to be. */
 const SURE_LEAD = 12
 /** The same illustration in another frame is only a little farther away. */

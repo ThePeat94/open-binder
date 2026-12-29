@@ -1,31 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { placeVideo } from './viewfinder.ts'
+import { partOnScreen } from './viewfinder.ts'
 
-const camera = { videoWidth: 1080, videoHeight: 1920 }
-const phone = { x: 0, y: 0, width: 400, height: 800 }
-const guide = { x: 20, y: 140, width: 360, height: 500 }
-const middleOf = ({ x, y, width, height }: typeof phone) => [x + width / 2, y + height / 2]
+const camera = { width: 1080, height: 1920 }
+const phone = { width: 400, height: 800 }
 
-describe('the camera image', () => {
-  it('covers the whole view and no more', () => {
-    expect(placeVideo(camera, phone, guide, 1)).toEqual({ x: -25, y: 0, width: 450, height: 800 })
+describe('the part of the camera image on the screen', () => {
+  it('leaves out what does not fit beside the middle', () => {
+    expect(partOnScreen(camera, phone, 1)).toEqual({ x: 60, y: 0, width: 960, height: 1920 })
   })
 
-  it('moves its middle to the guide once it is enlarged', () => {
-    const place = placeVideo(camera, phone, guide, 1.5)
-    expect([place.width, place.height]).toEqual([675, 1200])
-    expect(middleOf(place)).toEqual(middleOf(guide))
+  it('gets smaller when the image is enlarged', () => {
+    expect(partOnScreen(camera, phone, 2)).toEqual({ x: 300, y: 480, width: 480, height: 960 })
   })
 
-  it('leaves no gap at the edge, even when the guide is far from the middle', () => {
-    expect(placeVideo(camera, phone, { ...guide, y: 0, height: 200 }, 1.1).y).toBeCloseTo(-80)
-  })
-
-  it('shows more than the view when it is made smaller', () => {
-    const place = placeVideo(camera, phone, guide, 0.8)
-    expect(place.width).toBeCloseTo(360)
-    expect(place.height).toBeCloseTo(640)
-    expect(middleOf(place)[0]).toBeCloseTo(200)
-    expect(place.y).toBeGreaterThanOrEqual(0)
+  it('is everything when the image is smaller than the screen', () => {
+    expect(partOnScreen(camera, phone, 0.5)).toEqual({ x: 0, y: 0, ...camera })
   })
 })

@@ -1,4 +1,4 @@
-import { HASH_WORDS, type Hash } from '../../shared/scan/hash.ts'
+import { countBits, HASH_WORDS, type Hash } from '../../shared/scan/hash.ts'
 
 /** Unrelated pictures differ in about half of these low, most reliable frequencies. */
 const PREVIEW_WORDS = 2
@@ -51,10 +51,4 @@ export function createHashIndex<Key>(): HashIndex<Key> {
       return [...best.values()].sort((a, b) => a.distance - b.distance).slice(0, limit)
     },
   }
-}
-
-function countBits(value: number): number {
-  let bits = value - ((value >>> 1) & 0x55555555)
-  bits = (bits & 0x33333333) + ((bits >>> 2) & 0x33333333)
-  return Math.imul((bits + (bits >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24
 }

@@ -1,8 +1,6 @@
 .screen {
   --glass: color-mix(in srgb, var(--mantine-color-dark-9) 86%, transparent);
   --edge: 10px;
-  --above: calc(env(safe-area-inset-top) + 66px);
-  --below: calc(env(safe-area-inset-bottom) + 136px);
 
   position: relative;
   overflow: hidden;
@@ -15,44 +13,6 @@
     position: fixed;
     inset: 0;
     height: auto;
-  }
-}
-
-.video,
-.space {
-  touch-action: none;
-}
-
-.video {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-width: none;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.space {
-  position: absolute;
-  inset: var(--above) env(safe-area-inset-right) var(--below) env(safe-area-inset-left);
-  display: grid;
-  place-items: center;
-  container-type: size;
-}
-
-.guide {
-  width: min(91cqw, 100cqh * 63 / 88);
-  aspect-ratio: 63 / 88;
-  border: 2px solid #ffffff;
-  border-radius: 4.75% / 3.4%;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 55%),
-    0 0 0 100vmax rgb(0 0 0 / 28%);
-
-  &[data-found] {
-    border-color: var(--mantine-color-teal-4);
-    outline: 2px solid var(--mantine-color-teal-4);
   }
 }
 
@@ -148,11 +108,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .screen {
-    --above: 8px;
-    --below: 8px;
-  }
-
   .bottom {
     left: auto;
     width: calc(50vw - 170px);

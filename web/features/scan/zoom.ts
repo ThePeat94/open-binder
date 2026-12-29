@@ -1,7 +1,6 @@
 import { useLocalStorage } from '@mantine/hooks'
 import { type TouchEvent, useRef } from 'react'
 
-/** Fine around the normal size, because a card has to fit into the guide to about a tenth. */
 const STEPS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3, 3.5, 4]
 const [MIN, MAX] = [STEPS[0] as number, STEPS.at(-1) as number]
 

@@ -1,19 +1,19 @@
 import type { Finish, Language } from '../../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../../shared/scan/api.ts'
+import type { Quad } from '../../../shared/scan/geometry.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
+import { canBothBeCards, placeOf } from './vision/place.ts'
 import { choosePrinting, guessPrinting } from './vision/printing.ts'
-import { createTracker } from './vision/tracker.ts'
+import { createTracker, type Sighting, type TrackedCard } from './vision/tracker.ts'
+import type { Look, View, Wanted } from './vision/vision.ts'
 
 /** What the scanner needs from camera, server and text recognition. */
 export type Senses = {
-  /**
-   * Hashes of the current image, or null when only changes are wanted and nothing has changed.
-   * `misses` grows with every image without a result: time to look at a slightly different part.
-   */
-  look(onlyChanges: boolean, misses: number): Promise<string[] | null>
+  /** Null when only changes are wanted and nothing has changed. */
+  look(wanted: Wanted): Promise<Look | null>
   match(hashes: string[]): Promise<ScanResult>
   /** Reads the small print in the image of the last look. */
-  read(view: number, style: LineStyle): Promise<string>
+  read(corners: Quad, style: LineStyle): Promise<string>
 }
 
 export type FoundCard = {
@@ -33,101 +33,150 @@ type Events = {
   /** `answered` is the question that this card has answered by itself, because a later image was clearer. */
   onCard(card: FoundCard, answered: Question | null): void
   onQuestion(question: Question): void
-  onSight(name: string | null): void
+  /** Where the counted cards lie in the last image. */
+  onSight(cards: Quad[]): void
 }
 
 const DOUBTFUL_IMAGES = 4
 const READING_ATTEMPTS = 3
 const READING_TIME = 2500
-/** While a card lies still, only every sixth image is checked completely. */
+/** While the cards lie still, only every sixth image is checked completely. */
 const MAX_SKIPPED = 5
+/** So often every place is searched before images are skipped, because a card is not always found at once. */
+const NEEDED_SEARCHES = 3
+/** A card that is missing in a single image keeps its outline, so it does not flicker. */
+const SHOWN_FOR = 400
 
-type Reading = { candidate: ScanCandidate; since: number; attempts: number; texts: string[] }
+/** The edges of nearly every card fit better. Otherwise something else may lie there, so its picture has to fit better. */
+const [GOOD_SCORE, CLOSE_DISTANCE] = [0.82, 30]
 
-/** Pass the same `sure` tracker again after a break, so a card that still lies there is not reported twice. */
-export function createScanner(senses: Senses, events: Events, sure = createTracker()) {
-  const doubts = createTracker(DOUBTFUL_IMAGES)
-  let reading: Reading | null = null
-  let question: Question | null = null
-  let sight: string | null = null
-  let isInView = false
+/** What the server says about one place in the image, the most similar card first. */
+export type Recognition = Sighting & { confidence: ScanResult['confidence']; candidates: ScanCandidate[] }
+type Reading = { card: TrackedCard<Recognition>; since: number; attempts: number; texts: string[] }
+type Doubt = Recognition & { question?: Question }
+
+export const createCardTracker = () => createTracker<Recognition>()
+
+/** Pass the same tracker again after a break, so a card that still lies there is not reported twice. */
+export function createScanner(senses: Senses, events: Events, tracker = createCardTracker()) {
+  const doubts = createTracker<Doubt>(DOUBTFUL_IMAGES)
+  let readings: Reading[] = []
+  let shown: Quad[] = []
   let skipped = 0
-  let misses = 0
+  /** How often every place was searched since the image has changed. */
+  let searched = 0
 
-  const setSight = (name: string | null) => {
-    if (name !== sight) events.onSight(name)
-    sight = name
+  const show = (time: number) => {
+    const visible = tracker.cards.filter(({ lastSeen }) => time - lastSeen <= SHOWN_FOR).map(({ corners }) => corners)
+    if (visible.length !== shown.length || visible.some((corners, index) => corners !== shown[index]))
+      events.onSight(visible)
+    shown = visible
   }
 
-  const finish = () => {
-    if (!reading) return
-    const { candidate, texts } = reading
-    reading = null
-    const isAnswer = question?.candidates.some(({ oracleId }) => oracleId === candidate.oracleId)
-    events.onCard(decide(candidate, texts), isAnswer ? question : null)
-    if (isAnswer) question = null
+  const finish = (done = readings) => {
+    readings = readings.filter((reading) => !done.includes(reading))
+    for (const { card, texts } of done) {
+      const doubt = doubts.cards.find(({ question }) =>
+        question?.candidates.some(({ oracleId }) => oracleId === card.card),
+      )
+      events.onCard(decide(bestOf(card), texts), doubt?.question ?? null)
+      if (doubt) doubt.question = undefined
+    }
   }
 
-  const continueReading = async (candidate: ScanCandidate | null, time: number) => {
-    if (!reading) return
-    const maxAttempts = reading.candidate.printings.length > 1 ? READING_ATTEMPTS : 1
-    if (candidate?.oracleId === reading.candidate.oracleId) {
-      reading.texts.push(...(await readTexts(senses.read, [candidate], candidate.hash)))
+  const continueReading = async (time: number) => {
+    for (const reading of readings) {
+      if (reading.card.lastSeen !== time) continue
+      reading.texts.push(...(await readTexts(senses.read, [bestOf(reading.card)], reading.card.corners)))
       reading.attempts++
     }
-    const isDone = reading.attempts >= maxAttempts || time - reading.since > READING_TIME
-    if (isDone || decide(reading.candidate, reading.texts).isCertain) finish()
+    finish(
+      readings.filter(({ card, since, attempts, texts }) => {
+        const best = bestOf(card)
+        const maxAttempts = best.printings.length > 1 ? READING_ATTEMPTS : 1
+        return attempts >= maxAttempts || time - since > READING_TIME || decide(best, texts).isCertain
+      }),
+    )
+  }
+
+  const ask = async (doubt: TrackedCard<Doubt>) => {
+    const isAsked = doubts.cards.some(({ question }) =>
+      question?.candidates.some(({ oracleId }) => oracleId === doubt.card),
+    )
+    if (isAsked) return
+    const { candidates, corners } = doubt
+    doubt.question = {
+      id: Date.now() + doubts.cards.indexOf(doubt),
+      candidates,
+      texts: await readTexts(senses.read, candidates, corners),
+    }
+    events.onQuestion(doubt.question)
   }
 
   return {
-    /** Reports the last card even if its small print is not read yet. Call when the camera stops. */
-    finish,
+    /** Reports the last cards even if their small print is not read yet. Call when the camera stops. */
+    finish: () => finish(),
     /** Call again and again, `time` in milliseconds. */
     async step(time: number): Promise<void> {
-      const maySkip = isInView && !reading && skipped < MAX_SKIPPED
-      const hashes = await senses.look(maySkip, misses)
-      if (hashes === null) {
+      const isDone = tracker.isSettled && !readings.length && searched >= NEEDED_SEARCHES
+      const look = await senses.look({
+        known: tracker.known(time),
+        again: [...tracker.unconfirmed, ...doubts.unconfirmed],
+        onlyChanges: isDone && skipped < MAX_SKIPPED,
+      })
+      if (!look) {
         skipped++
-        sure.see(sure.current, time)
+        tracker.stay(time)
         return
       }
       skipped = 0
-      const result = hashes.length ? await senses.match(hashes) : null
-      const best = result?.candidates[0] ?? null
-      if (!best) misses++
-      const isKnown = best !== null && best.oracleId === sure.current
-      const seen = result?.confidence === 'sure' || isKnown ? best : null
-      const isNew = sure.see(seen?.oracleId ?? null, time)
-      if (isNew && seen) {
-        finish()
-        reading = { candidate: seen, since: time, attempts: 0, texts: [] }
-      }
-      isInView = seen !== null && seen.oracleId === sure.current
-      if (isInView && seen) setSight(seen.name)
-      else if (sure.current === null) setSight(null)
+      searched = look.share + (look.hasChanged ? 0 : searched)
 
-      const isDoubtful = doubts.see(result?.confidence === 'unsure' && !isKnown ? (best?.oracleId ?? null) : null, time)
-      if (doubts.current === null) question = null
-      const isAsked = question?.candidates.some(({ oracleId }) => oracleId === best?.oracleId)
-      if (isDoubtful && result && best && !isAsked) {
-        const texts = await readTexts(senses.read, result.candidates, best.hash)
-        question = { id: Date.now(), candidates: result.candidates, texts }
-        events.onQuestion(question)
-      }
-      await continueReading(seen, time)
+      const recognized = await recognize(look.found, senses.match)
+      const isKnown = ({ card }: Recognition) => tracker.cards.some((known) => known.card === card)
+      const isSure = ({ confidence }: Recognition) => confidence === 'sure'
+      const unclear = recognized.filter((sighting) => !isSure(sighting) && isKnown(sighting))
+      const seen = recognized.filter(isSure)
+      const doubtful = recognized.filter((sighting) => !isSure(sighting) && !isKnown(sighting))
+      /** While nothing moves, it is enough to look where the last card was. */
+      const share = look.hasChanged ? look.share : 1
+      const added = tracker.see({ seen, unclear, still: look.still, share }, time)
+      if (added.length) finish(readings.filter(({ card }) => card.lastSeen !== time))
+      readings.push(...added.map((card) => ({ card, since: time, attempts: 0, texts: [] })))
+      show(time)
+
+      for (const doubt of doubts.see({ seen: doubtful, share: look.share }, time)) await ask(doubt)
+      await continueReading(time)
     },
   }
 }
 
-export type Scanner = ReturnType<typeof createScanner>
+/** Asks the server about every place, and leaves out those without a similar card or with only a part of one. */
+export async function recognize(found: View[][], match: Senses['match']): Promise<Recognition[]> {
+  const results = await Promise.all(found.map((views) => match(views.map(({ hash }) => hash))))
+  const sightings = results.flatMap(({ confidence, candidates }, place): Recognition[] => {
+    const [best] = candidates
+    const view = best && found[place]?.[best.hash]
+    if (!view) return []
+    const isDoubtful = view.score < GOOD_SCORE && best.distance > CLOSE_DISTANCE
+    return [{ ...view, card: best.oracleId, confidence: isDoubtful ? 'unsure' : confidence, candidates }]
+  })
+  const cards: Recognition[] = []
+  for (const sighting of sightings.sort((a, b) => bestOf(a).distance - bestOf(b).distance)) {
+    const place = placeOf(sighting.corners)
+    if (cards.every((card) => canBothBeCards(place, placeOf(card.corners)))) cards.push(sighting)
+  }
+  return cards
+}
 
-/** The small print as text, once for every place where these cards may have it. */
-export async function readTexts(read: Senses['read'], candidates: ScanCandidate[], view: number): Promise<string[]> {
+export const bestOf = ({ candidates }: Recognition) => candidates[0] as ScanCandidate
+
+export async function readTexts(read: Senses['read'], candidates: ScanCandidate[], corners: Quad): Promise<string[]> {
   const printings = candidates.flatMap((candidate) => candidate.printings)
   const alike = printings.filter(({ sameLook }) => sameLook)
   const texts: string[] = []
   for (const style of lineStylesOf((alike.length ? alike : printings).map(({ releasedAt }) => releasedAt))) {
-    texts.push(await read(view, style))
+    texts.push(await read(corners, style))
   }
   return texts
 }

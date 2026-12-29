@@ -40,16 +40,20 @@ export const t = defineMessages({
     scanning: 'Scanning',
     scanTipsTitle: 'Tips for scanning',
     scanTips: [
-      ['Distance', 'The card should fill the frame. If it gets blurry, move a bit further away and zoom in.'],
+      ['Position', 'The card can lie anywhere in the image. It gets an outline once the app has recognized it.'],
+      [
+        'Distance',
+        'The larger the card is in the image, the easier the small print is to read. If it gets blurry, move a bit further away.',
+      ],
       [
         'Phone stand',
-        'If the phone is fixed in place, set the zoom so that the card just fits into the frame. The app remembers it.',
+        'Other cards in the image count too. Zoom in until you no longer see them. The app remembers the zoom.',
       ],
       ['Light', 'Bright and without reflections. For foils and sleeves it helps to tilt the card a little.'],
       ['Background', 'A single color, ideally much lighter or darker than the border of the card.'],
       [
         'Same cards',
-        'Every card counts once while it is in the frame. Take it away for a moment or tap + in the list.',
+        'Every card counts once while it is in the image. Take it away for a moment or tap + in the list.',
       ],
       ['Foil', 'The app cannot tell if a card is foil. Set this before you scan.'],
       [
@@ -110,19 +114,20 @@ export const t = defineMessages({
     scanning: 'Scannen',
     scanTipsTitle: 'Tipps zum Scannen',
     scanTips: [
+      ['Position', 'Die Karte kann überall im Bild liegen. Hat die App sie erkannt, bekommt sie einen Rahmen.'],
       [
         'Abstand',
-        'Die Karte soll den Rahmen ausfüllen. Wird es unscharf, geh etwas weiter weg und stell den Zoom höher.',
+        'Je größer die Karte im Bild ist, desto besser lässt sich das Kleingedruckte lesen. Wird es unscharf, geh etwas weiter weg.',
       ],
       [
         'Halterung',
-        'Hängt das Handy fest, stell den Zoom so ein, dass die Karte genau in den Rahmen passt. Die App merkt sich das.',
+        'Andere Karten im Bild zählen mit. Stell den Zoom höher, bis du sie nicht mehr siehst. Die App merkt sich den Zoom.',
       ],
       ['Licht', 'Hell und ohne Spiegelung. Bei Foils und Hüllen hilft es, die Karte leicht zu kippen.'],
       ['Untergrund', 'Einfarbig, am besten deutlich heller oder dunkler als der Kartenrand.'],
       [
         'Gleiche Karten',
-        'Jede Karte zählt einmal, solange sie im Rahmen liegt. Nimm sie kurz weg oder tipp in der Liste auf +.',
+        'Jede Karte zählt einmal, solange sie im Bild liegt. Nimm sie kurz weg oder tipp in der Liste auf +.',
       ],
       ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Stell das vor dem Scannen um.'],
       [

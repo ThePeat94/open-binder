@@ -12,7 +12,7 @@ export const t = defineMessages({
     chosenKind: (kind: string) => `${kind}. Choose language and condition`,
     finish: 'Finish',
     tips: 'Tips for scanning',
-    hint: 'Hold a card inside the frame. Use the zoom to adjust its size.',
+    hint: 'Put a card in front of the camera. It can lie anywhere in the image.',
 
     zoom: 'Zoom',
     zoomIn: 'Zoom in',
@@ -94,7 +94,7 @@ export const t = defineMessages({
     chosenKind: (kind) => `${kind}. Sprache und Zustand wählen`,
     finish: 'Ausführung',
     tips: 'Tipps zum Scannen',
-    hint: 'Halte eine Karte in den Rahmen. Mit dem Zoom passt du ihre Größe an.',
+    hint: 'Leg eine Karte vor die Kamera. Wo sie im Bild liegt, ist egal.',
 
     zoom: 'Zoom',
     zoomIn: 'Größer',

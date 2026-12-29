@@ -1,6 +1,5 @@
 import { Drawer, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
-import { useEffect, useRef } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -20,7 +19,7 @@ import type { Camera } from './useCamera.ts'
 import { useCardScanner } from './useCardScanner.ts'
 import type { ScanResults } from './useScanResults.ts'
 import { useWholeScreen } from './useWholeScreen.ts'
-import { fitVideo } from './viewfinder.ts'
+import { Viewfinder } from './Viewfinder.tsx'
 import { ZoomControl } from './ZoomControl.tsx'
 import { useZoom } from './zoom.ts'
 
@@ -38,15 +37,11 @@ type Props = {
 /** The camera fills the screen, everything else floats above it. */
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
   const isWide = useIsWide()
-  const guide = useRef<HTMLDivElement>(null)
   const zoom = useZoom()
   useWholeScreen(camera.state === 'running')
 
-  const { video } = camera
-  const placeImage = () => video.current && guide.current && fitVideo(video.current, guide.current, zoom.value)
-  useEffect(() => void placeImage())
   const isListOpen = sheet === 'cards'
-  const { isFound, error } = useCardScanner(camera, guide, {
+  const { cards, error } = useCardScanner(camera, {
     zoom: zoom.value,
     /** Beside the camera the list does not hide anything. */
     isPaused: results.isReadingPhoto || (sheet !== null && !(isListOpen && isWide)),
@@ -79,17 +74,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
     <AppFrame isFullScreen aside={isWide && isListOpen ? list : undefined}>
       <section className={classes.screen} aria-label={t.camera} {...zoom.pinch}>
         <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
-        <video
-          ref={video}
-          className={classes.video}
-          muted
-          playsInline
-          onLoadedMetadata={placeImage}
-          onResize={placeImage}
-        />
-        <div className={classes.space}>
-          <div ref={guide} className={classes.guide} data-found={isFound || undefined} />
-        </div>
+        <Viewfinder video={camera.video} zoom={zoom.value} cards={cards} />
 
         <div className={classes.top}>
           <UnstyledButton className={classes.close} aria-label={t.closeScanner} data-leaves-scanner onClick={onLeave}>

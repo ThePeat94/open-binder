@@ -1,44 +1,37 @@
-import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { drawCard, drawThumb, makeCard } from '../../../../bench/scan/card.ts'
-import { DIFFICULTIES, GUIDE, takePhoto } from '../../../../bench/scan/scene.ts'
+import { openPhoto } from '../../../../bench/scan/photo.ts'
+import { DIFFICULTIES, takePhoto } from '../../../../bench/scan/scene.ts'
+import { takeWideShot } from '../../../../bench/scan/table.ts'
 import { createHashIndex, type Nearest } from '../../../../server/scan/nearest.ts'
 import type { Point, Quad } from '../../../../shared/scan/geometry.ts'
-import { type Brightness, brightnessOf, hashArtwork, type Pixels } from '../../../../shared/scan/hash.ts'
+import { type Brightness, brightnessOf, hashArtwork, type Pixels, parseHash } from '../../../../shared/scan/hash.ts'
 import { cutCollectorLine } from './collectorLine.ts'
-import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
+import { placeOf } from './place.ts'
+import { createSearch } from './search.ts'
 import { createSteadyCheck } from './steady.ts'
-import { findViews, type View } from './views.ts'
-
-const AREA = searchArea(GUIDE)
-
-async function toSearchImage(photo: Pixels): Promise<Brightness> {
-  const data = await sharp(photo.data, { raw: { width: photo.width, height: photo.height, channels: 4 } })
-    .extract({
-      left: Math.round(AREA.x),
-      top: Math.round(AREA.y),
-      width: Math.round(AREA.width),
-      height: Math.round(AREA.height),
-    })
-    .resize(SEARCH_WIDTH, SEARCH_HEIGHT, { fit: 'fill' })
-    .raw()
-    .toBuffer()
-  return brightnessOf({ data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT })
-}
+import type { Look, View } from './vision.ts'
 
 const hashOf = async (artwork: number) => hashArtwork(brightnessOf(await drawThumb(await drawCard(makeCard(artwork)))))
+const wholeOf = ({ width, height }: Pixels) => ({ x: 0, y: 0, width, height })
+
+async function indexOf(...artworks: number[]) {
+  const index = createHashIndex<number>()
+  for (const artwork of artworks) index.add(artwork, await hashOf(artwork))
+  return index
+}
+
+const farthest = (found: Quad, real: Quad) =>
+  Math.max(...found.map(({ x, y }, corner) => Math.hypot(x - (real[corner] as Point).x, y - (real[corner] as Point).y)))
 
 describe('a photo of a card', () => {
   it('leads to the right artwork, the corners and the collector line', async () => {
-    const picture = await drawCard(makeCard(1))
-    const index = createHashIndex<number>()
-    for (const artwork of [2, 3, 4]) index.add(artwork, await hashOf(artwork))
-    index.add(1, await hashOf(1))
-
-    const { photo, card: corners } = await takePhoto(picture, DIFFICULTIES.normal, 1)
-    const views = findViews(await toSearchImage(photo))
+    const index = await indexOf(1, 2, 3, 4)
+    const { photo, card } = await takePhoto(await drawCard(makeCard(1)), DIFFICULTIES.normal, 1)
+    const look = (await createSearch()(openPhoto(photo), true, wholeOf(photo), { known: [] })) as Look
+    const views = look.found[0] as View[]
     const matches = index.nearest(
-      views.map(({ hash }) => hash),
+      views.map(({ hash }) => parseHash(hash)),
       70,
       10,
     )
@@ -46,14 +39,10 @@ describe('a photo of a card', () => {
     const { distance, hash } = matches[0] as Nearest<number>
     expect(distance).toBeLessThan(40)
 
-    const found = toPhoto((views[hash] as View).corners, AREA)
-    const errors = found.map(({ x, y }, number) => {
-      const corner = (corners as Quad)[number] as Point
-      return Math.hypot(x - corner.x, y - corner.y)
-    })
-    expect(Math.max(...errors)).toBeLessThan(25)
+    const { corners } = views[hash] as View
+    expect(farthest(corners, card as Quad)).toBeLessThan(25)
 
-    const line = cutCollectorLine(photo, found, 'corner')
+    const line = cutCollectorLine(photo, corners, 'corner')
     const levels = line.data.filter((_, position) => position % 4 === 0)
     const dark = levels.filter((level) => level < 100).length / levels.length
     expect(dark).toBeGreaterThan(0.02)
@@ -61,18 +50,66 @@ describe('a photo of a card', () => {
   })
 })
 
-describe('createSteadyCheck', () => {
-  const plain = (level: (x: number) => number): Pixels => {
-    const data = new Uint8ClampedArray(SEARCH_WIDTH * SEARCH_HEIGHT * 4)
-    for (let index = 0; index < data.length; index++) data[index] = level(Math.floor(index / 4) % SEARCH_WIDTH)
-    return { data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT }
+describe('a small card at the edge, beside a card back and a letter', () => {
+  const PLACE = 13
+  const shoot = async (artwork: number) => {
+    const { photo, card } = await takeWideShot([await drawCard(makeCard(artwork))], DIFFICULTIES.easy, PLACE)
+    return { photo, corners: card?.corners as Quad }
   }
+
+  it('is found, and later only searched again when another one lies there', async () => {
+    const search = createSearch()
+    const { photo, corners } = await shoot(1)
+    const look = (await search(openPhoto(photo), true, wholeOf(photo), { known: [] })) as Look
+    const index = await indexOf(1)
+    const [match] = look.found.flatMap((views) =>
+      index
+        .nearest(
+          views.map(({ hash }) => parseHash(hash)),
+          46,
+          1,
+        )
+        .map(({ hash }) => views[hash] as View),
+    )
+    expect(farthest(match?.corners as Quad, corners)).toBeLessThan(0.05 * placeOf(corners).width)
+
+    const known = [{ ...(match as View), maxChange: 45 }]
+    const again = await search(openPhoto(photo), true, wholeOf(photo), { known })
+    expect(again).toMatchObject({ still: [expect.any(String)], hasChanged: false })
+    expect(await search(openPhoto(photo), true, wholeOf(photo), { known, onlyChanges: true })).toBeNull()
+    const { photo: other } = await shoot(2)
+    const next = await search(openPhoto(other), true, wholeOf(other), { known, onlyChanges: true })
+    expect(next).toMatchObject({ still: [null], hasChanged: true })
+  })
+
+  it('is left out when its middle is not on the screen', async () => {
+    const { photo } = await shoot(1)
+    const left = { x: 0, y: 0, width: 700, height: photo.height }
+    const look = (await createSearch()(openPhoto(photo), true, left, { known: [] })) as Look
+    const middles = look.found.flat().map(({ corners }) => placeOf(corners).x)
+    expect(Math.max(0, ...middles)).toBeLessThan(720)
+  })
+})
+
+describe('createSteadyCheck', () => {
+  const [WIDTH, HEIGHT] = [140, 250]
+  const plain = (level: (x: number, y: number) => number): Brightness => ({
+    values: Float32Array.from({ length: WIDTH * HEIGHT }, (_, at) => level(at % WIDTH, Math.floor(at / WIDTH))),
+    width: WIDTH,
+    height: HEIGHT,
+  })
 
   it('accepts noise but not a moving edge', () => {
     const isSteady = createSteadyCheck()
-    expect(isSteady(plain((x) => (x < 100 ? 30 : 200)))).toBe(false)
-    expect(isSteady(plain((x) => (x < 100 ? 31 : 199)))).toBe(true)
-    expect(isSteady(plain((x) => (x < 140 ? 30 : 200)))).toBe(false)
-    expect(isSteady(plain((x) => (x < 140 ? 30 : 200)))).toBe(true)
+    expect(isSteady(plain((x) => (x < 50 ? 30 : 200)))).toBe(false)
+    expect(isSteady(plain((x) => (x < 50 ? 31 : 199)))).toBe(true)
+    expect(isSteady(plain((x) => (x < 70 ? 30 : 200)))).toBe(false)
+    expect(isSteady(plain((x) => (x < 70 ? 30 : 200)))).toBe(true)
+  })
+
+  it('notices a small card in a corner', () => {
+    const isSteady = createSteadyCheck()
+    isSteady(plain(() => 100))
+    expect(isSteady(plain((x, y) => (x < 46 && y < 64 ? 130 : 100)))).toBe(false)
   })
 })

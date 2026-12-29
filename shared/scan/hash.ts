@@ -5,7 +5,7 @@ export type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; heig
 export type Brightness = { values: Float32Array; width: number; height: number }
 
 /** Inside the illustration on every regular frame since 1993, away from title, frame and text box. */
-const ARTWORK: Region = { left: 0.13, top: 0.13, right: 0.87, bottom: 0.52 }
+export const ARTWORK: Region = { left: 0.13, top: 0.13, right: 0.87, bottom: 0.52 }
 const GRID = 32
 const SAMPLES = 3
 export const HASH_BITS = 256
@@ -84,6 +84,17 @@ function sampleGrid({ values, width, height }: Brightness, area: Quad): Float32A
     }
   }
   return grid
+}
+
+/** 0 is the same picture, unrelated pictures are around 128. */
+export function differentBits(a: Hash, b: Hash): number {
+  return a.reduce((sum, word, index) => sum + countBits(word ^ (b[index] as number)), 0)
+}
+
+export function countBits(value: number): number {
+  let bits = value - ((value >>> 1) & 0x55555555)
+  bits = (bits & 0x33333333) + ((bits >>> 2) & 0x33333333)
+  return Math.imul((bits + (bits >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24
 }
 
 export function formatHash(hash: Hash): string {

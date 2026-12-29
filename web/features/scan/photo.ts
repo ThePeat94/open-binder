@@ -1,24 +1,14 @@
-import type { ScanResult } from '../../../shared/scan/api.ts'
-import { CARD_RATIO, type Rectangle } from '../../../shared/scan/geometry.ts'
-import { decide, type FoundCard, type Question, readTexts } from './scanner.ts'
+import { bestOf, decide, type FoundCard, type Question, type Recognition, readTexts, recognize } from './scanner.ts'
 import { sensesWith } from './senses.ts'
 import { startVision, type Vision } from './vision/vision.ts'
 
 const MAX_SIDE = 2400
-/** Card sizes to try, as a share of the largest card that fits into the photo. */
-const SIZES = [0.95, 0.78, 0.63, 0.5, 0.38]
-/** Then the same beside the middle, as a share of the photo. */
-const POSITIONS = [
-  [0, 0],
-  [0, -0.14],
-  [0, 0.14],
-  [-0.14, 0],
-  [0.14, 0],
-] as const
+/** So many times every place in the photo is searched. The search for edges is sometimes only lucky at another size. */
+const ROUNDS = 3
 
 export type PhotoResult = { card: FoundCard } | { question: Question } | null
 
-/** Searches one photo for a card. Unlike with the camera nobody has put the card into a frame. */
+/** Searches one photo for a card. */
 export async function scanPhoto(file: Blob): Promise<PhotoResult> {
   const vision = startVision()
   try {
@@ -30,43 +20,23 @@ export async function scanPhoto(file: Blob): Promise<PhotoResult> {
 
 async function search(photo: ImageBitmap, vision: Vision): Promise<PhotoResult> {
   const { match, read } = sensesWith(vision)
-  const lookAt = async (guide: Rectangle) => (await vision.look(await createImageBitmap(photo), guide)) ?? []
-  let best: { guide: Rectangle; result: ScanResult } | null = null
-  try {
-    for (const guide of guidesFor(photo.width, photo.height)) {
-      const hashes = await lookAt(guide)
-      const result = hashes.length ? await match(hashes) : null
-      const distance = result?.candidates[0]?.distance
-      if (!result || distance === undefined) continue
-      if (distance < (best?.result.candidates[0]?.distance ?? Infinity)) best = { guide, result }
-      if (result.confidence === 'sure') break
+  const view = { x: 0, y: 0, width: photo.width, height: photo.height }
+  let best: Recognition | null = null
+  for (let searched = 0; searched < ROUNDS && best?.confidence !== 'sure'; ) {
+    const look = await vision.look(searched === 0 ? photo : null, view, { known: [] })
+    if (!look) break
+    for (const sighting of await recognize(look.found, match)) {
+      if (sighting.confidence === 'sure' || !best || bestOf(sighting).distance < bestOf(best).distance) best = sighting
+      if (best.confidence === 'sure') break
     }
-    if (!best) return null
-    await lookAt(best.guide)
-  } finally {
-    photo.close()
+    searched += look.share
   }
+  if (!best) return null
 
-  const { confidence, candidates } = best.result
-  const [first] = candidates
-  if (!first) return null
-  if (confidence === 'sure') return { card: decide(first, await readTexts(read, [first], first.hash)) }
-  const texts = await readTexts(read, candidates, first.hash)
-  return { question: { id: Date.now(), candidates, texts } }
-}
-
-export function guidesFor(width: number, height: number): Rectangle[] {
-  const largest = Math.min(width, height * CARD_RATIO)
-  return POSITIONS.flatMap(([right, down]) =>
-    SIZES.map((size) => {
-      const guide = { width: largest * size, height: (largest * size) / CARD_RATIO }
-      return {
-        ...guide,
-        x: (width - guide.width) / 2 + right * width,
-        y: (height - guide.height) / 2 + down * height,
-      }
-    }),
-  )
+  const { confidence, candidates, corners } = best
+  const first = bestOf(best)
+  if (confidence === 'sure') return { card: decide(first, await readTexts(read, [first], corners)) }
+  return { question: { id: Date.now(), candidates, texts: await readTexts(read, candidates, corners) } }
 }
 
 async function loadPhoto(file: Blob): Promise<ImageBitmap> {

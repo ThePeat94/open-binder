@@ -1,50 +1,21 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { createArtworkIndex } from '../server/scan/artworks.ts'
 import { insertCards } from '../server/testing/cards.ts'
-import { madeUpCard, madeUpPictures, writeFilm } from './cardPictures.ts'
-import { test as base, expect, goTo, panel } from './fixtures.ts'
+import { madeUpCard, madeUpPictures } from './cardPictures.ts'
+import { testWithFilm } from './film.ts'
+import { expect, goTo, panel } from './fixtures.ts'
 
 const [BORDERLESS, MODERN, OLD, UNSEEN] = [1, 5, 3, 8]
 
-const test = base.extend<object, { film: string }>({
-  /** Three cards one after another, then an empty table until the test is over. */
-  film: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
-    async ({}, use, { project }) => {
-      const directory = mkdtempSync(join(tmpdir(), 'deck-tracker-film-'))
-      const film = join(directory, 'cards.mjpeg')
-      const scenes: Parameters<typeof writeFilm>[1] = [
-        [null, 0.5],
-        [BORDERLESS, 2.5],
-        [null, 1.2],
-        [MODERN, 2.5],
-        [null, 1.2],
-        [OLD, 2.5],
-        [null, 20],
-      ]
-      await writeFilm(film, scenes, project.name === 'desktop' ? 'desktop' : 'phone')
-      await use(film)
-      rmSync(directory, { recursive: true })
-    },
-    { scope: 'worker' },
-  ],
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
-  pictures: async ({}, use) => use(madeUpPictures),
-})
-
-test.use({
-  launchOptions: async ({ film }, use) =>
-    use({
-      executablePath: process.env.CHROMIUM_PATH,
-      args: [
-        '--use-fake-ui-for-media-stream',
-        '--use-fake-device-for-media-stream',
-        `--use-file-for-fake-video-capture=${film}`,
-      ],
-    }),
-})
+/** Three cards one after another, then an empty table until the test is over. */
+const test = testWithFilm([
+  [null, 0.5],
+  [BORDERLESS, 2.5],
+  [null, 1.2],
+  [MODERN, 2.5],
+  [null, 1.2],
+  [OLD, 2.5],
+  [null, 20],
+])
 
 test('reads the card pictures once, then collects every card in front of the camera once', async ({
   page,

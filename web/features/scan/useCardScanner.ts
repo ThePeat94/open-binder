@@ -1,9 +1,9 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
-import { createScanner, type FoundCard, type Question } from './scanner.ts'
+import { useEffect, useRef, useState } from 'react'
+import type { Quad } from '../../../shared/scan/geometry.ts'
+import { createCardTracker, createScanner, type FoundCard, type Question } from './scanner.ts'
 import { sensesWith } from './senses.ts'
 import type { Camera } from './useCamera.ts'
-import { takeImage } from './viewfinder.ts'
-import { createTracker } from './vision/tracker.ts'
+import { partOnScreen, takeImage } from './viewfinder.ts'
 import { startVision } from './vision/vision.ts'
 
 type Options = {
@@ -18,15 +18,12 @@ const IMAGE_INTERVAL = 140
 const RETRY_AFTER = 2000
 
 /** Outlives the camera, which stops whenever the person looks at something else. */
-const lastCard = createTracker()
+const tracker = createCardTracker()
 
-/** Looks for cards inside the guide as long as the camera runs. */
-export function useCardScanner(
-  { video, state }: Camera,
-  guide: RefObject<HTMLElement | null>,
-  { zoom, isPaused, ...events }: Options,
-) {
-  const [isFound, setFound] = useState(false)
+/** Looks for cards in everything that the camera shows on the screen. */
+export function useCardScanner({ video, state }: Camera, { zoom, isPaused, ...events }: Options) {
+  /** Corners of the cards that are in view, in pixels of the camera image. */
+  const [cards, setCards] = useState<Quad[]>([])
   const [error, setError] = useState<string | null>(null)
   const latest = useRef({ ...events, zoom })
   latest.current = { ...events, zoom }
@@ -39,18 +36,20 @@ export function useCardScanner(
     const scanner = createScanner(
       {
         ...sensesWith(vision),
-        async look(onlyChanges, misses) {
-          if (!video.current || !guide.current) return []
-          const { image, guide: area } = await takeImage(video.current, guide.current, latest.current.zoom, misses)
-          return vision.look(image, area, onlyChanges)
+        async look(wanted) {
+          const { current: camera } = video
+          if (!camera?.parentElement) return null
+          const image = await takeImage(camera)
+          const screen = camera.parentElement.getBoundingClientRect()
+          return vision.look(image, partOnScreen(image, screen, latest.current.zoom), wanted)
         },
       },
       {
         onCard: (card, answered) => latest.current.onCard(card, answered),
         onQuestion: (question) => latest.current.onQuestion(question),
-        onSight: (name) => setFound(name !== null),
+        onSight: setCards,
       },
-      lastCard,
+      tracker,
     )
     const run = async () => {
       while (isActive) {
@@ -70,11 +69,11 @@ export function useCardScanner(
     void run()
     return () => {
       isActive = false
-      setFound(false)
+      setCards([])
     }
-  }, [isScanning, video, guide])
+  }, [isScanning, video])
 
-  return { isFound, error }
+  return { cards, error }
 }
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))

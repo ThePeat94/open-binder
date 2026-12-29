@@ -14,11 +14,11 @@ const OFFSETS: [number, number, number][] = [
   [0, 0, 0.968],
 ]
 
-export type View = { corners: Quad; hash: Hash }
+type View = { corners: Quad; hash: Hash; score: number }
 
 /** Guesses where the card is in the search image and hashes every guess. The server knows which one is right. */
 export function findViews(image: Brightness): View[] {
-  return findCards(image, CARDS).flatMap(({ corners }) => {
+  return findCards(image, CARDS).flatMap(({ corners, score }) => {
     const centerX = corners.reduce((sum, { x }) => sum + x, 0) / 4
     const centerY = corners.reduce((sum, { y }) => sum + y, 0) / 4
     const width = Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y)
@@ -27,7 +27,7 @@ export function findViews(image: Brightness): View[] {
         x: centerX + (x - centerX) * zoom + dx * width,
         y: centerY + (y - centerY) * zoom + dy * width,
       })) as unknown as Quad
-      return { corners: moved, hash: hashArtwork(image, moved) }
+      return { corners: moved, hash: hashArtwork(image, moved), score }
     })
   })
 }
