@@ -212,7 +212,7 @@ go_back() {
   [ -z "$previous" ] || ln -sfn "$BASE/releases/$previous" "$BASE/app"
   systemctl daemon-reload
   if [ -n "$saved" ] && [ "$(schema_version)" != "$schema" ]; then
-    load_dump "$saved" || echo "The database could not be brought back. It is saved in $saved" >&2
+    load_saved || echo "The database could not be brought back. It is saved in $saved" >&2
   fi
   systemctl start "$SERVICE"
   if is_healthy; then
@@ -301,21 +301,24 @@ restore_site() {
 
 schema_version() { ask "SELECT max(version_id) FROM goose_db_version"; }
 
-dump() { (umask 077 && as_app pg_dump --format=custom > "$1"); }
-
-# Keeps the last three of these, so that an update or a restored backup can be taken back.
+# Keeps the last three of these, so that an update or a restored backup can be taken back. The folder belongs to the
+# app, so all of this happens with the rights of the app instead of those of root.
 save_database() {
   local tables file
   tables=$(ask "SELECT to_regclass('public.entries')")
   [ -n "$tables" ] || return 0
-  install -d -m 700 -o "$SERVICE" -g "$SERVICE" "$DATA/backups"
-  rm -f /var/lib/deck-tracker/backups/before-*.part
-  file=$DATA/backups/before-$(date +%Y%m%d-%H%M%S)-$1.dump
   schema=$(schema_version)
-  dump "$file.part"
-  mv "$file.part" "$file"
-  saved=$file
-  find "$DATA/backups" -name 'before-*.dump' | sort -r | tail -n +4 | xargs -r rm
+  file=before-$(date +%Y%m%d-%H%M%S)-$1.dump
+  as_app bash -euo pipefail -c '
+    umask 077
+    mkdir -p "$DATA_DIR/backups"
+    cd "$DATA_DIR/backups"
+    rm -f before-*.part
+    pg_dump --format=custom --file="$1.part"
+    mv "$1.part" "$1"
+    find . -name "before-*.dump" | sort -r | tail -n +4 | xargs -r rm -f
+  ' save "$file"
+  saved=$DATA/backups/$file
 }
 
 # Fills a second database and then lets both change places, so that a broken file changes nothing.
@@ -331,6 +334,8 @@ load_dump() {
   as_admin "DROP DATABASE \"$old\" WITH (FORCE)" || true
 }
 
+load_saved() { load_dump <(as_app cat "$saved"); }
+
 use_postgres() {
   find_postgres
   [ -n "$db_port" ] || fail "PostgreSQL does not run on the server. This may help: sudo systemctl start postgresql"
@@ -338,7 +343,7 @@ use_postgres() {
 
 backup() {
   use_postgres
-  dump "$upload/backup.dump"
+  (umask 077 && as_app pg_dump --format=custom > "$upload/backup.dump")
   chown "${SUDO_USER:-root}" "$upload/backup.dump"
 }
 
@@ -363,7 +368,7 @@ restore() {
   systemctl start "$SERVICE"
   if ! is_healthy; then
     systemctl stop "$SERVICE"
-    load_dump "$saved" || fail "The app does not start with this file. The cards from before are saved in $saved"
+    load_saved || fail "The app does not start with this file. The cards from before are saved in $saved"
     fail "The app does not start with this file. The cards from before are back."
   fi
   trap - EXIT

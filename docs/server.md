@@ -65,7 +65,8 @@ sudo rm /var/lib/deck-tracker/access-key.txt && sudo systemctl restart deck-trac
 - **Before every update** and before a backup is brought back, it saves the database there too and keeps the last three.
 - **On your computer** you have the files of `make backup` and `make deploy`. Only they help when the server is gone.
 
-To bring back a backup from the server, get it first. It belongs to root, so copy it to your folder there:
+To bring back a backup from the server, get it first. Only the app and root can read it, so copy it to your folder
+there:
 
 ```sh
 ssh -t name@server 'sudo ls -l /var/lib/deck-tracker/backups'
