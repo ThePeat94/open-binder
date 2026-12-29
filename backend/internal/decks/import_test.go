@@ -114,6 +114,20 @@ func TestImportSuggestsTheClosestName(t *testing.T) {
 	}
 }
 
+func TestImportSuggestsNamesOnlyForTheFirstUnknownLines(t *testing.T) {
+	a := newApp(t)
+	result := a.importText(a.deck("Typos"), strings.Repeat("1 Lightnig Bolt\n", 60), false)
+	suggested := 0
+	for index, problem := range result.Problems {
+		assertEqual(t, problem.Line, index+1)
+		assertEqual(t, problem.Message, apperr.NewMessage("unknownCard", nil))
+		if problem.Suggestion != nil {
+			suggested++
+		}
+	}
+	assertEqual(t, []int{len(result.Problems), suggested}, []int{60, 50})
+}
+
 func TestImportPrefersAPrintingForTheFormatThenACheapOne(t *testing.T) {
 	a := newApp(t)
 	assertPrinting := func(format, want string) {

@@ -11,6 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// maxSuggestions is enough for typing mistakes. Each one takes a moment, because it compares the names of all cards.
+const maxSuggestions = 50
+
 type ImportResult struct {
 	Added    int             `json:"added"`
 	Problems []ImportProblem `json:"problems"`
@@ -121,6 +124,7 @@ func applyLines(
 	}
 
 	result := ImportResult{Problems: []ImportProblem{}, Changes: append([]Change{}, removals...)}
+	unknown := 0
 	for index, line := range lines {
 		problem := ImportProblem{Line: line.Number, Text: line.Text}
 		switch card := found[index]; {
@@ -128,12 +132,11 @@ func applyLines(
 			problem.Message = apperr.NewMessage("quantityIsZero", nil)
 		case card == nil:
 			problem.Message = apperr.NewMessage("unknownCard", nil)
-			similar, err := finder.Suggest(ctx, line.Name)
-			if err != nil {
-				return ImportResult{}, err
-			}
-			if similar != nil {
-				problem.Suggestion = &Suggestion{Change{similar.ID, line.Section, line.Quantity}, similar.Name}
+			// Without a suggestion, the import ends soon when the person has left.
+			if unknown++; unknown <= maxSuggestions && ctx.Err() == nil {
+				if problem.Suggestion, err = suggest(ctx, finder, line); err != nil {
+					return ImportResult{}, err
+				}
 			}
 		default:
 			result.Changes = append(result.Changes, Change{card.ID, line.Section, line.Quantity})
@@ -147,4 +150,12 @@ func applyLines(
 		result.Problems = append(result.Problems, problem)
 	}
 	return result, applyChanges(ctx, tx, deck.ID, result.Changes)
+}
+
+func suggest(ctx context.Context, finder *cards.Finder, line decktext.Line) (*Suggestion, error) {
+	similar, err := finder.Suggest(ctx, line.Name)
+	if err != nil || similar == nil {
+		return nil, err
+	}
+	return &Suggestion{Change{similar.ID, line.Section, line.Quantity}, similar.Name}, nil
 }
