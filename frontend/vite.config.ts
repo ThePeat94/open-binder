@@ -21,7 +21,7 @@ export default defineConfig({
     license: { fileName: 'licenses.md' },
   },
   server: { port: 4601, proxy },
-  preview: { port: 4600, strictPort: true, proxy },
+  preview: { port: 4600, strictPort: true, proxy, headers: { 'X-Frame-Options': 'DENY' } },
   // Some tests start a server or look for cards in pictures, which takes long on a busy computer.
   test: { include: ['src/**/*.test.ts'], testTimeout: 30_000 },
 })

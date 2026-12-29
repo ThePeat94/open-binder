@@ -30,6 +30,12 @@ test('shows what is pinned beside the pages', async ({ page, app, isMobile }) =>
   await expect(page.getByRole('region', { name: 'Collections' }).getByRole('link', { name: /Binder/ })).toBeVisible()
 })
 
+test('cannot be shown inside another site', async ({ request }) => {
+  for (const path of ['/', '/decks', '/offline.html']) {
+    expect((await request.get(path)).headers()['x-frame-options'], path).toBe('DENY')
+  }
+})
+
 test('offers a way out when a page breaks', async ({ page }) => {
   await page.route('**/api/decks', (route) => route.fulfill({ json: { not: 'a list' } }))
   await page.goto('/decks')
