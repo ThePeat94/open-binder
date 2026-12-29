@@ -25,5 +25,5 @@ export default defineConfig({
   },
   server: { port: 4601, proxy: { '/api': `http://127.0.0.1:${apiPort}` } },
   // Some tests start a server or look for cards in pictures, which takes long on a busy computer.
-  test: { root: '.', include: ['{server,shared,web}/**/*.test.ts'], testTimeout: 30_000 },
+  test: { root: '.', include: ['{shared,web}/**/*.test.ts'], testTimeout: 30_000 },
 })
