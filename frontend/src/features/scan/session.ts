@@ -22,7 +22,7 @@ function session(): Session {
   return current
 }
 
-export function updateSession(change: (session: Session) => Partial<Session>): void {
+export function updateSession(change: (session: Session) => Partial<Session>): Session {
   current = { ...session(), ...change(session()) }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
@@ -30,6 +30,7 @@ export function updateSession(change: (session: Session) => Partial<Session>): v
     // Without storage the list only lasts until the page is reloaded.
   }
   tellAll()
+  return session()
 }
 
 function tellAll(): void {

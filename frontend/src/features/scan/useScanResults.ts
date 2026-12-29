@@ -48,15 +48,7 @@ export function useScanResults() {
   const usualLanguages: Language[] = ['en', locale, language, ...earlierLanguages]
 
   const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
-    updateSession((session) => ({ rows: change(session.rows) }))
-  const settleRows = () => {
-    let all: SessionRow[] = []
-    changeRows((rows) => {
-      all = stopReading(rows)
-      return all
-    })
-    return all
-  }
+    updateSession((session) => ({ rows: change(session.rows) })).rows
   const dropRows = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
   const returnRows = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
   const addCopies = useAddCopies()
@@ -121,7 +113,7 @@ export function useScanResults() {
     choosePrinting: ({ id }: SessionRow, card: ScannedCard, quantity: number) =>
       changeRows((all) => setPrinting(all, id, card, quantity)),
     addTo(to: Collection) {
-      const all = settleRows()
+      const all = changeRows(stopReading)
       const copies = all.map(({ card, finish, language, condition, quantity }) => ({
         cardId: card.id,
         collectionId: to.id,
@@ -134,7 +126,7 @@ export function useScanResults() {
     },
     isAdding: addCopies.isPending,
     discard() {
-      const all = settleRows()
+      const all = changeRows(stopReading)
       dropRows(all)
       showUndo(t.discarded(formatCards(totalsOf(all).cards)), () => returnRows(all), LONG_VISIBLE_MS)
     },
