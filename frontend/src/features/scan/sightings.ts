@@ -1,5 +1,5 @@
 import type { ScanCandidate, ScanResult } from '../../shared/scan/api.ts'
-import type { Senses } from './scanner.ts'
+import type { Senses } from './senses.ts'
 import { canBothBeCards, placeOf } from './vision/place.ts'
 import type { Sighting } from './vision/tracker.ts'
 import type { View } from './vision/vision.ts'

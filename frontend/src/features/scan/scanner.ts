@@ -1,23 +1,11 @@
-import type { ScanCandidate, ScanResult } from '../../shared/scan/api.ts'
+import type { ScanCandidate } from '../../shared/scan/api.ts'
 import { contains, type Point, type Quad } from '../../shared/scan/geometry.ts'
-import type { Pixels } from '../../shared/scan/hash.ts'
 import { decide, type FoundCard, isIdentified } from './decide.ts'
 import { newId } from './newId.ts'
+import type { Senses } from './senses.ts'
 import { bestOf, type Recognition, recognize } from './sightings.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
 import { createTracker, type TrackedCard } from './vision/tracker.ts'
-import type { Look, Wanted } from './vision/vision.ts'
-
-/** What the scanner needs from camera, server and text recognition. */
-export type Senses = {
-  /** Null when only changes are wanted and nothing has changed. */
-  look(wanted: Wanted): Promise<Look | null>
-  match(hashes: string[]): Promise<ScanResult>
-  /** Cuts the small print out of the image of the last look. */
-  cut(corners: Quad, style: LineStyle): Promise<Pixels>
-  /** Takes a while on a phone, so the search goes on meanwhile. */
-  read(line: Pixels): Promise<string>
-}
 
 export type Question = { id: number; candidates: ScanCandidate[]; texts: string[] }
 

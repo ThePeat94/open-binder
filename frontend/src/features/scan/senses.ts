@@ -1,10 +1,32 @@
+import type { RefObject } from 'react'
 import { matchHashes } from '../../api/scan.ts'
+import type { ScanResult } from '../../shared/scan/api.ts'
+import type { Quad } from '../../shared/scan/geometry.ts'
+import type { Pixels } from '../../shared/scan/hash.ts'
 import { readText } from './readText.ts'
-import type { Senses } from './scanner.ts'
-import type { Vision } from './vision/vision.ts'
+import { partOnScreen, takeImage } from './viewfinder.ts'
+import type { LineStyle } from './vision/collectorLine.ts'
+import type { Look, Vision, Wanted } from './vision/vision.ts'
 
-/** Server and text recognition for the images that `vision` looks at. */
-export const sensesWith = (vision: Vision): Omit<Senses, 'look'> => ({
+/** What the scanner needs from camera, server and text recognition. */
+export type Senses = {
+  /** Null when only changes are wanted and nothing has changed. */
+  look(wanted: Wanted): Promise<Look | null>
+  match(hashes: string[]): Promise<ScanResult>
+  /** Cuts the small print out of the image of the last look. */
+  cut(corners: Quad, style: LineStyle): Promise<Pixels>
+  /** Takes a while on a phone, so the search goes on meanwhile. */
+  read(line: Pixels): Promise<string>
+}
+
+export const sensesOf = (video: RefObject<HTMLVideoElement | null>, vision: Vision): Senses => ({
+  async look(wanted) {
+    const { current: camera } = video
+    if (!camera?.parentElement) return null
+    const image = await takeImage(camera)
+    const screen = camera.parentElement.getBoundingClientRect()
+    return vision.look(image, partOnScreen(image, screen), wanted)
+  },
   match: matchHashes,
   cut: vision.cutLine,
   read: (line) =>

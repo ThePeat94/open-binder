@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Point, Quad } from '../../shared/scan/geometry.ts'
 import { createCardTracker, createScanner, type ScannerEvents } from './scanner.ts'
-import { sensesWith } from './senses.ts'
+import { sensesOf } from './senses.ts'
 import type { Camera } from './useCamera.ts'
-import { partOnScreen, takeImage } from './viewfinder.ts'
 import { startVision } from './vision/vision.ts'
 
 type Options = Pick<ScannerEvents, 'onCard' | 'onRead' | 'onForget' | 'onQuestion'> & {
@@ -32,16 +31,7 @@ export function useCardScanner({ video, state }: Camera, { isPaused, ...events }
     let isActive = true
     const vision = startVision()
     const scanner = createScanner(
-      {
-        ...sensesWith(vision),
-        async look(wanted) {
-          const { current: camera } = video
-          if (!camera?.parentElement) return null
-          const image = await takeImage(camera)
-          const screen = camera.parentElement.getBoundingClientRect()
-          return vision.look(image, partOnScreen(image, screen), wanted)
-        },
-      },
+      sensesOf(video, vision),
       {
         onCard: (...card) => latest.current.onCard(...card),
         onRead: (...card) => latest.current.onRead(...card),
