@@ -102,3 +102,27 @@ jobs:
       - run: docker compose exec -T api /deck-tracker link
       - run: docker compose logs
         if: failure()
+
+  publish:
+    if: github.event_name == 'push' && github.repository == 'ThePeat94/open-binder'
+    needs: [backend, interface, browser, scripts, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      POSTGRES_PASSWORD: not-needed-to-build
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "OPEN_BINDER_VERSION=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+      - run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ github.token }}
+      - run: docker buildx create --use
+      - run: docker buildx bake --file compose.yaml --push --set '*.platform=linux/amd64,linux/arm64' web api
+      - name: Let latest point to this version
+        run: |
+          for image in ghcr.io/thepeat94/open-binder-{web,api}; do
+            docker buildx imagetools create --tag "$image:latest" "$image:$OPEN_BINDER_VERSION"
+          done
