@@ -2,6 +2,7 @@ import { Button, Group, Menu, Select, Title } from '@mantine/core'
 import { IconChevronDown, IconPlus, IconReplace } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { CardDetail } from '../../../shared/api.ts'
 import {
   type Deck,
@@ -17,6 +18,8 @@ import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { SECTION_LABEL } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { describeEdit } from '../decks/describe.ts'
+import { t as deckTexts } from '../decks/messages.ts'
+import { COMMANDER_FOUND, useDeckUrl } from '../decks/useDeckSearch.ts'
 import classes from './DeckCopies.module.css'
 import { t } from './messages.ts'
 import copyClasses from './OwnedCopies.module.css'
@@ -24,42 +27,93 @@ import copyClasses from './OwnedCopies.module.css'
 const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECTION_LABEL[section] }))
 
 /** On the page of a deck its copies can be changed and moved. Elsewhere the card goes to the last changed deck. */
-export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail | undefined }) {
-  const decks = (useQuery(decksQuery).data ?? []).filter(({ archived }) => !archived)
-  const target = deck ?? decks[0]
-  const entries = deck?.list.filter((entry) => entry.card.oracleId === card.oracleId) ?? []
-  const copies = entries.reduce((sum, { quantity }) => sum + quantity, 0)
-  const elsewhere = card.decks.filter(({ id }) => id !== deck?.id)
-  const deckCount = new Set(elsewhere.map(({ id }) => id)).size
+export const DeckCopies = ({ card, deck }: { card: CardDetail; deck: DeckDetail | undefined }) =>
+  deck ? <CopiesHere card={card} deck={deck} /> : <CopiesInDecks card={card} />
 
+function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
+  const decks = useQuery(decksQuery).data ?? []
+  const { to, update }: { to: Section; update: (patch: object) => void } = useDeckUrl()
+  const edit = useEditDeck(deck.id)
+  const add = (section: Section) => {
+    edit.mutate({ changes: [{ cardId: card.id, section, quantity: 1 }], message: describeEdit(card.name, 1) })
+    if (section === 'commander' && to === 'commander') update(COMMANDER_FOUND)
+  }
+  useShortcuts({ d: () => add(to) })
+  const entries = deck.list.filter((entry) => entry.card.oracleId === card.oracleId)
+  const copies = entries.reduce((sum, { quantity }) => sum + quantity, 0)
+  const freeSections = SECTIONS.filter(
+    (section) => !entries.some((entry) => entry.card.id === card.id && entry.section === section),
+  )
+  const elsewhere = card.decks.filter(({ id }) => id !== deck.id)
   return (
     <section>
       <Title order={3} size="h5" mb="xs">
-        {deck ? t.copiesInDeck(copies, deck.name) : t.inDecks(deckCount)}
+        {t.copiesInDeck(copies, deck.name)}
       </Title>
-      {deck && entries.length > 0 && (
-        <ul className={copyClasses.entries}>
-          {entries.map((entry) => (
-            <EntryRow key={`${entry.section} ${entry.card.id}`} deck={deck} entry={entry} card={card} />
-          ))}
-        </ul>
-      )}
-      {!deck && <DeckLinks links={elsewhere} decks={decks} />}
-      {target ? (
-        <AddToDeck card={card} target={target} decks={deck ? [] : decks} variant={deck ? 'filled' : 'default'} />
+      {entries.length > 0 ? (
+        <>
+          <ul className={copyClasses.entries}>
+            {entries.map((entry) => (
+              <EntryRow key={`${entry.section} ${entry.card.id}`} deck={deck} entry={entry} card={card} />
+            ))}
+          </ul>
+          <PrintingSwitch deck={deck} entries={entries} card={card} />
+          <Menu position="bottom-start" width={240}>
+            <Menu.Target>
+              <Button variant="subtle" leftSection={<IconPlus size={16} />}>
+                {deckTexts.addToOther}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {freeSections.map((section) => (
+                <Menu.Item key={section} onClick={() => add(section)}>
+                  {SECTION_LABEL[section]}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        </>
       ) : (
-        <Button component={Link} to="/decks" variant="default" leftSection={<IconPlus size={16} />}>
-          {t.createDeck}
-        </Button>
+        <AddButton
+          variant="filled"
+          label={to === 'main' ? t.addTo(deck.name) : deckTexts.targets[to]}
+          onAdd={() => add(to)}
+          menuLabel={t.chooseSection}
+        >
+          {SECTIONS.map((section) => (
+            <Menu.Item key={section} onClick={() => add(section)}>
+              {SECTION_LABEL[section]}
+            </Menu.Item>
+          ))}
+        </AddButton>
       )}
-      {deck && <PrintingSwitch deck={deck} entries={entries} card={card} />}
-      {deck && deckCount > 0 && (
+      {elsewhere.length > 0 && (
         <>
           <Title order={4} size="sm" mt="md">
             {t.alsoIn}
           </Title>
           <DeckLinks links={elsewhere} decks={decks} />
         </>
+      )}
+    </section>
+  )
+}
+
+function CopiesInDecks({ card }: { card: CardDetail }) {
+  const decks = (useQuery(decksQuery).data ?? []).filter(({ archived }) => !archived)
+  const [target] = decks
+  return (
+    <section>
+      <Title order={3} size="h5" mb="xs">
+        {t.inDecks(new Set(card.decks.map(({ id }) => id)).size)}
+      </Title>
+      <DeckLinks links={card.decks} decks={decks} />
+      {target ? (
+        <AddToDeck card={card} target={target} decks={decks} />
+      ) : (
+        <Button component={Link} to="/decks" variant="default" leftSection={<IconPlus size={16} />}>
+          {t.createDeck}
+        </Button>
       )}
     </section>
   )
@@ -82,64 +136,54 @@ function DeckLinks({ links, decks }: { links: CardDetail['decks']; decks: DeckSu
   )
 }
 
-type AddProps = { card: CardDetail; target: Deck; decks: Deck[]; variant: 'filled' | 'default' }
-
-/** With other decks to choose from the menu lists them, otherwise the sections of the deck. */
-function AddToDeck({ card, target, decks, variant }: AddProps) {
-  const edit = useEditDeck(target.id)
-  const add = (section: Section) =>
+function useAddToMain(card: CardDetail, deck: Deck) {
+  const edit = useEditDeck(deck.id)
+  return () =>
     edit.mutate({
-      changes: [{ cardId: card.id, section, quantity: 1 }],
-      message: describeEdit(card.name, 1, target.name),
+      changes: [{ cardId: card.id, section: 'main', quantity: 1 }],
+      message: describeEdit(card.name, 1, deck.name),
     })
-  useShortcuts({ d: () => add('main') })
+}
+
+function AddToDeck({ card, target, decks }: { card: CardDetail; target: Deck; decks: Deck[] }) {
+  const add = useAddToMain(card, target)
+  useShortcuts({ d: add })
   return (
-    <Group gap={2} wrap="nowrap">
-      <Button
-        className={copyClasses.add}
-        variant={variant}
-        leftSection={<IconPlus size={16} />}
-        onClick={() => add('main')}
-      >
-        {t.addTo(target.name)}
-      </Button>
-      <Menu position="bottom-end" width={240}>
-        <Menu.Target>
-          <Button
-            className={copyClasses.options}
-            variant={variant}
-            aria-label={decks.length ? t.chooseDeck : t.chooseSection}
-          >
-            <IconChevronDown size={16} />
-          </Button>
-        </Menu.Target>
-        <Menu.Dropdown className={classes.menu}>
-          {decks.length
-            ? decks.map((deck) => <DeckItem key={deck.id} deck={deck} card={card} />)
-            : SECTION_OPTIONS.map(({ value, label }) => (
-                <Menu.Item key={value} onClick={() => add(value)}>
-                  {label}
-                </Menu.Item>
-              ))}
-        </Menu.Dropdown>
-      </Menu>
-    </Group>
+    <AddButton variant="default" label={t.addTo(target.name)} onAdd={add} menuLabel={t.chooseDeck}>
+      {decks.map((deck) => (
+        <DeckItem key={deck.id} deck={deck} card={card} />
+      ))}
+    </AddButton>
   )
 }
 
 function DeckItem({ deck, card }: { deck: Deck; card: CardDetail }) {
-  const edit = useEditDeck(deck.id)
+  return <Menu.Item onClick={useAddToMain(card, deck)}>{deck.name}</Menu.Item>
+}
+
+type AddButtonProps = {
+  variant: 'filled' | 'default'
+  label: string
+  onAdd: () => void
+  menuLabel: string
+  children: ReactNode
+}
+
+function AddButton({ variant, label, onAdd, menuLabel, children }: AddButtonProps) {
   return (
-    <Menu.Item
-      onClick={() =>
-        edit.mutate({
-          changes: [{ cardId: card.id, section: 'main', quantity: 1 }],
-          message: describeEdit(card.name, 1, deck.name),
-        })
-      }
-    >
-      {deck.name}
-    </Menu.Item>
+    <Group gap={2} wrap="nowrap">
+      <Button className={copyClasses.add} variant={variant} leftSection={<IconPlus size={16} />} onClick={onAdd}>
+        {label}
+      </Button>
+      <Menu position="bottom-end" width={240}>
+        <Menu.Target>
+          <Button className={copyClasses.options} variant={variant} aria-label={menuLabel}>
+            <IconChevronDown size={16} />
+          </Button>
+        </Menu.Target>
+        <Menu.Dropdown className={classes.menu}>{children}</Menu.Dropdown>
+      </Menu>
+    </Group>
   )
 }
 

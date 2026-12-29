@@ -80,6 +80,7 @@ export const t = defineMessages({
       maybe: 'To maybeboard',
     },
     addCard: (card: string) => `Add ${card}`,
+    addToOther: 'Add to another section',
     nothingFound: 'No cards match this search.',
     showOthers: 'Turn off “Only what the deck allows” to see others too.',
 
@@ -101,8 +102,8 @@ export const t = defineMessages({
     delete: 'Delete',
 
     deckFromList: 'Deck from a list',
-    pasteInto: (deck: string) => `Paste a list into “${deck}”`,
     startWithList: 'Start with a finished list',
+    pasteInto: (deck: string) => `Paste a list into “${deck}”`,
     newDeck: 'New deck',
     createAndCopy: 'Create and copy',
     staysInCollection:
@@ -172,10 +173,10 @@ export const t = defineMessages({
     idea: 'Idee',
     labels: 'Labels',
     labelsExample: 'Turnier, Freundesrunde …',
+    createLabel: (label) => `„${label}“ anlegen`,
     note: 'Notiz',
     automaticCover: 'Commander oder wertvollste Karte',
     save: 'Speichern',
-    createLabel: (label) => `„${label}“ anlegen`,
 
     compare: 'Mit Sammlung vergleichen',
     allThere: 'Alle Karten da',
@@ -202,8 +203,8 @@ export const t = defineMessages({
     showCards: (cards) => `${cards} zeigen`,
     emptyDeck: 'Noch keine Karten in diesem Deck.',
     emptyDeckHint: 'Noch keine Karten in diesem Deck. Such welche heraus oder füge eine fertige Liste ein.',
-    inArchive: 'Im Archiv',
     noCommanderHint: 'Noch keine Karten in diesem Deck. Fang mit dem Commander an oder füge eine fertige Liste ein.',
+    inArchive: 'Im Archiv',
     art: (artist) => `Bild: ${artist}`,
     showMore: 'Mehr zeigen',
     showLess: 'Weniger zeigen',
@@ -218,6 +219,7 @@ export const t = defineMessages({
       maybe: 'Zu „Vielleicht“',
     },
     addCard: (card) => `${card} hinzufügen`,
+    addToOther: 'In anderem Bereich hinzufügen',
     nothingFound: 'Keine Karte passt zu dieser Suche.',
     showOthers: 'Schalte „Nur was ins Deck darf“ aus, um auch andere zu sehen.',
 
@@ -239,9 +241,9 @@ export const t = defineMessages({
     delete: 'Löschen',
 
     deckFromList: 'Deck aus einer Liste',
+    startWithList: 'Mit einer fertigen Liste anfangen',
     pasteInto: (deck) => `Liste in „${deck}“ einfügen`,
     newDeck: 'Neues Deck',
-    startWithList: 'Mit einer fertigen Liste anfangen',
     createAndCopy: 'Anlegen und kopieren',
     staysInCollection:
       'Die Karten bleiben in deiner Sammlung. Das Deck bekommt nicht mehr Exemplare einer Karte, als sein Format erlaubt.',

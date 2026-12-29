@@ -8,6 +8,8 @@ const route = getRouteApi('/decks/$deckId')
 type Url = ReturnType<typeof route.useSearch>
 
 export const COMMANDER_SEARCH = { tab: 'search', q: 't:legendary t:creature', to: 'commander', all: false } as const
+/** Also closes the card, because going back from it would lead to the search for a commander again. */
+export const COMMANDER_FOUND = { q: '', to: 'main', card: '' } as const
 
 /** Changing the tab adds a step to the history, so the back button leads from the search to the deck. */
 export function useDeckUrl(): Url & { update: (patch: Partial<Url>) => void } {

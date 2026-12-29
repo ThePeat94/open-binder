@@ -15,7 +15,7 @@ import { SORT_OPTIONS } from '../search/sortOptions.ts'
 import classes from './DeckSearch.module.css'
 import { describeEdit } from './describe.ts'
 import { t } from './messages.ts'
-import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
+import { COMMANDER_FOUND, useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => void }
 
@@ -25,7 +25,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
   const edit = useEditDeck(deck.id)
   const add = (card: CardSummary) => {
     edit.mutate({ changes: [{ cardId: card.id, section: to, quantity: 1 }], message: describeEdit(card.name, 1) })
-    if (to === 'commander') update({ to: 'main' })
+    if (to === 'commander') update(COMMANDER_FOUND)
   }
 
   const copies = Map.groupBy(deck.list, ({ card }) => card.oracleId)
