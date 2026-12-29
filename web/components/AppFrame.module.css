@@ -78,7 +78,8 @@ section.panel,
 }
 
 .footer {
-  /* The button for scanning is higher than the bar. */
+  /* The button for scanning is higher than the bar, and nothing may cover it. */
+  z-index: 103;
   overflow: visible;
   border-top: 1px solid var(--line);
   background: var(--raised);

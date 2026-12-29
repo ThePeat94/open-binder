@@ -7,14 +7,6 @@
   font-size: 12.5px;
 }
 
-.mark {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--tint);
-}
-
 .name {
   overflow: hidden;
   text-overflow: ellipsis;

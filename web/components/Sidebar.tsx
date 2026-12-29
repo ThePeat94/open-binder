@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { decksQuery } from '../api/decks.ts'
 import { collectionsQuery, useImport } from '../api/queries.ts'
 import { formatPercent } from '../format.ts'
+import { CollectionMark } from './CollectionMark.tsx'
 import { Logo } from './Logo.tsx'
 import { ManaDots } from './ManaDots.tsx'
 import { t } from './messages.ts'
@@ -62,7 +63,7 @@ function Pinned() {
           className={classes.pin}
           activeOptions={{ includeSearch: false }}
         >
-          <span className={classes.mark} data-color={color} />
+          <CollectionMark color={color} />
           <span className={classes.name}>{name}</span>
         </Link>
       ))}

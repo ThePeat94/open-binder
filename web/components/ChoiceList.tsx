@@ -2,6 +2,7 @@ import { UnstyledButton } from '@mantine/core'
 import type { CollectionColor } from '../../shared/collections.ts'
 import { formatCards } from '../format.ts'
 import classes from './ChoiceList.module.css'
+import { CollectionMark } from './CollectionMark.tsx'
 
 type Choice = { id: number; name: string; cards: number; details?: string; color?: CollectionColor }
 type Props<C extends Choice> = { choices: C[]; onChoose: (choice: C) => void }
@@ -14,9 +15,9 @@ export function ChoiceList<C extends Choice>({ choices, onChoose }: Props<C>) {
       {choices.map((choice) => (
         <li key={choice.id}>
           <UnstyledButton className={classes.row} onClick={() => onChoose(choice)}>
-            <span className={classes.name}>
-              {choice.color && <i className={classes.mark} data-color={choice.color} />}
-              {choice.name}
+            <span className={classes.choice}>
+              {choice.color && <CollectionMark color={choice.color} />}
+              <span className={classes.name}>{choice.name}</span>
             </span>
             {choice.details && <span className={classes.details}>{choice.details}</span>}
             <span className={classes.cards}>{formatCards(choice.cards)}</span>
