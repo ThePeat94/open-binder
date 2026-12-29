@@ -5,9 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-
-	"golang.org/x/text/unicode/norm"
 )
 
 type ImageURIs map[string]string
@@ -217,22 +214,6 @@ func lookOf(card ScryfallCard) string {
 		look += " showcase"
 	}
 	return look
-}
-
-var (
-	apostrophes = strings.NewReplacer("æ", "ae", "'", "", "’", "")
-	notInNames  = regexp.MustCompile(`[^a-z0-9]+`)
-)
-
-// NormalizeName makes names comparable, whatever accents and punctuation somebody types.
-func NormalizeName(name string) string {
-	plain := strings.Map(func(letter rune) rune {
-		if unicode.Is(unicode.Diacritic, letter) {
-			return -1
-		}
-		return letter
-	}, norm.NFD.String(name))
-	return strings.TrimSpace(notInNames.ReplaceAllString(apostrophes.Replace(strings.ToLower(plain)), " "))
 }
 
 var (
