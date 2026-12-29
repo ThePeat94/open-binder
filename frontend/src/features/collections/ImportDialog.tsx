@@ -7,17 +7,17 @@ import { collectionsQuery } from '../../api/collections.ts'
 import { type CardList, listPreviewQuery, useImportList } from '../../api/listImport.ts'
 import { describeError } from '../../api/request.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
-import { ProblemLine, ProblemLines } from '../../components/ProblemLines.tsx'
-import { formatCards, formatCount } from '../../format.ts'
-import { locale, textOf } from '../../i18n.ts'
+import { formatCards } from '../../format.ts'
+import { locale } from '../../i18n.ts'
 import { readTextFile } from '../../readTextFile.ts'
 import { type Collection, MAX_COLLECTION_NAME, UNSORTED, UNSORTED_NAME } from '../../shared/collections.ts'
-import type { ListFolder, ListInput, ListPreview, ListProblem } from '../../shared/listImport.ts'
+import type { ListInput, ListPreview } from '../../shared/listImport.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import classes from './ImportDialog.module.css'
+import { ListFolders } from './ListFolders.tsx'
+import { ListProblems } from './ListProblems.tsx'
 import { t } from './messages.tsx'
 
-const MAX_PROBLEMS = 100
 const AS_IN_FILE = 'file'
 const NEW = 'new'
 
@@ -160,7 +160,7 @@ function Preview({
         />
       )}
       {preview.data.folders.length > 0 && (
-        <Folders
+        <ListFolders
           folders={preview.data.folders}
           chosen={chosen}
           onChange={setFolders}
@@ -180,7 +180,7 @@ function Preview({
           onChange={(event) => setOnlyMissing(event.currentTarget.checked)}
         />
       )}
-      <Problems problems={problems} />
+      <ListProblems problems={problems} />
       <DialogActions>
         <Button
           size="md"
@@ -234,91 +234,5 @@ function Target({ hasFolders, value, onChange, name, onNameChange }: TargetProps
         />
       )}
     </Stack>
-  )
-}
-
-type FoldersProps = {
-  folders: ListFolder[]
-  chosen: string[]
-  onChange: (chosen: string[]) => void
-  areCollections: boolean
-}
-
-const isListOrDeck = ({ kind }: ListFolder) => kind === 'list' || kind === 'deck'
-
-function Folders({ folders, chosen, onChange, areCollections }: FoldersProps) {
-  const collections = useQuery(collectionsQuery).data ?? []
-  const describe = (folder: ListFolder) => {
-    const notes = [folder.kind === 'list' && t.list, folder.kind === 'deck' && t.deck]
-    if (areCollections && folder.name) {
-      const exists = collections.some(({ name }) => name.toLowerCase() === folder.name.toLowerCase())
-      notes.push(exists ? t.toExisting : t.becomesNew)
-    }
-    return notes.filter(Boolean).join(', ')
-  }
-  return (
-    <div>
-      <ul className={classes.folders} aria-label={t.foldersInFile}>
-        {folders.map((folder) => (
-          <li key={folder.id}>
-            <Checkbox
-              classNames={{ body: classes.checkbox, labelWrapper: classes.label }}
-              checked={chosen.includes(folder.id)}
-              onChange={(event) =>
-                onChange(
-                  event.currentTarget.checked
-                    ? [...chosen, folder.id]
-                    : chosen.filter((candidate) => candidate !== folder.id),
-                )
-              }
-              label={
-                <span className={classes.folder}>
-                  <span className={classes.name}>
-                    <strong>{folder.name || t.noFolder}</strong>
-                    <span className={classes.note}>{describe(folder)}</span>
-                  </span>
-                  <span className={classes.cards}>{formatCards(folder.cards)}</span>
-                </span>
-              }
-            />
-          </li>
-        ))}
-      </ul>
-      {folders.some((folder) => isListOrDeck(folder) && !chosen.includes(folder.id)) && (
-        <Text mt="xs" className={classes.note}>
-          {t.listsAndDecks}
-        </Text>
-      )}
-    </div>
-  )
-}
-
-function Problems({ problems }: { problems: ListProblem[] }) {
-  const leftOut = problems.filter(({ added }) => !added)
-  const changed = problems.filter(({ added }) => added)
-  return (
-    <>
-      <ProblemSection title={t.linesLeftOut(leftOut.length)} problems={leftOut} />
-      <ProblemSection title={t.printingsToCheck(changed.length)} problems={changed} />
-    </>
-  )
-}
-
-function ProblemSection({ title, problems }: { title: string; problems: ListProblem[] }) {
-  if (problems.length === 0) return null
-  return (
-    <section>
-      <Text fw={700}>{title}</Text>
-      <ProblemLines>
-        {problems.slice(0, MAX_PROBLEMS).map(({ line, text, message, added }) => (
-          <ProblemLine key={line} line={line} text={text} message={textOf(message)} isSolved={added} />
-        ))}
-      </ProblemLines>
-      {problems.length > MAX_PROBLEMS && (
-        <Text mt="xs" className={classes.note}>
-          {t.more(formatCount(problems.length - MAX_PROBLEMS))}
-        </Text>
-      )}
-    </section>
   )
 }
