@@ -92,6 +92,7 @@
 
 :root[data-mantine-color-scheme] {
   --mantine-color-dimmed: var(--muted);
+  --mantine-color-error: var(--danger);
 }
 
 body {
