@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { ocrFiles } from './web/ocrFiles.ts'
 
 const apiPort = process.env.PORT ?? '4600'
 
@@ -15,7 +16,7 @@ const withoutMPlantin = {
 
 export default defineConfig({
   root: 'web',
-  plugins: [react(), withoutMPlantin],
+  plugins: [react(), withoutMPlantin, ocrFiles()],
   build: {
     outDir: '../dist',
     emptyOutDir: true,
