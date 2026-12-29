@@ -33,7 +33,11 @@ export type AppOptions = {
 export function buildApp(options: AppOptions): FastifyInstance {
   const { db, webRoot, https, accessKey, isHosted = false } = options
   const { importer = createImporter(db), backfill = createBackfill(db), artworks = createArtworkIndex(db) } = options
-  const app: FastifyInstance = https ? (Fastify({ https }) as unknown as FastifyInstance) : Fastify()
+  // Browsers keep connections open for later, and closing would wait for them.
+  const forceCloseConnections = true
+  const app: FastifyInstance = https
+    ? (Fastify({ https, forceCloseConnections }) as unknown as FastifyInstance)
+    : Fastify({ forceCloseConnections })
   if (accessKey) requireAccessKey(app, accessKey, isHosted)
 
   app.setValidatorCompiler<ZodType>(({ schema }) => (data) => {
