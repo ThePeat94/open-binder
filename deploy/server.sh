@@ -65,9 +65,6 @@ check_go() {
     fail "Building the app needs Go. Install it with: brew install go (or start Docker)"
 }
 
-# Up to December 2026, the program brought the interface along.
-is_in_one_piece() { on_server "[ -d /opt/deck-tracker/app/dist ]"; }
-
 build_interface() {
   echo "Building the interface …"
   (cd frontend && npx vite build --logLevel error) || fail "The interface could not be built. If a package is missing: make install"
@@ -130,18 +127,15 @@ deploy() {
 }
 
 deploy_api() {
-  local hint=''
   read_config
   check_commit
   check_go
   connect
-  ! is_in_one_piece || hint="The interface is still the one from before, which cannot connect new devices. Go on with: make deploy-web"
   build_program
   save_first
   send deploy -C "$temporary" deck-tracker
   echo "Updating the program on the server …"
   as_root update_api "$version"
-  [ -z "$hint" ] || echo "$hint"
 }
 
 deploy_web() {
@@ -149,8 +143,6 @@ deploy_web() {
   check_commit
   check_packages
   connect
-  ! is_in_one_piece ||
-    fail "On the server, the interface is still a part of the program. Run make deploy once, which separates them. Nothing has changed."
   build_interface
   send deploy -C frontend dist
   echo "Updating the interface on the server. The server asks for your password …"

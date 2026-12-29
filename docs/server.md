@@ -51,10 +51,6 @@ before runs again by itself. The interface from before stays on the server too. 
 sudo ln -sfn "$(readlink /opt/deck-tracker/web-before)" /opt/deck-tracker/web
 ```
 
-**Up to 29 December 2026, the program also delivered the interface.** The first `make deploy` after that separates the
-two by itself, and all devices stay connected. `make deploy-web` cannot be the first command, so it says that and
-changes nothing.
-
 **Has the link fallen into the wrong hands?** Run this on the server. It disconnects every device, and `make link` shows
 the new link:
 

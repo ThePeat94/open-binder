@@ -65,15 +65,12 @@ update() {
 update_api() {
   local version=$1
   id "$SERVICE" > /dev/null 2>&1 || fail "The server is not set up yet."
-  rm -rf /var/lib/deck-tracker/move-*
   prepare_postgres
   install_program "$version"
   replace_version "$version"
   systemctl enable --quiet "$SERVICE"
   systemctl enable --quiet --now "$SERVICE-backup.timer"
   remove_others releases "$release" "$previous"
-  # Left over from the time when the app was written for Node.
-  rm -rf /opt/deck-tracker/node /opt/deck-tracker/node.service
   echo "The program $version is running."
 }
 
@@ -83,7 +80,7 @@ update_web() {
     echo "The interface has not changed."
     return
   fi
-  install_interface "$upload/dist" "$(date +%Y%m%d-%H%M%S)-$version"
+  install_interface "$version"
   remove_others web-releases "$(target web)" "$(target web-before)"
   echo "The interface $version is in use."
 }
@@ -154,10 +151,10 @@ install_program() {
 
 # The link changes at once. Behind the second one, nginx finds the files that open apps still ask for.
 install_interface() {
-  local folder=$BASE/web-releases/$2 before
+  local folder before
+  folder=$BASE/web-releases/$(date +%Y%m%d-%H%M%S)-$1
   install -d -m 755 "$BASE" "$BASE/web-releases"
-  rm -rf "/opt/deck-tracker/web-releases/${2:?}"
-  cp -R "$1" "$folder"
+  cp -R "$upload/dist" "$folder"
   chown -R root:root "$folder"
   chmod -R u=rwX,go=rX "$folder"
   before=$(readlink "$BASE/web" || true)
@@ -174,8 +171,6 @@ replace_version() {
   rm -f /opt/deck-tracker/previous.service
   [ ! -f "$UNIT" ] || cp "$UNIT" "$BASE/previous.service"
   trap go_back EXIT
-  # Up to December 2026, the program brought the interface along and delivered it.
-  [ ! -d "$BASE/app/dist" ] || install_interface "$BASE/app/dist" "$previous"
   update_site
   is_replacing=yes
   [ ! -f "$UNIT" ] || systemctl stop "$SERVICE"
