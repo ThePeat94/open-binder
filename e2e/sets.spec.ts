@@ -1,3 +1,4 @@
+import { saveSets } from '../server/releases.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { expect, goToSets, inMain, panel, test } from './fixtures.ts'
 
@@ -27,6 +28,38 @@ test('fills a set and shows what is missing', async ({ page, db, isMobile }) => 
   await expect(page.getByRole('heading', { name: 'Started' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: / of / })).toHaveCount(1)
   await expect(page.getByRole('heading', { name: 'Other sets' })).toBeVisible()
+})
+
+test('shows the sets of a release as one', async ({ page, db, isMobile }) => {
+  const names = { fra: 'Reality Fracture', frc: 'Reality Fracture Commander', pfra: 'Reality Fracture Promos' }
+  for (const [set, set_name] of Object.entries(names)) {
+    insertCards(db, [scryfallCard({ name: `Card of ${set}`, set, set_name, released_at: '2026-10-02' })])
+  }
+  saveSets(
+    db,
+    Object.entries(names).map(([code, name]) => ({
+      code,
+      name,
+      released_at: '2026-10-02',
+      ...(code !== 'fra' && { parent_set_code: 'fra' }),
+    })),
+  )
+  const main = page.getByRole('main')
+  const commander = main.getByRole('link', { name: 'Reality Fracture Commander, FRC' })
+  await page.goto('/sets')
+  await expect(main.getByRole('link', { name: 'Reality Fracture FRA 1 card' })).toBeVisible()
+  await expect(commander).toHaveText('FRC')
+  await page.getByRole('searchbox', { name: 'Search sets' }).fill('commander')
+  await expect(commander).toHaveText('FRCCommander')
+  await expect(main.getByRole('link', { name: 'Reality Fracture Promos, PFRA' })).toHaveText('PFRA')
+  await commander.click()
+  await expect(page.getByRole('heading', { name: 'Reality Fracture Commander' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add Card of frc' }).click()
+
+  await goToSets(page, isMobile)
+  await expect(page.getByRole('heading', { name: 'Started' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Reality Fracture 0 of 1 cards FRA' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Reality Fracture Commander, FRC, 1 of 1' })).toBeVisible()
 })
 
 test('leads back to the sets from an unknown code', async ({ page }) => {

@@ -140,6 +140,9 @@ archive. If you take it apart, change it to an idea.
 
 - Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers. Sets that you have
   started are at the top. On the phone, **Sets** is under **Cards**.
+- Sets that came out together are shown as one, for example Reality Fracture (FRA) with its Commander decks (FRC) and
+  promos (PFRA). The large part opens the main set and each code opens its own set. You can search for any of the names
+  and codes.
 - With other filters: choose the set under **Cards**, sort by **Number in set** and select **Missing**. This hides
   cards that you own from another set. To see them too, turn on **Every printing**.
 

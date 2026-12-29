@@ -2,7 +2,6 @@ import { Button, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useDeferredValue } from 'react'
-import type { SetInfo } from '../../../shared/api.ts'
 import { setsQuery, useImport } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
@@ -13,9 +12,10 @@ import tiles from '../../components/tiles.module.css'
 import { formatCards } from '../../format.ts'
 import { ImportScreen } from '../import/ImportScreen.tsx'
 import { t } from './messages.ts'
-import { listStarted, matchesSet } from './progress.ts'
+import { ReleaseTile } from './ReleaseTile.tsx'
+import { findReleases, groupReleases, listStarted, type Release } from './releases.ts'
+import { SetLinks } from './SetLinks.tsx'
 import classes from './SetsPage.module.css'
-import { SetTile } from './SetTile.tsx'
 
 const route = getRouteApi('/sets')
 const FEW = 8
@@ -27,7 +27,7 @@ export function SetsPage() {
   const search = useDeferredValue(q)
   const cardImport = useImport()
 
-  const found = data.filter((set) => matchesSet(set, search))
+  const found = findReleases(groupReleases(data), search)
   const started = listStarted(found)
   const others = found.filter(({ owned }) => owned === 0)
   const shownStarted = all || search ? started : started.slice(0, FEW)
@@ -61,10 +61,10 @@ export function SetsPage() {
             <Text c="dimmed" mb="sm">
               {t.mostCardsFirst}
             </Text>
-            <ul className={tiles.tiles}>
-              {shownStarted.map((set) => (
-                <li key={set.code}>
-                  <SetTile set={set} />
+            <ul className={tiles.tiles} style={{ '--phone-columns': 1 }}>
+              {shownStarted.map((release) => (
+                <li key={release.main.code}>
+                  <ReleaseTile release={release} />
                 </li>
               ))}
             </ul>
@@ -90,14 +90,14 @@ export function SetsPage() {
             <Title order={2} size="h3">
               {started.length ? t.otherSets : t.allSets}
             </Title>
-            {[...Map.groupBy(others, ({ releasedAt }) => releasedAt.slice(0, 4))].map(([year, sets]) => (
+            {[...Map.groupBy(others, ({ main }) => main.release.releasedAt.slice(0, 4))].map(([year, releases]) => (
               <section key={year} className={classes.year}>
                 <Title order={3} size="h5">
                   {year}
                 </Title>
                 <ul className={classes.list}>
-                  {sets.map((set) => (
-                    <SetRow key={set.code} set={set} />
+                  {releases.map((release) => (
+                    <ReleaseRow key={release.main.code} release={release} />
                   ))}
                 </ul>
               </section>
@@ -109,12 +109,17 @@ export function SetsPage() {
   )
 }
 
-const SetRow = ({ set }: { set: SetInfo }) => (
+const ReleaseRow = ({ release: { name, main, others, hits } }: { release: Release }) => (
   <li>
-    <Link className={classes.row} to="/sets/$code" params={{ code: set.code }}>
-      <span className={classes.name}>{set.name}</span>
-      <span className={classes.code}>{set.code.toUpperCase()}</span>
-      <span className={`${classes.cards} numbers`}>{formatCards(set.cards)}</span>
+    <Link className={classes.row} to="/sets/$code" params={{ code: main.code }}>
+      <span className={classes.name}>{name}</span>
+      <span className={classes.code}>{main.code.toUpperCase()}</span>
+      <span className={`${classes.cards} numbers`}>{formatCards(main.cards)}</span>
     </Link>
+    {others.length > 0 && (
+      <div className={classes.others}>
+        <SetLinks sets={others} hits={hits} />
+      </div>
+    )}
   </li>
 )

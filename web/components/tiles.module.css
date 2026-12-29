@@ -1,4 +1,4 @@
-/* The grid for tiles of collections and decks. */
+/* The grid for tiles of collections, decks and sets. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
@@ -12,7 +12,7 @@
   }
 
   @media (max-width: 48em) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(var(--phone-columns, 2), 1fr);
     gap: 12px;
   }
 }
