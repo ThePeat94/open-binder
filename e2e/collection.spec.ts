@@ -23,6 +23,7 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await panel(page).getByRole('button', { name: 'Close' }).click()
   await goTo(page, 'Collections')
   await expect(page.getByRole('link', { name: /All cards/ })).toContainText('3 cards')
+  await expect(page.getByRole('radiogroup', { name: 'Shares by' })).toBeHidden()
   await page.getByRole('link', { name: /Unsorted/ }).click()
   await expect(inMain(page, '3 cards, €3.18')).toBeVisible()
   await page.getByRole('button', { name: 'Show as a table' }).click()
@@ -145,6 +146,34 @@ test('imports the binders of ManaBox as collections and takes them back', async 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('This is where you see what you own.')).toBeVisible()
   await expect(page.getByRole('link', { name: /Hobbit/ })).toBeHidden()
+})
+
+test('shows how much each collection makes up and opens it from the ring', async ({ page, db, isMobile }) => {
+  importList(db, { text: MANABOX, to: null, folders: null, onlyMissing: true })
+  await page.goto('/collections')
+  const [hobbit, rares] = [page.getByRole('link', { name: /Hobbit/ }), page.getByRole('link', { name: /Rares/ })]
+  await expect(hobbit).toContainText('67% of cards')
+  await expect(rares).toContainText('33% of cards')
+  await expect(page.getByRole('link', { name: /All cards/ })).not.toContainText('%')
+
+  const position = await rares.boundingBox()
+  await page.getByRole('radiogroup', { name: 'Shares by' }).getByText('Value').click()
+  await expect(hobbit).toContainText('61% of value')
+  await expect(rares).toContainText('39% of value')
+  expect(await rares.boundingBox()).toEqual(position)
+  await page.reload()
+  await expect(hobbit).toContainText('61% of value')
+
+  const ring = page.getByRole('main').locator('svg', { has: page.locator('a') })
+  const sliceOfRares = { position: { x: 25, y: 57 } }
+  if (isMobile) {
+    await ring.tap(sliceOfRares)
+    await expect(rares).toHaveAttribute('data-highlighted')
+    await ring.tap(sliceOfRares)
+  } else {
+    await ring.click(sliceOfRares)
+  }
+  await expect(page.getByRole('heading', { name: 'Rares' })).toBeVisible()
 })
 
 test('counts nothing twice when the same file is imported again', async ({ page, db }) => {

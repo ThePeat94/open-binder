@@ -41,6 +41,12 @@ export const formatPrice = (price: number | null) => (price === null ? '–' : e
 export const formatPriceChange = (euros: number) => euroChange.format(euros)
 export const formatPercentChange = (percent: number) => percentChange.format(percent / 100)
 export const formatPercent = (value: number) => percent.format(value / 100)
+/** A part never looks like nothing or like everything because of the rounding. */
+export function formatShare(percent: number): string {
+  if (percent > 0 && percent < 1) return `<${formatPercent(1)}`
+  if (percent > 99 && percent < 100) return `>${formatPercent(99)}`
+  return formatPercent(percent)
+}
 export const formatCount = (count: number) => integer.format(count)
 export const formatDecimal = (value: number) => decimal.format(value)
 export const formatCards = (count: number) => `${formatCount(count)} ${count === 1 ? t.card : t.cards}`

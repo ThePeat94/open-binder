@@ -1,16 +1,17 @@
 import { Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
-import { type Collection, UNSORTED } from '../../../shared/collections.ts'
+import { getRouteApi } from '@tanstack/react-router'
+import { UNSORTED } from '../../../shared/collections.ts'
 import { moversQuery } from '../../api/prices.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { collectionName, formatCards, formatPrice } from '../../format.ts'
+import { formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { PriceMovers } from '../prices/PriceMovers.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
+import { CollectionList } from './CollectionList.tsx'
 import classes from './CollectionsPage.module.css'
 import { ImportCards } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
@@ -25,8 +26,6 @@ export function CollectionsPage() {
   const collections = useQuery(collectionsQuery)
 
   const list = collections.data ?? []
-  const own = list.filter(({ id }) => id !== UNSORTED)
-  const unsorted = list.find(({ id }) => id === UNSORTED)
   const cards = list.reduce((sum, collection) => sum + collection.cards, 0)
   const value = list.reduce((sum, collection) => sum + collection.value, 0)
 
@@ -48,16 +47,10 @@ export function CollectionsPage() {
               </div>
             )}
             {cards === 0 && <Text mb="lg">{t.nothingOwned}</Text>}
-            <ul className={classes.list}>
-              {cards > 0 && <Row id="all" name={collectionName()} cards={cards} value={value} />}
-              {own.map((collection) => (
-                <Row key={collection.id} {...collection} />
-              ))}
-              {unsorted && unsorted.cards > 0 && <Row {...unsorted} name={collectionName(unsorted)} />}
-            </ul>
+            <CollectionList collections={list} total={{ cards, value }} />
             <NewCollection
               label={t.createCollection}
-              variant={own.length ? 'default' : 'filled'}
+              variant={list.some(({ id }) => id !== UNSORTED) ? 'default' : 'filled'}
               onCreated={({ id }) =>
                 void navigate({ to: '/collections/$collectionId', params: { collectionId: String(id) } })
               }
@@ -83,19 +76,5 @@ export function CollectionsPage() {
         )}
       </div>
     </AppFrame>
-  )
-}
-
-type RowProps = Pick<Collection, 'name' | 'cards' | 'value'> & { id: number | 'all' }
-
-function Row({ id, name, cards, value }: RowProps) {
-  return (
-    <li>
-      <Link className={classes.row} to="/collections/$collectionId" params={{ collectionId: String(id) }}>
-        <span className={classes.name}>{name}</span>
-        <span className={classes.cards}>{formatCards(cards)}</span>
-        <span className={`${classes.value} mono`}>{formatPrice(value)}</span>
-      </Link>
-    </li>
   )
 }

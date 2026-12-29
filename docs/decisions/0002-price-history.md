@@ -41,4 +41,6 @@ entries takes about 0.1 seconds.
 
 ## When to reconsider
 
-If a chart is needed that is not a line over time, or if the prices of all cards have to be evaluated at once.
+If a chart is needed that is neither a line over time nor a ring like the one for the shares of the collections
+(`web/features/collections/ShareRing.tsx`, custom SVG as well), or if the prices of all cards have to be evaluated at
+once.

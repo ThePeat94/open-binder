@@ -23,10 +23,19 @@
   --rarity-special: var(--mana-b);
   --rarity-bonus: var(--mana-b);
 
-  /* Checked as a set: distinguishable with every form of color blindness, on both backgrounds. */
+  /*
+   * Checked as a set in this order: neighbors are distinguishable with every form of color blindness, on both backgrounds.
+   * The same is true for the first color, `rest` and `unsorted` next to any other, because they meet in a ring.
+   */
   --chart-1: light-dark(#6b4aa8, #a78bd8);
   --chart-2: light-dark(#8f6410, #c4932e);
   --chart-3: light-dark(#008b74, #2fa79b);
+  --chart-4: light-dark(#0190dc, #1077cc);
+  --chart-5: light-dark(#da6c1e, #af4800);
+  --chart-6: light-dark(#9f2c45, #e86f7e);
+  --chart-7: light-dark(#c15fb1, #9f4b9c);
+  --chart-rest: light-dark(#34324b, #d8d0e2);
+  --chart-unsorted: light-dark(#a59fb0, #5b5a6a);
 }
 
 :root[data-mantine-color-scheme] {

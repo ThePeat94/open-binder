@@ -17,6 +17,10 @@ export const t = defineMessages({
       </>
     ),
     valueOverTime: 'Value over time',
+    sharesBy: 'Shares by',
+    measure: { cards: 'Cards', value: 'Value' },
+    ofTotal: { cards: 'of cards', value: 'of value' },
+    others: (count: number) => `${formatCount(count)} others`,
 
     name: 'Name',
     newCollection: 'New collection',
@@ -126,6 +130,10 @@ export const t = defineMessages({
       </>
     ),
     valueOverTime: 'Wertverlauf',
+    sharesBy: 'Anteile nach',
+    measure: { cards: 'Karten', value: 'Wert' },
+    ofTotal: { cards: 'der Karten', value: 'des Werts' },
+    others: (count) => `${formatCount(count)} weitere`,
 
     name: 'Name',
     newCollection: 'Neue Kollektion',
