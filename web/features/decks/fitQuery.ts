@@ -1,6 +1,5 @@
 import { COLORS, type Format } from '../../../shared/api.ts'
-import { needsCommander } from '../../../shared/deckRules.ts'
-import type { DeckDetail, Section } from '../../../shared/decks.ts'
+import { type DeckDetail, needsCommander, type Section } from '../../../shared/decks.ts'
 
 /** Finds the cards that can lead a deck of this format. */
 export function commanderQuery(format: Format | null): string {

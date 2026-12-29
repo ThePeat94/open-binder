@@ -1,7 +1,6 @@
 import { Button, Select, Text, Title } from '@mantine/core'
 import { IconClipboardText } from '@tabler/icons-react'
-import { needsCommander } from '../../../shared/deckRules.ts'
-import type { DeckDetail } from '../../../shared/decks.ts'
+import { type DeckDetail, needsCommander } from '../../../shared/decks.ts'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
 import { DeckList } from './DeckList.tsx'

@@ -1,7 +1,6 @@
 import { Button, Spoiler } from '@mantine/core'
 import { IconPencil, IconPlus, IconSearch } from '@tabler/icons-react'
-import { needsCommander } from '../../../shared/deckRules.ts'
-import type { DeckDetail } from '../../../shared/decks.ts'
+import { type DeckDetail, needsCommander } from '../../../shared/decks.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
 import { Mat } from '../../components/Mat.tsx'
 import buttons from '../../components/matButtons.module.css'

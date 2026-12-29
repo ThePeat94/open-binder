@@ -8,6 +8,9 @@ export const MAX_DECK_NAME = 80
 export const MAX_LABEL = 40
 export const MAX_LABELS = 12
 
+const COMMANDER_FORMATS: Format[] = ['commander', 'paupercommander', 'brawl', 'oathbreaker']
+export const needsCommander = (format: Format | null) => format !== null && COMMANDER_FORMATS.includes(format)
+
 export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
 
 export type Deck = {

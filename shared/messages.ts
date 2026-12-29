@@ -167,7 +167,7 @@ const CATALOGS: Record<Locale, Catalog> = { en, de }
 
 type Values<Text> = Text extends (values: infer V) => string ? V : unknown
 
-/** What the server and the rules have to say, without a language. The interface turns it into text. */
+/** What the server and the search text have to say, without a language. The interface turns it into text. */
 export type Message = { [Id in keyof Catalog]: { id: Id } & Values<Catalog[Id]> }[keyof Catalog]
 
 export function textIn(locale: Locale, message: Message): string {
