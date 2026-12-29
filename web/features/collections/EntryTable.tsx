@@ -1,6 +1,6 @@
 import { Table, UnstyledButton } from '@mantine/core'
 import { type MouseEvent, memo } from 'react'
-import type { EntryPage } from '../../../shared/collections.ts'
+import type { EntrySort } from '../../../shared/collections.ts'
 import { useUpdateEntry } from '../../api/collections.ts'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
@@ -8,19 +8,24 @@ import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
 import { useStable } from '../../useStable.ts'
 import classes from './EntryTable.module.css'
+import { GroupLabel } from './GroupLabel.tsx'
+import type { EntryGroup, ListedEntry } from './groups.ts'
 import { t } from './messages.tsx'
 import { keyOf, type Selection } from './useSelection.ts'
 
-type ListedEntry = EntryPage['entries'][number]
+/** Of the widest table. */
+const COLUMNS = 7
+
 type Props = {
-  entries: ListedEntry[]
+  groups: EntryGroup[]
+  sort: EntrySort
   showCollection: boolean
   selectedId: string
   onSelect: (id: string) => void
   selection: Selection
 }
 
-export function EntryTable({ entries, showCollection, selectedId, onSelect, selection }: Props) {
+export function EntryTable({ groups, sort, showCollection, selectedId, onSelect, selection }: Props) {
   const { copies, toggle, hold } = selection
   const { mutate: onChange } = useUpdateEntry()
   const onPress = useStable((entry: ListedEntry, event: MouseEvent) =>
@@ -40,19 +45,28 @@ export function EntryTable({ entries, showCollection, selectedId, onSelect, sele
             <Table.Th>{t.value}</Table.Th>
           </Table.Tr>
         </Table.Thead>
-        <Table.Tbody>
-          {entries.map((entry) => (
-            <Row
-              key={entry.id}
-              entry={entry}
-              showCollection={showCollection}
-              isOpen={entry.cardId === selectedId}
-              isMarked={copies?.has(keyOf(entry))}
-              onPress={onPress}
-              onChange={onChange}
-            />
-          ))}
-        </Table.Tbody>
+        {groups.map((group) => (
+          <Table.Tbody key={group.key}>
+            {group.key !== null && (
+              <Table.Tr>
+                <Table.Th className={classes.group} colSpan={COLUMNS} scope="rowgroup">
+                  <GroupLabel sort={sort} group={group} />
+                </Table.Th>
+              </Table.Tr>
+            )}
+            {group.entries.map((entry) => (
+              <Row
+                key={entry.id}
+                entry={entry}
+                showCollection={showCollection}
+                isOpen={entry.cardId === selectedId}
+                isMarked={copies?.has(keyOf(entry))}
+                onPress={onPress}
+                onChange={onChange}
+              />
+            ))}
+          </Table.Tbody>
+        ))}
       </Table>
     </div>
   )

@@ -44,8 +44,13 @@ export const t = defineMessages({
 
     recentlyAdded: 'Recently added',
     newest: 'Newest',
-    numberInSet: 'Number in set',
     manaValue: 'Mana value',
+    manaValueOf: (value: number) => `Mana value ${formatCount(value)}`,
+    color: 'Color',
+    multicolored: 'Multicolored',
+    colorless: 'Colorless',
+    cardType: 'Card type',
+    rarity: 'Rarity',
     searchIn: (collection: string) => `Search in “${collection}”`,
     showCards: (cards: string) => `Show ${cards}`,
     collectionGone: (
@@ -177,8 +182,13 @@ export const t = defineMessages({
 
     recentlyAdded: 'Zuletzt dazu',
     newest: 'Neueste',
-    numberInSet: 'Nummer im Set',
     manaValue: 'Manawert',
+    manaValueOf: (value) => `Manawert ${formatCount(value)}`,
+    color: 'Farbe',
+    multicolored: 'Mehrfarbig',
+    colorless: 'Farblos',
+    cardType: 'Kartentyp',
+    rarity: 'Seltenheit',
     searchIn: (collection) => `In „${collection}“ suchen`,
     showCards: (cards) => `${cards} zeigen`,
     collectionGone: (

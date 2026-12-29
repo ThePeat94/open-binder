@@ -77,6 +77,28 @@ test('stays at the same card in a long collection when it opens and closes', asy
   }
 })
 
+test('sorts into groups with a heading that counts all of their cards', async ({ page, db }) => {
+  const cards = [
+    ...Array.from({ length: 70 }, (_, index) => scryfallCard({ name: `Bear ${index}`, type_line: 'Creature — Bear' })),
+    scryfallCard({ name: 'Forest', type_line: 'Basic Land — Forest' }),
+  ]
+  insertCards(db, cards)
+  for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id, quantity: 2 }))
+  await page.goto('/collections/all')
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
+  await page.getByRole('option', { name: 'Card type' }).click()
+  await expect(page).toHaveURL(/sort=type/)
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(headings).toHaveText(['Creatures140 cards'])
+  await page.getByRole('main').getByRole('listitem').last().scrollIntoViewIfNeeded()
+  await expect(headings).toHaveText(['Creatures140 cards', 'Lands2 cards'])
+
+  await page.getByRole('button', { name: 'Show as a table' }).click()
+  await expect(page.getByRole('rowheader')).toHaveText(['Creatures140 cards', 'Lands2 cards'])
+  await search(page).fill('forest')
+  await expect(page.getByRole('rowheader')).toHaveText(['Lands2 cards'])
+})
+
 test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {
   const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
   addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))

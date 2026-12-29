@@ -1,0 +1,16 @@
+.group {
+  & + & {
+    margin-top: 32px;
+  }
+
+  > h2 {
+    margin: 0 4px 10px;
+  }
+}
+
+.note {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}

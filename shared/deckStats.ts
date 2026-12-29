@@ -2,7 +2,17 @@ import { COLORS } from './api.ts'
 import { CARD_TYPES, type CardType, type DeckCard, type DeckStats, MANA, type Mana } from './decks.ts'
 
 const CURVE_END = 7
-const TYPE_PRIORITY: CardType[] = ['land', 'creature', 'planeswalker', 'battle', 'instant', 'sorcery', 'artifact']
+/** A card with several types is listed under the first of these. */
+export const TYPE_PRIORITY: CardType[] = [
+  'land',
+  'creature',
+  'planeswalker',
+  'battle',
+  'instant',
+  'sorcery',
+  'artifact',
+  'enchantment',
+]
 const BASIC_LAND: Record<string, Mana> = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' }
 
 export function deckStats(list: DeckCard[]): DeckStats {
@@ -53,7 +63,7 @@ const record = <Key extends string, Value>(keys: readonly Key[], value: () => Va
 /** The type a card is listed under, taken from its front face. */
 export function mainType(typeLine: string): CardType {
   const words = (typeLine.split(' // ')[0] ?? '').toLowerCase().split(' ')
-  return [...TYPE_PRIORITY, 'enchantment' as const].find((type) => words.includes(type)) ?? 'other'
+  return TYPE_PRIORITY.find((type) => words.includes(type)) ?? 'other'
 }
 
 /** Mana a permanent makes with its own abilities. "Any color" means the colors the deck needs. */

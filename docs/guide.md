@@ -103,7 +103,7 @@ The settings have the same switch. It applies to all decks on this device.
 - With other filters: choose the set under **Cards**, sort by **Number in set** and select **Missing**. This hides
   cards that you own from another set. To see them too, turn on **Show every printing**.
 
-A collection can be sorted by number as well. Cards from several sets stay together by set, with the newest set first.
+A collection can be sorted by **Set** as well. Every set gets a heading, and its cards are in the order of their numbers.
 
 ## Import cards from other apps
 

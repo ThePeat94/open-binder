@@ -2,7 +2,7 @@ import { Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { type EntryPage, type EntrySort, UNSORTED } from '../../../shared/collections.ts'
+import { type EntrySort, UNSORTED } from '../../../shared/collections.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { useAddAllToCollection } from '../../api/collections.ts'
 import { collectionsQuery, entriesQuery } from '../../api/queries.ts'
@@ -11,30 +11,34 @@ import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
-import { collectionName, describeCopyShort, formatCards, formatPrice } from '../../format.ts'
+import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
-import { CardGrid, type GridItem } from '../search/CardGrid.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
 import { AddToCollection } from './AddToCollection.tsx'
 import { CollectionHeading } from './CollectionHeading.tsx'
 import classes from './CollectionPage.module.css'
 import { CollectionValue } from './CollectionValue.tsx'
+import { EntryGrid } from './EntryGrid.tsx'
 import { EntryTable } from './EntryTable.tsx'
+import { groupEntries } from './groups.ts'
 import { t } from './messages.tsx'
 import { SelectButton } from './SelectButton.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
-import { keyOf, useSelection } from './useSelection.ts'
+import { useSelection } from './useSelection.ts'
 
 const route = getRouteApi('/collections/$collectionId')
 const SORT_OPTIONS: { value: EntrySort; label: string; descFirst?: boolean }[] = [
   { value: 'added', label: t.recentlyAdded, descFirst: true },
   { value: 'name', label: t.name },
+  { value: 'color', label: t.color },
+  { value: 'type', label: t.cardType },
+  { value: 'cmc', label: t.manaValue },
+  { value: 'rarity', label: t.rarity, descFirst: true },
+  { value: 'set', label: t.set, descFirst: true },
   { value: 'price', label: t.price, descFirst: true },
   { value: 'quantity', label: t.quantity, descFirst: true },
-  { value: 'cmc', label: t.manaValue },
   { value: 'released', label: t.newest, descFirst: true },
-  { value: 'number', label: t.numberInSet },
 ]
 
 export function CollectionPage() {
@@ -50,7 +54,7 @@ export function CollectionPage() {
   const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
   const addAll = useAddAllToCollection(UNSORTED)
   const entries = useMemo(() => results.data?.pages.flatMap((page) => page.entries) ?? [], [results.data])
-  const items = useMemo(() => entries.map((entry) => toGridItem(entry, sort)), [entries, sort])
+  const groups = useMemo(() => groupEntries(results.data?.pages ?? []), [results.data])
   const summary = results.data?.pages[0]
   // Comes before the open card, so that Escape ends the selection first.
   const selection = useSelection(entries)
@@ -118,10 +122,11 @@ export function CollectionPage() {
           {isEmpty && !q && id !== UNSORTED && <Text>{t.noCards}</Text>}
           {!isEmpty &&
             (view === 'grid' ? (
-              <CardGrid items={items} selectedId={selectedId} onSelect={open} selection={selection} />
+              <EntryGrid groups={groups} sort={sort} selectedId={selectedId} onSelect={open} selection={selection} />
             ) : (
               <EntryTable
-                entries={entries}
+                groups={groups}
+                sort={sort}
                 showCollection={!collection}
                 selectedId={selectedId}
                 onSelect={open}
@@ -133,24 +138,5 @@ export function CollectionPage() {
         </>
       )}
     </AppFrame>
-  )
-}
-
-type ListedEntry = EntryPage['entries'][number]
-
-const toGridItem = (entry: ListedEntry, sort: EntrySort): GridItem => ({
-  key: keyOf(entry),
-  card: entry.card,
-  count: entry.quantity,
-  note: describeEntry(entry, sort),
-})
-
-function describeEntry(entry: ListedEntry, sort: EntrySort) {
-  const copy = describeCopyShort(entry, { unusualOnly: true })
-  return (
-    <span className={classes.note}>
-      <span>{sort === 'number' ? `#${entry.card.collectorNumber}` : formatPrice(entry.price)}</span>
-      {copy && <span>{copy}</span>}
-    </span>
   )
 }

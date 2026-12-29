@@ -6,6 +6,10 @@
   }
 }
 
+.group {
+  padding-top: 24px;
+}
+
 .row[data-selected] {
   background: var(--raised);
   box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);

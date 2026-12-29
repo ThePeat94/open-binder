@@ -11,6 +11,7 @@ import {
   printingSwitchSchema,
   UNSORTED,
 } from '../shared/collections.ts'
+import { mainType } from '../shared/deckStats.ts'
 import { buildApp } from './app.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import {
@@ -324,7 +325,7 @@ describe('entries', () => {
     expect(search('').total).toBe(3)
   })
 
-  it('sorts by number inside each set, newest set first', () => {
+  it('sorts by set and inside each set by number', () => {
     const cards = [
       { set: 'old', released_at: '2020-01-01', collector_number: '1' },
       ...['100', '12b', 'A-10', '12a'].map((collector_number) => ({ set: 'new', collector_number })),
@@ -332,11 +333,83 @@ describe('entries', () => {
     insertCards(db, cards)
     for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id }))
     const numbers = (desc: string) =>
-      searchEntries(db, entrySearchSchema.parse({ sort: 'number', desc })).entries.map(
+      searchEntries(db, entrySearchSchema.parse({ sort: 'set', desc })).entries.map(
         ({ card }) => `${card.setCode} ${card.collectorNumber}`,
       )
-    expect(numbers('false')).toEqual(['new A-10', 'new 12a', 'new 12b', 'new 100', 'old 1'])
-    expect(numbers('true')).toEqual(['new 100', 'new 12b', 'new 12a', 'new A-10', 'old 1'])
+    expect(numbers('true')).toEqual(['new A-10', 'new 12a', 'new 12b', 'new 100', 'old 1'])
+    expect(numbers('false')).toEqual(['old 1', 'new A-10', 'new 12a', 'new 12b', 'new 100'])
+  })
+
+  it('sorts into groups like collectors do, and knows their size before every card is loaded', () => {
+    const cards = [
+      { name: 'Forest', type_line: 'Basic Land — Forest', colors: [], cmc: 0 },
+      { name: 'Bear', type_line: 'Creature — Bear', colors: ['G'], cmc: 2, rarity: 'rare' },
+      { name: 'Arbor', type_line: 'Land Creature — Forest Dryad', colors: ['G'], cmc: 0 },
+      { name: 'Little', type_line: 'Creature — Human', colors: ['W'], cmc: 0.5 },
+    ].map(scryfallCard)
+    insertCards(db, cards)
+    for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id, quantity: 2 }))
+    for (const q of ['bolt', 'elf', 'delver', 'sol ring', 'lim-dul']) add(q)
+    const page = (sort: string, desc = false, limit = 60) =>
+      searchEntries(db, entrySearchSchema.parse({ sort, desc: String(desc), limit }))
+    const list = (...search: Parameters<typeof page>) =>
+      page(...search).entries.map(({ card, group }) => `${group}: ${card.name.split(' //')[0]}`)
+
+    expect(list('color')).toEqual([
+      'W: Little',
+      'U: Delver of Secrets',
+      'B: Lim-Dûl the Necromancer',
+      'R: Lightning Bolt',
+      'G: Arbor',
+      'G: Bear',
+      'multi: Bloodbraid Elf',
+      'colorless: Sol Ring',
+      'land: Forest',
+    ])
+    expect(list('type')).toEqual([
+      'creature: Bear',
+      'creature: Bloodbraid Elf',
+      'creature: Delver of Secrets',
+      'creature: Lim-Dûl the Necromancer',
+      'creature: Little',
+      'instant: Lightning Bolt',
+      'artifact: Sol Ring',
+      'land: Arbor',
+      'land: Forest',
+    ])
+    expect(list('rarity', true).slice(0, 3)).toEqual([
+      'mythic: Lim-Dûl the Necromancer',
+      'rare: Bear',
+      'uncommon: Bloodbraid Elf',
+    ])
+    expect(list('cmc').slice(0, 4)).toEqual(['0.0: Arbor', '0.0: Forest', '0.5: Little', '1.0: Delver of Secrets'])
+    expect(page('type', false, 2)).toMatchObject({
+      groups: { creature: 7, instant: 1, artifact: 1, land: 4 },
+      entries: [{ group: 'creature' }, { group: 'creature' }],
+    })
+    expect(page('name')).toMatchObject({ groups: {}, entries: Array(9).fill({ group: null }) })
+  })
+
+  it('finds the same type for a card as the deck rules', () => {
+    const lines = [
+      'Legendary Enchantment Creature — God',
+      'Artifact Land',
+      'Sorcery // Land',
+      'Token Creature — Goblin',
+      'Tribal Instant — Goblin',
+      'Kindred Enchantment — Elf',
+      'Battle — Siege // Creature — Dinosaur',
+      'Legendary Planeswalker — Jace',
+      'Conspiracy',
+      'Card',
+    ]
+    const cards = lines.map((type_line) => scryfallCard({ type_line }))
+    insertCards(db, cards)
+    for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id }))
+    const { entries } = searchEntries(db, entrySearchSchema.parse({ sort: 'type' }))
+    expect(entries).toHaveLength(lines.length)
+    for (const { card, group } of entries)
+      expect(`${card.typeLine}: ${group}`).toBe(`${card.typeLine}: ${mainType(card.typeLine)}`)
   })
 })
 

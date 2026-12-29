@@ -11,7 +11,6 @@ import {
   type EntryPage,
   type EntryPatch,
   type EntrySearch,
-  type EntrySort,
   type Move,
   type newEntrySchema,
   type printingSwitchSchema,
@@ -21,8 +20,8 @@ import {
 import { toCondition } from './conditions.ts'
 import { assertCoverExists, coverReader } from './cover.ts'
 import { transaction } from './db.ts'
+import { entryOrder, groupOf } from './entryOrder.ts'
 import { UserError } from './errors.ts'
-import { numberOrder } from './numberOrder.ts'
 import type { CardRow } from './scryfall.ts'
 import { toSummary } from './summary.ts'
 
@@ -30,14 +29,6 @@ const ENTRY_PRICE = `CASE finish WHEN 'foil' THEN eur_foil WHEN 'etched' THEN eu
 const ENTRY_COLUMNS = `entries.id, collection_id AS collectionId, collections.name AS collectionName,
   card_id AS cardId, finish, language, condition, quantity, ${ENTRY_PRICE} AS price`
 const ENTRY_TABLES = `entries JOIN collections ON collections.id = collection_id JOIN cards ON cards.id = card_id`
-const SORT_COLUMN: Record<Exclude<EntrySort, 'number'>, string> = {
-  added: 'added_at',
-  name: 'search_name',
-  quantity: 'quantity',
-  cmc: 'cmc',
-  price: 'price',
-  released: 'released_at',
-}
 
 export function listCollections(db: DatabaseSync): Collection[] {
   const rows = db
@@ -141,21 +132,26 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
        FROM ${ENTRY_TABLES} ${where}`,
     )
     .get(...params) as { total: number; cards: number; value: number }
-  const order =
-    search.sort === 'number'
-      ? numberOrder(search.desc)
-      : `${SORT_COLUMN[search.sort]} ${search.desc ? 'DESC' : 'ASC'} NULLS LAST, search_name`
+  const group = groupOf(search.sort)
+  const groups = db
+    .prepare(`SELECT ${group} AS grp, sum(quantity) AS cards FROM ${ENTRY_TABLES} ${where} GROUP BY grp`)
+    .all(...params) as { grp: string | null; cards: number }[]
   const rows = db
     .prepare(
-      `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} LEFT JOIN set_days USING (set_code) ${where}
-       ORDER BY ${order}, entries.id
+      `SELECT ${ENTRY_COLUMNS}, ${group} AS grp FROM ${ENTRY_TABLES} LEFT JOIN set_days USING (set_code) ${where}
+       ORDER BY ${entryOrder(search.sort, search.desc)}, entries.id
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, search.limit, search.offset) as Entry[]
+    .all(...params, search.limit, search.offset) as (Entry & { grp: string | null })[]
   const cardById = db.prepare('SELECT * FROM cards WHERE id = ?')
   return {
     ...summary,
-    entries: rows.map((entry) => ({ ...entry, card: toSummary(cardById.get(entry.cardId) as CardRow) })),
+    groups: Object.fromEntries(groups.flatMap(({ grp, cards }) => (grp === null ? [] : [[grp, cards]]))),
+    entries: rows.map(({ grp: group, ...entry }) => ({
+      ...entry,
+      group,
+      card: toSummary(cardById.get(entry.cardId) as CardRow),
+    })),
   }
 }
 

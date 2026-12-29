@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { CardSummary, Cover } from './api.ts'
+import { type CardSummary, COLORS, type Cover, type Rarity } from './api.ts'
 import type { Locale } from './i18n.ts'
 
 export const FINISHES = ['nonfoil', 'foil', 'etched'] as const
@@ -11,8 +11,16 @@ export type Condition = (typeof CONDITIONS)[number]
 export const LANGUAGES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'ja', 'ko', 'ru', 'zhs', 'zht'] as const
 export type Language = (typeof LANGUAGES)[number]
 
-export const ENTRY_SORTS = ['added', 'name', 'quantity', 'cmc', 'price', 'released', 'number'] as const
+/** With these the list falls into groups, for example one for every color. */
+const GROUPED_SORTS = ['color', 'type', 'cmc', 'rarity', 'set'] as const
+export type GroupedSort = (typeof GROUPED_SORTS)[number]
+export const ENTRY_SORTS = ['added', 'name', 'price', 'quantity', 'released', ...GROUPED_SORTS] as const
 export type EntrySort = (typeof ENTRY_SORTS)[number]
+
+/** The groups in the order in which collectors sort their cards. Lands with a color belong to the color. */
+export const COLOR_GROUPS = [...COLORS, 'multi', 'colorless', 'land'] as const
+export type ColorGroup = (typeof COLOR_GROUPS)[number]
+export const RARITY_ORDER: Rarity[] = ['bonus', 'special', 'common', 'uncommon', 'rare', 'mythic']
 
 /** The place for cards that are in none of the user's collections. It always exists and stays as it is. */
 export const UNSORTED = 0
@@ -136,7 +144,9 @@ export type EntryPage = {
   total: number
   cards: number
   value: number
-  entries: (Entry & { card: CardSummary })[]
+  /** How many cards each group has in the whole list. Empty when the order does not make groups. */
+  groups: Record<string, number>
+  entries: (Entry & { card: CardSummary; group: string | null })[]
 }
 
 export const tagsInputSchema = z.object({ tags: z.array(z.string().trim().min(1).max(40)).max(30) })
