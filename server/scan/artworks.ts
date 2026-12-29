@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
 import type { Message } from '../../shared/messages.ts'
 import type { ArtworkStatus } from '../../shared/scan/api.ts'
-import { HASH_BITS, type Hash, hashArtwork } from '../../shared/scan/hash.ts'
+import { brightnessOf, HASH_BITS, type Hash, hashArtwork } from '../../shared/scan/hash.ts'
 import { getMeta, lacksIllustrations, setMeta, transaction } from '../db.ts'
 import { describeError, HEADERS } from '../download.ts'
 import { UserError } from '../errors.ts'
@@ -170,5 +170,5 @@ async function hashPicture(file: ArrayBuffer): Promise<Hash> {
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
-  return hashArtwork({ data, width: info.width, height: info.height })
+  return hashArtwork(brightnessOf({ data, width: info.width, height: info.height }))
 }

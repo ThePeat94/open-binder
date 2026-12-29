@@ -4,7 +4,7 @@ import { drawCard, drawThumb, makeCard } from '../../../../bench/scan/card.ts'
 import { DIFFICULTIES, GUIDE, takePhoto } from '../../../../bench/scan/scene.ts'
 import { createHashIndex, type Nearest } from '../../../../server/scan/nearest.ts'
 import type { Point, Quad } from '../../../../shared/scan/geometry.ts'
-import { hashArtwork, type Pixels } from '../../../../shared/scan/hash.ts'
+import { type Brightness, brightnessOf, hashArtwork, type Pixels } from '../../../../shared/scan/hash.ts'
 import { cutCollectorLine } from './collectorLine.ts'
 import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
 import { createSteadyCheck } from './steady.ts'
@@ -12,7 +12,7 @@ import { findViews, type View } from './views.ts'
 
 const AREA = searchArea(GUIDE)
 
-async function toSearchImage(photo: Pixels): Promise<Pixels> {
+async function toSearchImage(photo: Pixels): Promise<Brightness> {
   const data = await sharp(photo.data, { raw: { width: photo.width, height: photo.height, channels: 4 } })
     .extract({
       left: Math.round(AREA.x),
@@ -23,16 +23,17 @@ async function toSearchImage(photo: Pixels): Promise<Pixels> {
     .resize(SEARCH_WIDTH, SEARCH_HEIGHT, { fit: 'fill' })
     .raw()
     .toBuffer()
-  return { data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT }
+  return brightnessOf({ data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT })
 }
+
+const hashOf = async (artwork: number) => hashArtwork(brightnessOf(await drawThumb(await drawCard(makeCard(artwork)))))
 
 describe('a photo of a card', () => {
   it('leads to the right artwork, the corners and the collector line', async () => {
-    const card = makeCard(1)
-    const picture = await drawCard(card)
+    const picture = await drawCard(makeCard(1))
     const index = createHashIndex<number>()
-    for (const artwork of [2, 3, 4]) index.add(artwork, hashArtwork(await drawThumb(await drawCard(makeCard(artwork)))))
-    index.add(1, hashArtwork(await drawThumb(picture)))
+    for (const artwork of [2, 3, 4]) index.add(artwork, await hashOf(artwork))
+    index.add(1, await hashOf(1))
 
     const { photo, card: corners } = await takePhoto(picture, DIFFICULTIES.normal, 1)
     const views = findViews(await toSearchImage(photo))

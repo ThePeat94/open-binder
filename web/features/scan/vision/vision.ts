@@ -1,7 +1,7 @@
+import type { Rectangle } from '../../../../shared/scan/geometry.ts'
 import type { Pixels } from '../../../../shared/scan/hash.ts'
 import { t } from '../messages.ts'
 import type { LineStyle } from './collectorLine.ts'
-import type { Rectangle } from './locate.ts'
 
 type Look = { type: 'look'; image: ImageBitmap; guide: Rectangle; onlyChanges: boolean }
 type CutLine = { type: 'line'; view: number; style: LineStyle }

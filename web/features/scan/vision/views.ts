@@ -1,5 +1,5 @@
 import type { Quad } from '../../../../shared/scan/geometry.ts'
-import { type Hash, hashArtwork, type Pixels } from '../../../../shared/scan/hash.ts'
+import { type Brightness, type Hash, hashArtwork } from '../../../../shared/scan/hash.ts'
 import { findCards } from './locate.ts'
 
 const CARDS = 4
@@ -17,7 +17,7 @@ const OFFSETS: [number, number, number][] = [
 export type View = { corners: Quad; hash: Hash }
 
 /** Guesses where the card is in the search image and hashes every guess. The server knows which one is right. */
-export function findViews(image: Pixels): View[] {
+export function findViews(image: Brightness): View[] {
   return findCards(image, CARDS).flatMap(({ corners }) => {
     const centerX = corners.reduce((sum, { x }) => sum + x, 0) / 4
     const centerY = corners.reduce((sum, { y }) => sum + y, 0) / 4

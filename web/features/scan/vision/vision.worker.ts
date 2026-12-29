@@ -1,6 +1,7 @@
-import { formatHash, type Pixels } from '../../../../shared/scan/hash.ts'
+import type { Rectangle } from '../../../../shared/scan/geometry.ts'
+import { brightnessOf, formatHash, type Pixels } from '../../../../shared/scan/hash.ts'
 import { cutCollectorLine, type LineStyle } from './collectorLine.ts'
-import { type Rectangle, SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
+import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
 import { createSteadyCheck } from './steady.ts'
 import { findViews, type View } from './views.ts'
 import type { VisionAnswer, VisionRequest } from './vision.ts'
@@ -33,7 +34,7 @@ function look(image: ImageBitmap, guide: Rectangle, onlyChanges: boolean): strin
     return null
   }
   last?.image.close()
-  last = { image, area, views: findViews(pixels) }
+  last = { image, area, views: findViews(brightnessOf(pixels)) }
   return last.views.map(({ hash }) => formatHash(hash))
 }
 

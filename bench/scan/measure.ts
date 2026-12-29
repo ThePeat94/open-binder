@@ -4,7 +4,15 @@ import { createWorker, PSM } from 'tesseract.js'
 import { rateMatch } from '../../server/scan/match.ts'
 import { createHashIndex } from '../../server/scan/nearest.ts'
 import { ocrDirectories } from '../../server/scan/ocrFiles.ts'
-import { HASH_WORDS, type Hash, hashArtwork, type Pixels } from '../../shared/scan/hash.ts'
+import type { Rectangle } from '../../shared/scan/geometry.ts'
+import {
+  type Brightness,
+  brightnessOf,
+  HASH_WORDS,
+  type Hash,
+  hashArtwork,
+  type Pixels,
+} from '../../shared/scan/hash.ts'
 import { cutCollectorLine } from '../../web/features/scan/vision/collectorLine.ts'
 import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from '../../web/features/scan/vision/locate.ts'
 import { choosePrinting } from '../../web/features/scan/vision/printing.ts'
@@ -44,7 +52,7 @@ type Row = {
   readTime: number
 }
 
-await defineTask('hash', () => (index) => hashArtwork(drawPlainThumb(makeCard(FIRST_SEED + index))))
+await defineTask('hash', () => (index) => hashArtwork(brightnessOf(drawPlainThumb(makeCard(FIRST_SEED + index)))))
 
 await defineTask('photo', async (shared) => {
   const words = new Uint32Array(shared)
@@ -84,7 +92,7 @@ await defineTask('photo', async (shared) => {
       50,
     )
     const matchDone = cpuTime()
-    const thumb = hashArtwork(await drawThumb(picture))
+    const thumb = hashArtwork(brightnessOf(await drawThumb(picture)))
     const distances = views.map(({ hash }) => difference(hash, thumb))
     const own = isEmpty ? FAR : Math.min(...distances)
     const other = nearest.find(({ key }) => key !== number)?.distance ?? FAR
@@ -165,7 +173,7 @@ if (isMainThread) {
   }
 }
 
-async function cutSearchImage(photo: Pixels, area: ReturnType<typeof searchArea>): Promise<Pixels> {
+async function cutSearchImage(photo: Pixels, area: Rectangle): Promise<Brightness> {
   const data = await sharp(photo.data, { raw: { width: photo.width, height: photo.height, channels: 4 } })
     .extract({
       left: Math.round(area.x),
@@ -176,7 +184,7 @@ async function cutSearchImage(photo: Pixels, area: ReturnType<typeof searchArea>
     .resize(SEARCH_WIDTH, SEARCH_HEIGHT, { fit: 'fill' })
     .raw()
     .toBuffer()
-  return { data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT }
+  return brightnessOf({ data, width: SEARCH_WIDTH, height: SEARCH_HEIGHT })
 }
 
 /** Unlike the clock, this does not depend on what else the computer is doing. */

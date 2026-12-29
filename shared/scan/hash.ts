@@ -1,6 +1,8 @@
-import { projectionOnto, type Quad, quadOf, type Region, rectangle } from './geometry.ts'
+import { perspective, projectionOnto, type Quad, quadOf, type Region, rectangle } from './geometry.ts'
 
 export type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number }
+/** One value from 0 to 255 per pixel. Colors do not matter for finding and recognising a card. */
+export type Brightness = { values: Float32Array; width: number; height: number }
 
 /** Inside the illustration on every regular frame since 1993, away from title, frame and text box. */
 const ARTWORK: Region = { left: 0.13, top: 0.13, right: 0.87, bottom: 0.52 }
@@ -26,8 +28,17 @@ function lowestFrequencies(count: number): [number, number][] {
   return all.sort(([ax, ay], [bx, by]) => ax * ax + ay * ay - bx * bx - by * by || ax - bx).slice(1, count + 1)
 }
 
-export function hashArtwork(image: Pixels, card: Quad = rectangle(0, 0, image.width, image.height)): Hash {
-  const grid = sampleBrightness(image, quadOf(projectionOnto(card), ARTWORK))
+export function brightnessOf({ data, width, height }: Pixels): Brightness {
+  const values = new Float32Array(width * height)
+  for (let index = 0; index < values.length; index++) {
+    const at = index * 4
+    values[index] = (data[at] ?? 0) * 0.299 + (data[at + 1] ?? 0) * 0.587 + (data[at + 2] ?? 0) * 0.114
+  }
+  return { values, width, height }
+}
+
+export function hashArtwork(image: Brightness, card: Quad = rectangle(0, 0, image.width, image.height)): Hash {
+  const grid = sampleGrid(image, quadOf(projectionOnto(card), ARTWORK))
   const rows = COSINES.map((cosine) => {
     const row = new Float32Array(GRID)
     for (let y = 0; y < GRID; y++) {
@@ -48,23 +59,29 @@ export function hashArtwork(image: Pixels, card: Quad = rectangle(0, 0, image.wi
   return hash
 }
 
-function sampleBrightness({ data, width, height }: Pixels, area: Quad): Float32Array {
-  const project = projectionOnto(area)
+function sampleGrid({ values, width, height }: Brightness, area: Quad): Float32Array {
+  const [a, b, c, d, e, f, g, h] = perspective(area)
   const grid = new Float32Array(GRID * GRID)
-  for (let index = 0; index < grid.length; index++) {
-    const column = index % GRID
-    const row = Math.floor(index / GRID)
-    let sum = 0
-    for (let sample = 0; sample < SAMPLES * SAMPLES; sample++) {
-      const u = (column + ((sample % SAMPLES) + 0.5) / SAMPLES) / GRID
-      const v = (row + (Math.floor(sample / SAMPLES) + 0.5) / SAMPLES) / GRID
-      const { x, y } = project(u, v)
-      const px = Math.min(width - 1, Math.max(0, Math.floor(x)))
-      const py = Math.min(height - 1, Math.max(0, Math.floor(y)))
-      const offset = (py * width + px) * 4
-      sum += (data[offset] ?? 0) * 0.299 + (data[offset + 1] ?? 0) * 0.587 + (data[offset + 2] ?? 0) * 0.114
+  const step = 1 / (GRID * SAMPLES)
+  for (let line = 0; line < GRID * SAMPLES; line++) {
+    const row = Math.floor(line / SAMPLES) * GRID
+    const u = step / 2
+    const v = (line + 0.5) * step
+    let x = a * u + b * v + c
+    let y = d * u + e * v + f
+    let w = g * u + h * v + 1
+    for (let column = 0; column < GRID; column++) {
+      let sum = 0
+      for (let sample = 0; sample < SAMPLES; sample++) {
+        const px = Math.min(width - 1, Math.max(0, Math.floor(x / w)))
+        const py = Math.min(height - 1, Math.max(0, Math.floor(y / w)))
+        sum += values[py * width + px] as number
+        x += a * step
+        y += d * step
+        w += g * step
+      }
+      grid[row + column] = (grid[row + column] as number) + sum
     }
-    grid[index] = sum
   }
   return grid
 }

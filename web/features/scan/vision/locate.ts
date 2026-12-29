@@ -1,31 +1,33 @@
 import {
   CARD_RATIO,
+  type Matrix,
   type Point,
+  perspective,
   projectionOnto,
   type Quad,
   quadOf,
+  type Rectangle,
   type Region,
 } from '../../../../shared/scan/geometry.ts'
-import type { Pixels } from '../../../../shared/scan/hash.ts'
+import type { Brightness } from '../../../../shared/scan/hash.ts'
+import { type EdgeMap, findEdges } from './edges.ts'
 
-/** The search image shows the guide in its middle, with this share of the guide's width around it. */
-const SEARCH_MARGIN = 0.14
-export const SEARCH_WIDTH = 360
-const GUIDE_WIDTH = SEARCH_WIDTH / (1 + 2 * SEARCH_MARGIN)
-const GUIDE_HEIGHT = GUIDE_WIDTH / CARD_RATIO
-const MARGIN = GUIDE_WIDTH * SEARCH_MARGIN
-export const SEARCH_HEIGHT = Math.round(GUIDE_HEIGHT + 2 * MARGIN)
-
-export type Rectangle = { x: number; y: number; width: number; height: number }
+/** The search image shows the place in its middle, with this share of the place's width around it. */
+const SEARCH_MARGIN = 0.13
+export const SEARCH_WIDTH = 300
+const PLACE_WIDTH = SEARCH_WIDTH / (1 + 2 * SEARCH_MARGIN)
+const PLACE_HEIGHT = PLACE_WIDTH / CARD_RATIO
+const MARGIN = PLACE_WIDTH * SEARCH_MARGIN
+export const SEARCH_HEIGHT = Math.round(PLACE_HEIGHT + 2 * MARGIN)
 
 /** The part of the photo that has to be scaled to the search image. */
-export function searchArea(guide: Rectangle): Rectangle {
-  const margin = guide.width * SEARCH_MARGIN
+export function searchArea(place: Rectangle): Rectangle {
+  const margin = place.width * SEARCH_MARGIN
   return {
-    x: guide.x - margin,
-    y: guide.y - margin,
-    width: guide.width + 2 * margin,
-    height: guide.height + 2 * margin,
+    x: place.x - margin,
+    y: place.y - margin,
+    width: place.width + 2 * margin,
+    height: place.height + 2 * margin,
   }
 }
 
@@ -36,15 +38,18 @@ export function toPhoto(corners: Quad, area: Rectangle): Quad {
 }
 
 const LINE_SAMPLES = 40
-const COARSE_STEP = 2
+const LINE_STEP = 1.7
 const MAX_SLOPE = Math.tan((8 * Math.PI) / 180)
-const LINES_PER_SIDE = 8
-const MIN_LINE_DISTANCE = 3
+const LINES_PER_SIDE = 6
+const MIN_LINE_DISTANCE = 2.5
 const RATIO_TOLERANCE = 0.1
-const CHECKED_QUADS = 240
+const CHECKED_QUADS = 160
 const EDGE_SAMPLES = 14
-/** About one percent of the card. */
-const LAYOUT_REACH = 3
+/** Two guesses differ by at least this share of the card's width. */
+const MIN_DIFFERENCE = 0.02
+const EDGE_STRENGTH = 1.5
+/** So many pixels become one for comparing the layout. */
+const CELL = 2
 
 const WHOLE_CARD: Region = { left: 0, top: 0, right: 1, bottom: 1 }
 /** Where frames since 2015 and before begin inside the border: on a dark table the border itself is invisible. */
@@ -52,36 +57,45 @@ const INSIDE_BORDER: Region[] = [
   { left: 0.04, top: 0.029, right: 0.96, bottom: 0.925 },
   { left: 0.05, top: 0.036, right: 0.95, bottom: 0.957 },
 ]
+
+type Side = { isUpright: boolean; from: Point; to: Point }
+const sidesOf = ({ left, top, right, bottom }: Region): Side[] => [
+  { isUpright: true, from: { x: left, y: top }, to: { x: left, y: bottom } },
+  { isUpright: true, from: { x: right, y: top }, to: { x: right, y: bottom } },
+  { isUpright: false, from: { x: left, y: top }, to: { x: right, y: top } },
+  { isUpright: false, from: { x: left, y: bottom }, to: { x: right, y: bottom } },
+]
+const OUTLINE = sidesOf(WHOLE_CARD)
 /** What has straight edges inside a card: the illustration on modern and on old frames, or title and type line. */
-const LAYOUTS: Region[][] = [
-  [{ left: 0.079, top: 0.113, right: 0.921, bottom: 0.553 }],
-  [{ left: 0.118, top: 0.093, right: 0.88, bottom: 0.535 }],
+const LAYOUTS = [
+  sidesOf({ left: 0.079, top: 0.113, right: 0.921, bottom: 0.553 }),
+  sidesOf({ left: 0.118, top: 0.093, right: 0.88, bottom: 0.535 }),
   [
-    { left: 0.059, top: 0.046, right: 0.941, bottom: 0.102 },
-    { left: 0.059, top: 0.565, right: 0.941, bottom: 0.617 },
+    ...sidesOf({ left: 0.059, top: 0.046, right: 0.941, bottom: 0.102 }),
+    ...sidesOf({ left: 0.059, top: 0.565, right: 0.941, bottom: 0.617 }),
   ],
 ]
 
 export type FoundCard = { corners: Quad; score: number }
 
 type Edges = {
-  /** Upright and level edges, for finding the outline exactly. */
+  /** For finding the outline exactly. */
   sharp: EdgeMap
-  /** The same edges, but a few pixels wide: frames differ slightly, so the layout only has to fit roughly. */
+  /** The strongest edge near every pixel: frames differ slightly, so the layout only has to fit roughly. */
   wide: EdgeMap
 }
-type EdgeMap = { across: Float32Array; down: Float32Array; width: number; height: number }
-/** One side of a rectangle, given by its position at both ends of the guide's side. */
+/** One side of a rectangle, given by its position at both ends of the place's side. */
 type Line = { from: number; to: number; support: number }
 
-/** Finds rectangles that are built like a card near the guide, the most convincing first. */
-export function findCards(image: Pixels, limit: number): FoundCard[] {
-  const edges = findEdges(image)
+/** Finds rectangles that are built like a card near the place, the most convincing first. */
+export function findCards(image: Brightness, limit: number): FoundCard[] {
+  const sharp = findEdges(image, EDGE_STRENGTH)
+  const edges = { sharp, wide: widen(sharp) }
   const quads = combine(
-    findLines(edges, true, 0),
-    findLines(edges, true, GUIDE_WIDTH),
-    findLines(edges, false, 0),
-    findLines(edges, false, GUIDE_HEIGHT),
+    findLines(sharp, true, 0),
+    findLines(sharp, true, PLACE_WIDTH),
+    findLines(sharp, false, 0),
+    findLines(sharp, false, PLACE_HEIGHT),
   )
   const cards = quads.flatMap((corners) => {
     const inner = INSIDE_BORDER.map((region) => quadOf(projectionOnto(corners), around(region)))
@@ -92,7 +106,7 @@ export function findCards(image: Pixels, limit: number): FoundCard[] {
   const found: FoundCard[] = []
   for (const card of cards) {
     if (found.length === limit) break
-    if (found.some((other) => farthestCorner(other.corners, card.corners) < 0.012 * GUIDE_WIDTH)) continue
+    if (found.some((other) => farthestCorner(other.corners, card.corners) < MIN_DIFFERENCE * PLACE_WIDTH)) continue
     found.push(improve(edges, card))
   }
   return found.sort((a, b) => b.score - a.score)
@@ -108,76 +122,41 @@ function around({ left, top, right, bottom }: Region): Region {
   }
 }
 
-function findEdges({ data, width, height }: Pixels): Edges {
-  const light = new Float32Array(width * height)
-  for (let index = 0; index < light.length; index++) {
-    const at = index * 4
-    light[index] = (data[at] ?? 0) * 0.299 + (data[at + 1] ?? 0) * 0.587 + (data[at + 2] ?? 0) * 0.114
-  }
-  const across = new Float32Array(width * height)
-  const down = new Float32Array(width * height)
-  const at = (x: number, y: number) => light[y * width + x] as number
-  let sumAcross = 0
-  let sumDown = 0
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const index = y * width + x
-      const falling = at(x + 1, y + 1) - at(x - 1, y - 1)
-      const rising = at(x + 1, y - 1) - at(x - 1, y + 1)
-      const horizontal = falling + rising + 2 * (at(x + 1, y) - at(x - 1, y))
-      const vertical = falling - rising + 2 * (at(x, y + 1) - at(x, y - 1))
-      across[index] = horizontal
-      down[index] = vertical
-      sumAcross += Math.abs(horizontal)
-      sumDown += Math.abs(vertical)
+function widen({ across, down, width, height }: EdgeMap): EdgeMap {
+  const columns = Math.ceil(width / CELL)
+  const rows = Math.ceil(height / CELL)
+  const strongest = (values: Float32Array, step: number) => {
+    const cells = new Float32Array(columns * rows)
+    for (let y = 0; y < height; y++) {
+      const row = Math.floor(y / CELL) * columns
+      for (let x = 0; x < width; x++) {
+        const cell = row + Math.floor(x / CELL)
+        cells[cell] = Math.max(cells[cell] as number, Math.abs(values[y * width + x] as number))
+      }
     }
-  }
-  clampTo(across, 12 + (1.5 * sumAcross) / light.length)
-  clampTo(down, 12 + (1.5 * sumDown) / light.length)
-  return {
-    sharp: { across, down, width, height },
-    wide: { across: widen(across, 1), down: widen(down, width), width, height },
-  }
-}
-
-/** Gives every pixel the strongest edge within LAYOUT_REACH pixels on both sides. */
-function widen(values: Float32Array, step: number): Float32Array {
-  let wide = values
-  for (let reach = 1; reach <= LAYOUT_REACH; reach *= 2) {
-    const next = new Float32Array(wide.length)
-    const offset = reach * step
-    for (let index = offset; index < wide.length - offset; index++) {
-      const before = wide[index - offset] as number
-      const after = wide[index + offset] as number
-      const stronger = Math.abs(before) > Math.abs(after) ? before : after
-      const here = wide[index] as number
-      next[index] = Math.abs(here) > Math.abs(stronger) ? here : stronger
+    const wide = new Float32Array(cells.length)
+    for (let cell = step; cell < cells.length - step; cell++) {
+      wide[cell] = Math.max(cells[cell - step] as number, cells[cell] as number, cells[cell + step] as number)
     }
-    wide = next
+    return wide
   }
-  return wide
-}
-
-/** Every pixel counts at most 1, so a faint but straight edge beats a few strong spots. */
-function clampTo(values: Float32Array, full: number): void {
-  for (let index = 0; index < values.length; index++) {
-    values[index] = Math.max(-1, Math.min(1, (values[index] as number) / full))
-  }
+  return { across: strongest(across, 1), down: strongest(down, columns), width: columns, height: rows }
 }
 
 /** Edges of a card are bright on the same side all along, edges of patterns change. */
-const support = (sum: number, total: number, count: number) => (0.6 * Math.abs(sum) + 0.4 * total) / count
+const support = (sum: number, total: number, count: number) => (0.3 * Math.abs(sum) + 0.7 * total) / count
 
-function findLines({ sharp: { across, down, width } }: Edges, upright: boolean, side: number): Line[] {
-  const length = upright ? GUIDE_HEIGHT : GUIDE_WIDTH
+function findLines({ across, down, width }: EdgeMap, isUpright: boolean, side: number): Line[] {
+  const length = isUpright ? PLACE_HEIGHT : PLACE_WIDTH
+  const shares = Float32Array.from({ length: LINE_SAMPLES }, (_, sample) => 0.06 + (0.88 * sample) / (LINE_SAMPLES - 1))
+  const alongs = shares.map((share) => Math.round(MARGIN + share * length))
   const measure = (from: number, to: number) => {
     let sum = 0
     let total = 0
     for (let sample = 0; sample < LINE_SAMPLES; sample++) {
-      const share = 0.06 + (0.88 * sample) / (LINE_SAMPLES - 1)
-      const along = Math.round(MARGIN + share * length)
-      const offset = Math.round(from + (to - from) * share)
-      const value = (upright ? across[along * width + offset] : down[offset * width + along]) ?? 0
+      const along = alongs[sample] as number
+      const offset = Math.round(from + (to - from) * (shares[sample] as number))
+      const value = (isUpright ? across[along * width + offset] : down[offset * width + along]) as number
       sum += value
       total += Math.abs(value)
     }
@@ -187,12 +166,8 @@ function findLines({ sharp: { across, down, width } }: Edges, upright: boolean, 
   const last = side + MARGIN * 1.95
   const maxDifference = Math.min(last - first, MAX_SLOPE * length)
   const lines: Line[] = []
-  for (let from = first; from <= last; from += COARSE_STEP) {
-    for (
-      let to = Math.max(first, from - maxDifference);
-      to <= Math.min(last, from + maxDifference);
-      to += COARSE_STEP
-    ) {
+  for (let from = first; from <= last; from += LINE_STEP) {
+    for (let to = Math.max(first, from - maxDifference); to <= Math.min(last, from + maxDifference); to += LINE_STEP) {
       lines.push({ from, to, support: measure(from, to) })
     }
   }
@@ -210,76 +185,78 @@ function findLines({ sharp: { across, down, width } }: Edges, upright: boolean, 
 }
 
 function combine(left: Line[], right: Line[], top: Line[], bottom: Line[]): Quad[] {
-  const quads: { corners: Quad; score: number }[] = []
+  const quads: { sides: [Line, Line, Line, Line]; score: number }[] = []
   for (const l of left) {
     for (const r of right) {
+      const width = r.from + r.to - l.from - l.to
       for (const t of top) {
         for (const b of bottom) {
-          const corners: Quad = [cross(l, t), cross(r, t), cross(r, b), cross(l, b)]
-          const width = distance(corners[0], corners[1]) + distance(corners[3], corners[2])
-          const height = distance(corners[0], corners[3]) + distance(corners[1], corners[2])
+          const height = b.from + b.to - t.from - t.to
           const deviation = Math.abs(Math.log(width / height / CARD_RATIO)) / RATIO_TOLERANCE
           if (deviation > 1) continue
-          quads.push({ corners, score: l.support + r.support + t.support + b.support - deviation * 0.6 })
+          const score = l.support + r.support + t.support + b.support - deviation * 0.6
+          quads.push({ sides: [l, r, t, b], score })
         }
       }
     }
   }
   quads.sort((a, b) => b.score - a.score)
-  return quads.slice(0, CHECKED_QUADS).map(({ corners }) => corners)
+  return quads
+    .slice(0, CHECKED_QUADS)
+    .map(({ sides: [l, r, t, b] }) => [cross(l, t), cross(r, t), cross(r, b), cross(l, b)])
 }
 
-/** `from` and `to` are measured at the ends of the guide, so upright and level lines meet where both agree. */
+/** `from` and `to` are measured at the ends of the place, so upright and level lines meet where both agree. */
 function cross(upright: Line, level: Line): Point {
-  const slopeX = (upright.to - upright.from) / GUIDE_HEIGHT
-  const slopeY = (level.to - level.from) / GUIDE_WIDTH
+  const slopeX = (upright.to - upright.from) / PLACE_HEIGHT
+  const slopeY = (level.to - level.from) / PLACE_WIDTH
   const x = (upright.from + slopeX * (level.from - MARGIN - slopeY * MARGIN)) / (1 - slopeX * slopeY)
   return { x, y: level.from + slopeY * (x - MARGIN) }
 }
 
 /** Compares the photo with the edges a card has: its outline and those of its layout. */
 function rate(edges: Edges, corners: Quad): number {
-  const project = projectionOnto(corners)
-  const outline = rateRegion(edges.sharp, project, WHOLE_CARD)
-  const layouts = LAYOUTS.map(
-    (regions) => regions.reduce((sum, region) => sum + rateRegion(edges.wide, project, region), 0) / regions.length,
-  )
-  return 0.45 * outline + 0.55 * Math.max(...layouts, 0.3)
+  const card = perspective(corners)
+  const layouts = LAYOUTS.map((sides) => rateSides(edges.wide, card, sides, CELL))
+  return 0.2 * rateSides(edges.sharp, card, OUTLINE, 1) + 0.8 * Math.max(...layouts)
 }
 
-function rateRegion(edges: EdgeMap, project: (u: number, v: number) => Point, region: Region): number {
-  const { left, top, right, bottom } = region
-  const width = right - left
-  const height = bottom - top
-  return (
-    (rateEdge(edges, true, (t) => project(left, top + t * height)) +
-      rateEdge(edges, true, (t) => project(right, top + t * height)) +
-      rateEdge(edges, false, (t) => project(left + t * width, top)) +
-      rateEdge(edges, false, (t) => project(left + t * width, bottom))) /
-    4
-  )
-}
-
-function rateEdge({ across, down, width, height }: EdgeMap, upright: boolean, position: (t: number) => Point): number {
-  const values = upright ? across : down
-  let sum = 0
-  let total = 0
-  for (let sample = 0; sample < EDGE_SAMPLES; sample++) {
-    const { x, y } = position(0.08 + (0.84 * sample) / (EDGE_SAMPLES - 1))
-    const column = Math.round(x)
-    const row = Math.round(y)
-    if (column < 0 || row < 0 || column >= width || row >= height) continue
-    const value = values[row * width + column] as number
-    sum += value
-    total += Math.abs(value)
+/** `scale` is the size of a pixel of the edge map. */
+function rateSides({ across, down, width, height }: EdgeMap, card: Matrix, sides: Side[], scale: number): number {
+  const [a, b, c, d, e, f, g, h] = card
+  let result = 0
+  for (const { isUpright, from, to } of sides) {
+    const values = isUpright ? across : down
+    const du = (0.84 * (to.x - from.x)) / (EDGE_SAMPLES - 1)
+    const dv = (0.84 * (to.y - from.y)) / (EDGE_SAMPLES - 1)
+    const u = from.x + 0.08 * (to.x - from.x)
+    const v = from.y + 0.08 * (to.y - from.y)
+    let x = a * u + b * v + c
+    let y = d * u + e * v + f
+    let w = (g * u + h * v + 1) * scale
+    let sum = 0
+    let total = 0
+    for (let sample = 0; sample < EDGE_SAMPLES; sample++) {
+      const column = Math.round(x / w)
+      const row = Math.round(y / w)
+      if (column >= 0 && row >= 0 && column < width && row < height) {
+        const value = values[row * width + column] as number
+        sum += value
+        total += Math.abs(value)
+      }
+      x += a * du + b * dv
+      y += d * du + e * dv
+      w += (g * du + h * dv) * scale
+    }
+    result += support(sum, total, EDGE_SAMPLES)
   }
-  return support(sum, total, EDGE_SAMPLES)
+  return result / sides.length
 }
 
 /** Moves sides and corners as long as the card fits better. */
 function improve(edges: Edges, card: FoundCard): FoundCard {
   let best = card
-  for (const step of [3, 1.5, 0.75]) {
+  for (const step of [2.5, 1.25, 0.6]) {
     for (let round = 0; round < 4; round++) {
       const before = best.score
       for (const moved of MOVES) {

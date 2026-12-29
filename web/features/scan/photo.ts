@@ -1,8 +1,7 @@
 import type { ScanResult } from '../../../shared/scan/api.ts'
-import { CARD_RATIO } from '../../../shared/scan/geometry.ts'
+import { CARD_RATIO, type Rectangle } from '../../../shared/scan/geometry.ts'
 import { decide, type FoundCard, type Question, readTexts } from './scanner.ts'
 import { sensesWith } from './senses.ts'
-import type { Rectangle } from './vision/locate.ts'
 import { startVision, type Vision } from './vision/vision.ts'
 
 const MAX_SIDE = 2400

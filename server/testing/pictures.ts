@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { vi } from 'vitest'
 import { paintArtwork } from '../../bench/scan/artwork.ts'
-import { formatHash, hashArtwork } from '../../shared/scan/hash.ts'
+import { brightnessOf, formatHash, hashArtwork } from '../../shared/scan/hash.ts'
 import type { ScryfallCard } from '../scryfall.ts'
 import { scryfallCard } from './cards.ts'
 
@@ -15,7 +15,7 @@ const paint = (seed: number) =>
 
 export async function photoHash(seed: number): Promise<string> {
   const data = await paint(seed).linear(0.8, 12).blur(1).ensureAlpha().raw().toBuffer()
-  return formatHash(hashArtwork({ data, width: WIDTH, height: HEIGHT }))
+  return formatHash(hashArtwork(brightnessOf({ data, width: WIDTH, height: HEIGHT })))
 }
 
 export const thumb = (seed: number) => `https://cards.scryfall.io/thumb/${seed}.webp`

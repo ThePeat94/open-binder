@@ -4,11 +4,14 @@ export type Quad = readonly [Point, Point, Point, Point]
 /** Parts of the card, from 0 to 1 in both directions. */
 export type Region = { left: number; top: number; right: number; bottom: number }
 
+export type Rectangle = { x: number; y: number; width: number; height: number }
+
 /** Width of a Magic card divided by its height. */
 export const CARD_RATIO = 63 / 88
 
 export type Projection = (u: number, v: number) => Point
-type Matrix = readonly [number, number, number, number, number, number, number, number, number]
+/** Position (u, v) on the card is at ((a u + b v + c) / w, (d u + e v + f) / w) in the photo, with w = g u + h v + 1. */
+export type Matrix = readonly [number, number, number, number, number, number, number, number, number]
 
 /** Maps positions on the flat card (0 to 1) to positions in the photo, including perspective. */
 export function projectionOnto(card: Quad): Projection {
@@ -38,7 +41,7 @@ const apply = ([a, b, c, d, e, f, g, h, i]: Matrix): Projection => {
   }
 }
 
-function perspective([a, b, c, d]: Quad): Matrix {
+export function perspective([a, b, c, d]: Quad): Matrix {
   const dx1 = b.x - c.x
   const dx2 = d.x - c.x
   const dy1 = b.y - c.y

@@ -1,4 +1,5 @@
-import { type Rectangle, searchArea } from './vision/locate.ts'
+import type { Rectangle } from '../../../shared/scan/geometry.ts'
+import { searchArea } from './vision/locate.ts'
 
 /** Enough to read the small print. It was read just as often with 700 as with 840, and more would only cost time. */
 const CARD_PIXELS = 800
