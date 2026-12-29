@@ -1,3 +1,5 @@
+import '@fontsource-variable/figtree/wght.css'
+import '@fontsource-variable/gabarito/wght.css'
 import '@fontsource-variable/recursive/mono.css'
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'

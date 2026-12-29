@@ -14,7 +14,7 @@ export function ZoomControl({ zoom: { value, change } }: { zoom: Zoom }) {
         <IconMinus size={18} />
       </UnstyledButton>
       <UnstyledButton
-        className={`${classes.button} ${classes.value} mono`}
+        className={`${classes.button} ${classes.value} numbers`}
         aria-label={t.resetZoom(format(value))}
         onClick={() => change(1)}
       >

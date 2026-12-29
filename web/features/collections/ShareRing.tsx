@@ -47,10 +47,10 @@ export function ShareRing({ slices, highlighted, onHighlight, amount, label }: P
             },
           }
           return others.length ? (
-            <g key={color} {...slice} />
+            <g key="others" {...slice} />
           ) : (
             <Link
-              key={color}
+              key={id}
               tabIndex={-1}
               to="/collections/$collectionId"
               params={{ collectionId: String(id) }}

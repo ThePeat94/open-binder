@@ -35,10 +35,10 @@ export function LatestCard({ row, hint, onUndo, isUndoing, onChoosePrinting }: P
         <div role="status" className={classes.text}>
           <span className={classes.title}>
             <span className={classes.name}>
-              {row.quantity > 1 && <span className="mono">{row.quantity}× </span>}
+              {row.quantity > 1 && <span className="numbers">{row.quantity}× </span>}
               {row.card.name}
             </span>
-            <span className="mono">{formatPrice(row.price)}</span>
+            <span className="numbers">{formatPrice(row.price)}</span>
           </span>
           <span className={classes.details}>
             {!row.isCertain && <strong className={classes.guess}>{t.printingGuessed} </strong>}

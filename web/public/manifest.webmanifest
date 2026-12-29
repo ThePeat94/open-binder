@@ -6,8 +6,8 @@
   "id": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1d1b2a",
-  "theme_color": "#262438",
+  "background_color": "#141617",
+  "theme_color": "#101213",
   "shortcuts": [
     { "name": "Scan cards", "url": "/scan" },
     { "name": "Collections", "url": "/collections" },

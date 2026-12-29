@@ -51,8 +51,8 @@
     0 0 0 100vmax rgb(0 0 0 / 28%);
 
   &[data-found] {
-    border-color: var(--mantine-color-iris-3);
-    outline: 2px solid var(--mantine-color-iris-3);
+    border-color: var(--mantine-color-teal-4);
+    outline: 2px solid var(--mantine-color-teal-4);
   }
 }
 
@@ -79,7 +79,7 @@
   background: var(--glass);
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-color-iris-3);
+    outline: 2px solid var(--mantine-color-teal-4);
     outline-offset: -4px;
   }
 }
@@ -125,7 +125,7 @@
   }
 
   > span {
-    background: var(--mantine-color-iris-3);
+    background: var(--mantine-color-teal-4);
   }
 }
 

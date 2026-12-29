@@ -8,7 +8,7 @@ type Props = { line: number; text: string; message: string; isSolved: boolean; c
 
 export const ProblemLine = ({ line, text, message, isSolved, children }: Props) => (
   <li>
-    <span className={`${classes.line} mono`}>{line}</span>
+    <span className={`${classes.line} numbers`}>{line}</span>
     <span className={classes.text}>
       <strong>{text}</strong>
       <span className={isSolved ? classes.solved : classes.message}>{message}</span>

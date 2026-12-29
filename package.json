@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/gabarito": "^5.3.1",
     "@fontsource-variable/recursive": "^5.3.1",
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",

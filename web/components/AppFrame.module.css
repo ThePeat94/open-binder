@@ -5,7 +5,7 @@
   padding: env(safe-area-inset-top) 12px 0;
   border-color: var(--line);
   /* iPhones write the time in white over this part. */
-  background: linear-gradient(#262438 env(safe-area-inset-top), var(--raised) 0);
+  background: linear-gradient(#101213 env(safe-area-inset-top), var(--raised) 0);
 }
 
 .navbar {
@@ -20,7 +20,7 @@
   flex-direction: column;
   width: 80px;
   padding: 10px 6px;
-  background: light-dark(#e9e6f3, #181624);
+  background: var(--side);
 }
 
 .links {
@@ -50,7 +50,7 @@
 
   &[data-status="active"] {
     background: var(--raised);
-    color: light-dark(var(--mantine-color-iris-7), var(--mantine-color-iris-2));
+    color: var(--accent);
     font-weight: 700;
   }
 }

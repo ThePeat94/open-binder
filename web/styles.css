@@ -1,9 +1,14 @@
 :root {
-  --page: light-dark(#f3f2f8, #1d1b2a);
-  --raised: light-dark(#ffffff, #262438);
-  --line: light-dark(#d6d3e4, #3a3752);
-  --ink: light-dark(#25223a, #e6e3f1);
-  --muted: light-dark(#635e7d, #a09bb8);
+  --page: light-dark(#f5f6f4, #141617);
+  --side: light-dark(#ebedea, #101213);
+  --raised: light-dark(#ffffff, #1d2021);
+  --hover: light-dark(#eef0ed, #26292b);
+  --line: light-dark(#dcdfdb, #2f3435);
+  --ink: light-dark(#191d1c, #f2f1ed);
+  --muted: light-dark(#5a6260, #a2a7a5);
+  --accent: light-dark(#0b7d6f, #45c9b6);
+
+  --heading-font: "Gabarito Variable", system-ui, sans-serif;
 
   --mana-w: light-dark(#836510, #eadfae);
   --mana-u: light-dark(#1f6bb0, #79b5ee);
@@ -23,19 +28,60 @@
   --rarity-special: var(--mana-b);
   --rarity-bonus: var(--mana-b);
 
-  /*
-   * Checked as a set in this order: neighbors are distinguishable with every form of color blindness, on both backgrounds.
-   * The same is true for the first color, `rest` and `unsorted` next to any other, because they meet in a ring.
-   */
-  --chart-1: light-dark(#6b4aa8, #a78bd8);
+  /* Curves. Neighbors are distinguishable with every form of color blindness, on both backgrounds. */
+  --chart-1: light-dark(#008b74, #2fa79b);
   --chart-2: light-dark(#8f6410, #c4932e);
-  --chart-3: light-dark(#008b74, #2fa79b);
-  --chart-4: light-dark(#0190dc, #1077cc);
-  --chart-5: light-dark(#da6c1e, #af4800);
-  --chart-6: light-dark(#9f2c45, #e86f7e);
-  --chart-7: light-dark(#c15fb1, #9f4b9c);
-  --chart-rest: light-dark(#34324b, #d8d0e2);
-  --chart-unsorted: light-dark(#a59fb0, #5b5a6a);
+  --chart-3: light-dark(#6b4aa8, #a78bd8);
+
+  /* The colors people give their collections, as a small mark. */
+  --tint-teal: light-dark(#0e8f7e, #38b8a6);
+  --tint-amber: light-dark(#a8740f, #dca33c);
+  --tint-blue: light-dark(#1f78c4, #559fe6);
+  --tint-orange: light-dark(#cc5a16, #e5803f);
+  --tint-red: light-dark(#b32d49, #e8697f);
+  --tint-green: light-dark(#4b7f22, #8abb4e);
+  --tint-violet: light-dark(#6b4aa8, #a78bd8);
+  --tint-pink: light-dark(#ae4b9f, #dc86cd);
+  --tint-gray: light-dark(#858d89, #7b8380);
+  --tint-rest: light-dark(#3c4543, #cdd2ce);
+}
+
+/* `--mat` is the same color as a dark felt with white text on it, in both designs. */
+[data-color="teal"] {
+  --tint: var(--tint-teal);
+  --mat: #1b695f;
+}
+[data-color="amber"] {
+  --tint: var(--tint-amber);
+  --mat: #80561a;
+}
+[data-color="blue"] {
+  --tint: var(--tint-blue);
+  --mat: #24588c;
+}
+[data-color="orange"] {
+  --tint: var(--tint-orange);
+  --mat: #94481d;
+}
+[data-color="red"] {
+  --tint: var(--tint-red);
+  --mat: #8a2f45;
+}
+[data-color="green"] {
+  --tint: var(--tint-green);
+  --mat: #41682c;
+}
+[data-color="violet"] {
+  --tint: var(--tint-violet);
+  --mat: #594590;
+}
+[data-color="pink"] {
+  --tint: var(--tint-pink);
+  --mat: #843e79;
+}
+[data-color="gray"] {
+  --tint: var(--tint-gray);
+  --mat: #465058;
 }
 
 :root[data-mantine-color-scheme] {
@@ -47,10 +93,15 @@ body {
   color: var(--ink);
 }
 
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+
 .mono,
 kbd,
 code {
   font-variation-settings: "MONO" 1;
+  font-family: var(--mantine-font-family-monospace);
 }
 
 .ms-cost {
@@ -64,7 +115,7 @@ code {
 }
 
 .mantine-SegmentedControl-root {
-  background: light-dark(#e9e6f3, #181624);
+  background: light-dark(#e6e9e5, #0b0d0d);
 }
 
 /* The bars at the top and bottom lie above the page. */

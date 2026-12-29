@@ -72,7 +72,7 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
         onClick={toggle('cards')}
       >
         <IconCards size={22} />
-        <span key={cards} className={`${classes.number} mono`}>
+        <span key={cards} className={`${classes.number} numbers`}>
           {formatCount(cards)}
         </span>
       </UnstyledButton>

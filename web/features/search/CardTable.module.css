@@ -47,7 +47,7 @@
 }
 
 .count {
-  color: light-dark(var(--mantine-color-iris-7), var(--mantine-color-iris-3));
+  color: var(--accent);
   font-weight: 700;
 }
 

@@ -17,14 +17,14 @@ export function DeckList({ deck, selectedId, onSelect }: Props) {
   return groupDeck(deck.list).map(({ section, quantity, groups }) => (
     <section key={section} className={classes.section} aria-label={SECTION_LABEL[section]}>
       <Title order={2} size="h5" className={classes.heading}>
-        {SECTION_LABEL[section]} <span className={`${classes.count} mono`}>{quantity}</span>
+        {SECTION_LABEL[section]} <span className={`${classes.count} numbers`}>{quantity}</span>
       </Title>
       <div className={classes.groups}>
         {groups.map((group) => (
           <div key={group.type} className={classes.group}>
             {group.type && (
               <Title order={3} size="sm" className={classes.type}>
-                {CARD_TYPE_LABEL[group.type]} <span className={`${classes.count} mono`}>{group.quantity}</span>
+                {CARD_TYPE_LABEL[group.type]} <span className={`${classes.count} numbers`}>{group.quantity}</span>
               </Title>
             )}
             <ul className={classes.cards}>
@@ -76,7 +76,7 @@ function Row({ entry, deck, selected, onSelect }: RowProps) {
           <span className={classes.cost}>
             <ManaText text={card.manaCost} />
           </span>
-          <span className={`${classes.price} mono`}>
+          <span className={`${classes.price} numbers`}>
             {formatPrice(card.price === null ? null : card.price * quantity)}
           </span>
         </span>

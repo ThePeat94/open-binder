@@ -119,7 +119,7 @@ function Row({ id, name, cards, value, share }: RowProps) {
             <strong>{formatShare(share.percent)}</strong> {t.ofTotal[share.measure]}
           </span>
         )}
-        <span className={`${classes.value} mono`}>{formatPrice(value)}</span>
+        <span className={`${classes.value} numbers`}>{formatPrice(value)}</span>
       </Link>
     </li>
   )

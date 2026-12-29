@@ -7,7 +7,7 @@ export const t = defineMessages({
     collections: 'Collections',
     total: (value: string, cards: string) => (
       <>
-        <strong className="mono">{value}</strong> across {cards}
+        <strong className="numbers">{value}</strong> across {cards}
       </>
     ),
     nothingOwned: (
@@ -140,7 +140,7 @@ export const t = defineMessages({
     collections: 'Sammlung',
     total: (value, cards) => (
       <>
-        <strong className="mono">{value}</strong> für {cards}
+        <strong className="numbers">{value}</strong> für {cards}
       </>
     ),
     nothingOwned: (

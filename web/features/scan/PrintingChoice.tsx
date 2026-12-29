@@ -16,7 +16,7 @@ export function PrintingChoice({ row, onChoose }: Props) {
             aria-pressed={printing.id === row.card.id}
             onClick={() => onChoose(printing)}
           >
-            <span className={`${classes.number} mono`}>
+            <span className={`${classes.number} numbers`}>
               {printing.setCode.toUpperCase()} #{printing.collectorNumber}
             </span>
             <span className={classes.set}>

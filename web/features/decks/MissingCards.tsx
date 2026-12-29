@@ -38,9 +38,9 @@ export function MissingCards({ needs, missing }: Props) {
       <ul className={classes.cards}>
         {cards.slice(0, isOpen ? undefined : SHORT).map((need) => (
           <li key={need.oracleId}>
-            <span className="mono">{need.missing}×</span>
+            <span className="numbers">{need.missing}×</span>
             <span className={classes.name}>{need.name}</span>
-            <span className="mono">{formatPrice(need.price === null ? null : total(need))}</span>
+            <span className="numbers">{formatPrice(need.price === null ? null : total(need))}</span>
           </li>
         ))}
       </ul>

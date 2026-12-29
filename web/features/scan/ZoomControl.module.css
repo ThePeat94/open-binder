@@ -15,7 +15,7 @@
   border-radius: 8px;
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-color-iris-3);
+    outline: 2px solid var(--mantine-color-teal-4);
     outline-offset: -4px;
   }
 }

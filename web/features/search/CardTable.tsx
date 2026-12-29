@@ -74,16 +74,16 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
                 <ManaText text={card.manaCost} />
               </Table.Td>
               <Table.Td className={`${columns.wider} ${classes.quiet}`}>{card.typeLine}</Table.Td>
-              <Table.Td className={`${columns.wide} ${classes.set} mono`} title={card.setName}>
+              <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={card.setName}>
                 {card.setCode.toUpperCase()} #{card.collectorNumber}
               </Table.Td>
               <Table.Td className={columns.widest} style={{ color: `var(--rarity-${card.rarity})` }}>
                 {RARITY_LABEL[card.rarity]}
               </Table.Td>
-              <Table.Td className={`${columns.wide} ${classes.count} mono`}>
+              <Table.Td className={`${columns.wide} ${classes.count} numbers`}>
                 {card.owned > 0 && `${card.owned}×`}
               </Table.Td>
-              <Table.Td className={`${classes.price} mono`}>{formatPrice(card.price)}</Table.Td>
+              <Table.Td className={`${classes.price} numbers`}>{formatPrice(card.price)}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

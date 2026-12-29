@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { UNSORTED } from '../../../shared/collections.ts'
+import { COLLECTION_COLORS, UNSORTED } from '../../../shared/collections.ts'
 import { groupCollections, type Measure, sharesOf, toSlices } from './shares.ts'
 
-/** Collections with the ids 1, 2, 3 and so on. */
+/** Collections with the ids 1, 2, 3 and so on, in teal, amber, blue and so on. */
 const collections = (...amounts: [cards: number, value: number][]) =>
-  amounts.map(([cards, value], index) => ({ id: index + 1, cards, value }))
-const unsorted = (cards: number, value: number) => ({ id: UNSORTED, cards, value })
+  amounts.map(([cards, value], index) => ({
+    id: index + 1,
+    color: COLLECTION_COLORS[index % 8] ?? 'gray',
+    cards,
+    value,
+  }))
+const unsorted = (cards: number, value: number) => ({ id: UNSORTED, color: 'gray' as const, cards, value })
 
 type Collections = Parameters<typeof groupCollections>[0]
 const slicesOf = (all: Collections, measure: Measure) => toSlices(groupCollections(all), sharesOf(all, measure))
@@ -28,20 +33,20 @@ describe('sharesOf', () => {
 })
 
 describe('groupCollections', () => {
-  it('gives every collection with cards its own color', () => {
+  it('draws every collection with cards in its color', () => {
     expect(groupCollections([...collections([5, 1], [0, 0], [2, 8]), unsorted(4, 4)])).toEqual([
-      { color: 'var(--chart-1)', ids: [1] },
-      { color: 'var(--chart-2)', ids: [3] },
-      { color: 'var(--chart-unsorted)', ids: [UNSORTED] },
+      { color: 'var(--tint-teal)', ids: [1] },
+      { color: 'var(--tint-blue)', ids: [3] },
+      { color: 'var(--tint-gray)', ids: [UNSORTED] },
     ])
   })
 
   it('combines the smallest ones when there are more than seven', () => {
     const seven = collections([9, 0], [8, 0], [1, 0], [6, 0], [2, 0], [5, 0], [7, 0])
     expect(groupCollections(seven)).toHaveLength(7)
-    const groups = groupCollections([...seven, { id: 8, cards: 3, value: 0 }, unsorted(1, 0)])
+    const groups = groupCollections([...seven, { id: 8, color: 'pink', cards: 3, value: 0 }, unsorted(1, 0)])
     expect(groups.map(({ ids }) => ids)).toEqual([[1], [2], [4], [6], [7], [8], [3, 5], [UNSORTED]])
-    expect(groups.at(-2)?.color).toBe('var(--chart-rest)')
+    expect(groups.at(-2)?.color).toBe('var(--tint-rest)')
   })
 
   it('does not hide a few expensive cards among the small collections', () => {
@@ -62,7 +67,7 @@ describe('toSlices', () => {
 
   it('leaves out what is worth nothing', () => {
     expect(slicesOf(collections([4, 0], [4, 7]), 'value')).toEqual([
-      { color: 'var(--chart-2)', ids: [2], start: 0, end: 100 },
+      { color: 'var(--tint-amber)', ids: [2], start: 0, end: 100 },
     ])
     expect(slicesOf(collections([4, 0], [4, 0]), 'value')).toEqual([])
   })

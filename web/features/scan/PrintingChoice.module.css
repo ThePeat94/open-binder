@@ -24,12 +24,12 @@
   line-height: 1.35;
 
   &[aria-pressed="true"] {
-    border-color: light-dark(var(--mantine-color-iris-6), var(--mantine-color-iris-3));
-    background: color-mix(in srgb, var(--mantine-color-iris-5) 22%, transparent);
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
 
   &:focus-visible {
-    outline: 2px solid light-dark(var(--mantine-color-iris-6), var(--mantine-color-iris-3));
+    outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
 }

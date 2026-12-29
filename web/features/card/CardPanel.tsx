@@ -187,7 +187,7 @@ function Price({ label, value }: { label: string; value: number | null }) {
   return (
     <div>
       <dt>{label}</dt>
-      <dd className="mono">{formatPrice(value)}</dd>
+      <dd className="numbers">{formatPrice(value)}</dd>
     </div>
   )
 }
@@ -203,8 +203,8 @@ function PrintingRow({ printing, active, onSelect }: { printing: Printing; activ
         />
         <span className={classes.set}>{printing.setName}</span>
         {printing.owned > 0 && <span className={classes.owned}>{printing.owned}×</span>}
-        <span className={`${classes.number} mono`}>#{printing.collectorNumber}</span>
-        <span className="mono">{formatPrice(printing.eur ?? printing.eurFoil ?? printing.eurEtched)}</span>
+        <span className={`${classes.number} numbers`}>#{printing.collectorNumber}</span>
+        <span className="numbers">{formatPrice(printing.eur ?? printing.eurFoil ?? printing.eurEtched)}</span>
       </UnstyledButton>
     </li>
   )

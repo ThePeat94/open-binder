@@ -44,10 +44,10 @@ function Curve({ stats: { curve, averageManaValue } }: { stats: Stats }) {
             <li key={label}>
               <VisuallyHidden>{t.cardsWithManaValue(label, formatCards(count))}</VisuallyHidden>
               <span className={classes.plot} aria-hidden>
-                {count > 0 && <span className="mono">{count}</span>}
+                {count > 0 && <span className="numbers">{count}</span>}
                 <span className={classes.column} style={{ height: share(count, curve) }} />
               </span>
-              <span className={`${classes.quiet} mono`} aria-hidden>
+              <span className={`${classes.quiet} numbers`} aria-hidden>
                 {label}
               </span>
             </li>
@@ -83,7 +83,7 @@ function Colors({ stats: { symbols, sources } }: { stats: Stats }) {
               <th scope="row" title={MANA_LABEL[mana]}>
                 <ManaSymbol symbol={mana} />
               </th>
-              <td className="mono">{symbols[mana]}</td>
+              <td className="numbers">{symbols[mana]}</td>
               <td className={classes.barCell}>
                 <span
                   className={classes.bar}
@@ -93,8 +93,8 @@ function Colors({ stats: { symbols, sources } }: { stats: Stats }) {
                   }}
                 />
               </td>
-              <td className="mono">{sources[mana].lands}</td>
-              <td className="mono">{sources[mana].others}</td>
+              <td className="numbers">{sources[mana].lands}</td>
+              <td className="numbers">{sources[mana].others}</td>
             </tr>
           ))}
         </tbody>
@@ -114,7 +114,7 @@ function Types({ stats: { types } }: { stats: Stats }) {
           {CARD_TYPES.filter((type) => types[type] > 0).map((type) => (
             <tr key={type}>
               <th scope="row">{CARD_TYPE_LABEL[type]}</th>
-              <td className="mono">{types[type]}</td>
+              <td className="numbers">{types[type]}</td>
               <td className={classes.barCell}>
                 <span className={classes.bar} style={{ width: share(types[type], Object.values(types)) }} />
               </td>

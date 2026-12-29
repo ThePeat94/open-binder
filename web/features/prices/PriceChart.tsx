@@ -201,7 +201,7 @@ function Plot({ label, days, series, width, height }: PlotProps) {
           {readout(active).map(({ label, color, price }) => (
             <div key={label} className={classes.row}>
               <span className={classes.key} style={{ background: color }} />
-              <strong className="mono">{price}</strong>
+              <strong className="numbers">{price}</strong>
               {series.length > 1 && <span className={classes.name}>{label}</span>}
             </div>
           ))}

@@ -96,7 +96,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
         {isMarking && (
           <span className={classes.mark}>
             <Mark isSet={isMarked} />
-            <span className="mono">{entry.quantity}×</span>
+            <span className="numbers">{entry.quantity}×</span>
           </span>
         )}
       </Table.Td>
@@ -108,7 +108,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
           {number}, {describeCopyShort(entry)}
         </span>
       </Table.Td>
-      <Table.Td className={`${columns.wide} ${classes.set} mono`} title={entry.card.setName}>
+      <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={entry.card.setName}>
         {number}
       </Table.Td>
       <Table.Td className={`${columns.wider} ${classes.quiet}`} title={describeCopy(entry)}>
@@ -119,8 +119,8 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
           {collectionName({ id: entry.collectionId, name: entry.collectionName })}
         </Table.Td>
       )}
-      <Table.Td className={`${columns.wide} ${classes.quiet} mono`}>{formatPrice(entry.price)}</Table.Td>
-      <Table.Td className={`${classes.value} mono`}>
+      <Table.Td className={`${columns.wide} ${classes.quiet} numbers`}>{formatPrice(entry.price)}</Table.Td>
+      <Table.Td className={`${classes.value} numbers`}>
         {formatPrice(entry.price === null ? null : entry.price * entry.quantity)}
       </Table.Td>
     </Table.Tr>

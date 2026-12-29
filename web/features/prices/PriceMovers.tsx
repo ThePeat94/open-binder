@@ -95,7 +95,7 @@ function MoverRow({ mover, by, active, onSelect }: RowProps) {
         onClick={onSelect}
       >
         <span className={classes.name}>{card.name}</span>
-        <span className={`${classes.change} mono`} data-direction={change > 0 ? 'up' : 'down'}>
+        <span className={`${classes.change} numbers`} data-direction={change > 0 ? 'up' : 'down'}>
           <Arrow size={14} stroke={2.5} aria-hidden />
           {by === 'percent' ? formatPercentChange(percent) : formatPriceChange(change)}
         </span>
@@ -108,7 +108,7 @@ function MoverRow({ mover, by, active, onSelect }: RowProps) {
             .filter(Boolean)
             .join(', ')}
         </span>
-        <span className={`${classes.quiet} mono`}>
+        <span className={`${classes.quiet} numbers`}>
           {formatPrice(before)} → {formatPrice(now)}
         </span>
       </UnstyledButton>

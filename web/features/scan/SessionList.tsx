@@ -67,7 +67,7 @@ export function SessionList(props: Props) {
               </span>
             </UnstyledButton>
             {row.isCertain || row.printings.length < 2 ? (
-              <span className={`${classes.price} mono`}>{formatPrice(row.price)}</span>
+              <span className={`${classes.price} numbers`}>{formatPrice(row.price)}</span>
             ) : (
               <UnstyledButton
                 className={classes.price}
@@ -75,7 +75,7 @@ export function SessionList(props: Props) {
                 aria-label={t.checkPrinting(row.card.name)}
                 onClick={() => setOpenRow(openRow === keyOf(row) ? null : keyOf(row))}
               >
-                <span className="mono">{formatPrice(row.price)}</span>
+                <span className="numbers">{formatPrice(row.price)}</span>
                 <span className={classes.guess}>{t.isItThisPrinting}</span>
               </UnstyledButton>
             )}

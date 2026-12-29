@@ -25,7 +25,7 @@ export function QuantityStepper({ value, label, onChange }: Props) {
       {typing ? (
         <input
           ref={(input) => input?.select()}
-          className={`${classes.value} mono`}
+          className={`${classes.value} numbers`}
           aria-label={t.quantity(label)}
           inputMode="numeric"
           maxLength={3}
@@ -41,7 +41,7 @@ export function QuantityStepper({ value, label, onChange }: Props) {
         />
       ) : (
         <UnstyledButton
-          className={`${classes.value} mono`}
+          className={`${classes.value} numbers`}
           aria-label={t.enterQuantity(label, value)}
           onClick={() => setTyping(true)}
         >

@@ -70,7 +70,7 @@ const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) 
         <span className={classes.caption}>
           {count > 0 && <span className={classes.count}>{count}×</span>}
           <span className={classes.name}>{card.name}</span>
-          <span className={`${classes.note} mono`}>{note}</span>
+          <span className={`${classes.note} numbers`}>{note}</span>
         </span>
         {isMarking && (
           <span className={classes.mark}>

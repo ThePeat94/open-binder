@@ -8,8 +8,8 @@
   height: 40px;
   padding: 0 8px 0 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+  border-radius: 10px;
+  background: var(--raised);
 
   &:focus-within {
     border-color: var(--mantine-primary-color-filled);
@@ -37,7 +37,6 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: inherit;
   font-size: 16px;
   letter-spacing: 0;
   line-height: 38px;
@@ -60,7 +59,7 @@
   }
 
   &::selection {
-    background: light-dark(#cfc5ee99, #6b5a9a88);
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
     color: transparent;
   }
 }
