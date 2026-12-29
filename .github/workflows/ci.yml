@@ -100,6 +100,23 @@ jobs:
       - run: test "$(curl --silent http://127.0.0.1:4600/version.json)" = '{"version":"test"}'
       - run: test "$(curl --silent http://127.0.0.1:4600/api/version)" = '{"version":"test"}'
       - run: docker compose exec -T api /deck-tracker link
+      - name: Bring a backup and a key back as in docs/docker.md
+        run: |
+          collections() { docker compose exec -T db psql -U deck-tracker -Atc "SELECT string_agg(name, ',' ORDER BY id) FROM collections"; }
+          docker compose exec -T db psql -U deck-tracker -c "INSERT INTO collections (name) VALUES ('Saved')"
+          docker compose exec -T db pg_dump -U deck-tracker --format=custom deck-tracker > backup.dump
+          docker compose down --volumes
+          docker compose up -d --wait
+          test "$(collections)" = Unsorted
+          docker compose exec -T db createdb -U deck-tracker next
+          docker compose exec -T db pg_restore -U deck-tracker -d next --no-owner --exit-on-error < backup.dump
+          docker compose stop api
+          docker compose exec -T db dropdb -U deck-tracker deck-tracker
+          docker compose exec -T db psql -U deck-tracker -d postgres -c 'ALTER DATABASE next RENAME TO "deck-tracker"'
+          echo ABCDEFGH2345 | docker run --rm -i --user 1000:1000 -v deck-tracker_data:/data postgres:16-alpine sh -c 'cat > /data/access-key.txt'
+          docker compose up -d --wait
+          test "$(collections)" = Unsorted,Saved
+          docker compose exec -T api /deck-tracker link | grep '#key=ABCDEFGH2345$'
       - run: docker compose logs
         if: failure()
 
