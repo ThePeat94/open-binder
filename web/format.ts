@@ -37,6 +37,11 @@ const t = defineMessages({
   de: { card: 'Karte', cards: 'Karten', allCards: 'Alle Karten' },
 })
 
+export type CardNames = { name: string; flavorName?: string | null }
+
+/** As plain text what `CardName` shows. */
+export const fullName = ({ name, flavorName }: CardNames) => (flavorName ? `${flavorName} (${name})` : name)
+
 export const formatPrice = (price: number | null) => (price === null ? '–' : euro.format(price))
 export const formatPriceChange = (euros: number) => euroChange.format(euros)
 export const formatPercentChange = (percent: number) => percentChange.format(percent / 100)

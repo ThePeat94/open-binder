@@ -1,9 +1,10 @@
 import { Title, UnstyledButton } from '@mantine/core'
 import { IconCheck } from '@tabler/icons-react'
 import type { DeckCard, DeckDetail, DeckNeed } from '../../../shared/decks.ts'
+import { CardName } from '../../components/CardName.tsx'
 import { ManaText } from '../../components/Mana.tsx'
 import { QuietStepper } from '../../components/QuietStepper.tsx'
-import { formatPrice, SECTION_LABEL } from '../../format.ts'
+import { formatPrice, fullName, SECTION_LABEL } from '../../format.ts'
 import { textOf } from '../../i18n.ts'
 import classes from './DeckList.module.css'
 import { describeBorrowed, GROUP_LABEL } from './describe.ts'
@@ -55,14 +56,14 @@ function Row({ entry, deck, selected, onSelect }: RowProps) {
   return (
     <li className={classes.item} data-selected={selected || undefined}>
       <div className={classes.row}>
-        <QuietStepper value={quantity} label={card.name} stepsClassName={classes.steps} onChange={setQuantity} />
+        <QuietStepper value={quantity} label={fullName(card)} stepsClassName={classes.steps} onChange={setQuantity} />
         <UnstyledButton
           className={classes.name}
           data-card={card.id}
           aria-current={selected ? 'true' : undefined}
           onClick={onSelect}
         >
-          {card.name}
+          <CardName card={card} />
         </UnstyledButton>
         <span className={classes.facts}>
           {need && <Status need={need} />}

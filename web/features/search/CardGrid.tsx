@@ -1,6 +1,7 @@
 import { type MouseEvent, memo, type ReactNode } from 'react'
 import type { CardSummary } from '../../../shared/api.ts'
 import { CardImage } from '../../components/CardImage.tsx'
+import { CardName } from '../../components/CardName.tsx'
 import { Mark } from '../../components/Mark.tsx'
 import { useStable } from '../../useStable.ts'
 import type { Selection } from '../collections/useSelection.ts'
@@ -72,7 +73,9 @@ const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) 
         <CardImage src={card.image} card={card} />
         <span className={classes.caption}>
           {count > 0 && <span className={classes.count}>{count}×</span>}
-          <span className={classes.name}>{card.name}</span>
+          <span className={classes.name}>
+            <CardName card={card} />
+          </span>
           <span className={`${classes.note} numbers`}>{note}</span>
         </span>
         {below && <span className={classes.below}>{below}</span>}

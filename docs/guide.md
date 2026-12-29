@@ -62,6 +62,9 @@ delete this folder, all devices have to connect again and trust the new certific
 Scanned cards are in no collection until you add them. Until then the list stays on this device, also when you close the
 app, and the number on **Scan** reminds you of it. **Discard all** empties the list without adding anything.
 
+Some cards are printed with another name than the one in the rules. The app then shows the name on the card first, for
+example “Newfound Adventure (Farseek)”. The search and the import of lists know both names.
+
 The number on the card decides which printing it is. If it is not readable, the app takes the most likely printing and the
 list shows “Printing?” beside the card, so you can choose another one. If the app is unsure about the card itself, it
 asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition works and what has

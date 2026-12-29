@@ -1,6 +1,7 @@
 import { Tooltip, UnstyledButton } from '@mantine/core'
 import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
+import { CardName } from '../../components/CardName.tsx'
 import { describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
@@ -26,7 +27,7 @@ export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
           <span className={classes.title}>
             <span className={classes.name}>
               {row.quantity > 1 && <span className="numbers">{row.quantity}× </span>}
-              {row.card.name}
+              <CardName card={row.card} />
             </span>
             {!isUnread && <span className="numbers">{formatPrice(priceOf(row))}</span>}
           </span>

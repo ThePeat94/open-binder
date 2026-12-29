@@ -1,6 +1,7 @@
 import { Title, UnstyledButton } from '@mantine/core'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { CardImage } from '../../components/CardImage.tsx'
+import { CardName } from '../../components/CardName.tsx'
 import { t } from './messages.ts'
 import classes from './QuestionBox.module.css'
 import type { Question } from './scanner.ts'
@@ -32,7 +33,9 @@ export function QuestionBox({ question, count, onAnswer, onDismiss }: Props) {
               <li key={candidate.oracleId}>
                 <UnstyledButton className={classes.candidate} onClick={() => onAnswer(candidate)}>
                   <CardImage src={card.image} card={card} />
-                  <span className={classes.name}>{candidate.name}</span>
+                  <span className={classes.name}>
+                    <CardName card={card} />
+                  </span>
                 </UnstyledButton>
               </li>
             )

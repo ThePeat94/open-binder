@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { CardDetail } from '../../../shared/api.ts'
 import type { Finish } from '../../../shared/collections.ts'
 import { cardPricesQuery } from '../../api/prices.ts'
-import { FINISH_LABEL } from '../../format.ts'
+import { FINISH_LABEL, fullName } from '../../format.ts'
 import classes from './CardPriceHistory.module.css'
 import { t } from './messages.ts'
 import { Note } from './Note.tsx'
@@ -26,7 +26,7 @@ export function CardPriceHistory({ card }: { card: CardDetail }) {
       </Title>
       {history ? (
         <PriceCurve
-          label={t.priceHistoryOf(card.name)}
+          label={t.priceHistoryOf(fullName(card))}
           height={HEIGHT}
           days={history.days}
           series={history.series.map(({ finish, prices }) => ({

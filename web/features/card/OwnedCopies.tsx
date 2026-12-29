@@ -5,7 +5,7 @@ import { type CollectionColor, type Entry, UNSORTED } from '../../../shared/coll
 import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { collectionName, describeCopy, describeCopyShort, formatCount } from '../../format.ts'
+import { collectionName, describeCopy, describeCopyShort, formatCount, fullName } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { AddOptions } from './AddOptions.tsx'
 import { EditCopies } from './EditCopies.tsx'
@@ -78,7 +78,7 @@ function EntryRow({ entry, card, color }: RowProps) {
       </span>
       <QuantityStepper
         value={entry.quantity}
-        label={card.name}
+        label={fullName(card)}
         onChange={(quantity) => (quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity }))}
       />
       <EditCopies entry={entry} finishes={printing?.finishes ?? []} />

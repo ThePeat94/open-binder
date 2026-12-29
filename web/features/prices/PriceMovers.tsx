@@ -7,6 +7,7 @@ import {
   type PriceMover,
   type PriceMovers as PriceMoversData,
 } from '../../../shared/prices.ts'
+import { CardName } from '../../components/CardName.tsx'
 import { CoverArt } from '../../components/CoverArt.tsx'
 import { FINISH_LABEL, formatDate, formatPercentChange, formatPrice, formatPriceChange } from '../../format.ts'
 import { t } from './messages.ts'
@@ -100,7 +101,9 @@ function MoverRow({ mover, by, active, onSelect }: RowProps) {
         </span>
         <span className={classes.text}>
           <span>
-            <span className={classes.name}>{card.name}</span>
+            <span className={classes.name}>
+              <CardName card={card} />
+            </span>
             <span className={`${classes.change} numbers`} data-direction={change > 0 ? 'up' : 'down'}>
               <Arrow size={14} stroke={2.5} aria-hidden />
               {by === 'percent' ? formatPercentChange(percent) : formatPriceChange(change)}

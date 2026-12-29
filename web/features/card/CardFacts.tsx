@@ -1,5 +1,6 @@
 import { Title } from '@mantine/core'
 import type { CardDetail } from '../../../shared/api.ts'
+import { CardName } from '../../components/CardName.tsx'
 import { ManaText } from '../../components/Mana.tsx'
 import { formatPrice, RARITY_LABEL } from '../../format.ts'
 import classes from './CardFacts.module.css'
@@ -16,7 +17,7 @@ export function CardFacts({ card }: { card: CardDetail }) {
     <div className={classes.facts}>
       <div className={classes.name}>
         <Title order={2} size="h3">
-          {card.name}
+          <CardName card={card} />
         </Title>
         <span className={classes.cost}>
           <ManaText text={card.manaCost} />

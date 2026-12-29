@@ -46,6 +46,7 @@ export function Printings({ card, onSelect }: { card: CardDetail; onSelect: (id:
                 {formatPrice(printing.eur ?? printing.eurFoil ?? printing.eurEtched)}
               </span>
               <span className={classes.details}>
+                {printing.flavorName && `${printing.flavorName}, `}
                 {printing.setCode.toUpperCase()} #{printing.collectorNumber},{' '}
                 <span style={{ color: `var(--rarity-${printing.rarity})` }}>{RARITY_LABEL[printing.rarity]}</span>
               </span>
@@ -53,7 +54,7 @@ export function Printings({ card, onSelect }: { card: CardDetail; onSelect: (id:
             </UnstyledButton>
             <AddButton
               label={t.addPrinting(printing.setName, printing.collectorNumber)}
-              onClick={() => add({ id: printing.id, name: card.name, finishes: printing.finishes })}
+              onClick={() => add({ ...printing, name: card.name })}
             />
           </li>
         ))}
@@ -67,8 +68,8 @@ export function Printings({ card, onSelect }: { card: CardDetail; onSelect: (id:
   )
 }
 
-function matches({ setName, setCode, collectorNumber }: Printing, search: string): boolean {
-  const text = `${setName} ${setCode} #${collectorNumber}`.toLowerCase()
+function matches({ flavorName, setName, setCode, collectorNumber }: Printing, search: string): boolean {
+  const text = `${flavorName ?? ''} ${setName} ${setCode} #${collectorNumber}`.toLowerCase()
   return search
     .toLowerCase()
     .split(/\s+/)

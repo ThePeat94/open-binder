@@ -2,8 +2,9 @@ import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
 import { IconFolderPlus, IconX } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
+import { CardName } from '../../components/CardName.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
+import { describeCopyShort, formatCards, formatPrice, fullName } from '../../format.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { useAddTarget } from '../collections/useAddTarget.ts'
 import { t } from './messages.ts'
@@ -78,11 +79,13 @@ export function SessionList(props: Props) {
           <li key={row.id} data-selected={row.card.id === selectedId || undefined}>
             <QuantityStepper
               value={row.quantity}
-              label={row.card.name}
+              label={fullName(row.card)}
               onChange={(quantity) => onChange(row, quantity)}
             />
             <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
-              <span className={classes.name}>{row.card.name}</span>
+              <span className={classes.name}>
+                <CardName card={row.card} />
+              </span>
               <span className={classes.details}>
                 {isPrintingOpen(row)
                   ? t.readingNumber
@@ -95,7 +98,7 @@ export function SessionList(props: Props) {
               <UnstyledButton
                 className={classes.price}
                 aria-expanded={openRow === row.id}
-                aria-label={t.checkPrinting(row.card.name)}
+                aria-label={t.checkPrinting(fullName(row.card))}
                 onClick={() => setOpenRow(openRow === row.id ? null : row.id)}
               >
                 <span className="numbers">{formatPrice(priceOf(row))}</span>

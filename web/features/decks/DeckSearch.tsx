@@ -8,7 +8,7 @@ import { AddButton } from '../../components/AddButton.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
-import { formatCards, formatPrice } from '../../format.ts'
+import { formatCards, formatPrice, fullName } from '../../format.ts'
 import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { SORT_OPTIONS } from '../search/sortOptions.ts'
@@ -24,7 +24,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
   const { fit, results, cards, total } = useDeckSearch(deck)
   const edit = useEditDeck(deck.id, true)
   const add = (card: CardSummary) => {
-    edit.mutate({ changes: [{ cardId: card.id, section: to, quantity: 1 }], message: describeEdit(card.name, 1) })
+    edit.mutate({ changes: [{ cardId: card.id, section: to, quantity: 1 }], message: describeEdit(fullName(card), 1) })
     if (to === 'commander') update(COMMANDER_FOUND)
   }
 
@@ -76,7 +76,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
           card,
           count: count(card),
           note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
-          action: <AddButton label={t.addCard(card.name)} onClick={() => add(card)} />,
+          action: <AddButton label={t.addCard(fullName(card))} onClick={() => add(card)} />,
         }))}
         selectedId={selectedId}
         onSelect={onSelect}

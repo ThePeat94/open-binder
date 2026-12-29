@@ -2,13 +2,14 @@ import { Input, UnstyledButton } from '@mantine/core'
 import { IconCheck } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import type { CardSummary } from '../../shared/api.ts'
+import { type CardNames, fullName } from '../format.ts'
 import { CoverArt } from './CoverArt.tsx'
 import classes from './CoverPicker.module.css'
 import { t } from './messages.ts'
 
 type Props = {
   /** Printings to choose from, every one of them once. */
-  cards: Pick<CardSummary, 'id' | 'name' | 'image' | 'colors'>[]
+  cards: (Pick<CardSummary, 'id' | 'image' | 'colors'> & CardNames)[]
   /** Null leaves the choice to the app. */
   value: string | null
   onChange: (cardId: string | null) => void
@@ -24,7 +25,7 @@ export function CoverPicker({ cards, value, onChange, automatic }: Props) {
           <span className={classes.automatic}>{automatic}</span>
         </Choice>
         {cards.map((card) => (
-          <Choice key={card.id} isChosen={value === card.id} label={card.name} onChoose={() => onChange(card.id)}>
+          <Choice key={card.id} isChosen={value === card.id} label={fullName(card)} onChoose={() => onChange(card.id)}>
             <CoverArt cover={card} />
           </Choice>
         ))}

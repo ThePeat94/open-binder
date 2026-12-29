@@ -6,7 +6,7 @@ import { AddButton } from '../../components/AddButton.tsx'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
-import { formatCount } from '../../format.ts'
+import { formatCount, fullName } from '../../format.ts'
 import { AddTarget } from '../card/AddTarget.tsx'
 import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
@@ -91,7 +91,7 @@ export function SetPage() {
                   count: card.owned,
                   note: `#${card.collectorNumber}`,
                   dimmed: show === 'all' && card.owned === 0,
-                  action: <AddButton label={t.add(card.name)} onClick={() => add(card)} />,
+                  action: <AddButton label={t.add(fullName(card))} onClick={() => add(card)} />,
                 }))}
                 selectedId={selectedId}
                 onSelect={open}

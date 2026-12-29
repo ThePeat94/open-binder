@@ -13,7 +13,7 @@ import { LoadMore } from '../../components/LoadMore.tsx'
 import { t as areas } from '../../components/messages.ts'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
-import { formatCards, formatPrice } from '../../format.ts'
+import { formatCards, formatPrice, fullName } from '../../format.ts'
 import { AddTarget } from '../card/AddTarget.tsx'
 import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
@@ -49,7 +49,7 @@ export function SearchPage() {
           card,
           count: card.owned,
           note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
-          action: <AddButton label={t.add(card.name)} onClick={() => add(card)} />,
+          action: <AddButton label={t.add(fullName(card))} onClick={() => add(card)} />,
         }),
       ),
     [cards, sort, add],

@@ -3,7 +3,7 @@ import { IconAlertTriangle } from '@tabler/icons-react'
 import type { DeckCard, DeckDetail } from '../../../shared/decks.ts'
 import { CardImage } from '../../components/CardImage.tsx'
 import { QuietStepper } from '../../components/QuietStepper.tsx'
-import { SECTION_LABEL } from '../../format.ts'
+import { fullName, SECTION_LABEL } from '../../format.ts'
 import { textOf } from '../../i18n.ts'
 import classes from './DeckPiles.module.css'
 import { GROUP_LABEL } from './describe.ts'
@@ -52,7 +52,7 @@ function Card({ entry, deck, selected, onSelect }: CardProps) {
   const problem = problems.map(({ message }) => textOf(message)).join(' ')
   return (
     <li className={classes.card}>
-      <QuietStepper value={quantity} label={card.name} stepsClassName={classes.steps} onChange={setQuantity} />
+      <QuietStepper value={quantity} label={fullName(card)} stepsClassName={classes.steps} onChange={setQuantity} />
       <button
         type="button"
         className={classes.picture}

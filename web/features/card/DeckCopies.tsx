@@ -15,7 +15,7 @@ import {
 import { decksQuery, useEditDeck } from '../../api/decks.ts'
 import { ManaDots } from '../../components/ManaDots.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { SECTION_LABEL } from '../../format.ts'
+import { fullName, SECTION_LABEL } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { describeEdit } from '../decks/describe.ts'
 import { t as deckTexts } from '../decks/messages.ts'
@@ -35,7 +35,7 @@ function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
   const { to, update }: { to: Section; update: (patch: object) => void } = useDeckUrl()
   const edit = useEditDeck(deck.id)
   const add = (section: Section) => {
-    edit.mutate({ changes: [{ cardId: card.id, section, quantity: 1 }], message: describeEdit(card.name, 1) })
+    edit.mutate({ changes: [{ cardId: card.id, section, quantity: 1 }], message: describeEdit(fullName(card), 1) })
     if (section === 'commander' && to === 'commander') update(COMMANDER_FOUND)
   }
   useShortcuts({ d: () => add(to) })
@@ -141,7 +141,7 @@ function useAddToMain(card: CardDetail, deck: Deck) {
   return () =>
     edit.mutate({
       changes: [{ cardId: card.id, section: 'main', quantity: 1 }],
-      message: describeEdit(card.name, 1, deck.name),
+      message: describeEdit(fullName(card), 1, deck.name),
     })
 }
 
@@ -196,15 +196,16 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
   const edit = useEditDeck(deck.id)
   const { section, quantity } = entry
   const cardId = entry.card.id
+  const name = fullName(entry.card)
   return (
     <li>
       <QuantityStepper
         value={quantity}
-        label={card.name}
+        label={name}
         onChange={(next) =>
           edit.mutate({
             changes: [{ cardId, section, quantity: next - quantity }],
-            message: describeEdit(card.name, next - quantity),
+            message: describeEdit(name, next - quantity),
           })
         }
       />
@@ -214,7 +215,7 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
         </span>
       )}
       <Select
-        aria-label={t.sectionOf(card.name)}
+        aria-label={t.sectionOf(name)}
         className={classes.section}
         size="xs"
         allowDeselect={false}
@@ -227,7 +228,7 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
               { cardId, section, quantity: -quantity },
               { cardId, section: next, quantity },
             ],
-            message: t.moved(quantity, card.name, SECTION_LABEL[next]),
+            message: t.moved(quantity, name, SECTION_LABEL[next]),
           })
         }
       />
@@ -251,7 +252,7 @@ function PrintingSwitch({ deck, entries, card }: { deck: Deck; entries: DeckCard
             { cardId: id, section, quantity: -quantity },
             { cardId: card.id, section, quantity },
           ]),
-          message: t.printingSwitched(card.name),
+          message: t.printingSwitched(fullName(card)),
         })
       }
     >

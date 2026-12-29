@@ -5,7 +5,7 @@ import type { FoundCard, Question } from './scanner.ts'
 
 export type ScannedCard = Pick<
   ScanPrinting,
-  'id' | 'name' | 'setCode' | 'setName' | 'collectorNumber' | 'releasedAt' | 'finishes' | 'prices'
+  'id' | 'name' | 'flavorName' | 'setCode' | 'setName' | 'collectorNumber' | 'releasedAt' | 'finishes' | 'prices'
 >
 
 /** Equal copies of one card. */
@@ -58,13 +58,24 @@ export function toRow(
   const toCard = ({
     id,
     name,
+    flavorName,
     setCode,
     setName,
     collectorNumber,
     releasedAt,
     finishes,
     prices,
-  }: ScanPrinting): ScannedCard => ({ id, name, setCode, setName, collectorNumber, releasedAt, finishes, prices })
+  }: ScanPrinting): ScannedCard => ({
+    id,
+    name,
+    flavorName,
+    setCode,
+    setName,
+    collectorNumber,
+    releasedAt,
+    finishes,
+    prices,
+  })
   return {
     id,
     card: toCard(printing),

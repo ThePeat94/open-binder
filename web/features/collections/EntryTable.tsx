@@ -2,10 +2,11 @@ import { Table, UnstyledButton } from '@mantine/core'
 import { type MouseEvent, memo } from 'react'
 import type { EntrySort } from '../../../shared/collections.ts'
 import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
+import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
+import { describeCopy, describeCopyShort, formatPrice, fullName } from '../../format.ts'
 import { useStable } from '../../useStable.ts'
 import { CollectionLabel } from './CollectionLabel.tsx'
 import classes from './EntryTable.module.css'
@@ -95,7 +96,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
     ? ({
         role: 'checkbox',
         'aria-checked': isMarked,
-        'aria-label': `${entry.quantity}× ${entry.card.name}, ${number}, ${describeCopy(entry)}`,
+        'aria-label': `${entry.quantity}× ${fullName(entry.card)}, ${number}, ${describeCopy(entry)}`,
       } as const)
     : ({ 'aria-current': isOpen ? 'true' : undefined, onClick: press } as const)
   return (
@@ -109,7 +110,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
       <Table.Td className={classes.quantity}>
         <QuantityStepper
           value={entry.quantity}
-          label={entry.card.name}
+          label={fullName(entry.card)}
           onChange={(quantity) => onChange(entry, quantity)}
         />
         {isMarking && (
@@ -121,7 +122,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
       </Table.Td>
       <Table.Td>
         <UnstyledButton {...state} className={classes.name} data-card={entry.cardId}>
-          {entry.card.name}
+          <CardName card={entry.card} />
         </UnstyledButton>
         <span className={`${columns.narrow} ${classes.details}`}>
           {number}, {describeCopyShort(entry)}

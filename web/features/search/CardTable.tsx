@@ -2,9 +2,10 @@ import { Table, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
 import type { CardSummary, Sort } from '../../../shared/api.ts'
 import { AddButton } from '../../components/AddButton.tsx'
+import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { ManaText } from '../../components/Mana.tsx'
-import { formatPrice, RARITY_LABEL } from '../../format.ts'
+import { formatPrice, fullName, RARITY_LABEL } from '../../format.ts'
 import classes from './CardTable.module.css'
 import { t } from './messages.ts'
 
@@ -69,7 +70,7 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
                   data-card={card.id}
                   aria-current={card.id === selectedId ? 'true' : undefined}
                 >
-                  {card.name}
+                  <CardName card={card} />
                 </UnstyledButton>
                 <span className={`${columns.narrow} ${classes.details}`}>
                   {card.setCode.toUpperCase()} #{card.collectorNumber}
@@ -90,7 +91,7 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
               </Table.Td>
               <Table.Td className={`${classes.price} numbers`}>{formatPrice(card.price)}</Table.Td>
               <Table.Td className={classes.add} onClick={(event) => event.stopPropagation()}>
-                <AddButton label={t.add(card.name)} onClick={() => onAdd(card)} />
+                <AddButton label={t.add(fullName(card))} onClick={() => onAdd(card)} />
               </Table.Td>
             </Table.Tr>
           ))}
