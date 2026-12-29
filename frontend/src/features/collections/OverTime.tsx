@@ -1,9 +1,9 @@
 import { SegmentedControl } from '@mantine/core'
-import { useLocalStorage } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { growthQuery } from '../../api/entries.ts'
 import { LoadError } from '../../components/LoadError.tsx'
+import { useStored } from '../../useStored.ts'
 import { LazyPriceChart } from '../prices/LazyPriceChart.tsx'
 import { Note } from '../prices/Note.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
@@ -15,11 +15,7 @@ type HistoryProps = { collection?: number | undefined; height: number }
 
 /** How the value or the number of cards has changed. Without a collection it covers all of them. */
 export function OverTime({ title, ...props }: HistoryProps & { title?: ReactNode }) {
-  const [measure, setMeasure] = useLocalStorage<Measure>({
-    key: 'over-time',
-    defaultValue: 'value',
-    getInitialValueInEffect: false,
-  })
+  const [measure, setMeasure] = useStored<Measure>('over-time', 'value')
   return (
     <>
       <div className={classes.toolbar}>

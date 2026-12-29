@@ -1,5 +1,5 @@
 import { Button, Divider, Modal, Text } from '@mantine/core'
-import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { useDisclosure } from '@mantine/hooks'
 import { IconArchive, IconClipboardText, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
@@ -13,6 +13,7 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import tiles from '../../components/tiles.module.css'
 import type { View } from '../../components/ViewToggle.tsx'
 import type { DeckSummary } from '../../shared/decks.ts'
+import { useStored } from '../../useStored.ts'
 import { DeckFilters } from './DeckFilters.tsx'
 import { DeckMenu } from './DeckMenu.tsx'
 import { DeckRow } from './DeckRow.tsx'
@@ -33,16 +34,8 @@ export function DecksPage() {
   const { archive, ...filter } = route.useSearch()
   const navigate = route.useNavigate()
   const decks = useQuery(decksQuery)
-  const [sort, setSort] = useLocalStorage<DeckSort>({
-    key: 'deck-sort',
-    defaultValue: 'changed',
-    getInitialValueInEffect: false,
-  })
-  const [view, setView] = useLocalStorage<View>({
-    key: 'decks-view',
-    defaultValue: 'grid',
-    getInitialValueInEffect: false,
-  })
+  const [sort, setSort] = useStored<DeckSort>('deck-sort', 'changed')
+  const [view, setView] = useStored<View>('decks-view', 'grid')
   const [isCreating, createActions] = useDisclosure(false)
   const [isPasting, pasteActions] = useDisclosure(false)
   const [isEditing, editActions] = useDisclosure(false)

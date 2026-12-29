@@ -1,10 +1,11 @@
 import { ActionIcon, AppShell, Box, Button, Indicator, Tooltip } from '@mantine/core'
-import { useDisclosure, useDocumentTitle, useLocalStorage } from '@mantine/hooks'
+import { useDisclosure, useDocumentTitle } from '@mantine/hooks'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { HelpModal } from '../features/help/HelpModal.tsx'
 import { useIsWide } from '../useIsWide.ts'
 import { useShortcuts } from '../useShortcuts.ts'
+import { useStored } from '../useStored.ts'
 import classes from './AppFrame.module.css'
 import { t } from './messages.ts'
 import { Sidebar } from './Sidebar.tsx'
@@ -45,11 +46,7 @@ export function AppFrame({
   useDocumentTitle(title ? `${title} – Open Binder` : 'Open Binder')
   const isWide = useIsWide()
   const [mobileFilters, mobileFilterActions] = useDisclosure(false)
-  const [filtersOpen, setFiltersOpen] = useLocalStorage({
-    key: 'filters-open',
-    defaultValue: true,
-    getInitialValueInEffect: false,
-  })
+  const [filtersOpen, setFiltersOpen] = useStored('filters-open', true)
   const [help, helpActions] = useDisclosure(false)
 
   const filtersVisible = isWide ? filtersOpen : mobileFilters

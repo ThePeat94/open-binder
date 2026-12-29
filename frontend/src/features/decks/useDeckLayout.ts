@@ -1,18 +1,10 @@
-import { useLocalStorage } from '@mantine/hooks'
 import type { View } from '../../components/ViewToggle.tsx'
+import { useStored } from '../../useStored.ts'
 import type { Grouping } from './groupDeck.ts'
 
 /** How the cards of a deck are shown. The device keeps it for all decks. */
 export function useDeckLayout() {
-  const [grouping, setGrouping] = useLocalStorage<Grouping>({
-    key: 'deck-grouping',
-    defaultValue: 'type',
-    getInitialValueInEffect: false,
-  })
-  const [view, setView] = useLocalStorage<View>({
-    key: 'deck-view',
-    defaultValue: 'table',
-    getInitialValueInEffect: false,
-  })
+  const [grouping, setGrouping] = useStored<Grouping>('deck-grouping', 'type')
+  const [view, setView] = useStored<View>('deck-view', 'table')
   return { grouping, setGrouping, view, setView }
 }

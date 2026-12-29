@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Select, Text, Title } from '@mantine/core'
-import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { useDisclosure } from '@mantine/hooks'
 import { IconFileImport, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
@@ -11,6 +11,7 @@ import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
 import { UNSORTED } from '../../shared/collections.ts'
+import { useStored } from '../../useStored.ts'
 import { TagChips } from '../tags/TagChips.tsx'
 import { AllCardsTile } from './AllCardsTile.tsx'
 import { arrangeCollections, type CollectionSort } from './arrange.ts'
@@ -40,16 +41,8 @@ export function CollectionsPage() {
   const collections = useQuery(collectionsQuery)
   const [creating, createActions] = useDisclosure(false)
   const [importing, importActions] = useDisclosure(false)
-  const [sort, setSort] = useLocalStorage<CollectionSort>({
-    key: 'collections-sort',
-    defaultValue: 'name',
-    getInitialValueInEffect: false,
-  })
-  const [view, setView] = useLocalStorage<View>({
-    key: 'collections-view',
-    defaultValue: 'grid',
-    getInitialValueInEffect: false,
-  })
+  const [sort, setSort] = useStored<CollectionSort>('collections-sort', 'name')
+  const [view, setView] = useStored<View>('collections-view', 'grid')
 
   const all = collections.data ?? []
   const total = {

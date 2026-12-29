@@ -1,5 +1,4 @@
 import { Box, Button, Text } from '@mantine/core'
-import { useLocalStorage } from '@mantine/hooks'
 import { IconChartLine } from '@tabler/icons-react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
@@ -14,6 +13,7 @@ import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { type EntrySort, UNSORTED } from '../../shared/collections.ts'
 import { parseQuery } from '../../shared/query.ts'
+import { useStored } from '../../useStored.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
@@ -54,11 +54,7 @@ export function CollectionPage() {
   const collections = useQuery(collectionsQuery)
   const collection = collections.data?.find((candidate) => candidate.id === id)
   const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
-  const [isHistoryOpen, setHistoryOpen] = useLocalStorage({
-    key: 'value-history-open',
-    defaultValue: false,
-    getInitialValueInEffect: false,
-  })
+  const [isHistoryOpen, setHistoryOpen] = useStored('value-history-open', false)
   const entries = useMemo(() => results.data?.pages.flatMap((page) => page.entries) ?? [], [results.data])
   const groups = useMemo(() => groupEntries(results.data?.pages ?? []), [results.data])
   const summary = results.data?.pages[0]

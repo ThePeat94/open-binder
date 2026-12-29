@@ -1,9 +1,9 @@
 import { SegmentedControl } from '@mantine/core'
-import { useLocalStorage } from '@mantine/hooks'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { collectionName, formatCount, formatPrice, formatShare } from '../../format.ts'
 import type { Collection } from '../../shared/collections.ts'
+import { useStored } from '../../useStored.ts'
 import { onHover } from './hover.ts'
 import { t } from './messages.tsx'
 import { ShareRing } from './ShareRing.tsx'
@@ -19,11 +19,7 @@ type Props = {
 
 /** How much each collection makes up, as a ring with the names beside it. */
 export function Shares({ collections, groups, total }: Props) {
-  const [measure, setMeasure] = useLocalStorage<Measure>({
-    key: 'collection-shares',
-    defaultValue: 'cards',
-    getInitialValueInEffect: false,
-  })
+  const [measure, setMeasure] = useStored<Measure>('collection-shares', 'cards')
   const [highlighted, setHighlighted] = useState<number[]>([])
   const shares = sharesOf(collections, measure)
   const nameOf = ({ ids: [id, ...others] }: ShareGroup) =>

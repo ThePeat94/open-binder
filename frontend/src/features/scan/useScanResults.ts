@@ -1,4 +1,3 @@
-import { useLocalStorage } from '@mantine/hooks'
 import { useRef } from 'react'
 import { useAddCopies } from '../../api/entries.ts'
 import { LONG_VISIBLE_MS, showUndo } from '../../components/undo.tsx'
@@ -6,6 +5,7 @@ import { formatCards } from '../../format.ts'
 import { locale } from '../../i18n.ts'
 import type { Collection, Language } from '../../shared/collections.ts'
 import type { ScanCandidate } from '../../shared/scan/api.ts'
+import { useStored } from '../../useStored.ts'
 import { type CopyKind, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
@@ -44,11 +44,7 @@ export function useScanResults() {
   const [{ language, condition }, setDefaults] = useAddDefaults()
   /** Nobody can see beforehand that the next card is a foil, so every card starts as a normal one. */
   const kind: CopyKind = { language, condition, finish: 'nonfoil' }
-  const [earlierLanguages, rememberLanguages] = useLocalStorage<Language[]>({
-    key: 'scan-languages',
-    defaultValue: [],
-    getInitialValueInEffect: false,
-  })
+  const [earlierLanguages, rememberLanguages] = useStored<Language[]>('scan-languages', [])
   const usualLanguages: Language[] = ['en', locale, language, ...earlierLanguages]
 
   const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
