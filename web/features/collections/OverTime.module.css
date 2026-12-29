@@ -1,0 +1,13 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+/* The title is level with the one of the panel beside it. */
+.toolbar > h2 + * {
+  margin-block: -6px;
+}

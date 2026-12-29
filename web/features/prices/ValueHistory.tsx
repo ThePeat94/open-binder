@@ -21,7 +21,7 @@ export function ValueHistory({ collection, height }: Props) {
         label={t.valueOverTime}
         height={height}
         days={days}
-        series={[{ label: t.value, color: 'var(--chart-1)', prices: values }]}
+        series={[{ label: t.value, color: 'var(--chart-1)', values }]}
       />
       {days.length > 1 && (
         <>

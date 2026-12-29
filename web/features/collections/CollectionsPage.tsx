@@ -11,7 +11,6 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
-import { ValueHistory } from '../prices/ValueHistory.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { AllCardsTile } from './AllCardsTile.tsx'
 import { arrangeCollections, type CollectionSort } from './arrange.ts'
@@ -23,6 +22,7 @@ import { CreateCollection } from './CreateCollection.tsx'
 import { FirstCollection } from './FirstCollection.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
+import { OverTime } from './OverTime.tsx'
 import { Shares } from './Shares.tsx'
 import { groupCollections } from './shares.ts'
 
@@ -150,11 +150,15 @@ export function CollectionsPage() {
                     <Shares collections={all} groups={groups} total={total} />
                   </section>
                 )}
-                <section aria-labelledby="value" className={classes.panel}>
-                  <Title order={2} size="h4" mb="md" id="value">
-                    {t.valueOverTime}
-                  </Title>
-                  <ValueHistory height={220} />
+                <section aria-labelledby="over-time" className={classes.panel}>
+                  <OverTime
+                    title={
+                      <Title order={2} size="h4" id="over-time">
+                        {t.overTime}
+                      </Title>
+                    }
+                    height={220}
+                  />
                 </section>
               </div>
             )}

@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import type { CardDetail, CardPage, ImportStatus, SetInfo, Sort } from '../../shared/api.ts'
-import type { Collection, EntryPage, EntrySort, Tag } from '../../shared/collections.ts'
+import type { Collection, EntryPage, EntrySort, Growth, Tag } from '../../shared/collections.ts'
 import { request, send } from './request.ts'
 
 const PAGE_SIZE = 60
@@ -56,6 +56,12 @@ export const mostValuableQuery = (collection: number) =>
     queryKey: ['entries', 'most valuable', collection],
     queryFn: () =>
       request<EntryPage>(`/api/entries?${toParams({ collection, sort: 'price', desc: true, limit: MOST_VALUABLE })}`),
+  })
+
+export const growthQuery = (collection: number | undefined) =>
+  queryOptions({
+    queryKey: ['entries', 'growth', collection ?? 'all'],
+    queryFn: () => request<Growth>(`/api/entries/growth?${toParams({ collection })}`),
   })
 
 function nextOffset(offset: number, received: number, total: number): number | undefined {

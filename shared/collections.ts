@@ -109,6 +109,9 @@ export type EntryPage = {
   entries: (Entry & { collectionColor: CollectionColor; card: CardSummary; group: string | null })[]
 }
 
+/** How many cards there were at the end of each day until today. It starts with the day before the first card. */
+export type Growth = { days: string[]; cards: number[] }
+
 export type Tag = {
   name: string
   /** Every copy counts. */

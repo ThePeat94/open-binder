@@ -9,6 +9,7 @@ describe('valueTicks', () => {
     ['a price that started near zero', 20, 900, [0, 500, 1000]],
     ['a cent card', 2, 3, [1, 2, 3, 4]],
     ['a free card', 0, 0, [0, 1, 2]],
+    ['the first two cards of a collection', 0, 2, [0, 1, 2, 3]],
   ])('fits %s', (_label, lowest, highest, expected) => {
     expect(valueTicks(lowest, highest)).toEqual(expected)
   })

@@ -14,7 +14,6 @@ import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
-import { ValueHistory } from '../prices/ValueHistory.tsx'
 import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
@@ -24,6 +23,7 @@ import { EntryGrid } from './EntryGrid.tsx'
 import { EntryTable } from './EntryTable.tsx'
 import { groupEntries } from './groups.ts'
 import { t } from './messages.tsx'
+import { OverTime } from './OverTime.tsx'
 import { SelectButton } from './SelectButton.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
 import { useSelection } from './useSelection.ts'
@@ -53,7 +53,7 @@ export function CollectionPage() {
   const collections = useQuery(collectionsQuery)
   const collection = collections.data?.find((candidate) => candidate.id === id)
   const results = useInfiniteQuery(entriesQuery({ collection: id, q, sort, desc }))
-  const [isValueOpen, setValueOpen] = useLocalStorage({
+  const [isHistoryOpen, setHistoryOpen] = useLocalStorage({
     key: 'value-history-open',
     defaultValue: false,
     getInitialValueInEffect: false,
@@ -111,15 +111,15 @@ export function CollectionPage() {
                     <Button
                       size="xs"
                       px={{ base: 8, sm: 10 }}
-                      variant={isValueOpen ? 'default' : 'subtle'}
+                      variant={isHistoryOpen ? 'default' : 'subtle'}
                       color="gray"
-                      aria-label={t.valueOverTime}
-                      aria-expanded={isValueOpen}
-                      onClick={() => setValueOpen(!isValueOpen)}
+                      aria-label={t.overTime}
+                      aria-expanded={isHistoryOpen}
+                      onClick={() => setHistoryOpen(!isHistoryOpen)}
                     >
                       <IconChartLine size={20} />
                       <Box component="span" visibleFrom="sm" ml={6}>
-                        {t.valueOverTime}
+                        {t.overTime}
                       </Box>
                     </Button>
                     {q && summary && (
@@ -135,9 +135,9 @@ export function CollectionPage() {
                 onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
               />
             )}
-            {hasCards && isValueOpen && (
-              <section className={classes.value} aria-label={t.valueOverTime}>
-                <ValueHistory collection={id} height={160} />
+            {hasCards && isHistoryOpen && (
+              <section className={classes.value} aria-label={t.overTime}>
+                <OverTime collection={id} height={160} />
               </section>
             )}
             {selection.copies && (

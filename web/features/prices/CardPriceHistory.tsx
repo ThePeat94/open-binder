@@ -32,7 +32,7 @@ export function CardPriceHistory({ card }: { card: CardDetail }) {
           series={history.series.map(({ finish, prices }) => ({
             label: FINISH_LABEL[finish],
             color: FINISH_COLOR[finish],
-            prices,
+            values: prices,
           }))}
         />
       ) : (

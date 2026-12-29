@@ -15,9 +15,13 @@ export const t = defineMessages({
     firstCollection: 'Your first collection',
     firstCollectionHint:
       'For a binder, a box or whatever you like. Create it and scan your cards, or import them from another app.',
-    valueOverTime: 'Value over time',
     sharesBy: 'Shares by',
     measure: { cards: 'Cards', value: 'Value' },
+    overTime: 'Over time',
+    whatOverTime: 'What the curve shows',
+    cardsOverTime: 'Cards over time',
+    inTotal: 'In total',
+    cardsCountFrom: 'Every card counts from the day it was added.',
     others: (count: number) => `${formatCount(count)} others`,
 
     name: 'Name',
@@ -183,9 +187,13 @@ export const t = defineMessages({
     firstCollection: 'Deine erste Kollektion',
     firstCollectionHint:
       'Für einen Ordner, eine Box oder was du willst. Leg sie an und scanne deine Karten, oder importiere sie aus einer anderen App.',
-    valueOverTime: 'Wertverlauf',
     sharesBy: 'Anteile nach',
     measure: { cards: 'Karten', value: 'Wert' },
+    overTime: 'Verlauf',
+    whatOverTime: 'Was die Kurve zeigt',
+    cardsOverTime: 'Anzahl Karten im Verlauf',
+    inTotal: 'Insgesamt',
+    cardsCountFrom: 'Jede Karte zählt ab dem Tag, an dem sie dazukam.',
     others: (count) => `${formatCount(count)} weitere`,
 
     name: 'Name',

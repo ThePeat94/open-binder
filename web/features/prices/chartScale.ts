@@ -1,11 +1,11 @@
 export type ChartPoint = { x: number; y: number }
 
-/** An axis covers at least this share of the highest price, so that a change of a few percent also looks small. */
+/** An axis covers at least this share of the highest value, so that a change of a few percent also looks small. */
 const MIN_SPAN = 0.4
-/** Prices that come this close to zero, compared to the highest one, get an axis that starts at zero. */
+/** Values that come this close to zero, compared to the highest one, get an axis that starts at zero. */
 const NEAR_ZERO = 0.25
 
-/** Round ticks in cents. The first and the last one are the ends of the axis. */
+/** Round ticks in cents or cards. The first and the last one are the ends of the axis. */
 export function valueTicks(lowest: number, highest: number): number[] {
   const span = Math.max(highest - lowest, highest * MIN_SPAN, 3)
   const center = (lowest + highest) / 2
