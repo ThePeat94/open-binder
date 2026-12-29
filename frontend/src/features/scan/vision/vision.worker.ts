@@ -1,4 +1,4 @@
-import type { Quad, Rectangle } from '../../../shared/scan/geometry.ts'
+import { moveCorners, type Quad, type Rectangle } from '../../../shared/scan/geometry.ts'
 import { brightnessOf, type Pixels } from '../../../shared/scan/hash.ts'
 import { cutCollectorLine, type LineStyle } from './collectorLine.ts'
 import { placeOf } from './place.ts'
@@ -38,7 +38,7 @@ function cutLine(corners: Quad, style: LineStyle): Pixels {
   const area = { x: left, y: top, width: Math.ceil(Math.max(...xs)) - left, height: Math.ceil(Math.max(...ys)) - top }
   const scale = Math.min(1, CARD_PIXELS / placeOf(corners).width)
   const card = draw(theLast(), area, Math.round(area.width * scale), Math.round(area.height * scale))
-  const moved = corners.map(({ x, y }) => ({ x: (x - left) * scale, y: (y - top) * scale })) as unknown as Quad
+  const moved = moveCorners(corners, ({ x, y }) => ({ x: (x - left) * scale, y: (y - top) * scale }))
   return cutCollectorLine(card, moved, style)
 }
 

@@ -1,4 +1,4 @@
-import { CARD_RATIO, type Point, type Quad, type Rectangle } from '../../../shared/scan/geometry.ts'
+import { CARD_RATIO, moveCorners, type Point, type Quad, type Rectangle } from '../../../shared/scan/geometry.ts'
 import { type Brightness, differentBits, formatHash, hashArtwork, parseHash } from '../../../shared/scan/hash.ts'
 import { findCrops } from './crops.ts'
 import { findPlaces, LARGEST_CARD } from './findPlaces.ts'
@@ -35,7 +35,7 @@ export function createSearch() {
 
     const toOverview = ({ x, y }: Point) => ({ x: (x - area.x) * scale, y: (y - area.y) * scale })
     const still = known.map(({ corners, hash, maxChange }) => {
-      const now = hashArtwork(overview, corners.map(toOverview) as unknown as Quad)
+      const now = hashArtwork(overview, moveCorners(corners, toOverview))
       return differentBits(now, parseHash(hash)) <= maxChange ? formatHash(now) : null
     })
     const visible = { ...toOverview(view), width: view.width * scale, height: view.height * scale }

@@ -59,6 +59,10 @@ export function quadOf(projection: Projection, { left, top, right, bottom }: Reg
   return [projection(left, top), projection(right, top), projection(right, bottom), projection(left, bottom)]
 }
 
+export function moveCorners([a, b, c, d]: Quad, move: (corner: Point, index: number) => Point): Quad {
+  return [move(a, 0), move(b, 1), move(c, 2), move(d, 3)]
+}
+
 /** Whether the point lies in the card, whichever way round its corners go. */
 export function contains(card: Quad, { x, y }: Point): boolean {
   const sides = card.map((corner, index) => {

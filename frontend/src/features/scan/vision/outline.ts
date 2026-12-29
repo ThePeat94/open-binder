@@ -1,6 +1,7 @@
 import {
   CARD_RATIO,
   type Matrix,
+  moveCorners,
   type Point,
   perspective,
   projectionOnto,
@@ -34,12 +35,12 @@ export function searchArea(place: Rectangle): Rectangle {
 /** From the search image back to the photo, to read small print in full resolution. */
 export function toPhoto(corners: Quad, area: Rectangle): Quad {
   const scale = area.width / SEARCH_WIDTH
-  return corners.map(({ x, y }) => ({ x: area.x + x * scale, y: area.y + y * scale })) as unknown as Quad
+  return moveCorners(corners, ({ x, y }) => ({ x: area.x + x * scale, y: area.y + y * scale }))
 }
 
 export function toSearchImage(corners: Quad, area: Rectangle): Quad {
   const scale = SEARCH_WIDTH / area.width
-  return corners.map(({ x, y }) => ({ x: (x - area.x) * scale, y: (y - area.y) * scale })) as unknown as Quad
+  return moveCorners(corners, ({ x, y }) => ({ x: (x - area.x) * scale, y: (y - area.y) * scale }))
 }
 
 const LINE_SAMPLES = 40
@@ -271,9 +272,9 @@ function improve(edges: Edges, card: Outline): Outline {
           [0, step],
           [0, -step],
         ] as const) {
-          const corners = best.corners.map((point, index) =>
+          const corners = moveCorners(best.corners, (point, index) =>
             moved.includes(index) ? { x: point.x + dx, y: point.y + dy } : point,
-          ) as unknown as Quad
+          )
           const score = rate(edges, corners)
           if (score > best.score) best = { corners, score }
         }
