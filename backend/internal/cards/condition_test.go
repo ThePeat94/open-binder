@@ -1,0 +1,145 @@
+package cards_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	bolt   = "Lightning Bolt"
+	limDul = "Lim-Dûl the Necromancer"
+	elf    = "Bloodbraid Elf"
+	ring   = "Sol Ring"
+	delver = "Delver of Secrets // Insectile Aberration"
+	goblin = "Goblin"
+)
+
+// find answers the values of a column for the printings that match.
+func find(t *testing.T, db store.DB, column, search string, isForPrints bool) []string {
+	t.Helper()
+	condition, args := cards.Condition(search, isForPrints)
+	rows, err := db.Query(t.Context(), "SELECT DISTINCT "+column+" FROM cards WHERE "+condition+" ORDER BY "+column, args)
+	if err != nil {
+		t.Fatalf("%q: %v", search, err)
+	}
+	values, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatalf("%q: %v", search, err)
+	}
+	return values
+}
+
+func TestCondition(t *testing.T) {
+	db := storetest.New(t)
+	cardtest.Insert(t, db, cardtest.Sample()...)
+	all := []string{elf, delver, bolt, limDul, ring}
+
+	for search, want := range map[string][]string{
+		"":                      all,
+		"lim dul":               {limDul},
+		"LIM-DÛL":               {limDul},
+		"bolt light":            {bolt},
+		`t:"wizard creature"`:   {delver, limDul},
+		"t:instant,artifact":    {bolt, ring},
+		"-t:creature,instant":   {ring},
+		"t:,":                   all,
+		`o:"any target"`:        {bolt},
+		"o:HASTE":               {elf},
+		"c:r":                   {elf, bolt},
+		"c>r":                   {elf},
+		"c=r":                   {bolt},
+		"c<rg":                  {bolt, ring},
+		"c<=r":                  {bolt, ring},
+		"c:u":                   {delver},
+		"c:c":                   {ring},
+		"id:gruul":              {elf, bolt, ring},
+		"mv>=4":                 {elf, limDul},
+		"mv>1 mv<7":             {elf},
+		"mv<1e999":              all,
+		"r:mythic":              {limDul},
+		"r:m,u -c:g":            {delver, bolt, limDul, ring},
+		"s:isd":                 {delver},
+		"s:bloomburrow":         {ring},
+		"s=BLC":                 {ring},
+		"s=bloomburrow":         {},
+		"f:vintage":             {ring},
+		"f:legacy":              {delver, bolt},
+		"-t:creature":           {bolt, ring},
+		"goblin":                {},
+		"goblin include:extras": {goblin},
+		"-include:extras c:r":   {elf, goblin, bolt},
+		"bolt c:pink":           {bolt},
+		"100%":                  {},
+		"o:%":                   {},
+		`o:\`:                   {},
+		"o:\x00":                {},
+		"o:\xff":                {},
+		"-o:_":                  all,
+		"t:artifact,creature t:\"legendary creature\"": {limDul},
+	} {
+		if names := find(t, db, "name", search, false); !slices.Equal(names, want) {
+			t.Errorf("%q: got %q, want %q", search, names, want)
+		}
+	}
+}
+
+func TestConditionForEachFormat(t *testing.T) {
+	db := storetest.New(t)
+	for _, format := range cards.Formats {
+		cardtest.Insert(t, db, cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.Legalities = format, cardtest.Legal(format)
+		}))
+	}
+	for _, format := range cards.Formats {
+		expect(t, format, find(t, db, "name", "f:"+format, false), []string{format})
+	}
+}
+
+func TestConditionForOwnData(t *testing.T) {
+	db := storetest.New(t)
+	sample := cardtest.Sample()
+	cardtest.Insert(t, db, sample...)
+	alpha, dul := sample[0], sample[2]
+	change(t, db, "INSERT INTO collections (id, name) VALUES (1, 'Trade 100%')")
+	change(t, db, `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity)
+		VALUES (1, $1, 'nonfoil', 'en', 'good', 3), (0, $2, 'foil', 'en', 'good', 1)`, alpha.ID, dul.ID)
+	change(t, db, "INSERT INTO tags (id, name) VALUES (1, 'Ärger 1')")
+	change(t, db, "INSERT INTO card_tags (oracle_id, tag_id) VALUES ($1, 1)", alpha.OracleID)
+
+	for _, test := range []struct {
+		search      string
+		isForPrints bool
+		want        []string
+	}{
+		{"is:owned", false, []string{"clu", "lea", "tsp"}},
+		{"is:owned", true, []string{"lea", "tsp"}},
+		{"-is:owned", false, []string{"arb", "blc", "isd"}},
+		{"-is:owned", true, []string{"arb", "blc", "clu", "isd"}},
+		{"owned:3", true, []string{"lea"}},
+		{"owned>1", false, []string{"clu", "lea"}},
+		{"owned=0", false, []string{"arb", "blc", "isd"}},
+		{"owned<3", true, []string{"arb", "blc", "clu", "isd", "tsp"}},
+		{"owned<=1 owned>=1", false, []string{"tsp"}},
+		{"owned>=2.5", true, []string{"lea"}},
+		{`tag:"Ärger 1"`, false, []string{"clu", "lea"}},
+		{`tag:"ÄRGER 1"`, false, []string{"clu", "lea"}},
+		{"tag:Ärger", false, []string{}},
+		{"in:trade", false, []string{"lea"}},
+		{"in:100%", false, []string{"lea"}},
+		{"in=trade", false, []string{}},
+		{`in="trade 100%"`, false, []string{"lea"}},
+		{"in:unsorted", false, []string{"tsp"}},
+		{`in:"ohne kollektion"`, false, []string{"tsp"}},
+		{"-in:trade -in:unsorted", false, []string{"arb", "blc", "clu", "isd"}},
+	} {
+		if got := find(t, db, "set_code", test.search, test.isForPrints); !slices.Equal(got, test.want) {
+			t.Errorf("%q for prints %t: got %q, want %q", test.search, test.isForPrints, got, test.want)
+		}
+	}
+}
