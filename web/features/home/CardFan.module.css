@@ -11,6 +11,11 @@
     top: 30px;
     right: 0;
     width: 104px;
+
+    /* The words need the room. */
+    &[data-blank] {
+      display: none;
+    }
   }
 }
 
@@ -44,4 +49,13 @@
   from {
     transform: none;
   }
+}
+
+.blank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 488 / 680;
+  border: 7px solid #14110f;
+  border-radius: 4.75% / 3.4%;
+  font-size: 68px;
 }

@@ -18,6 +18,29 @@
   }
 }
 
+/* Four tiles in one row or two, never three and one. */
+.page > section {
+  container-type: inline-size;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    min-width: 0;
+  }
+
+  @container (min-width: 720px) {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+}
+
 /* One row that moves sideways. */
 .latest > ul {
   display: flex;

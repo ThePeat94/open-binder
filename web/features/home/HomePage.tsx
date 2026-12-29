@@ -11,7 +11,6 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import { InstallHint } from '../../components/InstallHint.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { Logo } from '../../components/Logo.tsx'
-import tiles from '../../components/tiles.module.css'
 import { useIsWide } from '../../useIsWide.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CollectionTile } from '../collections/CollectionTile.tsx'
@@ -88,7 +87,7 @@ export function HomePage() {
 
         <Shelf title={t.collections} more={{ to: '/collections', label: t.allCollections }}>
           {shownCollections.length ? (
-            <ul className={tiles.tiles}>
+            <ul className={classes.tiles}>
               {shownCollections.slice(0, TILES).map((collection) => (
                 <li key={collection.id}>
                   <CollectionTile collection={collection} />
@@ -103,7 +102,7 @@ export function HomePage() {
         {shownDecks && (
           <Shelf title={t.decks} more={{ to: '/decks', label: t.allDecks }}>
             {shownDecks.length ? (
-              <ul className={tiles.tiles}>
+              <ul className={classes.tiles}>
                 {shownDecks.slice(0, TILES).map((deck) => (
                   <li key={deck.id}>
                     <DeckTile deck={deck} />
