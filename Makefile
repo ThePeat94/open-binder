@@ -17,7 +17,7 @@ phone: ## Start the app and open it for the phone on your Wi-Fi
 
 ##@ On the server
 
-deploy: ## Bring the current version to the server
+deploy: backup ## Save the collection, then bring the current version to the server
 	@npm run -s server update
 
 backup: ## Save the collection from the server to data/backups/

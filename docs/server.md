@@ -42,9 +42,9 @@ From now on, the collection on the server is the one that counts. Changes on you
 The server gets the version that is on your computer. To bring that one up to date first, run `git pull` and `npm ci`.
 
 The short forms are `make deploy`, `make backup`, `make restore file=…` and `make link`. `make` alone lists all
-commands.
+commands. `make deploy` saves the collection first. If that fails, the server stays as it is.
 
-Backups do not happen by themselves. The automatic backups of your provider are a good addition.
+Other backups do not happen by themselves. The automatic backups of your provider are a good addition.
 
 **Has the link fallen into the wrong hands?** Run this on the server. It disconnects every device, and
 `npm run server link` shows the new link:
