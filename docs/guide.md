@@ -14,6 +14,10 @@ the server fetches new card data once a day while it is running, and records the
 
 All commands also have a short form with `make`, for example `make phone`. `make` alone lists them.
 
+The start page shows how many cards you have and what they are worth, your collections and decks, the cards you added
+last and the biggest price changes. What you pin is always first there, and on a wide screen it is in the bar on the
+left on every page. The **Settings** hold the language, the light or dark design, and when the card data was updated.
+
 ## On the phone
 
 ```sh
@@ -26,8 +30,8 @@ this website”).
 
 ### Install as an app
 
-On the phone, tap **Install** at the top. Or go to **Cards**, open the filters and tap **Install as an app** at the very
-bottom. The page shows the steps for your device:
+On the phone, tap **Install** on the start page or in the settings (the gear at the top right). The page shows the steps
+for your device:
 
 1. Download the certificate once and trust it in the settings of the phone. Without this, Android does not allow the
    installation. The warning in the browser then disappears too.
@@ -44,7 +48,7 @@ delete this folder, all devices have to connect again and trust the new certific
    that, only the pictures of new cards are added. You can start scanning while it is still running, because the newest
    cards come first.
 2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
-   the camera. Choosing a photo still works.
+   the camera. Choosing photos still works, also several at once with one card in each. On a computer you can drop them on the page.
 3. Set the language and condition with the gear icon, and Normal or Foil below the frame.
 4. Hold a card in the frame. If its size does not fit, adjust the zoom with −/+ or two fingers. This helps most when the
    phone is mounted in a holder.
