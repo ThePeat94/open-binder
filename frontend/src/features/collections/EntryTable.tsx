@@ -1,6 +1,6 @@
 import { Table, UnstyledButton } from '@mantine/core'
 import { type MouseEvent, memo } from 'react'
-import { useRemoveCopies, useUpdateEntry } from '../../api/entries.ts'
+import { useSetQuantity } from '../../api/entries.ts'
 import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
@@ -29,11 +29,7 @@ type Props = {
 
 export function EntryTable({ groups, sort, showCollection, selectedId, onSelect, selection }: Props) {
   const { copies, toggle, hold } = selection
-  const update = useUpdateEntry()
-  const remove = useRemoveCopies(() => {})
-  const onChange = useStable((entry: ListedEntry, quantity: number) =>
-    quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity }),
-  )
+  const onChange = useStable(useSetQuantity())
   const onPress = useStable((entry: ListedEntry, event: MouseEvent) =>
     copies ? toggle(keyOf(entry), event.shiftKey) : onSelect(entry.cardId),
   )

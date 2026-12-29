@@ -59,19 +59,7 @@ export function useScanResults() {
   }
   const dropRows = (gone: SessionRow[]) => changeRows((all) => withoutRows(all, gone))
   const returnRows = (gone: SessionRow[]) => changeRows((all) => withRows(all, gone))
-  const addToCollection = useAddCopies<{ to: Collection; rows: SessionRow[] }>(
-    ({ to, rows }) =>
-      rows.map(({ card, finish, language, condition, quantity }) => ({
-        cardId: card.id,
-        collectionId: to.id,
-        finish,
-        language,
-        condition,
-        quantity,
-      })),
-    ({ rows }) => dropRows(rows),
-    ({ rows }) => returnRows(rows),
-  )
+  const addCopies = useAddCopies()
 
   const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
     improveGuess(
@@ -132,8 +120,19 @@ export function useScanResults() {
     /** `quantity` is the number of copies that are this printing. */
     choosePrinting: ({ id }: SessionRow, card: ScannedCard, quantity: number) =>
       changeRows((all) => withPrinting(all, id, card, quantity)),
-    addTo: (to: Collection) => addToCollection.mutate({ to, rows: settleRows() }),
-    isAdding: addToCollection.isPending,
+    addTo(to: Collection) {
+      const all = settleRows()
+      const copies = all.map(({ card, finish, language, condition, quantity }) => ({
+        cardId: card.id,
+        collectionId: to.id,
+        finish,
+        language,
+        condition,
+        quantity,
+      }))
+      addCopies.mutate({ to, copies, onAdded: () => dropRows(all), onUndone: () => returnRows(all) })
+    },
+    isAdding: addCopies.isPending,
     discard() {
       const all = settleRows()
       dropRows(all)

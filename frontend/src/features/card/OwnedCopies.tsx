@@ -1,6 +1,6 @@
 import { Button, Text, Title } from '@mantine/core'
 import { IconChevronDown, IconPlus } from '@tabler/icons-react'
-import { useRemoveCopies, useUpdateEntry } from '../../api/entries.ts'
+import { useSetQuantity } from '../../api/entries.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatCount, fullName, printingCode } from '../../format.ts'
@@ -64,8 +64,7 @@ export function OwnedCopies({ card, variant }: Props) {
 type RowProps = { entry: Entry; card: CardDetail; color: CollectionColor }
 
 function EntryRow({ entry, card, color }: RowProps) {
-  const update = useUpdateEntry()
-  const remove = useRemoveCopies(() => {})
+  const setQuantity = useSetQuantity()
   const printing = card.printings.find(({ id }) => id === entry.cardId)
   return (
     <li>
@@ -80,7 +79,7 @@ function EntryRow({ entry, card, color }: RowProps) {
       <QuantityStepper
         value={entry.quantity}
         label={fullName(card)}
-        onChange={(quantity) => (quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity }))}
+        onChange={(quantity) => setQuantity(entry, quantity)}
       />
       <EditCopies entry={entry} finishes={printing?.finishes ?? []} />
     </li>

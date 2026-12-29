@@ -69,6 +69,14 @@ export function useAddEntry() {
 export const useUpdateEntry = () =>
   useChange(({ id, ...patch }: EntryPatch & { id: number }) => send<Entry | null>('PATCH', `/api/entries/${id}`, patch))
 
+/** An entry with no copies left is removed, and the message offers to bring it back. */
+export function useSetQuantity() {
+  const update = useUpdateEntry()
+  const remove = useRemoveCopies()
+  return (entry: Entry, quantity: number) =>
+    quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity })
+}
+
 /** Finds everything that matches a search, also what the page has not loaded yet. */
 export const useFindCopies = (onFound: (copies: Copy[]) => void) =>
   useMutation({
@@ -82,39 +90,37 @@ export const countCards = (copies: Pick<Copy, 'quantity'>[]) => copies.reduce((s
 /** Another device was faster. */
 const showEntryGone = () => void notifications.show({ message: textOf({ id: 'entryGone' }) })
 
-export function useRemoveCopies(onRemoved: () => void) {
+export function useRemoveCopies(onRemoved?: () => void) {
   const restore = useChange((copies: DatedCopy[]) => send('POST', '/api/entries/restore', { copies }))
   return useChange(
     (copies: Copy[]) => send<DatedCopy[]>('POST', '/api/entries/remove', { copies }),
     (removed) => {
-      onRemoved()
+      onRemoved?.()
       if (!removed.length) return showEntryGone()
       showUndoWithRetry(t.removed(formatCards(countCards(removed))), () => restore.mutateAsync(removed))
     },
   )
 }
 
-type MoveInput = { to: Collection }
+type Addition = { to: Collection; copies: Copy[]; onAdded: () => void; onUndone: () => void }
 
 /** Adds copies that were in no collection before. The message offers to take exactly these out again. */
-export function useAddCopies<Input extends MoveInput>(
-  toCopies: (input: Input) => Copy[],
-  onAdded: (input: Input) => void,
-  onUndone: (input: Input) => void,
-) {
+export function useAddCopies() {
   const undo = useChange(
-    (input: Input) => send('POST', '/api/entries/remove', { copies: toCopies(input) }),
-    (_removed, input) => onUndone(input),
+    ({ copies }: Addition) => send('POST', '/api/entries/remove', { copies }),
+    (_removed, { onUndone }) => onUndone(),
   )
   return useChange(
-    (input: Input) => send('POST', '/api/entries/add', { copies: toCopies(input) }),
-    (_result, input) => {
-      onAdded(input)
-      const cards = formatCards(countCards(toCopies(input)))
-      showUndo(t.addedTo(cards, input.to.name), () => undo.mutate(input), LONG_VISIBLE_MS)
+    ({ copies }: Addition) => send('POST', '/api/entries/add', { copies }),
+    (_added, addition) => {
+      addition.onAdded()
+      const cards = formatCards(countCards(addition.copies))
+      showUndo(t.addedTo(cards, addition.to.name), () => undo.mutate(addition), LONG_VISIBLE_MS)
     },
   )
 }
+
+type MoveInput = { to: Collection }
 
 const moveCopies = (moves: Move[]) => send<Move[]>('POST', '/api/entries/move', { moves })
 
