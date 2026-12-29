@@ -4,7 +4,7 @@ import { decide, type FoundCard, isIdentified } from './decide.ts'
 import { newId } from './newId.ts'
 import { createReadingQueue } from './readingQueue.ts'
 import type { Senses } from './senses.ts'
-import { bestOf, type Recognition, recognize } from './sightings.ts'
+import { bestOf, type Recognition, recognize, sortSightings } from './sightings.ts'
 import { createTracker, type TrackedCard } from './vision/tracker.ts'
 
 export type Question = { id: number; candidates: ScanCandidate[]; texts: string[] }
@@ -154,15 +154,10 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
       searched = look.share + (look.hasChanged ? 0 : searched)
 
       const recognized = await recognize(look.found, senses.match)
-      const isKnown = ({ card }: Recognition) => tracker.cards.some((known) => known.card === card)
-      const wasSure = ({ card }: Recognition) => tracker.unconfirmed.some((last) => last.card === card)
-      const isSure = (sighting: Recognition) => sighting.confidence === 'sure' || wasSure(sighting)
-      const unclear = recognized.filter((sighting) => !isSure(sighting) && isKnown(sighting))
-      const seen = recognized.filter(isSure)
-      const doubtful = recognized.filter((sighting) => !isSure(sighting) && !isKnown(sighting))
+      const { sure, unclear, doubtful } = sortSightings(recognized, tracker.cards, tracker.unconfirmed)
       /** While nothing moves, it is enough to look where the last card was. */
       const share = look.hasChanged ? look.share : 1
-      const added = tracker.see({ seen, unclear, still: look.still, share }, time)
+      const added = tracker.see({ seen: sure, unclear, still: look.still, share }, time)
       show(time)
       for (const card of added) await report(card)
       for (const doubt of doubts.see({ seen: doubtful, share: look.share }, time)) await ask(doubt)

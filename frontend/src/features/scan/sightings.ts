@@ -29,4 +29,21 @@ export async function recognize(found: View[][], match: Senses['match']): Promis
   return cards
 }
 
+/** `unconfirmed` are the cards of the last image that need a second one, which may be less sure about them. */
+export function sortSightings(
+  sightings: Recognition[],
+  counted: readonly Sighting[],
+  unconfirmed: readonly Sighting[],
+): { sure: Recognition[]; unclear: Recognition[]; doubtful: Recognition[] } {
+  const isAmong = (cards: readonly Sighting[], { card }: Sighting) => cards.some((other) => other.card === card)
+  const sure = sightings.filter((one) => one.confidence === 'sure' || isAmong(unconfirmed, one))
+  const others = sightings.filter((one) => !sure.includes(one))
+  return {
+    sure,
+    /** Enough to know that a counted card is still there. */
+    unclear: others.filter((one) => isAmong(counted, one)),
+    doubtful: others.filter((one) => !isAmong(counted, one)),
+  }
+}
+
 export const bestOf = ({ candidates }: Recognition) => candidates[0] as ScanCandidate
