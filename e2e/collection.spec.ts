@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { addEntry } from '../server/collections.ts'
 import { importList } from '../server/listImport.ts'
+import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
@@ -55,6 +56,24 @@ test('opens a collection as pictures and keeps the table once it is chosen', asy
   await page.getByRole('button', { name: 'Show as pictures' }).click()
   await expect(page).toHaveURL(/\/collections\/all$/)
   await expect(page.getByRole('table')).toBeHidden()
+})
+
+test('stays at the same card in a long collection when it opens and closes', async ({ page, db }) => {
+  const cards = Array.from({ length: 60 }, (_, index) => scryfallCard({ name: `Card ${index}` }))
+  insertCards(db, cards)
+  for (const { id } of cards) addEntry(db, newEntrySchema.parse({ cardId: id }))
+  addEntry(db, newEntrySchema.parse({ cardId: cards[20]?.id, finish: 'foil' }))
+
+  for (const view of ['', '&view=table']) {
+    await page.goto(`/collections/0?sort=name${view}`)
+    const card = page.locator('[data-card]', { hasText: 'Card 20' }).last()
+    await card.click()
+    await expect(panel(page)).toBeVisible()
+    await expect(card).toBeInViewport({ ratio: 1 })
+    await panel(page).getByRole('button', { name: 'Close' }).click()
+    await expect(panel(page)).toBeHidden()
+    await expect(card).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {

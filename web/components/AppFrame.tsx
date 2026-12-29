@@ -66,6 +66,7 @@ export function AppFrame({ header, filters, filtersActive = false, showResults, 
       aside={{ width: 380, breakpoint: 'md', collapsed: { mobile: !aside, desktop: !aside } }}
       footer={isFullScreen ? undefined : { height: { base: 60, md: 32 } }}
       padding={isFullScreen ? 0 : 'md'}
+      transitionDuration={isWide ? 0 : undefined}
       classNames={{
         header: classes.header,
         navbar: classes.navbar,

@@ -58,6 +58,11 @@ code {
   background: light-dark(#e9e6f3, #181624);
 }
 
+/* The bars at the top and bottom lie above the page. */
+[data-card] {
+  scroll-margin: calc(var(--app-shell-header-offset, 0px) + 12px) 0 calc(var(--app-shell-footer-offset, 0px) + 12px);
+}
+
 @media (pointer: coarse) {
   .mantine-ActionIcon-root,
   .mantine-Button-root,
