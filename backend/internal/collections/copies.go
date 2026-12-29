@@ -52,6 +52,14 @@ func inCollection(copies []DatedCopy, id int) []DatedCopy {
 	return changed
 }
 
+func withoutDates(copies []DatedCopy) []Copy {
+	plain := make([]Copy, len(copies))
+	for index, copy := range copies {
+		plain[index] = copy.Copy
+	}
+	return plain
+}
+
 // ListCopies answers everything that matches a search, for changing it all at once.
 func ListCopies(ctx context.Context, db store.DB, collection *int, search string) ([]Copy, error) {
 	condition, args := entryCondition(collection, search)
@@ -122,10 +130,7 @@ func RestoreCopies(ctx context.Context, db store.DB, copies []DatedCopy) error {
 }
 
 func putCopies(ctx context.Context, tx pgx.Tx, copies []DatedCopy) error {
-	touched := make([]Copy, len(copies))
-	for index, copy := range copies {
-		touched[index] = copy.Copy
-	}
+	touched := withoutDates(copies)
 	stock, err := readStock(ctx, tx, touched)
 	if err != nil {
 		return err

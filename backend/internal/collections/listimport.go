@@ -83,7 +83,10 @@ func PreviewList(ctx context.Context, db store.DB, input ListInput) (*ListPrevie
 	if err != nil {
 		return nil, err
 	}
-	missing, redated := plan.compare()
+	missing, redated, err := plan.compare(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	for _, copy := range plan.copies {
 		plan.preview.Cards += copy.Quantity
 	}
@@ -98,32 +101,21 @@ func PreviewList(ctx context.Context, db store.DB, input ListInput) (*ListPrevie
 }
 
 func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult, error) {
-	result := &ListResult{Copies: []DatedCopy{}, Redated: []Redated{}, Created: []int{}}
+	result := &ListResult{Copies: []DatedCopy{}, Redated: []Redated{}}
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		plan, err := planImport(ctx, tx, input)
 		if err != nil {
 			return err
 		}
 		if input.OnlyMissing {
-			result.Copies, result.Redated = plan.compare()
+			if result.Copies, result.Redated, err = plan.compare(ctx, tx); err != nil {
+				return err
+			}
 		} else {
 			result.Copies = append(result.Copies, plan.copies...)
 		}
-		created := map[int]int{}
-		for index, copy := range result.Copies {
-			name, isNew := plan.newNames[copy.CollectionID]
-			if !isNew {
-				continue
-			}
-			id, exists := created[copy.CollectionID]
-			if !exists {
-				if id, err = create(ctx, tx, name, ""); err != nil {
-					return err
-				}
-				created[copy.CollectionID] = id
-				result.Created = append(result.Created, id)
-			}
-			result.Copies[index].CollectionID = id
+		if result.Created, err = plan.createCollections(ctx, tx, result.Copies); err != nil {
+			return err
 		}
 		touched := result.touched()
 		stock, err := readStock(ctx, tx, touched)
@@ -146,10 +138,7 @@ func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult,
 }
 
 func (r *ListResult) touched() []Copy {
-	var touched []Copy
-	for _, copy := range r.Copies {
-		touched = append(touched, copy.Copy)
-	}
+	touched := withoutDates(r.Copies)
 	for _, copy := range r.Redated {
 		touched = append(touched, copy.Copy)
 	}
@@ -185,7 +174,6 @@ type importPlan struct {
 	copies []DatedCopy
 	// newNames are those of collections that do not exist yet. Until then they have negative IDs.
 	newNames map[int]string
-	stock    *stock
 }
 
 func planImport(ctx context.Context, db store.DB, input ListInput) (*importPlan, error) {
@@ -314,8 +302,7 @@ func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to 
 	}
 
 	now := time.Now().Truncate(time.Millisecond)
-	touched := make([]Copy, len(rows))
-	for index, row := range rows {
+	for _, row := range rows {
 		copy := row.copy
 		switch {
 		case to == nil:
@@ -328,20 +315,22 @@ func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to 
 		if row.addedAt.IsZero() {
 			row.addedAt = now
 		}
-		touched[index] = copy
 		p.copies = append(p.copies, DatedCopy{copy, Time{row.addedAt}})
 	}
 	slices.SortStableFunc(p.copies, func(a, b DatedCopy) int { return a.AddedAt.Compare(b.AddedAt.Time) })
-	p.stock, err = readStock(ctx, db, touched)
-	return err
+	return nil
 }
 
 // compare answers the copies that are not where they would go yet, and those that are there with a later date. If only
-// some copies of a card are there, they are the ones that were added first. It can only be used once.
-func (p *importPlan) compare() ([]DatedCopy, []Redated) {
+// some copies of a card are there, they are the ones that were added first.
+func (p *importPlan) compare(ctx context.Context, db store.DB) ([]DatedCopy, []Redated, error) {
+	stock, err := readStock(ctx, db, withoutDates(p.copies))
+	if err != nil {
+		return nil, nil, err
+	}
 	missing, redated := []DatedCopy{}, []Redated{}
 	for _, copy := range p.copies {
-		present, _ := p.stock.take(copy.Copy)
+		present, _ := stock.take(copy.Copy)
 		if present.Quantity > 0 && copy.AddedAt.Before(present.AddedAt.Time) {
 			earlier := copy
 			earlier.Quantity = present.Quantity
@@ -351,7 +340,30 @@ func (p *importPlan) compare() ([]DatedCopy, []Redated) {
 			missing = append(missing, copy)
 		}
 	}
-	return missing, redated
+	return missing, redated, nil
+}
+
+// createCollections creates the ones that do not exist yet and gives their IDs to the copies.
+func (p *importPlan) createCollections(ctx context.Context, tx pgx.Tx, copies []DatedCopy) ([]int, error) {
+	created := []int{}
+	newIDs := map[int]int{}
+	for index, copy := range copies {
+		name, isNew := p.newNames[copy.CollectionID]
+		if !isNew {
+			continue
+		}
+		id, exists := newIDs[copy.CollectionID]
+		if !exists {
+			var err error
+			if id, err = create(ctx, tx, name, ""); err != nil {
+				return nil, err
+			}
+			newIDs[copy.CollectionID] = id
+			created = append(created, id)
+		}
+		copies[index].CollectionID = id
+	}
+	return created, nil
 }
 
 // shorten counts like JavaScript does.
