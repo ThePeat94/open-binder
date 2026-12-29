@@ -1,0 +1,36 @@
+CREATE TABLE cards (
+  id TEXT PRIMARY KEY,
+  oracle_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  search_name TEXT NOT NULL,
+  is_extra INTEGER NOT NULL,
+  set_code TEXT NOT NULL,
+  set_name TEXT NOT NULL,
+  collector_number TEXT NOT NULL,
+  released_at TEXT NOT NULL,
+  rarity TEXT NOT NULL,
+  mana_cost TEXT NOT NULL,
+  cmc REAL NOT NULL,
+  type_line TEXT NOT NULL,
+  oracle_text TEXT NOT NULL,
+  colors INTEGER NOT NULL,
+  color_identity INTEGER NOT NULL,
+  power TEXT,
+  toughness TEXT,
+  loyalty TEXT,
+  artist TEXT,
+  finishes TEXT NOT NULL,
+  legalities TEXT NOT NULL,
+  image_grid TEXT,
+  image_front TEXT,
+  image_back TEXT,
+  eur REAL,
+  eur_foil REAL,
+  eur_etched REAL,
+  scryfall_url TEXT,
+  cardmarket_url TEXT,
+  preference TEXT NOT NULL
+);
+CREATE INDEX cards_oracle ON cards (oracle_id);
+CREATE INDEX cards_set ON cards (set_code);
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
