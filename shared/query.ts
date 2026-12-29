@@ -109,7 +109,7 @@ const COLOR_NAMES: Record<string, string> = {
 
 const RARITY_LETTERS: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' }
 
-const TERM = /(-?)(?:([a-z]+)(<=|>=|[:=<>]))?("[^"]*"?|[^\s"]+)/gi
+const TERM = /(-?)(?:([a-z]+)(<=|>=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s"]+)/gi
 
 export function parseQuery(query: string): Term[] {
   return [...query.matchAll(TERM)].map((match) => {
@@ -119,7 +119,7 @@ export function parseQuery(query: string): Term[] {
     const term: Term = {
       kind,
       operator: (operator as Operator | undefined) ?? ':',
-      value: raw.replaceAll('"', ''),
+      value: raw.startsWith('"') ? raw.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1') : raw,
       negated: minus === '-',
       start,
       end: start + whole.length,
@@ -186,7 +186,8 @@ export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): strin
       rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
   }
   const added = terms.map(({ operator = ':', value, negated }) => {
-    return `${negated ? '-' : ''}${SHORT_KEY[kind]}${operator}${/\s/.test(value) ? `"${value}"` : value}`
+    const quoted = /[\s"]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value
+    return `${negated ? '-' : ''}${SHORT_KEY[kind]}${operator}${quoted}`
   })
   return [rest.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
 }

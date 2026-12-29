@@ -64,6 +64,11 @@ describe('setTerms', () => {
     expect(setTerms('t:elf bolt', 'type', [])).toBe('bolt')
     expect(setTerms('', 'set', [{ value: 'Time Spiral' }])).toBe('s:"Time Spiral"')
   })
+
+  it.each(['5"', 'the "good" box', 'back\\slash "x"', '"'])('reads %s again as it was', (value) => {
+    const query = `${setTerms('', 'tag', [{ value }])} bolt`
+    expect(brief(query)).toEqual([`tag:${value}`, 'name:bolt'])
+  })
 })
 
 describe('findTerms', () => {
