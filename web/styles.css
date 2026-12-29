@@ -6,7 +6,7 @@
   --line: light-dark(#dcdfdb, #2f3435);
   --ink: light-dark(#191d1c, #f2f1ed);
   --muted: light-dark(#5a6260, #a2a7a5);
-  --accent: light-dark(#0b7d6f, #45c9b6);
+  --accent: light-dark(#0a7669, #45c9b6);
 
   --heading-font: "Gabarito Variable", system-ui, sans-serif;
 
@@ -42,7 +42,7 @@
   --tint-green: light-dark(#4b7f22, #8abb4e);
   --tint-violet: light-dark(#6b4aa8, #a78bd8);
   --tint-pink: light-dark(#ae4b9f, #dc86cd);
-  --tint-gray: light-dark(#858d89, #7b8380);
+  --tint-gray: light-dark(#7a827e, #7b8380);
   --tint-rest: light-dark(#3c4543, #cdd2ce);
 }
 

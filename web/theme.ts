@@ -8,7 +8,7 @@ const teal: MantineColorsTuple = [
   '#45c9b6',
   '#25ab99',
   '#12907f',
-  '#0b7d6f',
+  '#0a7669',
   '#086257',
   '#06463f',
 ]
