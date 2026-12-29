@@ -197,6 +197,38 @@ test('keeps the selection when the server does not answer', async ({ page, app }
   await isSelected(page, '2 cards')
 })
 
+test('offers to bring cards back again when that did not work', async ({ page, app }) => {
+  const binder = await app.createCollection('Binder')
+  const before = await app.addLongAgo([['Sol Ring', { quantity: 2, collectionId: binder }]])
+  await page.route('**/restore', (route) => route.abort())
+  const bringBack = async () => {
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText(/The server does not answer/)).toBeVisible()
+    await page.unroute('**/restore')
+    await page.getByRole('button', { name: 'Undo' }).click()
+  }
+
+  await page.goto('/collections/all')
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await mark(page, /Sol Ring/).click()
+  await bar(page).getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText('Removed 2 cards')).toBeVisible()
+  await bringBack()
+  await expect(card(page, /2× Sol Ring/)).toBeVisible()
+  expect(await app.copies()).toEqual(before.map(({ addedAt, ...copy }) => copy))
+
+  await page.route('**/restore', (route) => route.abort())
+  await page.goto(`/collections/${binder}`)
+  await page.getByRole('button', { name: 'Actions for “Binder”' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('radio', { name: 'Delete the cards too' }).click()
+  await page.getByRole('button', { name: 'Delete collection' }).click()
+  await expect(page.getByText('Deleted “Binder”')).toBeVisible()
+  await bringBack()
+  await expect(page.getByRole('link', { name: /Binder .*cards?/ })).toBeVisible()
+  expect(await app.removeAll()).toEqual(before)
+})
+
 test('moves cards to another collection and back', async ({ page, app }) => {
   const binder = await app.createCollection('Binder')
   const before = await app.addLongAgo([
