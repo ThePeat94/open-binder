@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Checkbox, createTheme, Kbd, type MantineColorsTuple, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Checkbox, createTheme, Kbd, type MantineColorsTuple, Modal, Tooltip } from '@mantine/core'
 
 const teal: MantineColorsTuple = [
   '#e2f7f3',
@@ -61,6 +61,11 @@ export const theme = createTheme({
       vars: () => ({ root: { '--checkbox-icon-color': 'var(--mantine-primary-color-contrast)' } }),
     }),
     ActionIcon: ActionIcon.extend({ defaultProps: { variant: 'subtle', color: 'gray', size: 'lg' } }),
+    Modal: Modal.extend({
+      styles: {
+        title: { fontFamily: 'var(--heading-font)', fontWeight: 700, fontSize: 'var(--mantine-font-size-xl)' },
+      },
+    }),
     Kbd: Kbd.extend({ defaultProps: { size: 'xs' } }),
     Tooltip: Tooltip.extend({ defaultProps: { openDelay: 400, withArrow: true } }),
   },
