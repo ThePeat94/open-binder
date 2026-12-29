@@ -3,11 +3,7 @@ package scan
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,11 +16,7 @@ import (
 )
 
 const (
-	parallelDownloads = 8
 	saveEvery         = 100
-	attempts          = 3
-	downloadTimeout   = 15 * time.Second
-	maxFile           = 5 << 20
 	maxFailuresInARow = 24
 	startedKey        = "artworks_started"
 )
@@ -126,23 +118,6 @@ func (a *Artworks) Resume(ctx context.Context) error {
 	return nil
 }
 
-// Match finds the cards for hashes of the same photo with slightly different corners.
-func (a *Artworks) Match(ctx context.Context, hashes []string) (any, error) {
-	parsed := make([]Hash, len(hashes))
-	for number, text := range hashes {
-		hash, err := ParseHash(text)
-		if err != nil {
-			return nil, apperr.InvalidInput()
-		}
-		parsed[number] = hash
-	}
-	index, err := a.loadIndex(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return findCards(ctx, a.db, index.nearest(parsed, maxDistance, nearestArtworks))
-}
-
 func (a *Artworks) run(ctx context.Context) *apperr.Message {
 	err := a.loadPictures(ctx)
 	a.mu.Lock()
@@ -152,17 +127,6 @@ func (a *Artworks) run(ctx context.Context) *apperr.Message {
 		return nil
 	}
 	return a.scryfall.Describe(err)
-}
-
-type pendingArtwork struct {
-	Artwork
-	URL string `db:"image_thumb"`
-}
-
-type hashedArtwork struct {
-	Artwork
-	hash Hash
-	err  error
 }
 
 func (a *Artworks) loadPictures(ctx context.Context) error {
@@ -234,134 +198,6 @@ func (a *Artworks) prepare(ctx context.Context) ([]pendingArtwork, error) {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByName[pendingArtwork])
-}
-
-// hashAll loads several pictures at the same time. The channel closes when all were tried or ctx has ended.
-func (a *Artworks) hashAll(ctx context.Context, pending []pendingArtwork) <-chan hashedArtwork {
-	queue, hashed := make(chan pendingArtwork), make(chan hashedArtwork)
-	go func() {
-		defer close(queue)
-		for _, artwork := range pending {
-			select {
-			case queue <- artwork:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
-	var workers sync.WaitGroup
-	for range parallelDownloads {
-		workers.Go(func() {
-			for artwork := range queue {
-				hash, err := a.hash(ctx, artwork.URL)
-				hashed <- hashedArtwork{artwork.Artwork, hash, err}
-			}
-		})
-	}
-	go func() {
-		workers.Wait()
-		close(hashed)
-	}()
-	return hashed
-}
-
-func (a *Artworks) hash(ctx context.Context, address string) (Hash, error) {
-	parsed, err := url.Parse(address)
-	if err != nil {
-		return Hash{}, err
-	}
-	if parsed.Scheme != "https" || !strings.HasSuffix(parsed.Hostname(), ".scryfall.io") {
-		return Hash{}, fmt.Errorf("unexpected address of a picture: %s", address)
-	}
-	for attempt := 1; ; attempt++ {
-		file, err := a.download(ctx, address)
-		if err == nil {
-			return hashPicture(file)
-		}
-		if !isTemporary(err) || attempt == attempts {
-			return Hash{}, err
-		}
-		select {
-		case <-ctx.Done():
-			return Hash{}, ctx.Err()
-		case <-time.After(a.retryDelay * time.Duration(attempt)):
-		}
-	}
-}
-
-func (a *Artworks) download(ctx context.Context, address string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, downloadTimeout)
-	defer cancel()
-	response, err := a.scryfall.Request(ctx, address)
-	if err != nil {
-		return nil, err
-	}
-	defer response.Body.Close()
-	return io.ReadAll(io.LimitReader(response.Body, maxFile))
-}
-
-func isTemporary(err error) bool {
-	known, ok := apperr.As(err)
-	if !ok {
-		return false
-	}
-	status, _ := known.Message.Params["status"].(int)
-	return status == http.StatusTooManyRequests || status >= http.StatusInternalServerError
-}
-
-func (a *Artworks) save(ctx context.Context, batch []hashedArtwork) error {
-	if len(batch) == 0 {
-		return nil
-	}
-	illustrations, looks := make([]string, len(batch)), make([]string, len(batch))
-	hashes := make([][]byte, len(batch))
-	for number, artwork := range batch {
-		illustrations[number], looks[number], hashes[number] = artwork.IllustrationID, artwork.Look, artwork.hash.bytes()
-	}
-	_, err := a.db.Exec(ctx, `
-		INSERT INTO artwork_hashes (illustration_id, look, hash) SELECT * FROM unnest($1::text[], $2::text[], $3::bytea[])
-		ON CONFLICT (illustration_id, look) DO UPDATE SET hash = excluded.hash`, illustrations, looks, hashes)
-	if err != nil {
-		return err
-	}
-	for _, artwork := range batch {
-		a.index.add(artwork.Artwork, artwork.hash)
-	}
-	a.mu.Lock()
-	a.running.hashed += len(batch)
-	a.mu.Unlock()
-	return nil
-}
-
-func (a *Artworks) loadIndex(ctx context.Context) (*index, error) {
-	a.loading.Lock()
-	defer a.loading.Unlock()
-	if a.index != nil {
-		return a.index, nil
-	}
-	rows, err := a.db.Query(ctx, "SELECT illustration_id, look, hash FROM artwork_hashes ORDER BY illustration_id, look")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	loaded := &index{}
-	for rows.Next() {
-		var artwork Artwork
-		var stored []byte
-		if err := rows.Scan(&artwork.IllustrationID, &artwork.Look, &stored); err != nil {
-			return nil, err
-		}
-		hash, err := hashFromBytes(stored)
-		if err != nil {
-			return nil, err
-		}
-		loaded.add(artwork, hash)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	a.index = loaded
-	return loaded, nil
 }
 
 func (a *Artworks) needsCardData(ctx context.Context) (bool, error) {

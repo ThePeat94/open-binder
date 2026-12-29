@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/cards"
 	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
@@ -66,6 +67,23 @@ type Prices struct {
 type ownedCard struct {
 	cards.Card
 	Owned int `db:"owned"`
+}
+
+// Match finds the cards for hashes of the same photo with slightly different corners.
+func (a *Artworks) Match(ctx context.Context, hashes []string) (any, error) {
+	parsed := make([]Hash, len(hashes))
+	for number, text := range hashes {
+		hash, err := ParseHash(text)
+		if err != nil {
+			return nil, apperr.InvalidInput()
+		}
+		parsed[number] = hash
+	}
+	index, err := a.loadIndex(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return findCards(ctx, a.db, index.nearest(parsed, maxDistance, nearestArtworks))
 }
 
 // rate takes the distance of the closest card and that of the closest other card.

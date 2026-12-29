@@ -2,6 +2,7 @@ package scan
 
 import (
 	"cmp"
+	"context"
 	"math/bits"
 	"slices"
 	"sync"
@@ -64,4 +65,59 @@ func (i *index) nearest(hashes []Hash, maxDistance, limit int) []neighbor {
 	}
 	slices.SortStableFunc(found, func(a, b neighbor) int { return cmp.Compare(a.distance, b.distance) })
 	return found[:min(limit, len(found))]
+}
+
+func (a *Artworks) loadIndex(ctx context.Context) (*index, error) {
+	a.loading.Lock()
+	defer a.loading.Unlock()
+	if a.index != nil {
+		return a.index, nil
+	}
+	rows, err := a.db.Query(ctx, "SELECT illustration_id, look, hash FROM artwork_hashes ORDER BY illustration_id, look")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	loaded := &index{}
+	for rows.Next() {
+		var artwork Artwork
+		var stored []byte
+		if err := rows.Scan(&artwork.IllustrationID, &artwork.Look, &stored); err != nil {
+			return nil, err
+		}
+		hash, err := hashFromBytes(stored)
+		if err != nil {
+			return nil, err
+		}
+		loaded.add(artwork, hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	a.index = loaded
+	return loaded, nil
+}
+
+func (a *Artworks) save(ctx context.Context, batch []hashedArtwork) error {
+	if len(batch) == 0 {
+		return nil
+	}
+	illustrations, looks := make([]string, len(batch)), make([]string, len(batch))
+	hashes := make([][]byte, len(batch))
+	for number, artwork := range batch {
+		illustrations[number], looks[number], hashes[number] = artwork.IllustrationID, artwork.Look, artwork.hash.bytes()
+	}
+	_, err := a.db.Exec(ctx, `
+		INSERT INTO artwork_hashes (illustration_id, look, hash) SELECT * FROM unnest($1::text[], $2::text[], $3::bytea[])
+		ON CONFLICT (illustration_id, look) DO UPDATE SET hash = excluded.hash`, illustrations, looks, hashes)
+	if err != nil {
+		return err
+	}
+	for _, artwork := range batch {
+		a.index.add(artwork.Artwork, artwork.hash)
+	}
+	a.mu.Lock()
+	a.running.hashed += len(batch)
+	a.mu.Unlock()
+	return nil
 }
