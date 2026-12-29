@@ -8,19 +8,20 @@ export type Grouping = (typeof GROUPINGS)[number]
 type DeckGroup = { key: string | null; quantity: number; cards: DeckCard[] }
 type DeckSection = { section: Section; quantity: number; groups: DeckGroup[] }
 
-const HIGH_MANA_VALUE = 7
+/** The last group has all cards that cost more, because there are few of them. */
+export const MANA_VALUES = ['0', '1', '2', '3', '4', '5', '6', '7+'] as const
 
 /** The keys of the groups in the order in which they are shown. */
 const KEYS: Record<Grouping, readonly string[]> = {
   type: CARD_TYPES,
-  manaValue: [...Array(HIGH_MANA_VALUE + 1).keys()].map(String).concat('land'),
+  manaValue: [...MANA_VALUES, 'land'],
   color: [...COLORS, 'multicolored', 'colorless', 'land'],
 }
 
 function keyOf({ card, manaValue }: DeckCard, grouping: Grouping): string {
   const type = mainType(card.typeLine)
   if (grouping === 'type' || type === 'land') return type
-  if (grouping === 'manaValue') return String(Math.min(Math.floor(manaValue), HIGH_MANA_VALUE))
+  if (grouping === 'manaValue') return MANA_VALUES[Math.floor(manaValue)] ?? '7+'
   return card.colors.length > 1 ? 'multicolored' : (card.colors[0] ?? 'colorless')
 }
 

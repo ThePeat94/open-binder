@@ -35,7 +35,7 @@ it('splits the main deck by mana value or color, with the lands at the end', () 
     deckCard('Charm', { quantity: 2, manaValue: 2, colors: ['W', 'R'] }),
     deckCard('Ulamog', { manaValue: 10 }),
   ]
-  expect(groups(list, 'manaValue')).toEqual([['main', 28, '1 0', '4 1', '2 2', '1 7', '20 land']])
+  expect(groups(list, 'manaValue')).toEqual([['main', 28, '1 0', '4 1', '2 2', '1 7+', '20 land']])
   expect(groups(list, 'color')).toEqual([['main', 28, '4 R', '2 multicolored', '2 colorless', '20 land']])
   expect(shownCardIds(list, 'color')[0]).toBe('id-Bolt')
 })
