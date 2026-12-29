@@ -1,8 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { COLORS, type Format } from '../shared/api.ts'
-import { checkDeck } from '../shared/deckRules.ts'
+import { checkDeck, copyLimit } from '../shared/deckRules.ts'
 import { deckStats } from '../shared/deckStats.ts'
 import {
+  type AddedCopies,
+  type CardCopies,
   type Deck,
   type DeckCard,
   type DeckChange,
@@ -105,7 +107,7 @@ function readCards(
     .sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section))
 }
 
-const legalityOf = (row: CardRow, format: Format) =>
+const legalityOf = (row: Pick<CardRow, 'legalities'>, format: Format) =>
   (JSON.parse(row.legalities) as Partial<Record<Format, Legality>>)[format] ?? 'not_legal'
 
 function isLegalInAnyPrinting(db: DatabaseSync, oracleId: string, format: Format): boolean {
@@ -154,6 +156,42 @@ export function changeDeck(db: DatabaseSync, id: number, changes: DeckChange[]):
   })
   return getDeck(db, id)
 }
+
+/** Adds to the main deck what the format still allows. All printings of a card count together, as in the rule checks. */
+export function addCopies(db: DatabaseSync, id: number, copies: CardCopies): AddedCopies {
+  return transaction(db, () => {
+    const { format } = findDeck(db, id)
+    const present = db
+      .prepare(`SELECT card_id AS cardId, quantity FROM deck_cards WHERE deck_id = ? AND section != 'maybe'`)
+      .all(id) as CardCopies
+    const read = db.prepare(
+      `SELECT oracle_id AS oracleId, type_line AS typeLine, oracle_text AS oracleText, legalities
+       FROM cards WHERE id = ?`,
+    )
+    const readCard = ({ cardId, quantity }: CardCopies[number]) => {
+      const card = read.get(cardId) as LimitedRow | undefined
+      if (!card) throw new UserError({ id: 'unknownCard' }, 404)
+      return { cardId, quantity, card, legality: format && legalityOf(card, format) }
+    }
+    const inDeck = Map.groupBy(present.map(readCard), ({ card }) => card.oracleId)
+    const changes: DeckChange[] = []
+    for (const [oracleId, printings] of Map.groupBy(copies.map(readCard), ({ card }) => card.oracleId)) {
+      const others = inDeck.get(oracleId) ?? []
+      let free = copyLimit(format, [...others, ...printings]) - sum(others, ({ quantity }) => quantity)
+      for (const { cardId, quantity } of printings) {
+        const added = Math.min(quantity, free)
+        if (added <= 0) break
+        changes.push({ cardId, section: 'main', quantity: added })
+        free -= added
+      }
+    }
+    if (changes.length) applyChanges(db, id, changes)
+    const added = sum(changes, ({ quantity }) => quantity)
+    return { added, leftOut: sum(copies, ({ quantity }) => quantity) - added, changes }
+  })
+}
+
+type LimitedRow = { oracleId: string; typeLine: string; oracleText: string; legalities: string }
 
 export function applyChanges(db: DatabaseSync, deckId: number, changes: DeckChange[]): void {
   const key = 'deck_id = ? AND section = ? AND card_id = ?'

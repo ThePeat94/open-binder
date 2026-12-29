@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
+  type CardCopies,
+  cardCopiesSchema,
   type DeckChange,
   type DeckCopy,
   type DeckPatch,
@@ -12,7 +14,8 @@ import {
   newDeckSchema,
 } from '../../shared/decks.ts'
 import { createDeckFromText, importDeckText } from '../deckImport.ts'
-import { changeDeck, copyDeck, deleteDeck, getDeck, listDecks, updateDeck } from '../decks.ts'
+import { addCopies, changeDeck, copyDeck, deleteDeck, getDeck, listDecks, updateDeck } from '../decks.ts'
+import { MAX_LIST_BYTES } from './collections.ts'
 
 const idParams = z.object({ id: z.coerce.number().int() })
 type WithId = { Params: z.infer<typeof idParams> }
@@ -51,9 +54,16 @@ export function deckRoutes(app: FastifyInstance, db: DatabaseSync): void {
   )
   app.post<WithId & { Body: { changes: DeckChange[] } }>(
     '/api/decks/:id/cards',
-    { schema: { params: idParams, body: deckChangesSchema } },
+    { schema: { params: idParams, body: deckChangesSchema }, bodyLimit: MAX_LIST_BYTES },
     (request, reply) => {
       reply.send(changeDeck(db, request.params.id, request.body.changes))
+    },
+  )
+  app.post<WithId & { Body: { copies: CardCopies } }>(
+    '/api/decks/:id/copies',
+    { schema: { params: idParams, body: cardCopiesSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      reply.send(addCopies(db, request.params.id, request.body.copies))
     },
   )
   app.post<WithId & { Body: z.output<typeof deckImportSchema> }>(

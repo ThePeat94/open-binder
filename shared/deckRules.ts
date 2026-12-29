@@ -1,4 +1,4 @@
-import type { Color, Format } from './api.ts'
+import type { CardSummary, Color, Format } from './api.ts'
 import type { DeckCard, DeckProblem } from './decks.ts'
 import type { Message } from './messages.ts'
 
@@ -13,6 +13,17 @@ const COMMANDER_DECK_SIZE: Partial<Record<Format, number>> = {
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
 export const needsCommander = (format: Format | null) => format !== null && COMMANDER_DECK_SIZE[format] !== undefined
+
+/** What decides how often a card may be in a deck. */
+export type LimitedCard = Pick<DeckCard, 'legality'> & { card: Pick<CardSummary, 'typeLine' | 'oracleText'> }
+
+/** How many copies of a card a deck may have, where all its printings count together. */
+export function copyLimit(format: Format | null, printings: LimitedCard[]): number {
+  const [first] = printings
+  if (!format || !first) return Number.POSITIVE_INFINITY
+  if (isRestricted(printings)) return 1
+  return ownLimit(first) ?? (needsCommander(format) ? 1 : 4)
+}
 
 /** Checks everything except the conditions of companions. Cards under "maybe" do not count. */
 export function checkDeck(format: Format | null, list: DeckCard[]): DeckProblem[] {
@@ -33,7 +44,7 @@ function findProblems(format: Format, list: DeckCard[]): DeckProblem[] {
       ...commanders.map((card) =>
         problem('commander', { id: 'cannotLeadInFormat', card: title(card), format }, card.card.oracleId),
       ),
-      ...checkCopies(cards, 4),
+      ...checkCopies(format, cards),
       ...cards.flatMap((card) => checkLegality(format, card)),
     ]
   }
@@ -43,7 +54,7 @@ function findProblems(format: Format, list: DeckCard[]): DeckProblem[] {
     ...(size < exactSize ? [tooFew(exactSize - size)] : []),
     ...(size > exactSize && !noMaximum ? [tooMany(size - exactSize)] : []),
     ...checkCompanion(side),
-    ...checkCopies(cards, 1),
+    ...checkCopies(format, cards),
     ...cards
       .filter(({ section }) => format !== 'paupercommander' || section !== 'commander')
       .flatMap((card) => checkLegality(format, card)),
@@ -58,9 +69,10 @@ const problem = (kind: DeckProblem['kind'], message: Message, oracleId: string |
 })
 const count = (cards: DeckCard[]) => cards.reduce((sum, { quantity }) => sum + quantity, 0)
 const title = ({ card }: DeckCard) => card.name.split(' // ')[0] ?? ''
-const front = (card: DeckCard) => card.card.typeLine.split(' // ')[0] ?? ''
-const isType = (card: DeckCard, type: string) => front(card).split(' ').includes(type)
-const isBasicLand = (card: DeckCard) => isType(card, 'Basic') && isType(card, 'Land')
+const front = (card: LimitedCard) => card.card.typeLine.split(' // ')[0] ?? ''
+const isType = (card: LimitedCard, type: string) => front(card).split(' ').includes(type)
+const isBasicLand = (card: LimitedCard) => isType(card, 'Basic') && isType(card, 'Land')
+const isRestricted = (printings: LimitedCard[]) => printings.some(({ legality }) => legality === 'restricted')
 
 const tooFew = (missing: number) => problem('size', { id: 'deckTooSmall', missing })
 const tooMany = (extra: number) => problem('size', { id: 'deckTooLarge', extra })
@@ -77,20 +89,26 @@ function checkCompanion(side: DeckCard[]): DeckProblem[] {
   return [problem('sideboard', { id: 'onlyCompanion' })]
 }
 
-function checkCopies(cards: DeckCard[], usualLimit: number): DeckProblem[] {
+function checkCopies(format: Format, cards: DeckCard[]): DeckProblem[] {
   const byCard = Map.groupBy(cards, ({ card }) => card.oracleId)
   return [...byCard].flatMap(([oracleId, printings]) => {
     const [first] = printings
     if (!first) return []
-    const isRestricted = printings.some(({ legality }) => legality === 'restricted')
-    const limit = isRestricted ? 1 : (ownLimit(first) ?? usualLimit)
+    const limit = copyLimit(format, printings)
     const copies = count(printings)
     if (copies <= limit) return []
-    return [problem('copies', { id: 'tooManyCopies', card: title(first), copies, limit, isRestricted }, oracleId)]
+    const message: Message = {
+      id: 'tooManyCopies',
+      card: title(first),
+      copies,
+      limit,
+      isRestricted: isRestricted(printings),
+    }
+    return [problem('copies', message, oracleId)]
   })
 }
 
-function ownLimit(card: DeckCard): number | null {
+function ownLimit(card: LimitedCard): number | null {
   if (isBasicLand(card)) return Number.POSITIVE_INFINITY
   const amount = card.card.oracleText.match(/deck can have (any number of|up to (\w+)) cards named/)
   if (!amount) return null

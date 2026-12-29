@@ -1,13 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { cardSearchSchema } from '../shared/api.ts'
 import { newEntrySchema } from '../shared/collections.ts'
-import type { Section } from '../shared/decks.ts'
+import type { AddedCopies, Section } from '../shared/decks.ts'
 import { buildApp } from './app.ts'
 import { getCard, searchCards } from './cards.ts'
 import { addEntry } from './collections.ts'
-import { openDb, replaceCards } from './db.ts'
-import { changeDeck, copyDeck, createDeck, deleteDeck, getDeck, listDecks, updateDeck } from './decks.ts'
-import { insertCards, sampleCards } from './testing/cards.ts'
+import { openDb, replaceCards, transaction } from './db.ts'
+import {
+  addCopies,
+  changeDeck,
+  copyDeck,
+  createDeck,
+  deleteDeck,
+  findDeck,
+  getDeck,
+  listDecks,
+  updateDeck,
+} from './decks.ts'
+import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
 
@@ -89,6 +99,74 @@ describe('changes', () => {
     ]
     expect(() => changeDeck(db, deck, changes)).toThrow('The deck no longer has that many copies of “Lightning Bolt”.')
     expect(contents(deck)).toEqual([])
+  })
+})
+
+describe('copies from the collection', () => {
+  const copies = (...list: [q: string, quantity: number][]) =>
+    list.map(([q, quantity]) => ({ cardId: cardId(q), quantity }))
+
+  it('fills up to what the format allows, over all printings and without the maybeboard', () => {
+    const deck = newDeck()
+    add(deck, 'bolt s:lea', 1, 'side')
+    add(deck, 'bolt', 4, 'maybe')
+    const result = addCopies(db, deck, copies(['bolt s:clu', 2], ['bolt s:lea', 3], ['delver', 2]))
+    expect(result).toMatchObject({ added: 5, leftOut: 2 })
+    expect(contents(deck)).toEqual([
+      'main 2 Delver of Secrets // Insectile Aberration (isd)',
+      'main 1 Lightning Bolt (lea)',
+      'main 2 Lightning Bolt (clu)',
+      'side 1 Lightning Bolt (lea)',
+      'maybe 4 Lightning Bolt (clu)',
+    ])
+
+    changeDeck(
+      db,
+      deck,
+      result.changes.map((change) => ({ ...change, quantity: -change.quantity })),
+    )
+    expect(contents(deck)).toEqual(['side 1 Lightning Bolt (lea)', 'maybe 4 Lightning Bolt (clu)'])
+  })
+
+  it('keeps to one copy with a commander or when the card is restricted, but not for basic lands', () => {
+    db.exec(
+      `UPDATE cards SET type_line = 'Basic Land — Island' WHERE name = 'Delver of Secrets // Insectile Aberration'`,
+    )
+    const commander = createDeck(db, { name: 'Lim-Dûl', format: 'commander' }).id
+    add(commander, 'lim-dul', 1, 'commander')
+    expect(addCopies(db, commander, copies(['lim-dul', 1], ['sol ring', 3], ['delver', 30]))).toMatchObject({
+      added: 31,
+      leftOut: 3,
+    })
+    const vintage = createDeck(db, { name: 'Vintage', format: 'vintage' }).id
+    expect(addCopies(db, vintage, copies(['sol ring', 3]))).toMatchObject({ added: 1, leftOut: 2 })
+  })
+
+  it('leaves out nothing without a format, and does not touch a deck that is full already', () => {
+    const idea = createDeck(db, { name: 'Idea', format: null }).id
+    expect(addCopies(db, idea, copies(['bolt', 9]))).toMatchObject({ added: 9, leftOut: 0 })
+    const burn = newDeck()
+    add(burn, 'bolt', 4)
+    db.exec(`UPDATE decks SET updated_at = '2020-01-01'`)
+    expect(addCopies(db, burn, copies(['bolt', 2]))).toEqual({ added: 0, leftOut: 2, changes: [] })
+    expect(findDeck(db, burn).updatedAt).toBe('2020-01-01')
+    expect(() => addCopies(db, burn, [{ cardId: 'gone', quantity: 1 }])).toThrow('Unknown card.')
+  })
+
+  it('takes thousands of cards and a pile of lands back in one request', async () => {
+    const cards = Array.from({ length: 6000 }, () => scryfallCard())
+    transaction(db, () => insertCards(db, cards))
+    const deck = createDeck(db, { name: 'Everything', format: null }).id
+    const app = buildApp({ db })
+    const payload = { copies: cards.map(({ id }, index) => ({ cardId: id, quantity: index === 0 ? 1500 : 1 })) }
+    const response = await app.inject({ method: 'POST', url: `/api/decks/${deck}/copies`, payload })
+    expect(response.json()).toMatchObject({ added: 7499, leftOut: 0 })
+    const changes = (response.json() as AddedCopies).changes.map((change) => ({
+      ...change,
+      quantity: -change.quantity,
+    }))
+    const undo = await app.inject({ method: 'POST', url: `/api/decks/${deck}/cards`, payload: { changes } })
+    expect(undo.json()).toMatchObject({ cards: 0 })
   })
 })
 

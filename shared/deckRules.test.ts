@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Format } from './api.ts'
-import { checkDeck } from './deckRules.ts'
+import { checkDeck, copyLimit } from './deckRules.ts'
 import type { DeckCard } from './decks.ts'
 import { textIn } from './messages.ts'
 import { deckCard } from './testing/deckCards.ts'
@@ -73,6 +73,15 @@ describe('60 card formats', () => {
     expect(check('oldschool', deckCard('Bolt', { legality: 'not_legal', legalInOtherPrinting: true }))).toEqual([
       '“Bolt” is only legal in other printings in Old School.',
     ])
+  })
+
+  it('knows how many copies of a card are allowed over all its printings', () => {
+    const [bolt, island] = [deckCard('Bolt'), deckCard('Island', { typeLine: 'Basic Land — Island' })]
+    expect(copyLimit('modern', [bolt])).toBe(4)
+    expect(copyLimit('commander', [bolt])).toBe(1)
+    expect(copyLimit('commander', [island])).toBe(Number.POSITIVE_INFINITY)
+    expect(copyLimit('oldschool', [bolt, deckCard('Bolt', { legality: 'restricted' })])).toBe(1)
+    expect(copyLimit(null, [deckCard('Bolt', { legality: 'restricted' })])).toBe(Number.POSITIVE_INFINITY)
   })
 
   it('checks nothing without a format', () => {

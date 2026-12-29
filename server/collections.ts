@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
 import {
   type Collection,
+  type Copy,
+  type CopySearch,
   type Entry,
   type EntryPage,
   type EntryPatch,
@@ -10,6 +12,7 @@ import {
   type Move,
   type newEntrySchema,
   type printingSwitchSchema,
+  type RemovedCopy,
   UNSORTED,
 } from '../shared/collections.ts'
 import { toCondition } from './conditions.ts'
@@ -79,16 +82,20 @@ function assertNameIsFree(db: DatabaseSync, name: string, ownId = -1): void {
 const collectionNotFound = () => new UserError({ id: 'collectionGone' }, 404)
 const entryNotFound = () => new UserError({ id: 'entryGone' }, 404)
 
+function entryCondition({ collection, q }: CopySearch) {
+  const { sql, params } = toCondition(`include:extras ${q}`, true)
+  if (collection === undefined) return { where: `WHERE ${sql}`, params }
+  return { where: `WHERE ${sql} AND collection_id = ?`, params: [...params, collection] }
+}
+
 export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage {
-  const { sql, params } = toCondition(`include:extras ${search.q}`, true)
-  const where = `WHERE ${sql} ${search.collection === undefined ? '' : 'AND collection_id = ?'}`
-  const allParams = search.collection === undefined ? params : [...params, search.collection]
+  const { where, params } = entryCondition(search)
   const summary = db
     .prepare(
       `SELECT count(*) AS total, coalesce(sum(quantity), 0) AS cards, coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value
        FROM ${ENTRY_TABLES} ${where}`,
     )
-    .get(...allParams) as { total: number; cards: number; value: number }
+    .get(...params) as { total: number; cards: number; value: number }
   const order =
     search.sort === 'number'
       ? numberOrder(search.desc)
@@ -99,12 +106,23 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
        ORDER BY ${order}, entries.id
        LIMIT ? OFFSET ?`,
     )
-    .all(...allParams, search.limit, search.offset) as Entry[]
+    .all(...params, search.limit, search.offset) as Entry[]
   const cardById = db.prepare('SELECT * FROM cards WHERE id = ?')
   return {
     ...summary,
     entries: rows.map((entry) => ({ ...entry, card: toSummary(cardById.get(entry.cardId) as CardRow) })),
   }
+}
+
+/** Everything that matches a search, for changing it all at once. */
+export function listCopies(db: DatabaseSync, search: CopySearch): Copy[] {
+  const { where, params } = entryCondition(search)
+  return db
+    .prepare(
+      `SELECT collection_id AS collectionId, card_id AS cardId, finish, language, condition, quantity
+       FROM ${ENTRY_TABLES} ${where} ORDER BY entries.id`,
+    )
+    .all(...params) as Copy[]
 }
 
 export function listCardEntries(db: DatabaseSync, oracleId: string): Entry[] {
@@ -143,69 +161,82 @@ export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySch
   return getEntry(db, id)
 }
 
-/** Takes copies back out, for example after a wrong scan. Does nothing when they are already gone. */
-export function removeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): void {
-  transaction(db, () => takeCopies(db, input))
-}
-
-export function switchPrinting(db: DatabaseSync, { to, ...from }: z.output<typeof printingSwitchSchema>): Entry {
-  return transaction(db, () => {
-    const quantity = takeCopies(db, from)
-    if (quantity === 0) throw entryNotFound()
-    return insertEntry(db, { ...from, ...to, quantity })
-  })
-}
-
-/** Moves what is still there and answers it, so that exactly this can be moved back. The cards keep their date. */
-export function moveCopies(db: DatabaseSync, moves: Move[]): Move[] {
-  const copy = db.prepare(
-    `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity, added_at)
-     SELECT :to, card_id, finish, language, condition, min(quantity, :quantity), added_at FROM entries
-     WHERE collection_id = :collectionId AND card_id = :cardId
-       AND finish = :finish AND language = :language AND condition = :condition
-     ON CONFLICT (collection_id, card_id, finish, language, condition)
-     DO UPDATE SET quantity = quantity + excluded.quantity`,
-  )
+/** Takes out what is still there and answers it, so that exactly this can be put back. */
+export function removeCopies(db: DatabaseSync, copies: Copy[]): RemovedCopy[] {
   return transaction(db, () =>
-    moves.flatMap((move) => {
-      assertExists(db, move.to)
-      copy.run(move)
-      const quantity = takeCopies(db, move)
-      return quantity > 0 ? [{ ...move, quantity }] : []
+    copies.flatMap((copy) => {
+      const taken = takeCopies(db, copy)
+      return taken ? [{ ...copy, ...taken }] : []
     }),
   )
 }
 
-export function moveAll(db: DatabaseSync, from: number, to: number): Move[] {
-  const copies = db
-    .prepare(
-      `SELECT collection_id AS collectionId, card_id AS cardId, finish, language, condition, quantity FROM entries
-       WHERE collection_id = ?`,
-    )
-    .all(from) as Omit<Move, 'to'>[]
-  return moveCopies(
-    db,
-    copies.map((copy) => ({ ...copy, to })),
-  )
+export function restoreCopies(db: DatabaseSync, copies: RemovedCopy[]): void {
+  transaction(db, () => {
+    for (const id of new Set(copies.map(({ collectionId }) => collectionId))) assertExists(db, id)
+    for (const copy of copies) putCopies(db, copy)
+  })
 }
 
-/** Returns how many copies there were to take. */
-export function takeCopies(db: DatabaseSync, input: z.output<typeof newEntrySchema>): number {
+export function switchPrinting(db: DatabaseSync, { to, ...from }: z.output<typeof printingSwitchSchema>): Entry {
+  return transaction(db, () => {
+    const taken = takeCopies(db, from)
+    if (!taken) throw entryNotFound()
+    return insertEntry(db, { ...from, ...to, quantity: taken.quantity })
+  })
+}
+
+/** Moves what is still there and answers it, so that exactly this can be moved back. */
+export function moveCopies(db: DatabaseSync, moves: Move[]): Move[] {
+  return transaction(db, () => {
+    for (const id of new Set(moves.map(({ to }) => to))) assertExists(db, id)
+    return moves.flatMap((move) => {
+      const taken = takeCopies(db, move)
+      if (!taken) return []
+      putCopies(db, { ...move, ...taken, collectionId: move.to, addedAt: move.addedAt ?? taken.addedAt })
+      return [{ ...move, ...taken }]
+    })
+  })
+}
+
+export const moveAll = (db: DatabaseSync, from: number, to: number): Move[] =>
+  moveCopies(
+    db,
+    listCopies(db, { collection: from, q: '' }).map((copy) => ({ ...copy, to })),
+  )
+
+/** Copies that join equal ones get their date. */
+function putCopies(db: DatabaseSync, copy: RemovedCopy): void {
+  const { collectionId, cardId, finish, language, condition, quantity, addedAt } = copy
+  db.prepare(
+    `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity, added_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (collection_id, card_id, finish, language, condition)
+     DO UPDATE SET quantity = quantity + excluded.quantity`,
+  ).run(collectionId, cardId, finish, language, condition, quantity, addedAt)
+}
+
+/** Answers how many copies there were to take, and since when. */
+export function takeCopies(
+  db: DatabaseSync,
+  input: z.output<typeof newEntrySchema>,
+): Pick<RemovedCopy, 'quantity' | 'addedAt'> | null {
   const entry = db
     .prepare(
-      `SELECT id, quantity FROM entries
+      `SELECT id, quantity, added_at AS addedAt FROM entries
        WHERE collection_id = ? AND card_id = ? AND finish = ? AND language = ? AND condition = ?`,
     )
     .get(input.collectionId ?? null, input.cardId, input.finish, input.language, input.condition) as
-    | { id: number; quantity: number }
+    | { id: number; quantity: number; addedAt: string }
     | undefined
-  if (!entry) return 0
-  if (entry.quantity > input.quantity) {
-    db.prepare('UPDATE entries SET quantity = quantity - ? WHERE id = ?').run(input.quantity, entry.id)
-    return input.quantity
+  if (!entry) return null
+  const { id, quantity, addedAt } = entry
+  if (quantity > input.quantity) {
+    db.prepare('UPDATE entries SET quantity = quantity - ? WHERE id = ?').run(input.quantity, id)
+    return { quantity: input.quantity, addedAt }
   }
-  deleteEntry(db, entry.id)
-  return entry.quantity
+  deleteEntry(db, id)
+  return { quantity, addedAt }
 }
 
 function firstCollection(db: DatabaseSync): number {

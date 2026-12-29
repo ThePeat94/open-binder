@@ -42,8 +42,20 @@ export const printingSwitchSchema = newEntrySchema.extend({
 })
 export type PrintingSwitch = z.input<typeof printingSwitchSchema>
 
-/** `quantity` copies go from one collection to another. */
-export const moveSchema = newEntrySchema.extend({ collectionId: z.number().int(), to: z.number().int() })
+/**
+ * Equal copies in one collection. Lists are changed with these and not with the numbers of the entries, because SQLite
+ * gives the number of a deleted entry to the next one, which another device may just have added.
+ */
+export const copySchema = newEntrySchema.extend({ collectionId: z.number().int() })
+export type Copy = z.output<typeof copySchema>
+export const copiesInputSchema = z.object({ copies: z.array(copySchema) })
+
+export const removedCopySchema = copySchema.extend({ addedAt: z.string() })
+export type RemovedCopy = z.output<typeof removedCopySchema>
+export const removedCopiesSchema = z.object({ copies: z.array(removedCopySchema) })
+
+/** `quantity` copies go from one collection to another and keep their date. `addedAt` is for moving them back. */
+export const moveSchema = copySchema.extend({ to: z.number().int(), addedAt: z.string().optional() })
 export type Move = z.output<typeof moveSchema>
 export const movesInputSchema = z.object({ moves: z.array(moveSchema) })
 export const moveAllInputSchema = z.object({ to: z.number().int() })
@@ -69,6 +81,9 @@ export const entrySearchSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(60),
 })
 export type EntrySearch = z.infer<typeof entrySearchSchema>
+
+export const copySearchSchema = entrySearchSchema.pick({ collection: true, q: true })
+export type CopySearch = z.infer<typeof copySearchSchema>
 
 export type Collection = { id: number; name: string; cards: number; prints: number; value: number }
 

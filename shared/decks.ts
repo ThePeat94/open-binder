@@ -33,7 +33,7 @@ export type DeckImport = z.input<typeof deckImportSchema>
 export const deckPatchSchema = z.object({ name: deckName, format: deckFormat, built: z.boolean() }).partial()
 export type DeckPatch = z.infer<typeof deckPatchSchema>
 
-const MAX_CHANGE = 999
+const MAX_CHANGE = 9999
 
 export const deckChangesSchema = z.object({
   changes: z
@@ -50,11 +50,24 @@ export const deckChangesSchema = z.object({
           .refine((quantity) => quantity !== 0),
       }),
     )
-    .min(1)
-    .max(5000),
+    .min(1),
 })
 /** Moving a card or choosing another printing is one removal and one addition. The negated changes undo it. */
 export type DeckChange = z.infer<typeof deckChangesSchema>['changes'][number]
+
+export const cardCopiesSchema = z.object({
+  copies: z.array(z.object({ cardId: z.string(), quantity: z.number().int().min(1).max(MAX_CHANGE) })),
+})
+export type CardCopies = z.infer<typeof cardCopiesSchema>['copies']
+
+/** What copying cards from a collection did to the deck. */
+export type AddedCopies = {
+  added: number
+  /** Copies that the format does not allow in addition to those in the deck. */
+  leftOut: number
+  /** For undoing it. */
+  changes: DeckChange[]
+}
 
 export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
 

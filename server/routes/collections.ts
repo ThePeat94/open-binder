@@ -3,7 +3,12 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
   type CollectionInput,
+  type Copy,
+  type CopySearch,
   collectionInputSchema,
+  copiesInputSchema,
+  copySchema,
+  copySearchSchema,
   type EntryPatch,
   type EntrySearch,
   entryPatchSchema,
@@ -13,6 +18,8 @@ import {
   movesInputSchema,
   newEntrySchema,
   printingSwitchSchema,
+  type RemovedCopy,
+  removedCopiesSchema,
 } from '../../shared/collections.ts'
 import { type ListInput, type ListResult, listInputSchema, listResultSchema } from '../../shared/listImport.ts'
 import {
@@ -21,10 +28,12 @@ import {
   deleteCollection,
   deleteEntry,
   listCollections,
+  listCopies,
   moveAll,
   moveCopies,
   removeCopies,
   renameCollection,
+  restoreCopies,
   searchEntries,
   switchPrinting,
   updateEntry,
@@ -32,7 +41,7 @@ import {
 import { exportCsv } from '../csv.ts'
 import { importList, previewList, undoListImport } from '../listImport.ts'
 
-const MAX_LIST_BYTES = 20 * 1024 * 1024
+export const MAX_LIST_BYTES = 20 * 1024 * 1024
 const idParams = z.object({ id: z.coerce.number().int() })
 type WithId = { Params: z.infer<typeof idParams> }
 
@@ -108,6 +117,13 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
       reply.send(searchEntries(db, request.query))
     },
   )
+  app.get<{ Querystring: CopySearch }>(
+    '/api/entries/copies',
+    { schema: { querystring: copySearchSchema } },
+    (request, reply) => {
+      reply.send(listCopies(db, request.query))
+    },
+  )
   app.post<{ Body: z.output<typeof newEntrySchema> }>(
     '/api/entries',
     { schema: { body: newEntrySchema } },
@@ -115,11 +131,22 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
       reply.code(201).send(addEntry(db, request.body))
     },
   )
-  app.delete<{ Body: z.output<typeof newEntrySchema> }>(
-    '/api/entries',
-    { schema: { body: newEntrySchema } },
+  app.delete<{ Body: Copy }>('/api/entries', { schema: { body: copySchema } }, (request, reply) => {
+    removeCopies(db, [request.body])
+    reply.code(204).send()
+  })
+  app.post<{ Body: { copies: Copy[] } }>(
+    '/api/entries/remove',
+    { schema: { body: copiesInputSchema }, bodyLimit: MAX_LIST_BYTES },
     (request, reply) => {
-      removeCopies(db, request.body)
+      reply.send(removeCopies(db, request.body.copies))
+    },
+  )
+  app.post<{ Body: { copies: RemovedCopy[] } }>(
+    '/api/entries/restore',
+    { schema: { body: removedCopiesSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      restoreCopies(db, request.body.copies)
       reply.code(204).send()
     },
   )

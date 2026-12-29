@@ -1,28 +1,35 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { cardSearchSchema } from '../shared/api.ts'
 import {
+  type Copy,
+  copySchema,
   entrySearchSchema,
+  type Move,
   type NewEntry,
   newEntrySchema,
   type PrintingSwitch,
   printingSwitchSchema,
   UNSORTED,
 } from '../shared/collections.ts'
+import { buildApp } from './app.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import {
   addEntry,
   createCollection,
   deleteCollection,
+  insertEntry,
   listCollections,
+  listCopies,
   moveAll,
   moveCopies,
   removeCopies,
   renameCollection,
+  restoreCopies,
   searchEntries,
   switchPrinting,
   updateEntry,
 } from './collections.ts'
-import { openDb, replaceCards } from './db.ts'
+import { openDb, replaceCards, transaction } from './db.ts'
 import { listTags, setCardTags } from './tags.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
@@ -38,6 +45,13 @@ const cardId = (q: string) => find(q)[0]?.id ?? ''
 const add = (q: string, input: Partial<NewEntry> = {}) =>
   addEntry(db, newEntrySchema.parse({ cardId: cardId(q), ...input }))
 const names = (q: string, options = {}) => find(q, options).map((card) => card.name)
+const allEntries = () =>
+  db
+    .prepare(
+      `SELECT collection_id, card_id, finish, language, condition, quantity, added_at FROM entries
+       ORDER BY collection_id, card_id, finish`,
+    )
+    .all()
 
 describe('collections', () => {
   it('leaves cards unsorted until there is a collection', () => {
@@ -104,7 +118,7 @@ describe('entries', () => {
     const { collectionId } = add('bolt', { quantity: 2 })
     add('bolt', { finish: 'foil' })
     const takeOut = (input: Partial<NewEntry> = {}) =>
-      removeCopies(db, newEntrySchema.parse({ cardId: cardId('bolt'), collectionId, ...input }))
+      removeCopies(db, [copySchema.parse({ cardId: cardId('bolt'), collectionId, ...input })])
     takeOut()
     takeOut({ language: 'de' })
     takeOut({ collectionId: createCollection(db, 'Box').id })
@@ -198,6 +212,79 @@ describe('entries', () => {
     expect([cardsIn(UNSORTED), cardsIn(box.id)]).toEqual([0, 3])
     expect(moveAll(db, box.id, box.id)).toHaveLength(2)
     expect(cardsIn(box.id)).toBe(3)
+  })
+
+  it('gives moved copies their own date back after they joined equal ones', () => {
+    const box = createCollection(db, 'Box')
+    add('bolt', { collectionId: box.id })
+    db.exec("UPDATE entries SET added_at = '2020-01-01'")
+    add('bolt', { collectionId: UNSORTED, quantity: 2 })
+    const before = allEntries()
+    const moved = moveCopies(
+      db,
+      listCopies(db, { collection: UNSORTED, q: '' }).map((copy) => ({ ...copy, to: box.id })),
+    )
+    expect(allEntries()).toMatchObject([{ collection_id: box.id, quantity: 3, added_at: '2020-01-01' }])
+    moveCopies(
+      db,
+      moved.map((move) => ({ ...move, collectionId: move.to, to: move.collectionId })),
+    )
+    expect(allEntries()).toEqual(before)
+  })
+
+  it('removes everything a search finds and puts exactly this back', () => {
+    const box = createCollection(db, 'Box')
+    add('bolt', { collectionId: box.id, quantity: 3, finish: 'foil', language: 'de', condition: 'played' })
+    add('bolt', { collectionId: UNSORTED })
+    add('sol ring', { collectionId: box.id, quantity: 2 })
+    db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
+    const before = allEntries()
+
+    expect(listCopies(db, { collection: box.id, q: 'c:r' })).toMatchObject([{ quantity: 3, finish: 'foil' }])
+    const removed = removeCopies(db, listCopies(db, { q: 'bolt' }))
+    expect(allEntries()).toMatchObject([{ card_id: cardId('sol ring') }])
+    restoreCopies(db, removed)
+    expect(allEntries()).toEqual(before)
+
+    deleteCollection(db, box.id)
+    expect(() => restoreCopies(db, removed)).toThrow('This collection no longer exists.')
+  })
+
+  it('leaves alone what another device has changed in the meantime', () => {
+    const { id } = add('bolt', { quantity: 2 })
+    const chosen = listCopies(db, { q: '' })
+    add('bolt', { quantity: 3 })
+    expect(removeCopies(db, chosen)).toMatchObject([{ quantity: 2 }])
+    expect(allEntries()).toMatchObject([{ quantity: 3 }])
+
+    updateEntry(db, id, { quantity: 0 })
+    expect(add('sol ring').id).toBe(id)
+    expect(removeCopies(db, chosen)).toEqual([])
+    expect(allEntries()).toHaveLength(1)
+  })
+
+  it('moves and removes thousands of cards in one request each, and undoes that', async () => {
+    const cards = Array.from({ length: 6000 }, () => scryfallCard())
+    transaction(db, () => {
+      insertCards(db, cards)
+      for (const { id } of cards) insertEntry(db, newEntrySchema.parse({ cardId: id }))
+    })
+    const box = createCollection(db, 'Box')
+    const app = buildApp({ db })
+    const post = async (url: string, payload: object) => {
+      const response = await app.inject({ method: 'POST', url, payload })
+      expect(response.statusCode).toBeLessThan(300)
+      return response.body && response.json()
+    }
+    const copies = (await app.inject('/api/entries/copies')).json() as Copy[]
+    const moved = await post('/api/entries/move', { moves: copies.map((copy) => ({ ...copy, to: box.id })) })
+    expect(moved).toHaveLength(6000)
+    const back = moved.map((move: Move) => ({ ...move, collectionId: move.to, to: move.collectionId }))
+    expect(await post('/api/entries/move', { moves: back })).toHaveLength(6000)
+    const removed = await post('/api/entries/remove', { copies })
+    expect(allEntries()).toEqual([])
+    await post('/api/entries/restore', { copies: removed })
+    expect(allEntries()).toHaveLength(6000)
   })
 
   it('searches inside one collection with the same syntax', () => {
