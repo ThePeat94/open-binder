@@ -11,12 +11,6 @@ import (
 	"github.com/ThePeat94/open-binder/internal/decks"
 )
 
-const (
-	maxSearch = 500
-	maxPage   = 200
-	usualPage = 60
-)
-
 func (s *server) cardRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/cards", s.handle(s.searchCards))
 	mux.Handle("GET /api/cards/{id}", s.handle(s.getCard))

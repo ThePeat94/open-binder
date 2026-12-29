@@ -121,14 +121,6 @@ func (s *server) updateDeck(w http.ResponseWriter, r *http.Request) error {
 	return send(w, http.StatusOK, deck)
 }
 
-func readWithID(r *http.Request, limit int64, body input) (int, error) {
-	id, err := pathID(r)
-	if err != nil {
-		return 0, err
-	}
-	return id, read(r, limit, body)
-}
-
 func (s *server) deleteDeck(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {

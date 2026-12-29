@@ -1,11 +1,8 @@
 package httpapi
 
 import (
-	"math"
 	"net/http"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/ThePeat94/open-binder/internal/prices"
 )
@@ -76,18 +73,4 @@ func (s *server) startBackfill(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusAccepted, status)
-}
-
-// decimal reads a number that is not negative. An empty one counts as 0.
-func (q *query) decimal(key string, fallback float64) float64 {
-	if !q.values.Has(key) {
-		return fallback
-	}
-	text := strings.TrimSpace(q.values.Get(key))
-	if text == "" {
-		return 0
-	}
-	number, err := strconv.ParseFloat(text, 64)
-	q.isInvalid = q.isInvalid || err != nil || math.IsNaN(number) || math.IsInf(number, 0) || number < 0
-	return number
 }
