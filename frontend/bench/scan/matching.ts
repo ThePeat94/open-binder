@@ -12,7 +12,7 @@ const PREVIEW_LIMIT = 22
 
 export type Nearest<Key> = { key: Key; distance: number; hash: number }
 
-export type HashIndex<Key> = {
+type HashIndex<Key> = {
   readonly size: number
   add(key: Key, hash: Hash): void
   /** The entries closest to any of the hashes, closest first. */

@@ -1,6 +1,6 @@
 import { createRandom, type Random } from './random.ts'
 
-export type Raster = { width: number; height: number; rgb: Float32Array }
+type Raster = { width: number; height: number; rgb: Float32Array }
 type Color = [number, number, number]
 
 /** A made-up illustration: natural-looking noise, a composition many artworks share, and random shapes. */

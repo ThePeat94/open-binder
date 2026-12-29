@@ -86,7 +86,7 @@ export const BACKGROUNDS = Object.keys(TABLES) as Background[]
 const noiseSource = createRandom(4711)
 const NOISE = Float32Array.from({ length: 99_991 }, () => noiseSource.normal())
 
-export type Scene = { photo: Pixels; card: Quad | null; background: Background }
+type Scene = { photo: Pixels; card: Quad | null; background: Background }
 
 /** The card is held into the frame of the app, as well as the difficulty allows. */
 export async function takePhoto(card: Pixels | null, difficulty: Difficulty, seed: number): Promise<Scene> {

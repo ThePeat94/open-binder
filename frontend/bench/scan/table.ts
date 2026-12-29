@@ -7,7 +7,7 @@ import { BACKGROUNDS, type Difficulty, FRAME_HEIGHT, FRAME_WIDTH, layDown, photo
 /** The smallest and the largest card, as a share of the image's width. */
 const SIZES = [0.34, 0.95] as const
 
-export type WideShot = {
+type WideShot = {
   photo: Pixels
   /** The card that lies on top and completely in the image. Its width is a share of the image's width. */
   card: { corners: Quad; width: number } | null

@@ -6,17 +6,17 @@ import { createRandom } from './random.ts'
 
 sharp.concurrency(1)
 
-export const CARD_WIDTH = 745
-export const CARD_HEIGHT = 1040
+const CARD_WIDTH = 745
+const CARD_HEIGHT = 1040
 const THUMB_WIDTH = 146
 const THUMB_HEIGHT = 204
 
-export const LOOKS = {
+const LOOKS = {
   modern: { left: 0.079, top: 0.113, right: 0.921, bottom: 0.553 },
   old: { left: 0.118, top: 0.093, right: 0.88, bottom: 0.535 },
   borderless: { left: 0, top: 0, right: 1, bottom: 1 },
 } as const
-export type Look = keyof typeof LOOKS
+type Look = keyof typeof LOOKS
 
 /** Real frames differ from the measures the scanner knows, so every card is off by up to one percent. */
 const INACCURACY = 0.01
@@ -177,7 +177,7 @@ function texts(card: CardSpec): string {
   )
 }
 
-export function collectorLines(card: CardSpec): [string, string] {
+function collectorLines(card: CardSpec): [string, string] {
   const three = card.number.padStart(3, '0')
   if (card.numberStyle === 'old-line') {
     return [`™ &amp; © 1993-2009 Wizards of the Coast LLC ${card.number}/${card.setSize}`, '']
