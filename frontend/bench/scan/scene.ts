@@ -10,7 +10,7 @@ export const FRAME_WIDTH = 1080
 export const FRAME_HEIGHT = 1920
 const GUIDE_WIDTH = Math.round(FRAME_WIDTH * 0.78)
 
-/** Where the app draws the frame in which the card should be held. */
+/** Where a card lies that is held into the middle. */
 export const GUIDE = {
   x: (FRAME_WIDTH - GUIDE_WIDTH) / 2,
   y: (FRAME_HEIGHT - GUIDE_WIDTH / CARD_RATIO) / 2,
@@ -86,15 +86,17 @@ export const BACKGROUNDS = Object.keys(TABLES) as Background[]
 const noiseSource = createRandom(4711)
 const NOISE = Float32Array.from({ length: 99_991 }, () => noiseSource.normal())
 
-type Scene = { photo: Pixels; card: Quad | null; background: Background }
-
-/** The card is held into the frame of the app, as well as the difficulty allows. */
-export async function takePhoto(card: Pixels | null, difficulty: Difficulty, seed: number): Promise<Scene> {
+/** The card is held into the middle, as well as the difficulty allows. */
+export async function takePhoto(
+  card: Pixels | null,
+  difficulty: Difficulty,
+  seed: number,
+): Promise<{ photo: Pixels; card: Quad | null }> {
   const random = createRandom(seed + 90_000_000)
   const background = random.pick(BACKGROUNDS)
   const corners = card ? placeCard(random, difficulty) : null
   const things = card && corners ? [{ picture: card, corners, isCard: true }] : []
-  return { photo: await photograph(random, background, things, difficulty), card: corners, background }
+  return { photo: await photograph(random, background, things, difficulty), card: corners }
 }
 
 /** Something flat on the table. Pixels of the picture that are not opaque show what lies below. */

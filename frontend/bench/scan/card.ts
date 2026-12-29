@@ -64,8 +64,8 @@ const SYLLABLES = [
   'zen',
 ]
 
-export function makeCard(artwork: number, seed = artwork): CardSpec {
-  const random = createRandom(seed + 7_000_000)
+export function makeCard(artwork: number): CardSpec {
+  const random = createRandom(artwork + 7_000_000)
   const word = () => {
     const text = Array.from({ length: random.integer(2, 3) }, () => random.pick(SYLLABLES)).join('')
     return text.charAt(0).toUpperCase() + text.slice(1)

@@ -87,9 +87,11 @@ function ellipse(rgb: Float32Array, width: number, height: number, shape: Ellips
   }
 }
 
+const OCTAVES = 6
+
 /** Value noise with octaves that get weaker, like the detail in a photo or painting. */
-export function createNoise(random: Random, persistence: number, octaves = 6): (u: number, v: number) => number {
-  const layers = Array.from({ length: octaves }, (_, octave) => {
+export function createNoise(random: Random, persistence: number): (u: number, v: number) => number {
+  const layers = Array.from({ length: OCTAVES }, (_, octave) => {
     const cells = 2 ** (octave + 1)
     const size = cells + 2
     return {

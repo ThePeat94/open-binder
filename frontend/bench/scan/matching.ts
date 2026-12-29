@@ -13,7 +13,6 @@ const PREVIEW_LIMIT = 22
 export type Nearest<Key> = { key: Key; distance: number; hash: number }
 
 type HashIndex<Key> = {
-  readonly size: number
   add(key: Key, hash: Hash): void
   /** The entries closest to any of the hashes, closest first. */
   nearest(hashes: Hash[], maxDistance: number, limit: number): Nearest<Key>[]
@@ -24,9 +23,6 @@ export function createHashIndex<Key>(): HashIndex<Key> {
   let words = new Uint32Array(1024 * HASH_WORDS)
 
   return {
-    get size() {
-      return keys.length
-    },
     add(key, hash) {
       const offset = keys.length * HASH_WORDS
       if (offset === words.length) {

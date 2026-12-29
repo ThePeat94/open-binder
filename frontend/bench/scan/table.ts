@@ -9,8 +9,8 @@ const SIZES = [0.34, 0.95] as const
 
 type WideShot = {
   photo: Pixels
-  /** The card that lies on top and completely in the image. Its width is a share of the image's width. */
-  card: { corners: Quad; width: number } | null
+  /** The card that lies on top and completely in the image. */
+  card: { corners: Quad } | null
 }
 
 /**
@@ -35,7 +35,7 @@ export async function takeWideShot(cards: Pixels[], difficulty: Difficulty, seed
   if (main && corners) things.push({ picture: main, corners, isCard: true })
   return {
     photo: await photograph(random, random.pick(BACKGROUNDS), things, difficulty),
-    card: corners ? { corners, width: width / FRAME_WIDTH } : null,
+    card: corners ? { corners } : null,
   }
 }
 
