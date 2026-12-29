@@ -43,7 +43,11 @@ type Doubt = Recognition & { isAsked?: boolean; question?: Question }
 
 export const createCardTracker = () => createTracker<Counted>()
 
-/** Pass the same tracker again after a break, so a card that still lies there is not reported twice. */
+/**
+ * Every `step` follows one camera image: it finds cards, asks the server which ones they are, counts those that are sure
+ * and reads their small print. Pass the same tracker again after a break, so a card that still lies there is not
+ * reported twice.
+ */
 export function createScanner(senses: Senses, events: ScannerEvents, tracker = createCardTracker()) {
   const doubts = createTracker<Doubt>(DOUBTFUL_IMAGES)
   const smallPrint = createReadingQueue(senses)
