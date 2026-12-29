@@ -1,0 +1,36 @@
+name: deck-tracker
+
+services:
+  deck-tracker:
+    build: .
+    environment:
+      DOMAIN: ${DOMAIN:?Write your domain into the file .env, see docs/docker.md}
+    ports:
+      # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
+      - "127.0.0.1:${PORT:-4600}:4600"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [deck-tracker]
+    restart: unless-stopped
+
+volumes:
+  data:
+  caddy:

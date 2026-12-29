@@ -1,0 +1,11 @@
+# Only what the image needs, so that a collection or a key can never end up in it.
+*
+!LICENSE
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!server
+!shared
+!web
+**/.DS_Store

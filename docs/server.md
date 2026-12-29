@@ -1,7 +1,8 @@
 # On your own server
 
 The app runs on a rented server with Ubuntu or Debian and nginx, next to other sites. You can then reach it from
-anywhere, even when your computer is off, and install it on the phone without a certificate.
+anywhere, even when your computer is off, and install it on the phone without a certificate. For a server without nginx,
+there is a way [with Docker](docker.md).
 
 There are no accounts yet. **Whoever has the link with the key can see and change your collection.** Do not pass it on
 until there are invitations ([concept](concepts/accounts-and-profiles.md)).

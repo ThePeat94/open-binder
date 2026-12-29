@@ -3,7 +3,7 @@
 A self-hosted web app for Magic: The Gathering collections. Hold a card in front of the phone camera, and it lands in your
 collection. Search all 111,000 printings, build decks, see which cards are missing and how prices move.
 
-It runs on your own computer, needs no account and keeps everything in one SQLite file. The interface is in
+It runs on your own computer or server, needs no account and keeps everything in one SQLite file. The interface is in
 English, with German as a choice. The [guide](docs/guide.md) explains how to use the app.
 
 ![A Modern deck with card groups, missing cards, mana curve and colors](docs/images/deck.webp)
@@ -35,12 +35,27 @@ all cards in the scanner tests.
 
 ## Getting started
 
-Needs Node 24 or newer.
+**On your computer**, with Node 24 or newer:
 
 ```sh
 npm ci
 npm start        # on this computer: http://localhost:4600
 npm run phone    # on the phone too: scan the QR code in the terminal
+```
+
+**With Docker**, on a server with a domain. The app gets a certificate by itself, or works behind the reverse proxy that
+you already have. [All steps](docs/docker.md)
+
+```sh
+printf 'DOMAIN=cards.example.com\nCOMPOSE_PROFILES=https\n' > .env
+docker compose up -d
+docker compose exec deck-tracker node server/link.ts    # the link that connects your phone
+```
+
+**On a server with nginx**, next to other sites. Your computer does the work over SSH. [All steps](docs/server.md)
+
+```sh
+npm run server setup name@server cards.example.com
 ```
 
 Then click **Load all cards** once to download the card data. For the scanner, click **Read card pictures** once on the
@@ -118,8 +133,6 @@ corrected the course. All five parts of the app date from 23 December 2026.
 | `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes            |
 
 `make` lists short forms for all commands, such as `make phone` or `make deploy`.
-
-To run it on your own server behind nginx, see [docs/server.md](docs/server.md).
 
 `PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
 reach the server. `LISTEN_ADDRESS` changes that for `server/main.ts --hosted`, which always asks for the access key.

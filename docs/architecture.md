@@ -7,7 +7,7 @@ from Scryfall. This page shows the parts and where to find them. The [decisions]
 flowchart LR
   app["Browser app<br>React, image search, Tesseract"]
   subgraph host["Your computer or your server"]
-    nginx["nginx<br>only on a server"]
+    proxy["nginx or Caddy<br>only on a server"]
     server["Fastify server<br>Node"]
     db[("SQLite file<br>cards.db")]
   end
@@ -15,7 +15,7 @@ flowchart LR
   mtgjson["MTGJSON"]
 
   app -- "at home" --> server
-  app -- "on the internet" --> nginx --> server
+  app -- "on the internet" --> proxy --> server
   server <--> db
   scryfall -- "card data, prices, pictures to read" --> server
   mtgjson -- "older prices, on request" --> server
@@ -96,11 +96,15 @@ never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresho
 | ------------------------- | ----------------------------------------- | ----------------- |
 | `npm start`               | this computer, port 4600                  | no                |
 | `npm run phone`           | also the home network, HTTPS on port 4643 | only on port 4643 |
-| `server/main.ts --hosted` | the internet, through nginx with HTTPS    | yes               |
+| `server/main.ts --hosted` | the internet, through a proxy with HTTPS  | yes               |
 
 At home, the app creates its own certificate (`server/certificates.ts`). On a server, `deploy/server.sh` sends the built
 app over SSH, and `deploy/remote.sh` sets up nginx, a certificate from Let's Encrypt and a systemd service. If a new
 version does not start, the previous one runs again. [On your own server](server.md) has the steps.
+
+With Docker, `compose.yaml` starts the app and, unless there is already a proxy, Caddy for HTTPS
+([with Docker](docker.md)). A hosted app only listens on `127.0.0.1`. In the container, `LISTEN_ADDRESS` opens it to the
+network between the containers, and Docker publishes its port only on the server itself.
 
 The link with the key sets a cookie that is valid for a year (`server/access.ts`). The server refuses changes that come
 from other sites.
