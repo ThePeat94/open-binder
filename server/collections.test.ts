@@ -111,15 +111,13 @@ describe('collections', () => {
   it('deletes a collection with its cards or keeps them unsorted, and brings back both', () => {
     const cover = cardId('delver')
     const { id } = createCollection(db, 'Box', 'pink')
+    createCollection(db, 'Newer one')
     updateCollection(db, id, { note: 'On the shelf', pinned: true, coverCardId: cover })
     add('bolt', { collectionId: id, quantity: 3 })
     add('sol ring', { collectionId: id })
     add('bolt', { collectionId: UNSORTED, quantity: 2 })
     db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
-    const state = () => ({
-      collections: listCollections(db).map(({ id: _, ...collection }) => collection),
-      entries: allEntries(),
-    })
+    const state = () => ({ collections: listCollections(db), entries: allEntries() })
     const before = state()
     const remove = (keepCards: boolean) => {
       const [box] = listCollections(db)

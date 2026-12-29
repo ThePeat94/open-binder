@@ -91,7 +91,7 @@ export const removedCopiesSchema = z.object({ copies: z.array(removedCopySchema)
 
 /** `keepCards` says that the cards are now unsorted. */
 export const deletedCollectionSchema = z.object({
-  collection: collectionPatchSchema.required(),
+  collection: collectionPatchSchema.required().extend({ id: z.number().int().positive() }),
   copies: z.array(removedCopySchema),
   keepCards: z.boolean(),
 })

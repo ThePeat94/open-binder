@@ -109,14 +109,17 @@ export function deleteCollection(db: DatabaseSync, id: number, keepCards: boolea
   })
 }
 
-/** Kept cards that are no longer unsorted stay where they are now. */
+/** Under its old ID, unless a new one has it by now. Kept cards that are no longer unsorted stay where they are now. */
 export function restoreCollection(db: DatabaseSync, { collection, copies, keepCards }: DeletedCollection): void {
   transaction(db, () => {
-    const { name, color, note, pinned, coverCardId } = collection
+    const { id, name, color, note, pinned, coverCardId } = collection
     assertNameIsFree(db, name)
     const { lastInsertRowid } = db
-      .prepare('INSERT INTO collections (name, color, note, pinned, cover_card_id) VALUES (?, ?, ?, ?, ?)')
-      .run(name, color, note, Number(pinned), coverCardId)
+      .prepare(
+        `INSERT INTO collections (id, name, color, note, pinned, cover_card_id)
+         VALUES ((SELECT :id WHERE :id NOT IN (SELECT id FROM collections)), :name, :color, :note, :pinned, :coverCardId)`,
+      )
+      .run({ id, name, color, note, pinned: Number(pinned), coverCardId })
     for (const copy of copies) {
       const taken = keepCards ? takeCopies(db, { ...copy, collectionId: UNSORTED }) : copy
       if (taken) putCopies(db, { ...copy, quantity: taken.quantity, collectionId: Number(lastInsertRowid) })
