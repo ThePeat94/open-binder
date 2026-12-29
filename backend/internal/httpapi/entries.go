@@ -10,8 +10,6 @@ import (
 	"github.com/ThePeat94/open-binder/internal/store"
 )
 
-const maxQuantity = 9999
-
 func (s *server) entryRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/entries", s.handle(s.searchEntries))
 	mux.Handle("GET /api/entries/copies", s.handle(s.listCopies))
@@ -82,7 +80,7 @@ type copyInput struct {
 
 func (i *copyInput) IsValid() bool {
 	return i.CardID.isSet && isOneOf(i.Finish, cards.Finishes) && isOneOf(i.Language, cards.Languages) &&
-		isOneOf(i.Condition, collections.Conditions) && isBetween(i.Quantity, 1, maxQuantity)
+		isOneOf(i.Condition, collections.Conditions) && isBetween(i.Quantity, 1, collections.MaxQuantity)
 }
 
 func (i *copyInput) isPlaced() bool { return i.CollectionID.isSet && i.IsValid() }
@@ -239,8 +237,8 @@ type entryPatch struct {
 
 func (p *entryPatch) IsValid() bool {
 	return isOneOf(p.Finish, cards.Finishes) && isOneOf(p.Language, cards.Languages) &&
-		isOneOf(p.Condition, collections.Conditions) && isBetween(p.Quantity, 0, maxQuantity) &&
-		isBetween(p.Copies, 1, maxQuantity)
+		isOneOf(p.Condition, collections.Conditions) && isBetween(p.Quantity, 0, collections.MaxQuantity) &&
+		isBetween(p.Copies, 1, collections.MaxQuantity)
 }
 
 // updateEntry answers null when nothing is left of the entry.

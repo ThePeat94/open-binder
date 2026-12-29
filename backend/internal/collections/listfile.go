@@ -14,8 +14,6 @@ import (
 	"github.com/ThePeat94/open-binder/internal/decktext"
 )
 
-const maxQuantity = 9999
-
 type listRow struct {
 	line   int
 	text   string
@@ -216,7 +214,7 @@ func readQuantity(value string) int {
 		return 0
 	}
 	quantity, err := strconv.ParseFloat(value, 64)
-	if err != nil || quantity != math.Trunc(quantity) || quantity < 0 || quantity > maxQuantity {
+	if err != nil || quantity != math.Trunc(quantity) || quantity < 0 || quantity > MaxQuantity {
 		return -1
 	}
 	return int(quantity)

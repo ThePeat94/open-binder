@@ -15,6 +15,9 @@ var Conditions = []string{"mint", "near_mint", "excellent", "good", "light_playe
 const copyColumns = `entries.collection_id, entries.card_id, entries.finish, entries.language, entries.condition,
 	entries.quantity`
 
+// MaxQuantity is the limit for one change. An entry can have more when equal copies come together.
+const MaxQuantity = 9999
+
 // Copy are equal copies in one collection. Lists are changed with these and not with the IDs of the entries, because
 // another device may have changed an entry in the meantime.
 type Copy struct {
