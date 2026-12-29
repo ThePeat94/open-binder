@@ -1,14 +1,13 @@
 # Only what the images need, so that a collection or a key can never end up in them.
 *
 !LICENSE
-!package.json
-!package-lock.json
-!tsconfig.json
-!vite.config.ts
 !backend
 !deploy/nginx-app.conf
 !deploy/nginx-docker.conf
-!shared
-!web
+!frontend
+frontend/bench
+frontend/e2e
+**/dist
+**/node_modules
 **/.DS_Store
 **/.env*

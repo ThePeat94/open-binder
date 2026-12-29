@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-// Message is a text of shared/messages.ts with its parameters. The interface puts it into the language of the person.
+// Message is a text of frontend/src/shared/messages.ts with its parameters. The interface puts it into the language of the person.
 type Message struct {
 	ID     string
 	Params Params

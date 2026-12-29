@@ -4,7 +4,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: web/Dockerfile
+      dockerfile: frontend/Dockerfile
     ports:
       # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
       - "127.0.0.1:${PORT:-4600}:8080"

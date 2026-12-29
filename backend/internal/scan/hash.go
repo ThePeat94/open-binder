@@ -25,7 +25,7 @@ const (
 	artworkBottom = 0.52
 )
 
-// Hash is the fingerprint of a picture. Browsers compute it as well, so both have to follow shared/scan/hash.ts.
+// Hash is the fingerprint of a picture. Browsers compute it as well, so both have to follow frontend/src/shared/scan/hash.ts.
 type Hash [hashBits / 64]uint64
 
 // ParseHash reads what String writes: 8 numbers of 32 bits in hexadecimal digits.

@@ -58,7 +58,7 @@ check_commit() {
   version=$(git rev-parse --short HEAD)
 }
 
-check_packages() { [ -d node_modules ] || fail "The packages are missing. Install them first: make install"; }
+check_packages() { [ -d frontend/node_modules ] || fail "The packages are missing. Install them first: make install"; }
 
 check_go() {
   command -v go > /dev/null || docker info > /dev/null 2>&1 ||
@@ -70,7 +70,7 @@ is_in_one_piece() { on_server "[ -d /opt/deck-tracker/app/dist ]"; }
 
 build_interface() {
   echo "Building the interface …"
-  npx vite build --logLevel error || fail "The interface could not be built. If a package is missing: make install"
+  (cd frontend && npx vite build --logLevel error) || fail "The interface could not be built. If a package is missing: make install"
 }
 
 build_program() {
@@ -109,7 +109,7 @@ setup() {
   connect
   build_interface
   build_program
-  send deploy dist -C "$temporary" deck-tracker
+  send deploy -C frontend dist -C "$temporary" deck-tracker
   as_root setup "$domain" "$version"
   mkdir -p data
   echo "$host $domain" > "$CONFIG"
@@ -124,7 +124,7 @@ deploy() {
   build_interface
   build_program
   save_first
-  send deploy dist -C "$temporary" deck-tracker
+  send deploy -C frontend dist -C "$temporary" deck-tracker
   echo "Updating the server …"
   as_root update "$version"
 }
@@ -152,7 +152,7 @@ deploy_web() {
   ! is_in_one_piece ||
     fail "On the server, the interface is still a part of the program. Run make deploy once, which separates them. Nothing has changed."
   build_interface
-  send deploy dist
+  send deploy -C frontend dist
   echo "Updating the interface on the server. The server asks for your password …"
   as_root update_web "$version"
 }

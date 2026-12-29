@@ -3,6 +3,7 @@
 	dev web-dev check check-server check-web e2e format
 
 DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
+WEB := cd frontend &&
 APP := cd backend && DATABASE_URL="$(DEV_DB)" DATA_DIR=../data go run ./cmd/deck-tracker
 
 help: ## Show this overview
@@ -11,14 +12,14 @@ help: ## Show this overview
 ##@ On this computer
 
 install: ## Install the packages
-	npm ci
+	$(WEB) npm ci
 
 start: db ## Start the app: http://localhost:4600
-	npx vite build
+	$(WEB) npx vite build
 	@$(MAKE) -j2 api web
 
 phone: db ## Start the app and open it for the phone on your Wi-Fi
-	npx vite build
+	$(WEB) npx vite build
 	@$(APP) phone
 	@$(MAKE) -j3 api-phone web web-phone
 
@@ -29,10 +30,10 @@ api-phone:
 	$(APP) serve --phone
 
 web:
-	npx vite preview
+	$(WEB) npx vite preview
 
 web-phone:
-	npx vite preview --config vite.phone.config.ts
+	$(WEB) npx vite preview --config vite.phone.config.ts
 
 move: db ## Take over the cards from before PostgreSQL: make move file=data/cards.db
 	@test -n "$(file)" || { echo "Which file? make move file=data/cards.db"; exit 1; }
@@ -72,7 +73,7 @@ dev: db ## Start with live reload: http://localhost:4601
 	@$(MAKE) -j2 api web-dev
 
 web-dev:
-	npm run dev
+	$(WEB) npm run dev
 
 check: check-server check-web ## Check style, types and unit tests
 
@@ -80,11 +81,11 @@ check-server: db
 	cd backend && test -z "$$(gofmt -l .)" && go vet ./... && TEST_DATABASE_URL="$(DEV_DB)" go test -race ./...
 
 check-web:
-	npm run check
+	$(WEB) npm run check
 
 e2e: db ## Run the browser tests for desktop and phone
-	E2E_DATABASE_URL="$(DEV_DB)" npm run e2e
+	$(WEB) E2E_DATABASE_URL="$(DEV_DB)" npm run e2e
 
 format: ## Format the code
 	cd backend && gofmt -w .
-	npm run format
+	$(WEB) npm run format
