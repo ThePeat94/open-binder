@@ -1,17 +1,33 @@
 name: deck-tracker
 
 services:
-  deck-tracker:
-    build: .
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
+      - "127.0.0.1:${PORT:-4600}:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: postgres://deck-tracker:${POSTGRES_PASSWORD:?is missing. Create the file .env first, see docs/docker.md}@db:5432/deck-tracker?sslmode=disable
       DOMAIN: ${DOMAIN:-http://localhost:${PORT:-4600}}
-    ports:
-      # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
-      - "127.0.0.1:${PORT:-4600}:4600"
     volumes:
       - data:/data
-    networks: [default, database]
+    networks:
+      default:
+        # Another app in the network of your own proxy may be called api too.
+        aliases: [deck-tracker-api]
+      database:
     depends_on:
       db:
         condition: service_healthy
@@ -50,7 +66,7 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
-    depends_on: [deck-tracker]
+    depends_on: [web]
     restart: unless-stopped
 
 networks:

@@ -1,4 +1,4 @@
-# Only what the image needs, so that a collection or a key can never end up in it.
+# Only what the images need, so that a collection or a key can never end up in them.
 *
 !LICENSE
 !package.json
@@ -6,6 +6,8 @@
 !tsconfig.json
 !vite.config.ts
 !backend
+!deploy/nginx-app.conf
+!deploy/nginx-docker.conf
 !shared
 !web
 **/.DS_Store
