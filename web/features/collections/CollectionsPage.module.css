@@ -4,26 +4,10 @@
   padding: 4px 0 40px;
 }
 
-.empty {
-  max-width: 560px;
-}
-
-.actions {
-  display: flex;
-  flex: none;
-  gap: 8px;
-
-  @media (max-width: 48em) {
-    > button {
-      flex: 1 1 auto;
-      padding: 0 10px;
-    }
-  }
-
+/* The title needs the room of the icon on a small phone. */
+.create [data-position="left"] {
   @media (max-width: 24em) {
-    [data-position="left"] {
-      display: none;
-    }
+    display: none;
   }
 }
 
@@ -32,10 +16,6 @@
   gap: 8px;
   align-items: center;
   margin-bottom: 16px;
-
-  .actions + & {
-    margin-top: 12px;
-  }
 }
 
 .search {

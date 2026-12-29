@@ -66,7 +66,7 @@ test('without a camera a photo can be scanned as foil and undone', async ({ page
   await expect(status).toBeEmpty()
   await expect(page.getByRole('region', { name: 'Scanned cards' })).toBeHidden()
   await goTo(page, 'Collections')
-  await expect(page.getByText('This is where you see what you own.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
 })
 
 test('asks when two cards look the same and adds nothing by itself', async ({ page, db }) => {

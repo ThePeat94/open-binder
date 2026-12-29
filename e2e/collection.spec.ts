@@ -189,7 +189,7 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(page.getByRole('dialog', { name: 'Delete “Red binder”?' })).toContainText('the entries for 2 cards')
   await page.getByRole('button', { name: 'Delete collection' }).click()
-  await expect(page.getByText('create a collection')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
 })
 
 test('shows the note and the cover of a collection and adds the cards found from there to it', async ({ page, db }) => {
@@ -300,7 +300,7 @@ test('imports the binders of ManaBox as collections and takes them back', async 
   await expect(tile(page, 'Rares')).toContainText('2 cards')
 
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByText('This is where you see what you own.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Hobbit/ })).toBeHidden()
 })
 

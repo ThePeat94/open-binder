@@ -1,0 +1,17 @@
+.title {
+  max-width: 14em;
+  margin: 0 0 10px;
+  font-size: clamp(30px, 8vw, 44px);
+  line-height: 1.1;
+}
+
+.hint {
+  max-width: 34em;
+  margin: 0 0 28px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

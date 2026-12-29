@@ -12,12 +12,9 @@ export const t = defineMessages({
     noCollectionFound: (name: string) => `No collection has “${name}” in its name.`,
     showAllCollections: 'Show all collections',
     shares: 'Shares',
-    nothingOwned: (
-      <>
-        This is where you see what you own. Import your cards from another app, or create a collection, for example for
-        a binder or a box, and add cards from the <Link to="/cards">card search</Link>.
-      </>
-    ),
+    firstCollection: 'Your first collection',
+    firstCollectionHint:
+      'For a binder, a box or whatever you like. Create it and scan your cards, or import them from another app.',
     valueOverTime: 'Value over time',
     sharesBy: 'Shares by',
     measure: { cards: 'Cards', value: 'Value' },
@@ -175,12 +172,9 @@ export const t = defineMessages({
     noCollectionFound: (name) => `Keine Kollektion hat „${name}“ im Namen.`,
     showAllCollections: 'Alle Kollektionen zeigen',
     shares: 'Anteile',
-    nothingOwned: (
-      <>
-        Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion an, zum
-        Beispiel für einen Ordner oder eine Box, und füge Karten über die <Link to="/cards">Kartensuche</Link> hinzu.
-      </>
-    ),
+    firstCollection: 'Deine erste Kollektion',
+    firstCollectionHint:
+      'Für einen Ordner, eine Box oder was du willst. Leg sie an und scanne deine Karten, oder importiere sie aus einer anderen App.',
     valueOverTime: 'Wertverlauf',
     sharesBy: 'Anteile nach',
     measure: { cards: 'Karten', value: 'Wert' },

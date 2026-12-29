@@ -1,4 +1,4 @@
-import { Button, Select, Text, Title } from '@mantine/core'
+import { ActionIcon, Button, Select, Text, Title } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { IconFileImport, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -11,7 +11,6 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
-import { useIsWide } from '../../useIsWide.ts'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { AllCardsTile } from './AllCardsTile.tsx'
@@ -21,6 +20,7 @@ import { CollectionRows } from './CollectionRows.tsx'
 import classes from './CollectionsPage.module.css'
 import { CollectionTile } from './CollectionTile.tsx'
 import { CreateCollection } from './CreateCollection.tsx'
+import { FirstCollection } from './FirstCollection.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
 import { Shares } from './Shares.tsx'
@@ -37,7 +37,6 @@ const SORT_OPTIONS: { value: CollectionSort; label: string }[] = [
 export function CollectionsPage() {
   const { q } = route.useSearch()
   const navigate = route.useNavigate()
-  const isWide = useIsWide()
   const collections = useQuery(collectionsQuery)
   const [creating, createActions] = useDisclosure(false)
   const [importing, importActions] = useDisclosure(false)
@@ -62,37 +61,39 @@ export function CollectionsPage() {
   const groups = groupCollections(all)
   const search = (next: string) => void navigate({ search: { q: next }, replace: true })
 
-  const actions = (
-    <div className={classes.actions}>
-      <Button leftSection={<IconPlus size={18} />} onClick={createActions.open}>
-        {t.newCollection}
-      </Button>
-      <Button variant="default" leftSection={<IconFileImport size={18} />} onClick={importActions.open}>
-        {t.importCards}
-      </Button>
-    </div>
-  )
-
   return (
     <AppFrame
       header={
         <>
           <PageTitle>{t.collections}</PageTitle>
-          {isWide && collections.isSuccess && !isEmpty && actions}
+          {collections.isSuccess && !isEmpty && (
+            <>
+              <Button
+                visibleFrom="sm"
+                variant="default"
+                leftSection={<IconFileImport size={18} />}
+                onClick={importActions.open}
+              >
+                {t.importCards}
+              </Button>
+              <ActionIcon hiddenFrom="sm" aria-label={t.importCards} onClick={importActions.open}>
+                <IconFileImport size={21} />
+              </ActionIcon>
+              <Button className={classes.create} leftSection={<IconPlus size={18} />} onClick={createActions.open}>
+                {t.newCollection}
+              </Button>
+            </>
+          )}
         </>
       }
     >
       <div className={classes.page}>
         {collections.isError && <LoadError error={collections.error} onRetry={() => void collections.refetch()} />}
         {collections.isSuccess && isEmpty && (
-          <div className={classes.empty}>
-            <Text mb="lg">{t.nothingOwned}</Text>
-            {actions}
-          </div>
+          <FirstCollection onCreate={createActions.open} onImport={importActions.open} />
         )}
         {collections.isSuccess && !isEmpty && (
           <>
-            {!isWide && actions}
             <div className={classes.toolbar}>
               <SearchField
                 className={classes.search}
