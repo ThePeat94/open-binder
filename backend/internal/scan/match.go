@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	// Unrelated pictures rarely come below 60 bits and never came below 46 in measurements (npm run scan:measure).
+	// Unrelated pictures rarely come below 60 bits and never came below 46 in measurements (make measure).
 	sureDistance = 46
 	maxDistance  = 66
 	// So much closer than any other card a sure result has to be.
