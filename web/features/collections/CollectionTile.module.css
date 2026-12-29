@@ -16,7 +16,8 @@
   &::before {
     position: absolute;
     z-index: -1;
-    inset: 0;
+    /* Wider than the tile, or the art shines through at the edge. */
+    inset: 0 -1px;
     background: linear-gradient(transparent 24%, var(--mat) 64%);
     content: "";
   }
