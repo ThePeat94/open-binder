@@ -1,6 +1,6 @@
 # 0003: Card scanner
 
-As of 23 December 2026
+As of 29 December 2026
 
 ## Decision
 
@@ -10,53 +10,88 @@ for letters. Everything runs in the browser and on your own server, and photos n
 
 1. **Read card pictures, once:** The server downloads every card picture from Scryfall and stores a fingerprint of 256
    bits (`shared/scan/hash.ts`). Later, only the pictures of new cards are added.
-2. **Find the card:** The browser looks for edges in the camera image that match the layout of a Magic card, and
-   calculates fingerprints of up to 28 slightly different crops (`web/features/scan/vision/`).
-3. **Compare:** The server looks for the most similar stored fingerprint (`server/scan/match.ts`).
+2. **Find the cards:** In a small version of the camera image, the browser looks for all places whose edges match the
+   layout of a Magic card. It looks closely at two or three of them per image and calculates fingerprints of up to 28
+   slightly different crops for each (`web/features/scan/vision/`). The next images show the other places.
+3. **Compare:** For every place, the server looks for the most similar stored fingerprint (`server/scan/match.ts`).
 4. **Find the printing:** Tesseract reads the number, set code and language from the bottom edge of the card. The files
    for the text recognition come from your own server.
 
 ## Rules
 
-- A card is certain if at most 46 bits differ and every other card is at least 12 bits worse. Up to 66 bits, the app
-  asks and adds nothing.
-- Two images have to show the same card. As long as the card stays in the frame, it counts only once.
+- A card is certain if at most 46 bits differ and every other card is at least 12 bits worse. If the edges fit badly to
+  a card, only 30 bits may differ, so that a hand is not taken for a card. Up to 66 bits, the app asks and adds nothing.
+- Cards can lie anywhere on the screen, rotated by up to about 7 degrees. The largest card that fits on the screen is
+  the measure: a card may have a third of its width or more.
+- A card counts when its middle is on the screen. The camera often sees more than the screen shows, but nobody expects
+  the app to add a card that is not visible. This way, you can also zoom in to keep other cards out. A card that sticks
+  out a little is still recognized, because the search includes a strip around the screen.
+- Two images have to show the same card.
+- If several cards are visible, every one of them counts once, as long as it can be seen. That is also true for the pile
+  beside a card slinger. The app remembers where each card lies:
+  - If a counted card turns up in another place, it was moved and does not count again. It only counts as another copy
+    if the first one still lies in its old place.
+  - If the same card turns up again in the place that it has just left, it is the next copy. The place has to be empty
+    for 0.7 seconds, or another card has to be counted there in between.
+  - A card may disappear behind a hand for 5 seconds. After that, it counts again.
+- If two places overlap so that one card would hide the artwork of the other, only the better one counts. Otherwise a
+  part of a card could be taken for another card.
 - Without readable small print, the app takes the printing that the same card already had in this session, otherwise the
   newest regular printing in the chosen finish. The app adds “Printing guessed” and offers the others.
 - The scanner does not recognize foils. You switch to foil yourself.
+- There is no frame to hold the card in. Instead, every card that was found gets an outline.
 - The camera image is shown without magnification. The zoom can be set from 0.5× to 4× with two fingers or −/+, and
   every device remembers its value. At first, the app zoomed in by itself until the card was about 800 pixels wide, so
-  that you did not have to go closer than many phones can focus. That did not work for phones in a fixed holder. For the
-  recognition, the card is still scaled down to about 800 pixels at most.
+  that you did not have to go closer than many phones can focus. That did not work for phones in a fixed holder. For
+  reading the small print, a card is still scaled down to about 800 pixels at most.
 
 ## Measurements
 
-Measured with `npm run scan:measure`: 360 computer-made card photos and 40 empty tables against 50,000 computer-made
-artworks. The thresholds were tuned on the first set of pictures. The second set (`-- 400 50000 2000001`) was never used
-for tuning, so its numbers are the more honest ones.
+Measured with `npm run scan:measure`: 1,200 computer-made photos against 50,000 computer-made artworks. A third of them
+shows a card that is held into the middle. In the second third, a card lies anywhere on a table, between a third of the
+image wide and nearly as wide as the image, next to things such as letters, deck boxes and card backs. In the last third,
+one to three other cards lie beside or partly below it. Every tenth photo shows no card. The thresholds were tuned on the
+first set of pictures. The second set (`-- 400 50000 2000001`) was never used for tuning, so its numbers are the more
+honest ones.
 
-| 120 photos each, easy / medium / hard | Used for tuning     | Never used before   |
-| ------------------------------------- | ------------------- | ------------------- |
-| Card certain and right                | 95.0 / 93.3 / 83.3% | 92.5 / 90.8 / 82.5% |
-| Card right, but the app asks          | 1.7 / 3.3 / 10.8%   | 2.5 / 3.3 / 3.3%    |
-| Card certain, but wrong               | 0 / 0 / 0%          | 0 / 0 / 0%          |
-| Printing read with certainty          | 69.8 / 60.3 / 2.7%  | 73.7 / 60.2 / 8.7%  |
-| Only the number read, printing right  | 25.0 / 19.8 / 0.9%  | 19.3 / 15.0 / 3.9%  |
-| Only the number read, printing wrong  | 0 / 0 / 0.9%        | 0 / 0 / 1.0%        |
-| Smallest distance to a wrong picture  | 51 bits             | 50 bits             |
+| Never used before, 120 photos each, easy / medium / hard | In the middle       | Anywhere            | Among other cards   |
+| -------------------------------------------------------- | ------------------- | ------------------- | ------------------- |
+| Card certain and right in the first image                | 97.5 / 98.3 / 93.3% | 92.5 / 90.8 / 90.0% | 95.0 / 86.7 / 84.2% |
+| Card certain and right after searching every place       | 97.5 / 98.3 / 93.3% | 93.3 / 95.0 / 91.7% | 97.5 / 90.8 / 86.7% |
+| Card right, but the app asks                             | 1.7 / 0.8 / 1.7%    | 0.8 / 1.7 / 5.8%    | 0 / 1.7 / 5.0%      |
+| Certain about a card that is not there, all 400 photos   | 0                   | 0                   | 0                   |
+| Asks about a card that is not there, all 400 photos      | 0                   | 8                   | 5                   |
+| Printing read with certainty                             | 69.7 / 61.3 / 7.9%  | 70.5 / 41.4 / 4.3%  | 64.0 / 42.5 / 6.5%  |
+| Only the number read, printing right                     | 21.8 / 12.6 / 4.4%  | 15.2 / 9.9 / 4.3%   | 17.5 / 6.6 / 1.9%   |
+| Only the number read, printing wrong                     | 0 / 0.8 / 0%        | 0 / 0.9 / 0%        | 0 / 0.9 / 0%        |
+| Smallest distance to a wrong picture                     | 57 bits             | 47 bits             | 57 bits             |
 
-The values for the printing only cover photos in which the card was found. Finding the card and calculating the
-fingerprint have a median of 28 ms, and the search takes 17 ms of computing time. Both were measured on the development
-computer and not on a phone.
+The values for the printing only cover photos in which the card was found. The smaller a card is in the image, the less
+often its small print can be read.
+
+For comparison, card certain and right in the first image:
+
+| 120 photos each, easy / medium / hard | In the middle       | Anywhere            | Among other cards   |
+| ------------------------------------- | ------------------- | ------------------- | ------------------- |
+| Used for tuning                       | 98.3 / 99.2 / 92.5% | 90.0 / 92.5 / 82.5% | 92.5 / 86.7 / 73.3% |
+| Never used before                     | 97.5 / 98.3 / 93.3% | 92.5 / 90.8 / 90.0% | 95.0 / 86.7 / 84.2% |
+| Until 28 December, with a frame       | 92.5 / 90.8 / 82.5% | 7.5 / 11.7 / 11.7%  | 9.2 / 11.7 / 11.7%  |
+
+Searching the whole image takes about as long as searching the frame did. For cards in the middle, finding them and
+calculating the fingerprints has a median of 26 ms of computing time per image, and 95% of the images stay below 45 ms
+(before: 28 and 53 ms). Comparing takes the server 26 ms instead of 16 ms, because it is asked about more than one
+place. In the browser, taking and searching an image takes 37 ms with 1080 × 1920 pixels (before: 34 ms) and 42 ms with
+2160 × 2160 pixels (before: 38 ms). All of this was measured on the development computer and not on a phone.
 
 ## Limits of the measurement
 
 - The cards, tables and photos are computer-made. The numbers show whether a change helps, but **not how well real cards
   are recognized**.
-- No mistake in 360 photos does not mean that there are none: up to about 0.8% would still be consistent with this
+- No wrong card in 1,200 photos does not mean that there are none: up to about 0.25% would still be consistent with this
   result.
 - A single photo is a stricter test than the app, which checks several images per second. On the other hand, the photos
   lack sleeves, real foil shine, fingers in the image and the autofocus.
+- The rules for several cards were only tested with computer-made films.
 - Not tested yet: iPhone, speed and heat on the phone.
 
 ## Test with real cards

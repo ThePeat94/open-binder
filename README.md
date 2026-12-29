@@ -10,13 +10,13 @@ English, with German as a choice. The [guide](docs/guide.md) explains how to use
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner fills the phone screen, with the number of scanned cards at the top right"></td>
+    <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner fills the phone screen and draws an outline around every card it has found"></td>
     <td width="33%"><img src="docs/images/collection-phone.webp" alt="The value of the collection over the last 90 days"></td>
     <td width="33%"><img src="docs/images/deck-phone.webp" alt="Deck statistics on the phone"></td>
   </tr>
 </table>
 
-The collection and its price history are made up for these pictures. The card in the scanner is computer-made, like
+The collection and its price history are made up for these pictures. The cards in the scanner are computer-made, like
 all cards in the scanner tests.
 
 ## What it does
@@ -66,7 +66,7 @@ scan page.
 ```mermaid
 flowchart LR
   subgraph Browser
-    A[Camera image] --> B[Find the card by its edges]
+    A[Camera image] --> B[Find cards by their edges]
     B --> C[256-bit fingerprint of the artwork]
     F[Read number, set and language]
     G[Exact printing]
@@ -81,14 +81,18 @@ The server reads every card picture once and keeps only a 256-bit perceptual has
 the same way, and the card with the fewest different bits wins. There is no model trained on cards. Only the small
 print goes through text recognition (Tesseract), which runs in the browser. Photos never leave your network.
 
-The limits are chosen so that a wrong card is worse than a question. Measured on 360 computer-made photos that were
+Cards can lie anywhere in the camera image, also several at once, and each one counts once as long as it can be seen.
+
+The limits are chosen so that a wrong card is worse than a question. Measured on 1,080 computer-made photos that were
 not used for tuning, against 50,000 computer-made artworks:
 
-| Photos                       | easy  | medium | hard  |
-| ---------------------------- | ----- | ------ | ----- |
-| Right card, added by itself  | 92.5% | 90.8%  | 82.5% |
-| Right card, but the app asks | 2.5%  | 3.3%   | 3.3%  |
-| Wrong card, added by itself  | 0%    | 0%     | 0%    |
+| Right card, added by itself after one image | easy  | medium | hard  |
+| ------------------------------------------- | ----- | ------ | ----- |
+| Held into the middle                        | 97.5% | 98.3%  | 93.3% |
+| Anywhere on a table full of other things    | 92.5% | 90.8%  | 90.0% |
+| Among other cards                           | 95.0% | 86.7%  | 84.2% |
+
+No wrong card was added.
 
 **These numbers do not say how well real cards work.** That test is still open, and so are iPhones, sleeves and foils.
 `npm run scan:measure` repeats the measurement, [decision 0003](docs/decisions/0003-card-scanner.md) lists its limits.
