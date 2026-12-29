@@ -2,7 +2,7 @@ import { Button, Input, Modal, SegmentedControl, Stack, TagsInput, Textarea, Tex
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { MAX_NOTE } from '../../../shared/collections.ts'
-import { type Deck, type DeckCard, MAX_DECK_NAME, MAX_LABEL, MAX_LABELS } from '../../../shared/decks.ts'
+import { type Deck, type DeckDetail, MAX_DECK_NAME, MAX_LABEL, MAX_LABELS } from '../../../shared/decks.ts'
 import { deckQuery, decksQuery, useUpdateDeck } from '../../api/decks.ts'
 import { CoverPicker } from '../../components/CoverPicker.tsx'
 import { DialogActions } from '../../components/DialogActions.tsx'
@@ -74,7 +74,7 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
         />
         {detail && detail.list.length > 0 && (
           <CoverPicker
-            cards={printingsIn(detail.list)}
+            cards={printingsIn(detail)}
             value={coverCardId}
             onChange={(next) => change({ coverCardId: next })}
             automatic={t.automaticCover}
@@ -90,9 +90,10 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
   )
 }
 
-/** Basic lands are last, because hardly anyone wants one as the cover. */
-function printingsIn(list: DeckCard[]) {
-  const cards = [...new Map(list.map(({ card }) => [card.id, card])).values()]
+/** The chosen one is first, even when it has left the deck, and basic lands are last. */
+function printingsIn({ list, cover, coverCardId }: DeckDetail) {
   const isBasic = (typeLine: string) => Number(typeLine.startsWith('Basic'))
-  return cards.sort((a, b) => isBasic(a.typeLine) - isBasic(b.typeLine))
+  const cards = list.map(({ card }) => card).sort((a, b) => isBasic(a.typeLine) - isBasic(b.typeLine))
+  const chosen = cover && coverCardId ? [{ ...cover, id: coverCardId }] : []
+  return [...new Map([...chosen, ...cards].map((card) => [card.id, card])).values()]
 }

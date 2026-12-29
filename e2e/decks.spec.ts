@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Page } from '@playwright/test'
-import { createDeckFromText } from '../server/deckImport.ts'
+import { createDeckFromText, importDeckText } from '../server/deckImport.ts'
 import { getDeck, updateDeck } from '../server/decks.ts'
 import { newDeckSchema } from '../shared/decks.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
