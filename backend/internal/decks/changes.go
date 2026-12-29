@@ -125,10 +125,9 @@ func ChangeCards(ctx context.Context, db store.DB, id int, changes []Change) (De
 	return Get(ctx, db, id)
 }
 
-// AddCopies adds to the main deck what the format still allows. All printings of a card count together, as in the rule
-// checks.
+// AddCopies adds to the main deck what the format still allows.
 func AddCopies(ctx context.Context, db store.DB, id int, copies []Copies) (AddedCopies, error) {
-	result := AddedCopies{Changes: []Change{}}
+	var result AddedCopies
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		deck, err := Find(ctx, tx, id)
 		if err != nil {
@@ -153,29 +152,37 @@ func AddCopies(ctx context.Context, db store.DB, id int, copies []Copies) (Added
 		if err != nil {
 			return err
 		}
-		byCard := map[string][]Card{}
-		for _, printings := range groupByCard(present) {
-			byCard[printings[0].Card.OracleID] = printings
-		}
-		for _, printings := range groupByCard(added) {
-			others := byCard[printings[0].Card.OracleID]
-			free := CopyLimit(format, slices.Concat(others, printings)) - count(others)
-			for _, printing := range printings {
-				quantity := max(0, min(printing.Quantity, free))
-				free -= quantity
-				result.Added += quantity
-				result.LeftOut += printing.Quantity - quantity
-				if quantity > 0 {
-					result.Changes = append(result.Changes, Change{printing.Card.ID, Main, quantity})
-				}
-			}
-		}
+		result = fitting(format, present, added)
 		if len(result.Changes) == 0 {
 			return nil
 		}
 		return applyChanges(ctx, tx, id, result.Changes)
 	})
 	return result, err
+}
+
+// fitting chooses the copies that the format allows in addition to those in the deck. All printings of a card count
+// together, as in the rule checks.
+func fitting(format string, present, added []Card) AddedCopies {
+	result := AddedCopies{Changes: []Change{}}
+	inDeck := map[string][]Card{}
+	for _, printings := range groupByCard(present) {
+		inDeck[printings[0].Card.OracleID] = printings
+	}
+	for _, printings := range groupByCard(added) {
+		others := inDeck[printings[0].Card.OracleID]
+		free := CopyLimit(format, slices.Concat(others, printings)) - count(others)
+		for _, printing := range printings {
+			quantity := max(0, min(printing.Quantity, free))
+			free -= quantity
+			result.Added += quantity
+			result.LeftOut += printing.Quantity - quantity
+			if quantity > 0 {
+				result.Changes = append(result.Changes, Change{printing.Card.ID, Main, quantity})
+			}
+		}
+	}
+	return result
 }
 
 // readCopies answers only what matters for the number of copies.
@@ -212,48 +219,32 @@ func readCopies(ctx context.Context, db store.DB, format string, copies []Copies
 	return found, nil
 }
 
+// slot is where the copies of a printing are in a deck.
+type slot struct {
+	section Section
+	cardID  string
+}
+
 func applyChanges(ctx context.Context, tx pgx.Tx, deckID int, changes []Change) error {
-	type key struct {
-		section Section
-		cardID  string
-	}
 	cardIDs := make([]string, len(changes))
 	for index, change := range changes {
 		cardIDs[index] = change.CardID
 	}
-	names, current := map[string]string{}, map[key]int{}
-	var name string
-	var at key
-	var quantity int
-
-	rows, err := tx.Query(ctx, "SELECT id, name FROM cards WHERE id = ANY ($1)", cardIDs)
+	names, err := readNames(ctx, tx, cardIDs)
 	if err != nil {
 		return err
 	}
-	if _, err := pgx.ForEachRow(rows, []any{&at.cardID, &name}, func() error {
-		names[at.cardID] = name
-		return nil
-	}); err != nil {
-		return err
-	}
-	rows, err = tx.Query(ctx, "SELECT section, card_id, quantity FROM deck_cards WHERE deck_id = $1", deckID)
+	current, err := readQuantities(ctx, tx, deckID)
 	if err != nil {
 		return err
 	}
-	if _, err := pgx.ForEachRow(rows, []any{&at.section, &at.cardID, &quantity}, func() error {
-		current[at] = quantity
-		return nil
-	}); err != nil {
-		return err
-	}
-
-	changed := map[key]int{}
+	changed := map[slot]int{}
 	for _, change := range changes {
 		name, isKnown := names[change.CardID]
 		if !isKnown {
 			return apperr.NotFound("unknownCard")
 		}
-		at := key{change.Section, change.CardID}
+		at := slot{change.Section, change.CardID}
 		current[at] += change.Quantity
 		changed[at] = current[at]
 		if current[at] < 0 {
@@ -280,4 +271,33 @@ func applyChanges(ctx context.Context, tx pgx.Tx, deckID int, changes []Change) 
 		deckID, sections, ids, quantities)
 	batch.Queue("UPDATE decks SET updated_at = date_trunc('milliseconds', clock_timestamp()) WHERE id = $1", deckID)
 	return tx.SendBatch(ctx, batch).Close()
+}
+
+func readNames(ctx context.Context, tx pgx.Tx, cardIDs []string) (map[string]string, error) {
+	rows, err := tx.Query(ctx, "SELECT id, name FROM cards WHERE id = ANY ($1)", cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	var id, name string
+	_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		names[id] = name
+		return nil
+	})
+	return names, err
+}
+
+func readQuantities(ctx context.Context, tx pgx.Tx, deckID int) (map[slot]int, error) {
+	rows, err := tx.Query(ctx, "SELECT section, card_id, quantity FROM deck_cards WHERE deck_id = $1", deckID)
+	if err != nil {
+		return nil, err
+	}
+	quantities := map[slot]int{}
+	var at slot
+	var quantity int
+	_, err = pgx.ForEachRow(rows, []any{&at.section, &at.cardID, &quantity}, func() error {
+		quantities[at] = quantity
+		return nil
+	})
+	return quantities, err
 }
