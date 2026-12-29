@@ -26,17 +26,17 @@ export function SetsPage() {
   const navigate = route.useNavigate()
   const { data = [], error, isSuccess, refetch } = useQuery(setsQuery)
   const search = useDeferredValue(q)
-  const cardImport = useImport()
+  const { status } = useImport()
 
   const found = findReleases(groupReleases(data), search)
   const started = listStarted(found)
   const others = found.filter(({ owned }) => owned === 0)
   const shownStarted = all || search ? started : started.slice(0, FEW)
 
-  if (cardImport.status?.cards === 0) {
+  if (status?.cards === 0) {
     return (
       <AppFrame header={null}>
-        <ImportScreen status={cardImport.status} onStart={cardImport.start} />
+        <ImportScreen />
       </AppFrame>
     )
   }

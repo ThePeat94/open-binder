@@ -35,7 +35,7 @@ export function HomePage() {
   const { days, by } = route.useSearch()
   const navigate = route.useNavigate()
   const isWide = useIsWide()
-  const cardImport = useImport()
+  const { status } = useImport()
   const collections = useQuery(collectionsQuery)
   const { data: decks } = useQuery(decksQuery)
   const { data: latest } = useQuery(latestEntriesQuery)
@@ -50,10 +50,10 @@ export function HomePage() {
     ...(movers ? [...movers.gains, ...movers.losses].map(({ card }) => card.id) : []),
   ])
 
-  if (cardImport.status?.cards === 0) {
+  if (status?.cards === 0) {
     return (
       <AppFrame>
-        <ImportScreen status={cardImport.status} onStart={cardImport.start} />
+        <ImportScreen />
       </AppFrame>
     )
   }

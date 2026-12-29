@@ -37,7 +37,7 @@ export function SearchPage() {
   const update = (patch: Partial<{ q: string; sort: Sort; desc: boolean; prints: boolean; view: 'grid' | 'table' }>) =>
     void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true })
 
-  const cardImport = useImport()
+  const { status } = useImport()
   const results = useInfiniteQuery(cardsQuery({ q, sort, desc, prints }))
   const cards = useMemo(() => results.data?.pages.flatMap((page) => page.cards) ?? [], [results.data])
   const total = results.data?.pages[0]?.total ?? 0
@@ -57,10 +57,10 @@ export function SearchPage() {
   )
   const { selectedId, open, panel } = useCardPanel(cards.map((card) => card.id))
 
-  if (cardImport.status?.cards === 0) {
+  if (status?.cards === 0) {
     return (
       <AppFrame header={null}>
-        <ImportScreen status={cardImport.status} onStart={cardImport.start} />
+        <ImportScreen />
       </AppFrame>
     )
   }
