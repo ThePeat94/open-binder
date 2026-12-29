@@ -275,6 +275,9 @@ test('looks for a commander first', async ({ page, db }) => {
   await expect(panel(page)).toBeHidden()
   await expect(target).toHaveValue('To main deck')
   await expect(search(page)).toHaveValue('')
+  await page.goBack()
+  await expect(target).toHaveValue('To main deck')
+  await expect(search(page)).toHaveValue('')
   await page.getByRole('button', { name: 'Undo' }).click()
 
   await page.goto(`/decks/${id}`)
@@ -284,6 +287,23 @@ test('looks for a commander first', async ({ page, db }) => {
   await expect(search(page)).toHaveValue('')
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Commander 1' })).toBeVisible()
+})
+
+test('looks for other cards once a pasted list has brought the commander', async ({ page, db }) => {
+  db.exec(`UPDATE cards SET legalities = '{"commander":"legal"}'`)
+  const id = addDeck(db, 'Lim-Dûl')
+  updateDeck(db, id, { format: 'commander' })
+  await page.goto(`/decks/${id}`)
+  await page.getByRole('button', { name: 'Find a commander' }).click()
+  await page.getByText('Deck', { exact: true }).click()
+  await menu(page, 'Paste a list')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox').fill('Commander\n1 Lim-Dûl the Necromancer')
+  await dialog.getByRole('button', { name: 'Add cards' }).click()
+  await expect(page.getByRole('heading', { name: 'Commander 1' })).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Add cards' }).click()
+  await expect(page.getByRole('combobox', { name: 'Add cards' })).toHaveValue('To main deck')
+  await expect(search(page)).toHaveValue('')
 })
 
 test('shows statistics and copies the missing cards for a shop', async ({ page, db, isMobile }) => {

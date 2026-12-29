@@ -1,13 +1,15 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import type { Format } from '../../../shared/api.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { cardsQuery } from '../../api/queries.ts'
-import { fitQuery } from './fitQuery.ts'
+import { commanderQuery, fitQuery } from './fitQuery.ts'
 
 const route = getRouteApi('/decks/$deckId')
 type Url = ReturnType<typeof route.useSearch>
 
-export const COMMANDER_SEARCH = { tab: 'search', q: 't:legendary t:creature', to: 'commander', all: false } as const
+export const commanderSearch = (format: Format | null) =>
+  ({ tab: 'search', q: commanderQuery(format), to: 'commander', all: false }) as const
 /** Also closes the card, because going back from it would lead to the search for a commander again. */
 export const COMMANDER_FOUND = { q: '', to: 'main', card: '' } as const
 

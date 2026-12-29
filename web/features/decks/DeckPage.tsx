@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconArrowLeft, IconClipboardText } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { parseQuery } from '../../../shared/query.ts'
 import { deckQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -19,18 +20,19 @@ import { DeckSearch } from './DeckSearch.tsx'
 import { DeckStats } from './DeckStats.tsx'
 import { DeckView } from './DeckView.tsx'
 import { EditDeck } from './EditDeck.tsx'
+import { commanderQuery } from './fitQuery.ts'
 import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
 import { useComparison } from './useComparison.ts'
 import { useDeckLayout } from './useDeckLayout.ts'
-import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
+import { COMMANDER_FOUND, useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const route = getRouteApi('/decks/$deckId')
 
 export function DeckPage() {
   const id = Number(route.useParams().deckId)
-  const { tab, q, update } = useDeckUrl()
+  const { tab, q, to, update } = useDeckUrl()
   const navigate = useNavigate()
   const isWide = useIsWide()
   const { data: deck, error, refetch } = useQuery(deckQuery(id))
@@ -44,6 +46,16 @@ export function DeckPage() {
   const [isCompared, setCompared] = useComparison()
   const [isImporting, importActions] = useDisclosure(false)
   const [isEditing, editActions] = useDisclosure(false)
+
+  // The commander can also come from a pasted list, and the back button can lead to the search for one again.
+  const isSearchDone =
+    deck?.list.some(({ section }) => section === 'commander') &&
+    to === 'commander' &&
+    q.startsWith(commanderQuery(deck.format))
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when a commander is there
+  useEffect(() => {
+    if (isSearchDone) update(COMMANDER_FOUND)
+  }, [isSearchDone])
 
   if (!deck || error) {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>

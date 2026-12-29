@@ -7,7 +7,7 @@ import { textOf } from '../../i18n.ts'
 import { t } from './messages.ts'
 import classes from './Problems.module.css'
 import { ShowAll } from './ShowAll.tsx'
-import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
+import { commanderSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const SHORT = 4
 
@@ -31,7 +31,7 @@ export function Problems({ deck, withCards }: Props) {
           <div className={classes.text}>
             {textOf(message)}
             {kind === 'commander' && lacksCommander && (
-              <Button variant="default" size="compact-md" onClick={() => update(COMMANDER_SEARCH)}>
+              <Button variant="default" size="compact-md" onClick={() => update(commanderSearch(deck.format))}>
                 {t.findCommander}
               </Button>
             )}

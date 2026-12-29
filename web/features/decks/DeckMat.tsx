@@ -10,7 +10,7 @@ import classes from './DeckMat.module.css'
 import { Labels } from './Labels.tsx'
 import { matColors } from './matColors.ts'
 import { t } from './messages.ts'
-import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
+import { commanderSearch, useDeckUrl } from './useDeckSearch.ts'
 
 export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void }) {
   const { update } = useDeckUrl()
@@ -52,7 +52,7 @@ export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void
           <Button
             className={buttons.main}
             leftSection={<IconSearch size={18} />}
-            onClick={() => update(COMMANDER_SEARCH)}
+            onClick={() => update(commanderSearch(format))}
           >
             {t.findCommander}
           </Button>
