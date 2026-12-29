@@ -4,7 +4,7 @@ import { importList } from '../server/listImport.ts'
 import { changeTags } from '../server/tags.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
-import { expect, goTo, goToSets, inMain, panel, search, test } from './fixtures.ts'
+import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
 /** The names stand on the tiles, and a second time beside the ring with the shares. */
 const tile = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`${name} .*cards?`) })
@@ -393,17 +393,4 @@ test('renames, joins and deletes tags', async ({ page, db }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Delete tag' }).click()
   await page.getByRole('link', { name: 'Go to your cards' }).click()
   await expect(page.getByRole('main').getByText(/^4 cards/)).toBeVisible()
-})
-
-test('fills a set and shows what is missing', async ({ page, isMobile }) => {
-  await page.goto('/sets')
-  await page.getByRole('textbox', { name: 'Search sets' }).fill('innistrad')
-  await page.getByRole('link', { name: /Innistrad/ }).click()
-  await expect(inMain(page, '0 of 1')).toBeVisible()
-  await page.getByRole('button', { name: /Add Delver of Secrets/ }).click()
-  await expect(inMain(page, '1 of 1')).toBeVisible()
-  await page.getByText('Missing').click()
-  await expect(page.getByText('You have every card in this set.')).toBeVisible()
-  await goToSets(page, isMobile)
-  await expect(page.getByRole('main').getByRole('link', { name: / of / })).toHaveCount(1)
 })

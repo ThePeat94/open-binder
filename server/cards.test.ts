@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { type CardSearch, cardSearchSchema } from '../shared/api.ts'
+import { newEntrySchema } from '../shared/collections.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
+import { addEntry } from './collections.ts'
 import { openDb } from './db.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
@@ -166,6 +168,22 @@ describe('listSets', () => {
       releasedAt: '2024-08-02',
       cards: 1,
       owned: 0,
+      cover: null,
+    })
+  })
+
+  it('shows the most valuable card that is owned as the cover', () => {
+    insertCards(db, [
+      scryfallCard({ name: 'Cheap', set: 'blc', prices: { eur: '0.10' } }),
+      scryfallCard({ name: 'Valuable', set: 'blc', prices: { eur: '99.00' } }),
+    ])
+    for (const { id } of search('s:blc', { sort: 'price' }).cards.slice(0, 2)) {
+      addEntry(db, newEntrySchema.parse({ cardId: id }))
+    }
+    expect(listSets(db).find(({ code }) => code === 'blc')).toMatchObject({
+      cards: 3,
+      owned: 2,
+      cover: { name: 'Sol Ring' },
     })
   })
 })

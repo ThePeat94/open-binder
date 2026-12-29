@@ -1,4 +1,4 @@
-import { SegmentedControl, Text, TextInput } from '@mantine/core'
+import { Button, Text, TextInput, Title } from '@mantine/core'
 import { IconSearch } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
@@ -9,73 +9,103 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
+import tiles from '../../components/tiles.module.css'
+import { formatCards } from '../../format.ts'
 import { t } from './messages.ts'
-import { SetProgress } from './SetProgress.tsx'
+import { listStarted, matchesSet } from './progress.ts'
 import classes from './SetsPage.module.css'
+import { SetTile } from './SetTile.tsx'
 
 const route = getRouteApi('/sets')
+const FEW = 8
 
 export function SetsPage() {
   const { q, all } = route.useSearch()
   const navigate = route.useNavigate()
-  const sets = useQuery(setsQuery)
-  const term = useDeferredValue(q.trim().toLowerCase())
+  const { data = [], error, isSuccess, refetch } = useQuery(setsQuery)
+  const search = useDeferredValue(q)
 
-  const started = sets.data?.filter((set) => set.owned > 0) ?? []
-  const showAll = all || started.length === 0 || term !== ''
-  const visible = (showAll ? (sets.data ?? []) : started).filter(
-    (set) => set.name.toLowerCase().includes(term) || set.code === term,
-  )
+  const found = data.filter((set) => matchesSet(set, search))
+  const started = listStarted(found)
+  const others = found.filter(({ owned }) => owned === 0)
+  const shownStarted = all || search ? started : started.slice(0, FEW)
 
   return (
     <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
       <CardsTabs value="/sets" />
       <div className={classes.page}>
-        <div className={classes.toolbar}>
-          <TextInput
-            aria-label={t.searchSets}
-            placeholder={t.nameOrCode}
-            leftSection={<IconSearch size={16} />}
-            value={q}
-            onChange={(event) => {
-              const next = event.currentTarget.value
-              void navigate({ search: (previous) => ({ ...previous, q: next }), replace: true })
-            }}
-          />
-          {started.length > 0 && (
-            <SegmentedControl
-              aria-label={t.whichSets}
-              value={showAll ? 'all' : 'started'}
-              onChange={(value) => void navigate({ search: { q: '', all: value === 'all' }, replace: true })}
-              data={[
-                { value: 'started', label: t.started },
-                { value: 'all', label: t.all },
-              ]}
-            />
-          )}
-        </div>
-        {sets.isError && <LoadError error={sets.error} onRetry={() => void sets.refetch()} />}
-        {sets.isSuccess && visible.length === 0 && <Text>{t.noSetFound}</Text>}
-        <ul className={classes.list}>
-          {visible.map((set) => (
-            <SetRow key={set.code} set={set} />
-          ))}
-        </ul>
+        <TextInput
+          className={classes.search}
+          aria-label={t.searchSets}
+          placeholder={t.nameOrCode}
+          leftSection={<IconSearch size={17} />}
+          value={q}
+          onChange={(event) => {
+            const next = event.currentTarget.value
+            void navigate({ search: (previous) => ({ ...previous, q: next }), replace: true })
+          }}
+        />
+        {error && <LoadError error={error} onRetry={() => void refetch()} />}
+        {isSuccess && found.length === 0 && <Text>{t.noSetFound}</Text>}
+        {started.length > 0 && (
+          <section>
+            <Title order={2} size="h3" mb="sm">
+              {t.started}
+            </Title>
+            <ul className={tiles.tiles}>
+              {shownStarted.map((set) => (
+                <li key={set.code}>
+                  <SetTile set={set} />
+                </li>
+              ))}
+            </ul>
+            {started.length > shownStarted.length && (
+              <Button
+                variant="default"
+                mt="md"
+                onClick={() =>
+                  void navigate({
+                    search: (previous) => ({ ...previous, all: true }),
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+              >
+                {t.showAllStarted(started.length)}
+              </Button>
+            )}
+          </section>
+        )}
+        {others.length > 0 && (
+          <section>
+            <Title order={2} size="h3">
+              {started.length ? t.otherSets : t.allSets}
+            </Title>
+            {[...Map.groupBy(others, ({ releasedAt }) => releasedAt.slice(0, 4))].map(([year, sets]) => (
+              <section key={year} className={classes.year}>
+                <Title order={3} size="h5">
+                  {year}
+                </Title>
+                <ul className={classes.list}>
+                  {sets.map((set) => (
+                    <SetRow key={set.code} set={set} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </section>
+        )}
       </div>
     </AppFrame>
   )
 }
 
-function SetRow({ set }: { set: SetInfo }) {
-  return (
-    <li className={classes.item}>
-      <Link className={classes.row} to="/sets/$code" params={{ code: set.code }}>
-        <span className={classes.name}>{set.name}</span>
-        <span className={`${classes.meta} numbers`}>
-          {set.code.toUpperCase()} {set.releasedAt.slice(0, 4)}
-        </span>
-        <SetProgress set={set} />
-      </Link>
-    </li>
-  )
-}
+const SetRow = ({ set }: { set: SetInfo }) => (
+  <li>
+    <Link className={classes.row} to="/sets/$code" params={{ code: set.code }}>
+      <span className={classes.name}>{set.name}</span>
+      <span className={classes.code}>{set.code.toUpperCase()}</span>
+      <span className={`${classes.cards} numbers`}>{formatCards(set.cards)}</span>
+    </Link>
+  </li>
+)

@@ -1,0 +1,51 @@
+.heading {
+  display: grid;
+  justify-items: start;
+
+  h1 {
+    margin: 8px 0 0;
+    font-weight: 700;
+    font-size: clamp(28px, 7vw, 44px);
+    font-family: var(--heading-font);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 40%);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 6px 0 0;
+  }
+}
+
+.back {
+  margin-left: -8px;
+  color: inherit;
+
+  &:hover {
+    background: rgb(0 0 0 / 22%);
+  }
+}
+
+.progress {
+  --progress-track: rgb(0 0 0 / 34%);
+  --progress-color: #f6f8f6;
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: baseline;
+  width: min(100%, 440px);
+  margin-top: 26px;
+
+  > strong {
+    font-size: 20px;
+    font-family: var(--heading-font);
+  }
+
+  > :last-child {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+  }
+}

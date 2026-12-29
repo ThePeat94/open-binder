@@ -115,7 +115,15 @@ export type CardDetail = Printing & {
   decks: CardDeck[]
 }
 
-export type SetInfo = { code: string; name: string; releasedAt: string; cards: number; owned: number }
+export type SetInfo = {
+  code: string
+  name: string
+  releasedAt: string
+  cards: number
+  owned: number
+  /** The most valuable card that is owned from this set. */
+  cover: Cover | null
+}
 
 export type ImportStatus = {
   state: 'idle' | 'running' | 'failed'

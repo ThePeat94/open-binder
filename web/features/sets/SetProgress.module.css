@@ -1,26 +1,16 @@
-.progress {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
 .bar {
-  flex: 1;
-  height: 6px;
+  display: block;
+  height: 5px;
   overflow: hidden;
-  border-radius: 3px;
-  background: var(--line);
+  background: var(--progress-track, var(--line));
 
   > span {
     display: block;
     height: 100%;
-    background: var(--mantine-primary-color-filled);
+    background: var(--progress-color, var(--accent));
   }
-}
 
-.progress[data-complete] .bar > span {
-  background: var(--mana-multi);
+  &[data-complete] > span {
+    background: var(--mana-multi);
+  }
 }

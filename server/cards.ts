@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { CardDetail, CardPage, CardSearch, Printing, Rarity, SetInfo, Sort } from '../shared/api.ts'
 import { listCardEntries } from './collections.ts'
 import { toCondition } from './conditions.ts'
+import { coverReader } from './cover.ts'
 import { listCardDecks } from './deckNeeds.ts'
 import { NUMBER, numberOrder } from './numberOrder.ts'
 import { type CardRow, colorsFromMask } from './scryfall.ts'
@@ -113,12 +114,23 @@ function toPrinting(row: CardRow, owned: number): Printing {
 }
 
 export function listSets(db: DatabaseSync): SetInfo[] {
-  return db
+  const covers = db
+    .prepare(
+      `SELECT code, id FROM (
+         SELECT set_code AS code, id, row_number() OVER (PARTITION BY set_code ORDER BY ${PRICE} DESC NULLS LAST, id) AS place
+         FROM owned_prints JOIN cards ON cards.id = card_id
+       ) WHERE place = 1`,
+    )
+    .all() as { code: string; id: string }[]
+  const coverIds = new Map(covers.map(({ code, id }) => [code, id]))
+  const readCover = coverReader(db)
+  const sets = db
     .prepare(
       `SELECT set_code AS code, set_name AS name, min(released_at) AS releasedAt, count(*) AS cards,
               count(owned_prints.card_id) AS owned
        FROM cards LEFT JOIN owned_prints ON owned_prints.card_id = cards.id
        GROUP BY set_code ORDER BY releasedAt DESC, name`,
     )
-    .all() as SetInfo[]
+    .all() as Omit<SetInfo, 'cover'>[]
+  return sets.map((set) => ({ ...set, cover: readCover(coverIds.get(set.code)) }))
 }

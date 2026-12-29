@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { parseQuery } from '../../../shared/query.ts'
 import { describeFilter } from './describeFilter.ts'
 
-const SETS = [{ code: 'blb', name: 'Bloomburrow', releasedAt: '2024-08-02', cards: 300, owned: 2 }]
+const SETS = [{ code: 'blb', name: 'Bloomburrow', releasedAt: '2024-08-02', cards: 300, owned: 2, cover: null }]
 
 it.each([
   ['t:creature,land', 'Creatures or Lands'],
