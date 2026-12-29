@@ -7,6 +7,7 @@ import { countCards } from '../../api/collections.ts'
 import { tagsQuery } from '../../api/queries.ts'
 import { sharedTagsQuery, useChangeTags } from '../../api/tags.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
+import { LoadError } from '../../components/LoadError.tsx'
 import { formatCards } from '../../format.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { isSameName } from './links.ts'
@@ -30,8 +31,9 @@ function Form({ copies, onDone }: FormProps) {
   const [changed, setChanged] = useState<Record<string, boolean>>({})
   const isWide = useIsWide()
   const tags = useQuery(tagsQuery).data
-  const shared = useQuery(sharedTagsQuery(cardIds)).data
+  const { data: shared, error, refetch } = useQuery(sharedTagsQuery(cardIds))
   const change = useChangeTags(formatCards(countCards(copies)), onDone)
+  if (error) return <LoadError error={error} onRetry={() => void refetch()} />
   if (!tags || !shared) return null
 
   const isOnAll = new Map(shared.map((tag) => [tag.name, tag.isOnAll]))
