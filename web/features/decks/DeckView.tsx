@@ -1,5 +1,5 @@
-import { Button, Group, Select, Text, Title } from '@mantine/core'
-import { IconClipboardText, IconSearch } from '@tabler/icons-react'
+import { Button, Select, Text, Title } from '@mantine/core'
+import { IconClipboardText } from '@tabler/icons-react'
 import { needsCommander } from '../../../shared/deckRules.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
@@ -12,7 +12,6 @@ import { MissingSummary } from './MissingSummary.tsx'
 import { t } from './messages.ts'
 import { Problems } from './Problems.tsx'
 import { useDeckLayout } from './useDeckLayout.ts'
-import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
 
 type Props = {
   deck: DeckDetail
@@ -69,21 +68,13 @@ export function DeckView({ deck, beside, selectedId, onSelect, onImport }: Props
 }
 
 function EmptyDeck({ deck, beside, onImport }: Pick<Props, 'deck' | 'beside' | 'onImport'>) {
-  const { update } = useDeckUrl()
   if (beside) return <Text>{t.emptyDeck}</Text>
   return (
     <>
-      <Text mb="md">{t.emptyDeckHint}</Text>
-      <Group gap="xs">
-        {needsCommander(deck.format) && (
-          <Button leftSection={<IconSearch size={16} />} onClick={() => update(COMMANDER_SEARCH)}>
-            {t.findCommander}
-          </Button>
-        )}
-        <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onImport}>
-          {t.pasteList}
-        </Button>
-      </Group>
+      <Text mb="md">{needsCommander(deck.format) ? t.noCommanderHint : t.emptyDeckHint}</Text>
+      <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onImport}>
+        {t.pasteList}
+      </Button>
     </>
   )
 }

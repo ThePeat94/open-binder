@@ -206,11 +206,13 @@ test('compares a deck with the collection only when asked', async ({ page, db })
   await expect(page.getByText(/missing/)).toBeHidden()
 })
 
-test('turns a pasted list into a deck and helps with unknown names', async ({ page }) => {
+test('turns a pasted list into a deck and helps with unknown names', async ({ page, db }) => {
+  addDeck(db, 'Zoo')
   await page.goto('/decks')
-  await page.getByRole('button', { name: 'Paste a list' }).click()
+  await page.getByRole('button', { name: 'Create deck' }).click()
+  await page.getByRole('button', { name: 'Start with a finished list' }).click()
   await page.getByRole('textbox', { name: 'List' }).fill('About\nName Burn\n\nDeck\n4 Lightnig Bolt\n1 Sol Ring')
-  await page.getByRole('dialog').getByRole('button', { name: 'Create deck' }).click()
+  await page.getByRole('dialog', { name: 'Deck from a list' }).getByRole('button', { name: 'Create deck' }).click()
   await expect(page.getByText('Added 1 card')).toBeVisible()
   await page.getByRole('button', { name: 'Did you mean “Lightning Bolt”?' }).click()
   await expect(page.getByRole('img', { name: 'In the deck' })).toBeVisible()
@@ -218,7 +220,7 @@ test('turns a pasted list into a deck and helps with unknown names', async ({ pa
   await expect(page.getByRole('heading', { name: 'Burn' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
   await goTo(page, 'Decks')
-  await expect(decksList(page).getByRole('listitem')).toHaveCount(1)
+  await expect(decksList(page).getByRole('listitem')).toHaveCount(2)
 })
 
 test('replaces a deck with a pasted list and takes it back', async ({ page, db }) => {

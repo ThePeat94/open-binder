@@ -64,6 +64,7 @@ export const t = defineMessages({
     showCards: (cards: string) => `Show ${cards}`,
     emptyDeck: 'This deck has no cards yet.',
     emptyDeckHint: 'This deck has no cards yet. Add some, or paste a finished list.',
+    noCommanderHint: 'This deck has no cards yet. Start with the commander, or paste a finished list.',
     inArchive: 'In the archive',
     art: (artist: string) => `Art: ${artist}`,
     showMore: 'Show more',
@@ -101,6 +102,7 @@ export const t = defineMessages({
 
     deckFromList: 'Deck from a list',
     pasteInto: (deck: string) => `Paste a list into “${deck}”`,
+    startWithList: 'Start with a finished list',
     newDeck: 'New deck',
     createAndCopy: 'Create and copy',
     staysInCollection:
@@ -201,6 +203,7 @@ export const t = defineMessages({
     emptyDeck: 'Noch keine Karten in diesem Deck.',
     emptyDeckHint: 'Noch keine Karten in diesem Deck. Such welche heraus oder füge eine fertige Liste ein.',
     inArchive: 'Im Archiv',
+    noCommanderHint: 'Noch keine Karten in diesem Deck. Fang mit dem Commander an oder füge eine fertige Liste ein.',
     art: (artist) => `Bild: ${artist}`,
     showMore: 'Mehr zeigen',
     showLess: 'Weniger zeigen',
@@ -238,6 +241,7 @@ export const t = defineMessages({
     deckFromList: 'Deck aus einer Liste',
     pasteInto: (deck) => `Liste in „${deck}“ einfügen`,
     newDeck: 'Neues Deck',
+    startWithList: 'Mit einer fertigen Liste anfangen',
     createAndCopy: 'Anlegen und kopieren',
     staysInCollection:
       'Die Karten bleiben in deiner Sammlung. Das Deck bekommt nicht mehr Exemplare einer Karte, als sein Format erlaubt.',

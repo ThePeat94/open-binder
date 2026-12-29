@@ -103,8 +103,8 @@ next one. A marked card always stands for all of its copies in that row. The num
 
 ## Build and organize decks
 
-1. Under **Decks**, click **Create deck**, or **Paste a list** if you already have one, for example from Moxfield or
-   Arena.
+1. Under **Decks**, click **Create deck**. If you already have a list, for example from Moxfield or Arena, choose
+   **Start with a finished list** there.
 2. In the deck, click **Add cards** and search. On a wide screen the search field is also at the top of the page.
 3. To change how many copies are in the deck, move the mouse over a row and use −/+, or click the number and type. On
    the phone, tap the number first. With the keyboard, go to the number with Tab and press + or −.

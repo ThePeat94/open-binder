@@ -1,5 +1,6 @@
 import { Button, Spoiler } from '@mantine/core'
-import { IconPencil, IconPlus } from '@tabler/icons-react'
+import { IconPencil, IconPlus, IconSearch } from '@tabler/icons-react'
+import { needsCommander } from '../../../shared/deckRules.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
 import { Mat } from '../../components/Mat.tsx'
@@ -9,11 +10,12 @@ import classes from './DeckMat.module.css'
 import { Labels } from './Labels.tsx'
 import { matColors } from './matColors.ts'
 import { t } from './messages.ts'
-import { useDeckUrl } from './useDeckSearch.ts'
+import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
 
 export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void }) {
   const { update } = useDeckUrl()
   const { name, format, built, cards, price, colors, labels, note, archived, cover } = deck
+  const startsWithCommander = deck.list.length === 0 && needsCommander(format)
   const [color, ...others] = matColors(colors)
   return (
     <Mat color={color} others={others} cover={cover}>
@@ -46,9 +48,23 @@ export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void
         </Spoiler>
       )}
       <div className={classes.actions}>
-        <Button className={buttons.main} leftSection={<IconPlus size={18} />} onClick={() => update({ tab: 'search' })}>
-          {t.addCards}
-        </Button>
+        {startsWithCommander ? (
+          <Button
+            className={buttons.main}
+            leftSection={<IconSearch size={18} />}
+            onClick={() => update(COMMANDER_SEARCH)}
+          >
+            {t.findCommander}
+          </Button>
+        ) : (
+          <Button
+            className={buttons.main}
+            leftSection={<IconPlus size={18} />}
+            onClick={() => update({ tab: 'search' })}
+          >
+            {t.addCards}
+          </Button>
+        )}
         <Button className={`${buttons.other} ${classes.edit}`} aria-label={t.editDeck} onClick={onEdit}>
           <IconPencil size={18} aria-hidden />
           <span className={classes.label}>{t.edit}</span>

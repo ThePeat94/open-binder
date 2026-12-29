@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Modal, Text } from '@mantine/core'
+import { Button, Divider, Modal, Text } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { IconArchive, IconClipboardText, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -80,9 +80,6 @@ export function DecksPage() {
                 >
                   {t.pasteList}
                 </Button>
-                <ActionIcon hiddenFrom="sm" aria-label={t.pasteList} onClick={pasteActions.open}>
-                  <IconClipboardText size={21} />
-                </ActionIcon>
                 <Button leftSection={<IconPlus size={17} />} onClick={createActions.open}>
                   {t.createDeck}
                 </Button>
@@ -171,6 +168,18 @@ export function DecksPage() {
           variant="filled"
           onCreated={({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })}
         />
+        <Divider my="lg" />
+        <Button
+          variant="default"
+          fullWidth
+          leftSection={<IconClipboardText size={17} />}
+          onClick={() => {
+            createActions.close()
+            pasteActions.open()
+          }}
+        >
+          {t.startWithList}
+        </Button>
       </Modal>
       <NewDeckFromListModal opened={isPasting} onClose={pasteActions.close} />
       {edited && <EditDeck deck={edited} opened={isEditing} onClose={editActions.close} />}
