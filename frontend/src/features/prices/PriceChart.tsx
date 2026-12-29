@@ -2,14 +2,11 @@ import { useElementSize } from '@mantine/hooks'
 import { type KeyboardEvent, type PointerEvent, useState } from 'react'
 import { FORMAT_LOCALE, formatCards, formatCount, formatPrice } from '../../format.ts'
 import { locale } from '../../i18n.ts'
-import { type ChartPoint, dayTicks, splitLine, valueTicks } from './chartScale.ts'
+import { type ChartSeries, layoutChart } from './chartScale.ts'
 import { t } from './messages.ts'
 import classes from './PriceChart.module.css'
 
 const DAY = 24 * 60 * 60 * 1000
-const MARGIN = { top: 10, right: 8, bottom: 24 }
-const CHARACTER_WIDTH = 8
-const DAY_LABEL_SPACE = 110
 
 const format = (options: Intl.DateTimeFormatOptions) => {
   const { format } = new Intl.DateTimeFormat(FORMAT_LOCALE, { ...options, timeZone: 'UTC' })
@@ -25,7 +22,6 @@ const wholeEuros = new Intl.NumberFormat(FORMAT_LOCALE, {
   maximumFractionDigits: 0,
 })
 
-/** The ticks of an axis are round numbers of `parts`: cents or cards. */
 const UNITS = {
   euros: {
     parts: 100,
@@ -33,13 +29,6 @@ const UNITS = {
     formatTicks: (ticks: number[]) => ticks.map(ticks.every(Number.isInteger) ? wholeEuros.format : formatPrice),
   },
   cards: { parts: 1, format: formatCards, formatTicks: (ticks: number[]) => ticks.map(formatCount) },
-}
-
-type ChartSeries = {
-  label: string
-  color: string
-  /** One per day, `null` when there was none. */
-  values: (number | null)[]
 }
 
 type Props = {
@@ -91,32 +80,19 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
   const [active, setActive] = useState<number | null>(null)
   const last = days.length - 1
 
-  const { parts, format, formatTicks } = UNITS[unit]
-  const amounts = series.map(({ values }) => values.map((value) => (value === null ? null : Math.round(value * parts))))
-  const known = amounts.flat().filter((amount) => amount !== null)
-  const ticks = valueTicks(Math.min(...known), Math.max(...known))
-  const [bottomTick = 0, topTick = 1] = [ticks[0], ticks.at(-1)]
-  const tickLabels = formatTicks(ticks.map((tick) => tick / parts))
-
-  const left = Math.max(...tickLabels.map(({ length }) => length)) * CHARACTER_WIDTH + 8
-  const right = width - MARGIN.right
-  const bottom = height - MARGIN.bottom
-  const [firstDay = 0, lastDay = 1] = [days[0], days[last]]
-  const toX = (day: number) => left + ((day - firstDay) / (lastDay - firstDay)) * (right - left)
-  const toY = (amount: number) => bottom - ((amount - bottomTick) / (topTick - bottomTick)) * (bottom - MARGIN.top)
-
-  const lines = series.map(({ label, color }, index) => {
-    const points = days.map((day, position): ChartPoint | null => {
-      const amount = amounts[index]?.[position] ?? null
-      return amount === null ? null : { x: toX(day), y: toY(amount) }
-    })
-    return { label, color, points, ...splitLine(days, points) }
+  const { format } = UNITS[unit]
+  const { left, right, top, bottom, dayPositions, valueLabels, dayLabels, lines } = layoutChart({
+    days,
+    series,
+    unit: UNITS[unit],
+    width,
+    height,
   })
 
-  const labelledDays = dayTicks(firstDay, lastDay, Math.max(2, Math.floor((right - left) / DAY_LABEL_SPACE) + 1))
+  const [firstDay = 0, lastDay = 1] = [days[0], days[last]]
   const formatDayTick = lastDay - firstDay > 300 ? formatMonth : formatDay
 
-  const activeX = active === null ? 0 : toX(days[active] ?? firstDay)
+  const activeX = dayPositions[active ?? last] ?? right
   const readout = (index: number) =>
     series.map(({ label, color, values }) => {
       const value = values[index] ?? null
@@ -125,8 +101,8 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
 
   function activateNearest(event: PointerEvent) {
     const x = event.clientX - event.currentTarget.getBoundingClientRect().left
-    const distance = (index: number) => Math.abs(toX(days[index] ?? firstDay) - x)
-    setActive(days.reduce((best, _, index) => (distance(index) < distance(best) ? index : best), 0))
+    const distances = dayPositions.map((position) => Math.abs(position - x))
+    setActive(distances.indexOf(Math.min(...distances)))
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -169,28 +145,26 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
       }}
     >
       <svg width={width} height={height} aria-hidden="true">
-        {ticks.map((tick, index) => (
-          <g key={tick}>
-            <line className={classes.grid} x1={left} x2={right} y1={toY(tick)} y2={toY(tick)} />
-            <text className={classes.tick} x={left - 8} y={toY(tick)} dy="0.35em" textAnchor="end">
-              {tickLabels[index]}
+        {valueLabels.map(({ label, y }) => (
+          <g key={y}>
+            <line className={classes.grid} x1={left} x2={right} y1={y} y2={y} />
+            <text className={classes.tick} x={left - 8} y={y} dy="0.35em" textAnchor="end">
+              {label}
             </text>
           </g>
         ))}
-        {labelledDays.map((day, index) => (
+        {dayLabels.map(({ day, x }, index) => (
           <text
             key={day}
             className={classes.tick}
-            x={toX(day)}
+            x={x}
             y={height - 6}
-            textAnchor={index === 0 ? 'start' : index === labelledDays.length - 1 ? 'end' : 'middle'}
+            textAnchor={index === 0 ? 'start' : index === dayLabels.length - 1 ? 'end' : 'middle'}
           >
             {formatDayTick(day)}
           </text>
         ))}
-        {active !== null && (
-          <line className={classes.crosshair} x1={activeX} x2={activeX} y1={MARGIN.top} y2={bottom} />
-        )}
+        {active !== null && <line className={classes.crosshair} x1={activeX} x2={activeX} y1={top} y2={bottom} />}
         {lines.map(({ label, color, points, line, gaps, dots }) => {
           const marked = active === null ? points.findLast((point) => point !== null) : points[active]
           return (

@@ -1,5 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { dayTicks, splitLine, valueTicks } from './chartScale.ts'
+import { dayTicks, layoutChart, splitLine, valueTicks } from './chartScale.ts'
+
+describe('layoutChart', () => {
+  const layout = (values: (number | null)[][], formatTicks = (ticks: number[]) => ticks.map((tick) => `${tick} €`)) =>
+    layoutChart({
+      days: [100, 101, 110],
+      series: values.map((values, index) => ({ label: `Series ${index}`, color: 'red', values })),
+      unit: { parts: 100, formatTicks },
+      width: 300,
+      height: 200,
+    })
+
+  it('puts the days beside each other by their date, from the longest label to the right edge', () => {
+    const { left, right, dayPositions, dayLabels } = layout([[10, 20, 15]])
+    expect([left, right]).toEqual([40, 292])
+    expect(dayPositions.map(Math.round)).toEqual([40, 65, 292])
+    expect(dayLabels.map(({ day }) => day)).toEqual([100, 105, 110])
+    expect(layout([[10, 20, 15]], (ticks) => ticks.map((tick) => `${tick} euros`)).left).toBe(72)
+  })
+
+  it('uses one axis for the values of all series', () => {
+    const { top, bottom, valueLabels, lines } = layout([
+      [10, null, 15],
+      [null, null, 20],
+    ])
+    expect(valueLabels).toEqual([
+      { label: '10 €', y: bottom },
+      { label: '15 €', y: (top + bottom) / 2 },
+      { label: '20 €', y: top },
+    ])
+    expect(lines.map(({ points }) => points.map((point) => point?.y))).toEqual([
+      [bottom, undefined, (top + bottom) / 2],
+      [undefined, undefined, top],
+    ])
+  })
+})
 
 describe('valueTicks', () => {
   it.each([
