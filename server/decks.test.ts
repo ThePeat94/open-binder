@@ -55,6 +55,38 @@ describe('decks', () => {
     expect(updateDeck(db, deck, { built: true })).toMatchObject({ name: 'Red', format: null, built: true })
   })
 
+  it('keeps the order of the decks when one is only pinned or archived', () => {
+    const [older, newer] = [newDeck('Older'), newDeck('Newer')]
+    const firstDeck = () => listDecks(db)[0]?.id
+    db.exec(`UPDATE decks SET updated_at = '2020-01-0' || id`)
+    updateDeck(db, older, { pinned: true, archived: true })
+    expect(firstDeck()).toBe(newer)
+    updateDeck(db, older, { note: 'Needs more lands', labels: ['Tournament'] })
+    expect(firstDeck()).toBe(older)
+    expect(getDeck(db, older)).toMatchObject({
+      pinned: true,
+      archived: true,
+      note: 'Needs more lands',
+      labels: ['Tournament'],
+    })
+  })
+
+  it('shows the commander, otherwise the most valuable card that is not a land, until a cover is chosen', () => {
+    const deck = newDeck()
+    const cover = () => getDeck(db, deck).cover?.name
+    expect(cover()).toBeUndefined()
+    insertCards(db, [scryfallCard({ name: 'Dual Land', type_line: 'Land', prices: { eur: '300.00' } })])
+    add(deck, 'dual land')
+    expect(cover()).toBe('Dual Land')
+    add(deck, 'bolt')
+    expect(cover()).toBe('Lightning Bolt')
+    add(deck, 'bloodbraid', 1, 'commander')
+    expect(cover()).toBe('Bloodbraid Elf')
+    updateDeck(db, deck, { coverCardId: cardId('bolt') })
+    expect(cover()).toBe('Lightning Bolt')
+    expect(copyDeck(db, deck, 'Copy').coverCardId).toBe(cardId('bolt'))
+  })
+
   it('copies a deck that then changes on its own', () => {
     const deck = builtDeck()
     add(deck, 'bolt', 4)

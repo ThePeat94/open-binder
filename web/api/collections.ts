@@ -2,6 +2,7 @@ import { notifications } from '@mantine/notifications'
 import { useMutation } from '@tanstack/react-query'
 import {
   type Collection,
+  type CollectionPatch,
   type Copy,
   type CopySearch,
   type Entry,
@@ -34,8 +35,8 @@ export const useUpdateEntry = () =>
 export const useCreateCollection = (onCreated: (collection: Collection) => void) =>
   useChange((name: string) => send<Collection>('POST', '/api/collections', { name }), onCreated)
 
-export const useRenameCollection = (onDone: () => void) =>
-  useChange(({ id, name }: { id: number; name: string }) => send('PATCH', `/api/collections/${id}`, { name }), onDone)
+export const useUpdateCollection = (id: number, onDone?: () => void) =>
+  useChange((patch: CollectionPatch) => send('PATCH', `/api/collections/${id}`, patch), onDone)
 
 export const useDeleteCollection = (onDone: () => void) =>
   useChange((id: number) => send('DELETE', `/api/collections/${id}`), onDone)

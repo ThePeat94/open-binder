@@ -74,6 +74,9 @@ export type CardSummary = {
   owned: number
 }
 
+/** The card whose art stands for a collection or a deck. */
+export type Cover = { cardId: string; name: string; artist: string | null; image: string | null; colors: Color[] }
+
 export type CardPage = { total: number; cards: CardSummary[] }
 
 export type Printing = {

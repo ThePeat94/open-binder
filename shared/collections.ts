@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { CardSummary } from './api.ts'
+import type { CardSummary, Cover } from './api.ts'
 import type { Locale } from './i18n.ts'
 
 export const FINISHES = ['nonfoil', 'foil', 'etched'] as const
@@ -22,8 +22,25 @@ export const UNSORTED_NAME: Record<Locale, string> = { en: 'Unsorted', de: 'Ohne
 const MAX_QUANTITY = 9999
 const quantity = z.number().int().min(1).max(MAX_QUANTITY)
 
+/** New collections get the first color that the fewest others have. Gray is for the unsorted cards. */
+export const COLLECTION_COLORS = ['teal', 'amber', 'blue', 'orange', 'red', 'green', 'violet', 'pink', 'gray'] as const
+export type CollectionColor = (typeof COLLECTION_COLORS)[number]
+
+export const MAX_NOTE = 2000
+
 export const collectionInputSchema = z.object({ name: z.string().trim().min(1).max(80) })
 export type CollectionInput = z.infer<typeof collectionInputSchema>
+
+export const collectionPatchSchema = collectionInputSchema
+  .extend({
+    color: z.enum(COLLECTION_COLORS),
+    note: z.string().trim().max(MAX_NOTE),
+    pinned: z.boolean(),
+    /** Null chooses the most valuable card. */
+    coverCardId: z.string().nullable(),
+  })
+  .partial()
+export type CollectionPatch = z.infer<typeof collectionPatchSchema>
 
 export const newEntrySchema = z.object({
   /** Without a collection the card goes into the first one, or stays unsorted when there is none. */
@@ -85,7 +102,22 @@ export type EntrySearch = z.infer<typeof entrySearchSchema>
 export const copySearchSchema = entrySearchSchema.pick({ collection: true, q: true })
 export type CopySearch = z.infer<typeof copySearchSchema>
 
-export type Collection = { id: number; name: string; cards: number; prints: number; value: number }
+export type Collection = {
+  id: number
+  name: string
+  color: CollectionColor
+  note: string
+  pinned: boolean
+  /** The chosen card, null when the most valuable one is the cover. */
+  coverCardId: string | null
+  /** Null without cards. */
+  cover: Cover | null
+  cards: number
+  prints: number
+  value: number
+  /** When the latest card came in. */
+  lastAddedAt: string | null
+}
 
 export type Entry = {
   id: number

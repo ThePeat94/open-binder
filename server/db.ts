@@ -123,10 +123,30 @@ const MIGRATIONS = [
   CREATE INDEX cards_set ON cards (set_code, released_at);
   CREATE VIEW set_days AS SELECT set_code, min(released_at) AS set_day FROM cards GROUP BY set_code;
   `,
+  `
+  ALTER TABLE collections ADD COLUMN color TEXT NOT NULL DEFAULT 'gray';
+  ALTER TABLE collections ADD COLUMN note TEXT NOT NULL DEFAULT '';
+  ALTER TABLE collections ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE collections ADD COLUMN cover_card_id TEXT REFERENCES cards (id);
+  UPDATE collections SET color =
+    CASE (SELECT count(*) FROM collections AS other WHERE other.id != 0 AND other.id < collections.id) % 8
+      WHEN 0 THEN 'teal' WHEN 1 THEN 'amber' WHEN 2 THEN 'blue' WHEN 3 THEN 'orange'
+      WHEN 4 THEN 'red' WHEN 5 THEN 'green' WHEN 6 THEN 'violet' ELSE 'pink'
+    END
+    WHERE id != 0;
+  ALTER TABLE decks ADD COLUMN note TEXT NOT NULL DEFAULT '';
+  ALTER TABLE decks ADD COLUMN labels TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE decks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE decks ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE decks ADD COLUMN cover_card_id TEXT REFERENCES cards (id);
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
-const REFERENCED_CARDS = 'SELECT card_id FROM entries UNION SELECT card_id FROM deck_cards'
+const REFERENCED_CARDS = `
+  SELECT card_id FROM entries UNION SELECT card_id FROM deck_cards
+  UNION SELECT cover_card_id FROM collections WHERE cover_card_id IS NOT NULL
+  UNION SELECT cover_card_id FROM decks WHERE cover_card_id IS NOT NULL`
 
 const CHUNK_SIZE = 2000
 
@@ -147,13 +167,14 @@ export function lacksIllustrations(db: DatabaseSync): boolean {
   return db.prepare(missing).get() !== undefined
 }
 
-export function openDb(path: string): DatabaseSync {
+/** Tests choose an older version of the database to update it from there. */
+export function openDb(path: string, version = MIGRATIONS.length): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys = ON')
   db.exec('PRAGMA busy_timeout = 10000')
   const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
-  for (const [index, sql] of MIGRATIONS.entries()) {
+  for (const [index, sql] of MIGRATIONS.slice(0, version).entries()) {
     if (index < user_version) continue
     transaction(db, () => {
       db.exec(sql)

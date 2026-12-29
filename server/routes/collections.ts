@@ -3,9 +3,11 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import {
   type CollectionInput,
+  type CollectionPatch,
   type Copy,
   type CopySearch,
   collectionInputSchema,
+  collectionPatchSchema,
   copiesInputSchema,
   copySchema,
   copySearchSchema,
@@ -32,10 +34,10 @@ import {
   moveAll,
   moveCopies,
   removeCopies,
-  renameCollection,
   restoreCopies,
   searchEntries,
   switchPrinting,
+  updateCollection,
   updateEntry,
 } from '../collections.ts'
 import { exportCsv } from '../csv.ts'
@@ -56,11 +58,11 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
       reply.code(201).send(createCollection(db, request.body.name))
     },
   )
-  app.patch<WithId & { Body: CollectionInput }>(
+  app.patch<WithId & { Body: CollectionPatch }>(
     '/api/collections/:id',
-    { schema: { params: idParams, body: collectionInputSchema } },
+    { schema: { params: idParams, body: collectionPatchSchema } },
     (request, reply) => {
-      renameCollection(db, request.params.id, request.body.name)
+      updateCollection(db, request.params.id, request.body)
       reply.code(204).send()
     },
   )

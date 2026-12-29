@@ -1,7 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
 import {
+  COLLECTION_COLORS,
   type Collection,
+  type CollectionColor,
+  type CollectionPatch,
   type Copy,
   type CopySearch,
   type Entry,
@@ -16,6 +19,7 @@ import {
   UNSORTED,
 } from '../shared/collections.ts'
 import { toCondition } from './conditions.ts'
+import { assertCoverExists, coverReader } from './cover.ts'
 import { transaction } from './db.ts'
 import { UserError } from './errors.ts'
 import { numberOrder } from './numberOrder.ts'
@@ -36,27 +40,68 @@ const SORT_COLUMN: Record<Exclude<EntrySort, 'number'>, string> = {
 }
 
 export function listCollections(db: DatabaseSync): Collection[] {
-  return db
+  const rows = db
     .prepare(
-      `SELECT collections.id, collections.name, coalesce(sum(quantity), 0) AS cards,
-              count(DISTINCT card_id) AS prints, coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value
+      `SELECT collections.id, collections.name, color, note, pinned, cover_card_id AS coverCardId,
+              coalesce(sum(quantity), 0) AS cards, count(DISTINCT card_id) AS prints,
+              coalesce(sum(quantity * ${ENTRY_PRICE}), 0) AS value, max(added_at) AS lastAddedAt
        FROM collections LEFT JOIN entries ON collection_id = collections.id LEFT JOIN cards ON cards.id = card_id
        GROUP BY collections.id ORDER BY collections.id = ${UNSORTED}, collections.name`,
     )
-    .all() as Collection[]
+    .all() as (Omit<Collection, 'pinned' | 'cover'> & { pinned: number })[]
+  const mostValuable = readMostValuableCards(db)
+  const readCover = coverReader(db)
+  return rows.map((row) => ({
+    ...row,
+    pinned: row.pinned === 1,
+    cover: readCover(row.coverCardId ?? mostValuable.get(row.id)),
+  }))
+}
+
+function readMostValuableCards(db: DatabaseSync): Map<number, string> {
+  const rows = db
+    .prepare(
+      `SELECT collection_id AS id, card_id AS cardId FROM (
+         SELECT collection_id, card_id,
+                row_number() OVER (PARTITION BY collection_id ORDER BY ${ENTRY_PRICE} DESC NULLS LAST, entries.id) AS place
+         FROM entries JOIN cards ON cards.id = card_id
+       ) WHERE place = 1`,
+    )
+    .all() as { id: number; cardId: string }[]
+  return new Map(rows.map(({ id, cardId }) => [id, cardId]))
 }
 
 export function createCollection(db: DatabaseSync, name: string): Collection {
   assertNameIsFree(db, name)
-  const { lastInsertRowid } = db.prepare('INSERT INTO collections (name) VALUES (?)').run(name)
-  return { id: Number(lastInsertRowid), name, cards: 0, prints: 0, value: 0 }
+  const { lastInsertRowid } = db
+    .prepare('INSERT INTO collections (name, color) VALUES (?, ?)')
+    .run(name, leastUsedColor(db))
+  return listCollections(db).find(({ id }) => id === Number(lastInsertRowid)) as Collection
 }
 
-export function renameCollection(db: DatabaseSync, id: number, name: string): void {
+function leastUsedColor(db: DatabaseSync): CollectionColor {
+  const rows = db.prepare('SELECT color FROM collections').all() as { color: CollectionColor }[]
+  const uses = (color: CollectionColor) => rows.filter((row) => row.color === color).length
+  return COLLECTION_COLORS.filter((color) => color !== 'gray').reduce((best, color) =>
+    uses(color) < uses(best) ? color : best,
+  )
+}
+
+export function updateCollection(db: DatabaseSync, id: number, patch: CollectionPatch): void {
   assertIsOwn(id)
-  assertNameIsFree(db, name, id)
-  const { changes } = db.prepare('UPDATE collections SET name = ? WHERE id = ?').run(name, id)
-  if (changes === 0) throw collectionNotFound()
+  if (patch.name) assertNameIsFree(db, patch.name, id)
+  assertCoverExists(db, patch.coverCardId)
+  const current = listCollections(db).find((collection) => collection.id === id)
+  if (!current) throw collectionNotFound()
+  const { name, color, note, pinned, coverCardId } = { ...current, ...patch }
+  db.prepare('UPDATE collections SET name = ?, color = ?, note = ?, pinned = ?, cover_card_id = ? WHERE id = ?').run(
+    name,
+    color,
+    note,
+    Number(pinned),
+    coverCardId,
+    id,
+  )
 }
 
 export function deleteCollection(db: DatabaseSync, id: number): void {

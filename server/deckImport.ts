@@ -9,11 +9,11 @@ import { UserError } from './errors.ts'
 
 export function createDeckFromText(
   db: DatabaseSync,
-  { name, format, built, text }: z.output<typeof newDeckSchema>,
+  { text, ...fields }: z.output<typeof newDeckSchema>,
 ): Deck & DeckImportResult {
   const { lines } = parseDeckText(text)
   return transaction(db, () => {
-    const deck = createDeck(db, { name, format, built })
+    const deck = createDeck(db, fields)
     const result = applyLines(db, deck, lines)
     if (text.trim()) assertFoundCards(result)
     return { ...deck, ...result }

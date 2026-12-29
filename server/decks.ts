@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { COLORS, type Format } from '../shared/api.ts'
+import { type CardSummary, COLORS, type Format } from '../shared/api.ts'
 import { checkDeck, copyLimit } from '../shared/deckRules.ts'
 import { deckStats } from '../shared/deckStats.ts'
 import {
@@ -15,6 +15,7 @@ import {
   SECTIONS,
   type Section,
 } from '../shared/decks.ts'
+import { assertCoverExists, coverReader } from './cover.ts'
 import { transaction } from './db.ts'
 import { type CardFacts, cardFacts, deckNeeds, readDeckUses } from './deckNeeds.ts'
 import { UserError } from './errors.ts'
@@ -23,9 +24,21 @@ import { toSummary } from './summary.ts'
 
 const deckNotFound = () => new UserError({ id: 'deckGone' }, 404)
 
-const DECKS = 'SELECT id, name, format, built, updated_at AS updatedAt FROM decks'
-type DeckRow = Omit<Deck, 'built'> & { built: number }
-const toDeck = (row: DeckRow): Deck => ({ ...row, built: row.built === 1 })
+const DECKS = `SELECT id, name, format, built, note, labels, pinned, archived, cover_card_id AS coverCardId,
+  updated_at AS updatedAt FROM decks`
+type DeckRow = Omit<Deck, 'built' | 'labels' | 'pinned' | 'archived'> & {
+  built: number
+  labels: string
+  pinned: number
+  archived: number
+}
+const toDeck = (row: DeckRow): Deck => ({
+  ...row,
+  built: row.built === 1,
+  labels: JSON.parse(row.labels),
+  pinned: row.pinned === 1,
+  archived: row.archived === 1,
+})
 
 export function listDecks(db: DatabaseSync): DeckSummary[] {
   const decks = db.prepare(`${DECKS} ORDER BY updated_at DESC, id DESC`).all() as DeckRow[]
@@ -44,12 +57,16 @@ export function getDeck(db: DatabaseSync, id: number): DeckDetail {
 function deckReader(db: DatabaseSync): (deck: Deck) => DeckDetail {
   const factsOf = cardFacts(db)
   const uses = readDeckUses(db)
+  const readCover = coverReader(db)
   return (deck) => {
     const list = readCards(db, deck, factsOf)
     const played = list.filter(({ section }) => section === 'commander' || section === 'main')
     const needs = deckNeeds(deck.id, list, factsOf, uses)
+    const stats = deckStats(list)
     return {
       ...deck,
+      cover: readCover(deck.coverCardId ?? faceOf(list)?.id),
+      price: stats.price,
       cards: sum(played, ({ quantity }) => quantity),
       colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
       problems: checkDeck(deck.format, list),
@@ -61,9 +78,24 @@ function deckReader(db: DatabaseSync): (deck: Deck) => DeckDetail {
       borrowed: sum(needs, ({ borrowed }) => borrowed),
       list,
       needs,
-      stats: deckStats(list),
+      stats,
     }
   }
+}
+
+/** The commander, otherwise the most valuable card, but a land only when there is nothing else. */
+function faceOf(list: DeckCard[]): CardSummary | undefined {
+  const isLand = ({ typeLine }: CardSummary) => typeLine.includes('Land')
+  const isMain = (section: Section) => section === 'commander' || section === 'main'
+  return list
+    .toSorted(
+      (a, b) =>
+        Number(b.section === 'commander') - Number(a.section === 'commander') ||
+        Number(isMain(b.section)) - Number(isMain(a.section)) ||
+        Number(isLand(a.card)) - Number(isLand(b.card)) ||
+        (b.card.price ?? 0) - (a.card.price ?? 0),
+    )
+    .at(0)?.card
 }
 
 const sum = <Item>(items: Item[], value: (item: Item) => number) =>
@@ -117,25 +149,27 @@ function isLegalInAnyPrinting(db: DatabaseSync, oracleId: string, format: Format
   return printing !== undefined
 }
 
-type NewDeckRow = Pick<Deck, 'name' | 'format'> & { built?: boolean }
-
-export function createDeck(db: DatabaseSync, { name, format, built = false }: NewDeckRow): Deck {
-  const { lastInsertRowid } = db
-    .prepare('INSERT INTO decks (name, format, built) VALUES (?, ?, ?)')
-    .run(name, format, Number(built))
-  return findDeck(db, Number(lastInsertRowid))
+export function createDeck(db: DatabaseSync, { name, ...fields }: DeckPatch & Pick<Deck, 'name'>): Deck {
+  const { lastInsertRowid } = db.prepare('INSERT INTO decks (name) VALUES (?)').run(name)
+  return updateDeck(db, Number(lastInsertRowid), fields)
 }
 
 export function updateDeck(db: DatabaseSync, id: number, patch: DeckPatch): Deck {
-  const { name, format, built } = { ...findDeck(db, id), ...patch }
-  db.prepare('UPDATE decks SET name = ?, format = ?, built = ? WHERE id = ?').run(name, format, Number(built), id)
-  touch(db, id)
+  const { name, format, built, note, labels, pinned, archived, coverCardId } = { ...findDeck(db, id), ...patch }
+  assertCoverExists(db, patch.coverCardId)
+  db.prepare(
+    `UPDATE decks SET name = ?, format = ?, built = ?, note = ?, labels = ?, pinned = ?, archived = ?, cover_card_id = ?
+     WHERE id = ?`,
+  ).run(name, format, Number(built), note, JSON.stringify(labels), Number(pinned), Number(archived), coverCardId, id)
+  const isOnlyPutAway = Object.keys(patch).every((field) => field === 'pinned' || field === 'archived')
+  if (!isOnlyPutAway) touch(db, id)
   return findDeck(db, id)
 }
 
 export function copyDeck(db: DatabaseSync, id: number, name: string): Deck {
   return transaction(db, () => {
-    const copy = createDeck(db, { name, format: findDeck(db, id).format })
+    const { format, note, labels, coverCardId } = findDeck(db, id)
+    const copy = createDeck(db, { name, format, note, labels, coverCardId })
     db.prepare(
       `INSERT INTO deck_cards (deck_id, section, card_id, quantity)
        SELECT ?, section, card_id, quantity FROM deck_cards WHERE deck_id = ?`,

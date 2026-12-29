@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { type CardSummary, COLORS, type Color, FORMATS, type Format } from './api.ts'
+import { type CardSummary, COLORS, type Color, type Cover, FORMATS, type Format } from './api.ts'
+import { MAX_NOTE } from './collections.ts'
 import type { Message } from './messages.ts'
 
 export const SECTIONS = ['commander', 'main', 'side', 'maybe'] as const
@@ -11,10 +12,27 @@ const deckFormat = z.enum(FORMATS).nullable()
 
 const deckText = z.string().max(200_000)
 
+const deckFields = {
+  name: deckName,
+  format: deckFormat,
+  built: z.boolean(),
+  note: z.string().trim().max(MAX_NOTE),
+  labels: z.array(z.string().trim().min(1).max(40)).max(12),
+  pinned: z.boolean(),
+  archived: z.boolean(),
+  /** Null chooses the commander or the most valuable card. */
+  coverCardId: z.string().nullable(),
+}
+
 export const newDeckSchema = z.object({
   name: deckName,
   format: deckFormat.default(null),
-  built: z.boolean().default(false),
+  built: deckFields.built.default(false),
+  note: deckFields.note.default(''),
+  labels: deckFields.labels.default([]),
+  pinned: deckFields.pinned.default(false),
+  archived: deckFields.archived.default(false),
+  coverCardId: deckFields.coverCardId.default(null),
   /** A deck list to start with. */
   text: deckText.default(''),
 })
@@ -30,7 +48,7 @@ export const deckImportSchema = z.object({
 })
 export type DeckImport = z.input<typeof deckImportSchema>
 
-export const deckPatchSchema = z.object({ name: deckName, format: deckFormat, built: z.boolean() }).partial()
+export const deckPatchSchema = z.object(deckFields).partial()
 export type DeckPatch = z.infer<typeof deckPatchSchema>
 
 const MAX_CHANGE = 9999
@@ -77,6 +95,12 @@ export type Deck = {
   format: Format | null
   /** The deck exists in sleeves and uses its cards. Otherwise it is only an idea. */
   built: boolean
+  note: string
+  labels: string[]
+  pinned: boolean
+  archived: boolean
+  coverCardId: string | null
+  /** When the cards, the name or the description changed. */
   updatedAt: string
 }
 
@@ -163,6 +187,10 @@ export type DeckSummary = Deck & {
   /** Commander and main deck. */
   cards: number
   colors: Color[]
+  /** Null without cards. */
+  cover: Cover | null
+  /** Includes the sideboard. */
+  price: number
   problems: DeckProblem[]
   /** Copies over all cards, where `price` leaves out the ones without a price. */
   missing: { cards: number; withoutPrice: number; price: number }

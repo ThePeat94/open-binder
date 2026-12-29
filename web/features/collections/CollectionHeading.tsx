@@ -4,7 +4,7 @@ import { IconDots, IconFileExport, IconFileImport, IconPencil, IconTrash } from 
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { type Collection, UNSORTED } from '../../../shared/collections.ts'
-import { useDeleteCollection, useRenameCollection } from '../../api/collections.ts'
+import { useDeleteCollection, useUpdateCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { collectionName, formatCards } from '../../format.ts'
 import { ImportDialog } from './ImportDialog.tsx'
@@ -76,12 +76,12 @@ export function CollectionHeading({
 
 function RenameForm({ collection, onDone }: { collection: Collection; onDone: () => void }) {
   const [name, setName] = useState(collection.name)
-  const rename = useRenameCollection(onDone)
+  const rename = useUpdateCollection(collection.id, onDone)
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        rename.mutate({ id: collection.id, name: name.trim() })
+        rename.mutate({ name: name.trim() })
       }}
     >
       <TextInput

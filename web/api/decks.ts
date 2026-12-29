@@ -91,12 +91,14 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
 export const useCopyDeck = (id: number, onCopied: (copy: Deck) => void) =>
   useChange((copy: DeckCopy) => send<Deck>('POST', `/api/decks/${id}/copy`, copy), onCopied, isDeckData)
 
-export function useDeleteDeck({ id, name, format, built, list }: DeckDetail, onDeleted: () => void) {
+export function useDeleteDeck(deck: DeckDetail, onDeleted: () => void) {
+  const { id, name, format, built, note, labels, pinned, archived, coverCardId, list } = deck
+  const fields = { name, format, built, note, labels, pinned, archived, coverCardId }
   const restore = useCreateDeck(() => {})
   return useChange(
     (_: undefined) => send('DELETE', `/api/decks/${id}`),
     () => {
-      showUndo(t.deckDeleted(name), () => restore.mutate({ name, format, built, text: formatDeckText(list) }))
+      showUndo(t.deckDeleted(name), () => restore.mutate({ ...fields, text: formatDeckText(list) }))
       onDeleted()
     },
     isDeckData,

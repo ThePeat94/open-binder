@@ -23,10 +23,10 @@ import {
   moveAll,
   moveCopies,
   removeCopies,
-  renameCollection,
   restoreCopies,
   searchEntries,
   switchPrinting,
+  updateCollection,
   updateEntry,
 } from './collections.ts'
 import { openDb, replaceCards, transaction } from './db.ts'
@@ -58,7 +58,7 @@ describe('collections', () => {
     add('bolt', { quantity: 3 })
     const box = createCollection(db, 'Zinnkiste')
     add('bolt')
-    expect(listCollections(db)).toEqual([
+    expect(listCollections(db)).toMatchObject([
       { id: box.id, name: 'Zinnkiste', cards: 1, prints: 1, value: expect.closeTo(0.89) },
       { id: UNSORTED, name: 'Unsorted', cards: 3, prints: 1, value: expect.closeTo(2.67) },
     ])
@@ -66,7 +66,7 @@ describe('collections', () => {
 
   it('keeps the place for unsorted cards as it is', () => {
     add('bolt')
-    expect(() => renameCollection(db, UNSORTED, 'Box')).toThrow('stays as it is')
+    expect(() => updateCollection(db, UNSORTED, { name: 'Box' })).toThrow('stays as it is')
     expect(() => deleteCollection(db, UNSORTED)).toThrow('stays as it is')
     expect(() => createCollection(db, 'unsorted')).toThrow('There is already')
     expect(find('bolt')[0]?.owned).toBe(1)
@@ -76,9 +76,34 @@ describe('collections', () => {
     const binder = createCollection(db, 'Binder')
     createCollection(db, 'Box')
     expect(() => createCollection(db, 'binder')).toThrow('There is already a collection “binder”.')
-    expect(() => renameCollection(db, binder.id, 'Box')).toThrow('There is already')
-    renameCollection(db, binder.id, 'BINDER')
+    expect(() => updateCollection(db, binder.id, { name: 'Box' })).toThrow('There is already')
+    updateCollection(db, binder.id, { name: 'BINDER' })
     expect(listCollections(db).map((collection) => collection.name)).toEqual(['BINDER', 'Box', 'Unsorted'])
+  })
+
+  it('gives every new collection the color that the fewest others have', () => {
+    const [first, second] = ['Binder', 'Box'].map((name) => createCollection(db, name))
+    expect([first?.color, second?.color]).toEqual(['teal', 'amber'])
+    updateCollection(db, first?.id ?? 0, { color: 'blue' })
+    expect(createCollection(db, 'Case').color).toBe('teal')
+  })
+
+  it('shows the most valuable card as the cover until one is chosen', () => {
+    const box = createCollection(db, 'Box')
+    expect(box.cover).toBeNull()
+    const [cheap, valuable] = [
+      add('delver', { collectionId: box.id }),
+      add('bolt', { collectionId: box.id, finish: 'foil' }),
+    ]
+    const cover = () => listCollections(db)[0]?.cover?.cardId
+    expect(valuable.price).toBeGreaterThan(cheap.price ?? 0)
+    expect(cover()).toBe(valuable.cardId)
+    updateCollection(db, box.id, { coverCardId: cheap.cardId, note: 'On the shelf', pinned: true })
+    expect(cover()).toBe(cheap.cardId)
+    expect(listCollections(db)[0]).toMatchObject({ name: 'Box', note: 'On the shelf', pinned: true })
+    updateCollection(db, box.id, { coverCardId: null })
+    expect(cover()).toBe(valuable.cardId)
+    expect(() => updateCollection(db, box.id, { coverCardId: 'gone' })).toThrow('Unknown card')
   })
 
   it('deletes a collection with its entries', () => {
@@ -354,12 +379,13 @@ describe('tags', () => {
   })
 })
 
-it('keeps owned cards when Scryfall drops or changes them', async () => {
+it('keeps owned cards and covers when Scryfall drops or changes them', async () => {
   add('bolt s:clu')
   add('sol ring')
+  updateCollection(db, createCollection(db, 'Box').id, { coverCardId: cardId('delver') })
   db.exec(`CREATE TABLE cards_next AS SELECT * FROM cards WHERE name = 'Sol Ring'`)
   db.exec('UPDATE cards_next SET eur = 5')
   await replaceCards(db, 'cards_next')
-  expect(names('')).toEqual(['Lightning Bolt', 'Sol Ring'])
+  expect(names('').toSorted()).toEqual(['Delver of Secrets // Insectile Aberration', 'Lightning Bolt', 'Sol Ring'])
   expect(find('is:owned sol')[0]).toMatchObject({ price: 5, owned: 1 })
 })
