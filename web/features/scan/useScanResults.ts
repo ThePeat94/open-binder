@@ -1,3 +1,4 @@
+import { useLocalStorage } from '@mantine/hooks'
 import { useRef } from 'react'
 import type { Collection, Language } from '../../../shared/collections.ts'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
@@ -39,7 +40,12 @@ export function useScanResults() {
   const [{ language, condition }, setDefaults] = useAddDefaults()
   /** Nobody can see beforehand that the next card is a foil, so every card starts as a normal one. */
   const kind: CopyKind = { language, condition, finish: 'nonfoil' }
-  const usualLanguages: Language[] = ['en', locale, language]
+  const [earlierLanguages, rememberLanguages] = useLocalStorage<Language[]>({
+    key: 'scan-languages',
+    defaultValue: [],
+    getInitialValueInEffect: false,
+  })
+  const usualLanguages: Language[] = ['en', locale, language, ...earlierLanguages]
 
   const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
     updateSession((session) => ({ rows: change(session.rows) }))
@@ -115,8 +121,11 @@ export function useScanResults() {
     meant: (row: SessionRow) => rowMeant(rows, row, performance.now() - lastCardAt.current),
     undo: ({ id, quantity }: SessionRow) => changeRows((all) => withQuantity(all, id, quantity - 1)),
     /** Without a `quantity` only one copy, because the others may be different. */
-    changeCopies: ({ id }: SessionRow, change: Partial<OwnKind>, quantity = 1) =>
-      changeRows((all) => withKind(all, id, change, quantity)),
+    changeCopies({ id }: SessionRow, change: Partial<OwnKind>, quantity = 1) {
+      const { language: chosen } = change
+      if (chosen) rememberLanguages((before) => [chosen, ...before.filter((other) => other !== chosen)])
+      changeRows((all) => withKind(all, id, change, quantity))
+    },
     languagesFor: (row: SessionRow, count = 3) => quickLanguages(rows, row, usualLanguages, count),
     changeQuantity: ({ id }: SessionRow, quantity: number) => changeRows((all) => withQuantity(all, id, quantity)),
     /** `quantity` is the number of copies that are this printing. */

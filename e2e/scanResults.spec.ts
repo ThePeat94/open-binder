@@ -88,6 +88,14 @@ test('sets language and foil for every card of a mixed pile', async ({ page, db,
   await expect(list(page).getByRole('button', { name: `Normal DE: change ${first}` })).toBeVisible()
   await expect(list(page).getByRole('button', { name: `Foil DE: change ${first}` })).toBeVisible()
   await expect(list(page).getByRole('heading', { name: '3 cards, €7.00' })).toBeVisible()
+
+  await list(page).getByRole('button', { name: 'Discard all' }).click()
+  await page.getByRole('button', { name: 'Close list' }).click()
+  await page.reload()
+  await show(CARD)
+  await expect(latest(page)).toContainText(first)
+  await expect(languageOf(page, first).getByRole('radio', { name: 'EN' })).toBeChecked()
+  await expect(languageOf(page, first).getByText('DE')).toBeVisible()
 })
 
 test('shows the picture and the name that is printed on the card', async ({ page, db, show }) => {
