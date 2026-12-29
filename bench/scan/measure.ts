@@ -12,6 +12,7 @@ import { findViews } from '../../web/features/scan/vision/views.ts'
 import { drawCard, drawPlainThumb, drawThumb, makeCard } from './card.ts'
 import { defineTask, parallel } from './parallel.ts'
 import { DIFFICULTIES, GUIDE, takePhoto } from './scene.ts'
+import { takeWideShot } from './table.ts'
 
 /** Everything here is computer-made. The numbers show whether a change helps, not how well real cards are recognised. */
 const PHOTOS = Number(process.argv[2] ?? 300)
@@ -23,11 +24,20 @@ const EMPTY_EVERY = 10
 const LEVELS = ['easy', 'normal', 'hard'] as const
 const FAR = 200
 
+/** So many cards lie in the picture. They get their numbers in the index in steps of this size. */
+const NEXT_CARD = 1000
+/** Held into the frame of the app, alone anywhere on a table full of other things, or together with other cards. */
+const SITUATIONS = ['held', 'anywhere', 'several'] as const
+
 type Row = {
+  situation: (typeof SITUATIONS)[number]
   level: (typeof LEVELS)[number]
   isEmpty: boolean
+  /** Distance of the card, and of the closest other one at the same place. */
   own: number
   other: number
+  /** Distance of the closest artwork that is not in the picture at all. */
+  stranger: number
   printing: 'certain' | 'likely' | 'unread' | 'wrong, certain' | 'wrong, likely'
   viewsTime: number
   matchTime: number
@@ -45,12 +55,23 @@ await defineTask('photo', async (shared) => {
   const reader = await createWorker('eng', 1, { langPath: ocrDirectories.language, cacheMethod: 'none' })
   await reader.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK, user_defined_dpi: '300' })
 
-  return async (number): Promise<Row> => {
+  return async (task): Promise<Row> => {
+    const situation = SITUATIONS[Math.floor(task / PHOTOS)] as Row['situation']
+    const number = task % PHOTOS
     const level = LEVELS[number % LEVELS.length] as Row['level']
     const isEmpty = number % EMPTY_EVERY === EMPTY_EVERY - 1
+    const seed = FIRST_SEED - 1 + number
     const card = makeCard(FIRST_SEED + number)
     const picture = await drawCard(card)
-    const { photo } = await takePhoto(isEmpty ? null : picture, DIFFICULTIES[level], FIRST_SEED - 1 + number)
+    const visible = situation === 'several' ? [0, 1, 2, 3].slice(0, 2 + (number % 3)) : [0]
+    const keys = isEmpty ? [] : visible.map((position) => number + position * NEXT_CARD)
+    const pictures = await Promise.all(
+      keys.map((key) => (key === number ? picture : drawCard(makeCard(FIRST_SEED + key)))),
+    )
+    const { photo } =
+      situation === 'held'
+        ? await takePhoto(pictures[0] ?? null, DIFFICULTIES[level], seed)
+        : await takeWideShot(pictures, DIFFICULTIES[level], seed)
 
     const area = searchArea(GUIDE)
     const image = await cutSearchImage(photo, area)
@@ -67,8 +88,13 @@ await defineTask('photo', async (shared) => {
     const distances = views.map(({ hash }) => difference(hash, thumb))
     const own = isEmpty ? FAR : Math.min(...distances)
     const other = nearest.find(({ key }) => key !== number)?.distance ?? FAR
+    const stranger = nearest.find(({ key }) => !keys.includes(key))?.distance ?? FAR
 
-    const row = { level, isEmpty, own, other, viewsTime: viewsDone - start, matchTime: matchDone - viewsDone }
+    const row = {
+      ...{ situation, level, isEmpty, own, other, stranger },
+      viewsTime: viewsDone - start,
+      matchTime: matchDone - viewsDone,
+    }
     const view = views[distances.indexOf(own)]
     if (!view || rateMatch(own, other) === 'none') return { ...row, printing: 'unread', readTime: 0 }
 
@@ -97,24 +123,21 @@ if (isMainThread) {
   hashes.forEach((hash, index) => {
     words.set(hash, index * HASH_WORDS)
   })
-  const rows = await parallel<Row>(import.meta.filename, 'photo', PHOTOS, words.buffer)
-  const cards = rows.filter(({ isEmpty }) => !isEmpty)
-  const empty = rows.filter(({ isEmpty }) => isEmpty)
-  console.log(
-    `\n${cards.length} synthetic photos of cards, ${ARTWORKS} artworks in the index, seeds from ${FIRST_SEED}`,
-  )
+  const count = PHOTOS * SITUATIONS.length
+  const rows = await parallel<Row>(import.meta.filename, 'photo', count, words.buffer)
+  console.log(`\n${PHOTOS} synthetic photos each, ${ARTWORKS} artworks in the index, seeds from ${FIRST_SEED}`)
+  const groups = SITUATIONS.flatMap((situation) => LEVELS.map((level) => ({ situation, level })))
   console.table(
     Object.fromEntries(
-      LEVELS.map((level) => {
-        const own = cards.filter((row) => row.level === level)
+      groups.map(({ situation, level }) => {
+        const own = rows.filter((row) => row.situation === situation && row.level === level && !row.isEmpty)
         const read = own.filter(({ readTime }) => readTime > 0)
         return [
-          level,
+          `${situation}, ${level}`,
           {
             photos: own.length,
             sure: share(own, (row) => rateMatch(row.own, row.other) === 'sure'),
             'right, but unsure': share(own, (row) => row.own < row.other && rateMatch(row.own, row.other) === 'unsure'),
-            'wrong and sure': share(own, (row) => rateMatch(row.other, row.own) === 'sure'),
             'printing certain': share(read, ({ printing }) => printing === 'certain'),
             'printing likely': share(read, ({ printing }) => printing === 'likely'),
             'wrong, certain': share(read, ({ printing }) => printing === 'wrong, certain'),
@@ -124,20 +147,22 @@ if (isMainThread) {
       }),
     ),
   )
-  const strangers = [...cards.map(({ other }) => other), ...empty.map(({ other }) => other)].sort((a, b) => a - b)
-  console.log(
-    `Card missing in the index, but recognised as sure: ${share(cards, ({ other }) => rateMatch(other, FAR) === 'sure')}`,
-  )
-  console.log(
-    `Empty table, but recognised as sure: ${share(empty, ({ other }) => rateMatch(other, FAR) === 'sure')} of ${empty.length}`,
-  )
-  console.log(`Distance to the closest wrong artwork: ${percentiles(strangers)}`)
-  console.log(`Distance to the right artwork: ${percentiles(cards.map(({ own }) => own))}`)
-  console.log(`Finding and hashing the card, ms of CPU time: ${percentiles(rows.map(({ viewsTime }) => viewsTime))}`)
-  console.log(`Searching the index, ms of CPU time: ${percentiles(rows.map(({ matchTime }) => matchTime))}`)
-  console.log(
-    `Reading the collector line, ms elapsed: ${percentiles(rows.map(({ readTime }) => readTime).filter(Boolean))}`,
-  )
+  for (const situation of SITUATIONS) {
+    const own = rows.filter((row) => row.situation === situation)
+    const wrong = own.filter(({ stranger }) => rateMatch(stranger, FAR) === 'sure').length
+    console.log(
+      `\n${situation}, ${own.length} photos, of these ${own.filter(({ isEmpty }) => isEmpty).length} without a card`,
+    )
+    console.log(`  Recognised as sure, but not in the picture: ${wrong}`)
+    console.log(
+      `  Distance to the closest artwork that is not in the picture: ${percentiles(own.map((row) => row.stranger))}`,
+    )
+    console.log(`  Finding and hashing the card, ms of CPU time: ${percentiles(own.map((row) => row.viewsTime))}`)
+    console.log(`  Searching the index, ms of CPU time: ${percentiles(own.map((row) => row.matchTime))}`)
+    console.log(
+      `  Reading the collector line, ms elapsed: ${percentiles(own.map((row) => row.readTime).filter(Boolean))}`,
+    )
+  }
 }
 
 async function cutSearchImage(photo: Pixels, area: ReturnType<typeof searchArea>): Promise<Pixels> {
@@ -173,5 +198,5 @@ function share<T>(items: T[], test: (item: T) => boolean): string {
 function percentiles(values: number[]): string {
   const sorted = values.toSorted((a, b) => a - b)
   const at = (part: number) => Math.round((sorted[Math.floor(part * (sorted.length - 1))] ?? 0) * 10) / 10
-  return `lowest ${at(0)}, 10 % ${at(0.1)}, median ${at(0.5)}, 90 % ${at(0.9)}, highest ${at(1)}`
+  return `lowest ${at(0)}, median ${at(0.5)}, 95 % below ${at(0.95)}, highest ${at(1)}`
 }

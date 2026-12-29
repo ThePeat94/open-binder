@@ -80,19 +80,35 @@ const TABLES = {
   playmat: [130, [40, 200], [40, 200], [40, 200]],
   white: [6, [215, 245], [215, 245], [210, 240]],
 } satisfies Record<string, [number, Range, Range, Range]>
-const BACKGROUNDS = Object.keys(TABLES) as (keyof typeof TABLES)[]
+type Background = keyof typeof TABLES
+export const BACKGROUNDS = Object.keys(TABLES) as Background[]
 
 const noiseSource = createRandom(4711)
 const NOISE = Float32Array.from({ length: 99_991 }, () => noiseSource.normal())
 
-export type Scene = { photo: Pixels; card: Quad | null; background: (typeof BACKGROUNDS)[number] }
+export type Scene = { photo: Pixels; card: Quad | null; background: Background }
 
+/** The card is held into the frame of the app, as well as the difficulty allows. */
 export async function takePhoto(card: Pixels | null, difficulty: Difficulty, seed: number): Promise<Scene> {
   const random = createRandom(seed + 90_000_000)
   const background = random.pick(BACKGROUNDS)
   const corners = card ? placeCard(random, difficulty) : null
+  const things = card && corners ? [{ picture: card, corners, isCard: true }] : []
+  return { photo: await photograph(random, background, things, difficulty), card: corners, background }
+}
+
+/** Something flat on the table. Pixels of the picture that are not opaque show what lies below. */
+export type Thing = { picture: Pixels; corners: Quad; isCard: boolean }
+
+/** The later a thing comes in the list, the higher it lies. */
+export async function photograph(
+  random: Random,
+  background: Background,
+  things: Thing[],
+  difficulty: Difficulty,
+): Promise<Pixels> {
   const raster = await paintTable(random, background)
-  const toCard = corners && projectionFrom(corners)
+  const layers = things.toReversed().map((thing) => ({ ...thing, project: projectionFrom(thing.corners) }))
   const exposure = 1 + random.between(-difficulty.exposure, difficulty.exposure * 0.7)
   const gains = [1 + random.between(-1, 1) * difficulty.tint, 1, 1 + random.between(-1, 1) * difficulty.tint]
   const light = { x: random.between(-0.3, 0.3), y: random.between(-0.3, 0.3) }
@@ -103,13 +119,13 @@ export async function takePhoto(card: Pixels | null, difficulty: Difficulty, see
     for (let x = 0; x < FRAME_WIDTH; x++) {
       const at = (y * FRAME_WIDTH + x) * 3
       let shine = 0
-      if (card && toCard) {
-        const position = toCard(x + 0.5, y + 0.5)
-        if (insideCard(position)) {
-          copyPixel(card, position.x * card.width - 0.5, position.y * card.height - 0.5, raster, at)
-          const distance = ((position.x - spot.x) ** 2 + (position.y - spot.y) ** 2) / spot.size ** 2
-          shine = glare * 255 * Math.exp(-distance)
-        }
+      for (const { picture, isCard, project } of layers) {
+        const position = project(x + 0.5, y + 0.5)
+        if (isCard ? !insideCard(position) : !isOpaque(picture, position)) continue
+        copyPixel(picture, position.x * picture.width - 0.5, position.y * picture.height - 0.5, raster, at)
+        const distance = ((position.x - spot.x) ** 2 + (position.y - spot.y) ** 2) / spot.size ** 2
+        shine = glare * 255 * Math.exp(-distance)
+        break
       }
       const lighting = exposure * (1 + light.x * (x / FRAME_WIDTH - 0.5) + light.y * (y / FRAME_HEIGHT - 0.5))
       for (let channel = 0; channel < 3; channel++) {
@@ -135,20 +151,31 @@ export async function takePhoto(card: Pixels | null, difficulty: Difficulty, see
     .jpeg({ quality: 80 })
     .toBuffer()
   const data = await sharp(jpeg).ensureAlpha().raw().toBuffer()
-  return { photo: { data, width: FRAME_WIDTH, height: FRAME_HEIGHT }, card: corners, background }
+  return { data, width: FRAME_WIDTH, height: FRAME_HEIGHT }
 }
 
 function placeCard(random: Random, difficulty: Difficulty): Quad {
-  const centerX = FRAME_WIDTH / 2 + random.between(-1, 1) * difficulty.shift * GUIDE_WIDTH
-  const centerY = FRAME_HEIGHT / 2 + random.between(-1, 1) * difficulty.shift * GUIDE_WIDTH
+  const x = FRAME_WIDTH / 2 + random.between(-1, 1) * difficulty.shift * GUIDE_WIDTH
+  const y = FRAME_HEIGHT / 2 + random.between(-1, 1) * difficulty.shift * GUIDE_WIDTH
   const width = GUIDE_WIDTH * (1 + random.between(-1, 0.6) * difficulty.zoom)
-  const angle = (random.between(-1, 1) * difficulty.rotation * Math.PI) / 180
+  return layDown(random, difficulty, { x, y }, width)
+}
+
+/** The corners of something with the shape of a card, crooked as far as the difficulty allows. */
+export function layDown(
+  random: Random,
+  { rotation, perspective }: Pick<Difficulty, 'rotation' | 'perspective'>,
+  center: Point,
+  width: number,
+  ratio = CARD_RATIO,
+): Quad {
+  const angle = (random.between(-1, 1) * rotation * Math.PI) / 180
   const corner = (dx: number, dy: number): Point => {
-    const x = (dx + random.between(-1, 1) * difficulty.perspective) * width
-    const y = (dy + random.between(-1, 1) * difficulty.perspective) * (width / CARD_RATIO)
+    const x = (dx + random.between(-1, 1) * perspective) * width
+    const y = (dy + random.between(-1, 1) * perspective) * (width / ratio)
     return {
-      x: centerX + x * Math.cos(angle) - y * Math.sin(angle),
-      y: centerY + x * Math.sin(angle) + y * Math.cos(angle),
+      x: center.x + x * Math.cos(angle) - y * Math.sin(angle),
+      y: center.y + x * Math.sin(angle) + y * Math.cos(angle),
     }
   }
   return [corner(-0.5, -0.5), corner(0.5, -0.5), corner(0.5, 0.5), corner(-0.5, 0.5)]
@@ -162,9 +189,14 @@ function insideCard({ x, y }: Point): boolean {
   return Math.hypot(dx, dy) <= radius
 }
 
+function isOpaque({ data, width, height }: Pixels, { x, y }: Point): boolean {
+  if (x < 0 || y < 0 || x >= 1 || y >= 1) return false
+  return (data[(Math.floor(y * height) * width + Math.floor(x * width)) * 4 + 3] as number) > 127
+}
+
 const TABLE_SCALE = 5
 
-async function paintTable(random: Random, kind: (typeof BACKGROUNDS)[number]): Promise<Uint8ClampedArray> {
+async function paintTable(random: Random, kind: Background): Promise<Uint8ClampedArray> {
   const noise = createNoise(random, 0.6)
   const other = createNoise(random, 0.6)
   const [strength, ...ranges] = TABLES[kind]
