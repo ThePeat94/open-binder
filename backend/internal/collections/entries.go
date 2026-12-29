@@ -170,7 +170,8 @@ func UpdateEntry(ctx context.Context, db store.DB, id int, patch EntryPatch) (*E
 			return err
 		}
 		if patch.Quantity != nil && *patch.Quantity == 0 {
-			return DeleteEntry(ctx, tx, id)
+			_, err := tx.Exec(ctx, "DELETE FROM entries WHERE id = $1", id)
+			return err
 		}
 		changed := patch.applyTo(current.Copy)
 		if patch.Copies != nil && *patch.Copies < current.Quantity {
@@ -238,14 +239,4 @@ func changeAll(ctx context.Context, tx pgx.Tx, id int, changed Copy) error {
 		UPDATE entries SET collection_id = $1, card_id = $2, finish = $3, language = $4, condition = $5, quantity = $7
 		WHERE id = $6`, append(kind, changed.Quantity+joined)...)
 	return err
-}
-
-func DeleteEntry(ctx context.Context, db store.DB, id int) error {
-	return store.Change(ctx, db, func(tx pgx.Tx) error {
-		deleted, err := tx.Exec(ctx, "DELETE FROM entries WHERE id = $1", id)
-		if err == nil && deleted.RowsAffected() == 0 {
-			return errEntryGone
-		}
-		return err
-	})
 }

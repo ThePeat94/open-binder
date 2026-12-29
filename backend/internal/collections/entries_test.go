@@ -86,7 +86,8 @@ func TestRemoveEntry(t *testing.T) {
 	id := b.add(unsorted, b.bolt, 2).ID
 	equal(t, must(collections.UpdateEntry(t.Context(), b.db, id, collections.EntryPatch{Quantity: new(0)})), nil)
 	equal(t, b.entries(), []string{})
-	fails(t, collections.DeleteEntry(t.Context(), b.db, id), "entryGone")
+	_, err := collections.UpdateEntry(t.Context(), b.db, id, collections.EntryPatch{Quantity: new(0)})
+	fails(t, err, "entryGone")
 }
 
 func (b *box) search(search collections.EntrySearch) *collections.EntryPage {

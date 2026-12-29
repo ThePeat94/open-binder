@@ -75,9 +75,7 @@ func TestGrowthCountsOnTheDayOfTheChange(t *testing.T) {
 	change(bolts, collections.EntryPatch{Quantity: new(0)})
 	b.wait(10)
 	french := must(collections.SearchEntries(t.Context(), b.db, collections.EntrySearch{Sort: "added", Limit: 9})).Entries
-	if err := collections.DeleteEntry(t.Context(), b.db, french[0].ID); err != nil {
-		t.Fatal(err)
-	}
+	change(french[0].ID, collections.EntryPatch{Quantity: new(0)})
 	equal(t, b.growth(nil), "50 days ago 2, 40 days ago 5, 30 days ago 4, 20 days ago 9, 10 days ago 2, today 0")
 }
 
