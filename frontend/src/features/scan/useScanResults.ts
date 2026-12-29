@@ -9,22 +9,22 @@ import { useStored } from '../../useStored.ts'
 import { type CopyKind, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.ts'
 import {
+  addScan,
+  finishReading,
+  forgetScan,
   type OwnKind,
+  putBackRows,
   quickLanguages,
+  removeRows,
   rowMeant,
   type ScannedCard,
   type SessionRow,
-  settled,
+  setKind,
+  setPrinting,
+  setQuantity,
+  stopReading,
   toRow,
   totalsOf,
-  withKind,
-  withoutRows,
-  withoutScan,
-  withPrinting,
-  withQuantity,
-  withReadRow,
-  withRow,
-  withRows,
 } from './rows.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import { updateSession, useSession } from './session.ts'
@@ -51,13 +51,13 @@ export function useScanResults() {
   const settleRows = () => {
     let all: SessionRow[] = []
     changeRows((rows) => {
-      all = settled(rows)
+      all = stopReading(rows)
       return all
     })
     return all
   }
-  const dropRows = (gone: SessionRow[]) => changeRows((all) => withoutRows(all, gone))
-  const returnRows = (gone: SessionRow[]) => changeRows((all) => withRows(all, gone))
+  const dropRows = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
+  const returnRows = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
   const addCopies = useAddCopies()
 
   const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
@@ -82,7 +82,7 @@ export function useScanResults() {
       lastCardAt.current = performance.now()
       if (answered) close(answered)
       kinds.current.set(id, kind)
-      changeRows((all) => withRow(all, toRow(improve(card, kind, all), kind, { id, isReading: true })))
+      changeRows((all) => addScan(all, toRow(improve(card, kind, all), kind, { id, isReading: true })))
     },
     onRead(id: number, card: FoundCard) {
       const before = kinds.current.get(id) ?? kind
@@ -92,10 +92,10 @@ export function useScanResults() {
         const wanted = { ...before, ...chosen }
         const others = all.filter((row) => row.id !== id)
         const found = { ...improve(card, wanted, others), language: chosen?.language ?? card.language }
-        return withReadRow(all, toRow(found, wanted, { id }))
+        return finishReading(all, toRow(found, wanted, { id }))
       })
     },
-    onForget: (id: number) => changeRows((all) => withoutScan(all, id)),
+    onForget: (id: number) => changeRows((all) => forgetScan(all, id)),
     onQuestion(question: Question) {
       navigator.vibrate?.(QUESTION_VIBRATION)
       updateSession((session) => ({ questions: [...session.questions, question] }))
@@ -103,22 +103,22 @@ export function useScanResults() {
     close,
     answer(question: Question, candidate: ScanCandidate) {
       close(question)
-      changeRows((all) => withRow(all, toRow(improve(decide(candidate, question.texts), kind, all), kind)))
+      changeRows((all) => addScan(all, toRow(improve(decide(candidate, question.texts), kind, all), kind)))
     },
     /** For the bars over the camera image, which move up with every new card. */
     meant: (row: SessionRow) => rowMeant(rows, row, performance.now() - lastCardAt.current),
-    undo: ({ id, quantity }: SessionRow) => changeRows((all) => withQuantity(all, id, quantity - 1)),
+    undo: ({ id, quantity }: SessionRow) => changeRows((all) => setQuantity(all, id, quantity - 1)),
     /** Without a `quantity` only one copy, because the others may be different. */
     changeCopies({ id }: SessionRow, change: Partial<OwnKind>, quantity = 1) {
       const { language: chosen } = change
       if (chosen) rememberLanguages((before) => [chosen, ...before.filter((other) => other !== chosen)])
-      changeRows((all) => withKind(all, id, change, quantity))
+      changeRows((all) => setKind(all, id, change, quantity))
     },
     languagesFor: (row: SessionRow, count = 3) => quickLanguages(rows, row, usualLanguages, count),
-    changeQuantity: ({ id }: SessionRow, quantity: number) => changeRows((all) => withQuantity(all, id, quantity)),
+    changeQuantity: ({ id }: SessionRow, quantity: number) => changeRows((all) => setQuantity(all, id, quantity)),
     /** `quantity` is the number of copies that are this printing. */
     choosePrinting: ({ id }: SessionRow, card: ScannedCard, quantity: number) =>
-      changeRows((all) => withPrinting(all, id, card, quantity)),
+      changeRows((all) => setPrinting(all, id, card, quantity)),
     addTo(to: Collection) {
       const all = settleRows()
       const copies = all.map(({ card, finish, language, condition, quantity }) => ({

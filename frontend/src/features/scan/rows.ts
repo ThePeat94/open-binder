@@ -108,7 +108,7 @@ export function toRow(
   }
 }
 
-export function withRow(rows: SessionRow[], row: SessionRow): SessionRow[] {
+export function addScan(rows: SessionRow[], row: SessionRow): SessionRow[] {
   const equal = rows.find((other) => isEqual(other, row))
   if (!equal) return [row, ...rows]
   const together = { ...row, id: equal.id, quantity: equal.quantity + row.quantity, scans: scansOf(equal, row) }
@@ -116,7 +116,7 @@ export function withRow(rows: SessionRow[], row: SessionRow): SessionRow[] {
 }
 
 /** The small print of the row with the same number was read. Without such a row the person has taken it out by now. */
-export function withReadRow(rows: SessionRow[], read: SessionRow): SessionRow[] {
+export function finishReading(rows: SessionRow[], read: SessionRow): SessionRow[] {
   const row = rows.find(({ id, isReading }) => isReading && id === read.id)
   if (!row) return rows
   const equal = rows.find((other) => isEqual(other, read))
@@ -133,16 +133,16 @@ export function withReadRow(rows: SessionRow[], read: SessionRow): SessionRow[] 
 }
 
 /** Nobody waits for their small print any more. */
-export const settled = (rows: SessionRow[]): SessionRow[] =>
-  rows.reduce((all, row) => withReadRow(all, { ...row, isReading: false, chosen: undefined }), rows)
+export const stopReading = (rows: SessionRow[]): SessionRow[] =>
+  rows.reduce((all, row) => finishReading(all, { ...row, isReading: false, chosen: undefined }), rows)
 
-export const withQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
+export const setQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
   rows
     .map((row) => (row.id === id ? { ...row, quantity, scans: scansOf(row).slice(0, quantity) } : row))
     .filter((row) => row.quantity > 0)
 
 /** The copy that the scanner found under this number goes, wherever it is by now. */
-export const withoutScan = (rows: SessionRow[], scan: number): SessionRow[] =>
+export const forgetScan = (rows: SessionRow[], scan: number): SessionRow[] =>
   rows.flatMap((row) => {
     if (!row.scans?.includes(scan)) return [row]
     if (row.quantity === 1) return []
@@ -150,13 +150,13 @@ export const withoutScan = (rows: SessionRow[], scan: number): SessionRow[] =>
   })
 
 /** Leaves copies in the list that were scanned in the meantime. */
-export const withoutRows = (rows: SessionRow[], gone: SessionRow[]): SessionRow[] =>
+export const removeRows = (rows: SessionRow[], gone: SessionRow[]): SessionRow[] =>
   rows.flatMap((row) => {
     const quantity = row.quantity - (gone.find(({ id }) => id === row.id)?.quantity ?? 0)
     return quantity > 0 ? [{ ...row, quantity, scans: scansOf(row).slice(-quantity) }] : []
   })
 
-export function withRows(rows: SessionRow[], returned: SessionRow[]): SessionRow[] {
+export function putBackRows(rows: SessionRow[], returned: SessionRow[]): SessionRow[] {
   const together = returned.map((row) => {
     const scannedSince = rows.find((other) => isEqual(other, row))
     if (!scannedSince) return row
@@ -166,8 +166,8 @@ export function withRows(rows: SessionRow[], returned: SessionRow[]): SessionRow
 }
 
 /** `count` copies of the row are the printing that the person chose, the others stay as they are. */
-export function withPrinting(rows: SessionRow[], id: number, card: ScannedCard, count: number): SessionRow[] {
-  return withChange(rows, id, count, ({ finish }) => ({
+export function setPrinting(rows: SessionRow[], id: number, card: ScannedCard, count: number): SessionRow[] {
+  return changeCopies(rows, id, count, ({ finish }) => ({
     card,
     finish: pickFinish(card.finishes, finish),
     isCertain: true,
@@ -177,8 +177,8 @@ export function withPrinting(rows: SessionRow[], id: number, card: ScannedCard, 
 }
 
 /** The same for language and finish. A finish in which the card does not exist changes nothing. */
-export function withKind(rows: SessionRow[], id: number, wanted: Partial<OwnKind>, count: number): SessionRow[] {
-  return withChange(rows, id, count, (row) => {
+export function setKind(rows: SessionRow[], id: number, wanted: Partial<OwnKind>, count: number): SessionRow[] {
+  return changeCopies(rows, id, count, (row) => {
     const { finish = row.finish, language = row.language } = wanted
     const kind = { finish: finishesOf(row).includes(finish) ? finish : row.finish, language }
     return { ...kind, ...(row.isReading && { chosen: { ...row.chosen, ...wanted } }) }
@@ -186,7 +186,7 @@ export function withKind(rows: SessionRow[], id: number, wanted: Partial<OwnKind
 }
 
 /** Changed copies keep the number of the row. While the small print is read, all copies are changed together. */
-function withChange(
+function changeCopies(
   rows: SessionRow[],
   id: number,
   count: number,

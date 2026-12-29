@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { Finish } from '../../shared/collections.ts'
 import {
+  addScan,
+  finishReading,
+  forgetScan,
+  putBackRows,
   quickLanguages,
+  removeRows,
   rowMeant,
   type ScannedCard,
   type SessionRow,
-  settled,
+  setKind,
+  setPrinting,
+  setQuantity,
+  stopReading,
   totalsOf,
-  withKind,
-  withoutRows,
-  withoutScan,
-  withPrinting,
-  withQuantity,
-  withReadRow,
-  withRow,
-  withRows,
 } from './rows.ts'
 
 const card = (id: string, finishes: Finish[] = ['nonfoil', 'foil']): ScannedCard => ({
@@ -42,7 +42,7 @@ const row = (id: string, changes: Partial<SessionRow> = {}): SessionRow => ({
   quantity: 1,
   ...changes,
 })
-const pile = (...rows: SessionRow[]) => rows.reduce(withRow, [])
+const pile = (...rows: SessionRow[]) => rows.reduce(addScan, [])
 const summary = (rows: SessionRow[]) => rows.map(({ card, finish, quantity }) => `${quantity} ${card.id} ${finish}`)
 const idOf = (rows: SessionRow[], name: string) => rows.find(({ card }) => card.id === name)?.id as number
 
@@ -62,7 +62,7 @@ describe('a row whose number is still being read', () => {
   it('becomes the printing that was read, together with equal copies, and stays in its place', () => {
     const [older, open] = [row('Other', { isCertain: false }), reading('Bolt', { quantity: 2 })]
     const rows = pile(older, open, row('Ring'))
-    const read = withReadRow(rows, { ...open, card: card('Other'), isReading: false })
+    const read = finishReading(rows, { ...open, card: card('Other'), isReading: false })
     expect(summary(read)).toEqual(['1 Ring nonfoil', '3 Other nonfoil'])
     expect(read[1]).toMatchObject({ id: open.id, isCertain: false, isReading: false })
   })
@@ -70,13 +70,13 @@ describe('a row whose number is still being read', () => {
   it('does not come back when the person has removed it or chosen the printing', () => {
     const open = reading('Bolt')
     const read = { ...open, isReading: false, card: card('Other') }
-    expect(withReadRow([], read)).toEqual([])
-    const chosen = withPrinting([open], open.id, card('Bolt'), 1)
-    expect(summary(withReadRow(chosen, read))).toEqual(['1 Bolt nonfoil'])
+    expect(finishReading([], read)).toEqual([])
+    const chosen = setPrinting([open], open.id, card('Bolt'), 1)
+    expect(summary(finishReading(chosen, read))).toEqual(['1 Bolt nonfoil'])
   })
 
   it('is an ordinary one when nobody reads it any more', () => {
-    const rows = settled(pile(row('Bolt'), reading('Bolt'), reading('Ring')))
+    const rows = stopReading(pile(row('Bolt'), reading('Bolt'), reading('Ring')))
     expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
     expect(rows.some(({ isReading }) => isReading)).toBe(false)
   })
@@ -84,54 +84,54 @@ describe('a row whose number is still being read', () => {
 
 it('changes the number of copies, and a row without any is gone', () => {
   const rows = pile(row('Bolt'), row('Ring'))
-  expect(summary(withQuantity(rows, idOf(rows, 'Bolt'), 5))).toEqual(['1 Ring nonfoil', '5 Bolt nonfoil'])
-  expect(summary(withQuantity(rows, idOf(rows, 'Bolt'), 0))).toEqual(['1 Ring nonfoil'])
+  expect(summary(setQuantity(rows, idOf(rows, 'Bolt'), 5))).toEqual(['1 Ring nonfoil', '5 Bolt nonfoil'])
+  expect(summary(setQuantity(rows, idOf(rows, 'Bolt'), 0))).toEqual(['1 Ring nonfoil'])
 })
 
 it('moves copies to the printing that the person chose and keeps their place in the list', () => {
   const rows = pile(row('Bolt', { isCertain: false, quantity: 3 }), row('Ring'))
-  const one = withPrinting(rows, idOf(rows, 'Bolt'), card('Other', ['foil']), 1)
+  const one = setPrinting(rows, idOf(rows, 'Bolt'), card('Other', ['foil']), 1)
   expect(summary(one)).toEqual(['1 Ring nonfoil', '1 Other foil', '2 Bolt nonfoil'])
   expect(one.map(({ isCertain }) => isCertain)).toEqual([true, true, false])
   expect(new Set(one.map(({ id }) => id)).size).toBe(3)
-  const all = withPrinting(one, idOf(one, 'Bolt'), card('Other', ['foil']), 2)
+  const all = setPrinting(one, idOf(one, 'Bolt'), card('Other', ['foil']), 2)
   expect(summary(all)).toEqual(['1 Ring nonfoil', '3 Other foil'])
 })
 
 it('remembers that the person confirmed a guess', () => {
   const rows = pile(row('Bolt', { isCertain: false, quantity: 2 }))
-  expect(withPrinting(rows, idOf(rows, 'Bolt'), card('Bolt'), 1)).toMatchObject([{ isCertain: true, quantity: 2 }])
+  expect(setPrinting(rows, idOf(rows, 'Bolt'), card('Bolt'), 1)).toMatchObject([{ isCertain: true, quantity: 2 }])
 })
 
 describe('language and finish that the person sets', () => {
   it('count for one copy and leave the others as they are', () => {
     const rows = pile(row('Bolt', { quantity: 3 }), row('Ring'))
     const id = idOf(rows, 'Bolt')
-    const one = withKind(rows, id, { finish: 'foil' }, 1)
+    const one = setKind(rows, id, { finish: 'foil' }, 1)
     expect(summary(one)).toEqual(['1 Ring nonfoil', '1 Bolt foil', '2 Bolt nonfoil'])
     expect(one[1]?.id).toBe(id)
-    const german = withKind(one, id, { language: 'de' }, 1)
+    const german = setKind(one, id, { language: 'de' }, 1)
     expect(german[1]).toMatchObject({ id, finish: 'foil', language: 'de', quantity: 1 })
-    const back = withKind(withKind(german, id, { language: 'en' }, 1), id, { finish: 'nonfoil' }, 1)
+    const back = setKind(setKind(german, id, { language: 'en' }, 1), id, { finish: 'nonfoil' }, 1)
     expect(summary(back)).toEqual(['1 Ring nonfoil', '3 Bolt nonfoil'])
   })
 
   it('cannot be a finish in which the card does not exist', () => {
     const rows = pile(row('Bolt', { card: card('Bolt', ['nonfoil']) }))
-    expect(summary(withKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(setKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1))).toEqual(['1 Bolt nonfoil'])
   })
 
   it('do not hide that the printing was only guessed', () => {
     const rows = pile(row('Bolt', { finish: 'foil', isCertain: false }), row('Bolt'))
-    const together = withKind(rows, rows[0]?.id as number, { finish: 'foil' }, 1)
+    const together = setKind(rows, rows[0]?.id as number, { finish: 'foil' }, 1)
     expect(together).toMatchObject([{ quantity: 2, isCertain: false }])
   })
 
   it('are kept until the small print is read, for all copies', () => {
     const open = row('Bolt', { isReading: true, quantity: 2 })
-    const rows = withKind(withKind([open], open.id, { finish: 'foil' }, 1), open.id, { language: 'de' }, 1)
+    const rows = setKind(setKind([open], open.id, { finish: 'foil' }, 1), open.id, { language: 'de' }, 1)
     expect(rows).toMatchObject([{ id: open.id, quantity: 2, chosen: { finish: 'foil', language: 'de' } }])
-    expect(settled(rows)).toMatchObject([{ finish: 'foil', language: 'de', chosen: undefined }])
+    expect(stopReading(rows)).toMatchObject([{ finish: 'foil', language: 'de', chosen: undefined }])
   })
 })
 
@@ -140,32 +140,32 @@ describe('a copy that is scanned again', () => {
 
   it('goes, and the others stay', () => {
     const rows = pile(scan('Bolt', 1), scan('Ring', 2), scan('Bolt', 3))
-    expect(summary(withoutScan(rows, 1))).toEqual(['1 Bolt nonfoil', '1 Ring nonfoil'])
-    expect(summary(withoutScan(withoutScan(rows, 1), 3))).toEqual(['1 Ring nonfoil'])
-    expect(withoutScan(rows, 4)).toEqual(rows)
+    expect(summary(forgetScan(rows, 1))).toEqual(['1 Bolt nonfoil', '1 Ring nonfoil'])
+    expect(summary(forgetScan(forgetScan(rows, 1), 3))).toEqual(['1 Ring nonfoil'])
+    expect(forgetScan(rows, 4)).toEqual(rows)
   })
 
   it('is found after its small print was read together with equal copies', () => {
     const open = scan('Bolt', 2, { isReading: true })
-    const rows = withReadRow(pile(scan('Other', 1), open), { ...open, card: card('Other'), isReading: false })
+    const rows = finishReading(pile(scan('Other', 1), open), { ...open, card: card('Other'), isReading: false })
     expect(summary(rows)).toEqual(['2 Other nonfoil'])
     expect(rows[0]?.scans).toEqual([1, 2])
   })
 
   it('is the latest one when only one of several was changed', () => {
     const rows = pile(scan('Bolt', 1), scan('Bolt', 2))
-    const foil = withKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1)
-    expect(summary(withoutScan(foil, 2))).toEqual(['1 Bolt nonfoil'])
-    expect(summary(withoutScan(foil, 1))).toEqual(['1 Bolt foil'])
-    expect(summary(withoutScan(withQuantity(rows, idOf(rows, 'Bolt'), 1), 2))).toEqual(['1 Bolt nonfoil'])
+    const foil = setKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1)
+    expect(summary(forgetScan(foil, 2))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(forgetScan(foil, 1))).toEqual(['1 Bolt foil'])
+    expect(summary(forgetScan(setQuantity(rows, idOf(rows, 'Bolt'), 1), 2))).toEqual(['1 Bolt nonfoil'])
   })
 
   it('is not taken from what was scanned since the others went to a collection', () => {
     const gone = pile(scan('Bolt', 1))
-    const rest = withoutRows(withRow(gone, scan('Bolt', 2)), gone)
-    expect(summary(withoutScan(rest, 1))).toEqual(['1 Bolt nonfoil'])
-    expect(summary(withoutScan(withRows(rest, gone), 1))).toEqual(['1 Bolt nonfoil'])
-    expect(withoutScan(rest, 2)).toEqual([])
+    const rest = removeRows(addScan(gone, scan('Bolt', 2)), gone)
+    expect(summary(forgetScan(rest, 1))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(forgetScan(putBackRows(rest, gone), 1))).toEqual(['1 Bolt nonfoil'])
+    expect(forgetScan(rest, 2)).toEqual([])
   })
 })
 
@@ -188,12 +188,12 @@ it('offers the most likely languages, always in the same order', () => {
 
 it('keeps what is scanned while the others go to a collection, and takes those back', () => {
   const gone = pile(row('Bolt', { quantity: 2 }), row('Ring'))
-  const meanwhile = [row('Bolt'), row('Elf')].reduce(withRow, gone)
-  const rest = withoutRows(meanwhile, gone)
+  const meanwhile = [row('Bolt'), row('Elf')].reduce(addScan, gone)
+  const rest = removeRows(meanwhile, gone)
   expect(summary(rest)).toEqual(['1 Elf nonfoil', '1 Bolt nonfoil'])
-  expect(summary(withRows(rest, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
+  expect(summary(putBackRows(rest, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
   const later = pile(row('Ring'))
-  expect(summary(withRows(later, gone))).toEqual(['2 Ring nonfoil', '2 Bolt nonfoil'])
+  expect(summary(putBackRows(later, gone))).toEqual(['2 Ring nonfoil', '2 Bolt nonfoil'])
 })
 
 describe('equal copies that come together', () => {
@@ -204,44 +204,44 @@ describe('equal copies that come together', () => {
 
   it('move to the top with a new copy, which says whether the printing is certain', () => {
     const [before, added] = [guess(EARLIER), sure(LATER)]
-    const rows = withRow([row('Ring'), before], added)
+    const rows = addScan([row('Ring'), before], added)
     expect(summary(rows)).toEqual(['2 Bolt nonfoil', '1 Ring nonfoil'])
     expect(rows[0]).toMatchObject({ id: before.id, isCertain: true, scans: [EARLIER, LATER] })
-    expect(isCertain(withRow([sure(EARLIER)], guess(LATER)))).toBe(false)
+    expect(isCertain(addScan([sure(EARLIER)], guess(LATER)))).toBe(false)
   })
 
   it('stay at the upper place when a number was read, and are only certain when both were', () => {
     const [equal, open] = [guess(EARLIER), { ...sure(LATER), isReading: true }]
     const read = { ...open, isReading: false, scans: [] }
-    const rows = withReadRow([equal, row('Ring'), open], read)
+    const rows = finishReading([equal, row('Ring'), open], read)
     expect(summary(rows)).toEqual(['2 Bolt nonfoil', '1 Ring nonfoil'])
     expect(rows[0]).toMatchObject({ id: open.id, isCertain: false, scans: [EARLIER, LATER] })
-    expect(isCertain(withReadRow([sure(EARLIER), open], { ...read, isCertain: false }))).toBe(false)
-    expect(isCertain(withReadRow([sure(EARLIER), open], read))).toBe(true)
+    expect(isCertain(finishReading([sure(EARLIER), open], { ...read, isCertain: false }))).toBe(false)
+    expect(isCertain(finishReading([sure(EARLIER), open], read))).toBe(true)
   })
 
   it('move to the end when they come back, and are as certain as those that come back', () => {
     const [returned, since] = [sure(EARLIER), guess(LATER)]
-    const rows = withRows([since, row('Ring')], [returned])
+    const rows = putBackRows([since, row('Ring')], [returned])
     expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
     expect(rows[1]).toMatchObject({ id: returned.id, isCertain: true, scans: [EARLIER, LATER] })
-    expect(isCertain(withRows([sure(LATER)], [guess(EARLIER)]))).toBe(false)
+    expect(isCertain(putBackRows([sure(LATER)], [guess(EARLIER)]))).toBe(false)
   })
 
   it('stay where the changed ones are, and are only certain when both were or the person chose the printing', () => {
     const [equal, foil] = [guess(EARLIER), { ...sure(LATER), finish: 'foil' as const }]
-    const rows = withKind([equal, row('Ring'), foil], foil.id, { finish: 'nonfoil' }, 1)
+    const rows = setKind([equal, row('Ring'), foil], foil.id, { finish: 'nonfoil' }, 1)
     expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
     expect(rows[1]).toMatchObject({ id: foil.id, isCertain: false, scans: [EARLIER, LATER] })
     const other = row('Other', { isCertain: false, scans: [LATER] })
-    expect(withPrinting([equal, other], other.id, card('Bolt'), 1)).toMatchObject([
+    expect(setPrinting([equal, other], other.id, card('Bolt'), 1)).toMatchObject([
       { id: other.id, isCertain: true, quantity: 2, scans: [EARLIER, LATER] },
     ])
   })
 
   it('split into the changed ones, which are the latest, and the others with a new number', () => {
     const three = row('Bolt', { quantity: 3, scans: [1, 2, 3] })
-    const rows = withKind([three], three.id, { finish: 'foil' }, 2)
+    const rows = setKind([three], three.id, { finish: 'foil' }, 2)
     expect(rows).toMatchObject([
       { id: three.id, finish: 'foil', quantity: 2, scans: [2, 3] },
       { finish: 'nonfoil', quantity: 1, scans: [1] },

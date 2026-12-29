@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { type SessionRow, settled } from './rows.ts'
+import { type SessionRow, stopReading } from './rows.ts'
 import type { Question } from './scanner.ts'
 
 type Session = {
@@ -55,7 +55,7 @@ function subscribe(listener: () => void): () => void {
 function load(): Session {
   try {
     const { rows = [], questions = [] } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>
-    return { rows: settled(rows), questions }
+    return { rows: stopReading(rows), questions }
   } catch {
     return EMPTY
   }
