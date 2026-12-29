@@ -2,7 +2,7 @@ import { Button, TextInput, Title, UnstyledButton } from '@mantine/core'
 import { IconSearch } from '@tabler/icons-react'
 import { useState } from 'react'
 import { AddButton } from '../../components/AddButton.tsx'
-import { formatPrice, RARITY_LABEL } from '../../format.ts'
+import { formatPrice, printingCode, RARITY_LABEL } from '../../format.ts'
 import type { CardDetail, Printing } from '../../shared/api.ts'
 import { t } from './messages.ts'
 import classes from './Printings.module.css'
@@ -47,7 +47,7 @@ export function Printings({ card, onSelect }: { card: CardDetail; onSelect: (id:
               </span>
               <span className={classes.details}>
                 {printing.flavorName && `${printing.flavorName}, `}
-                {printing.setCode.toUpperCase()} #{printing.collectorNumber},{' '}
+                {printingCode(printing)},{' '}
                 <span style={{ color: `var(--rarity-${printing.rarity})` }}>{RARITY_LABEL[printing.rarity]}</span>
               </span>
               {printing.owned > 0 && <span className={classes.owned}>{printing.owned}×</span>}

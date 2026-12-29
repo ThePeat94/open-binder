@@ -2,7 +2,14 @@ import { SegmentedControl, Title, UnstyledButton } from '@mantine/core'
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
 import { CardName } from '../../components/CardName.tsx'
 import { CoverArt } from '../../components/CoverArt.tsx'
-import { FINISH_LABEL, formatDate, formatPercentChange, formatPrice, formatPriceChange } from '../../format.ts'
+import {
+  FINISH_LABEL,
+  formatDate,
+  formatPercentChange,
+  formatPrice,
+  formatPriceChange,
+  printingCode,
+} from '../../format.ts'
 import {
   MOVER_PERIODS,
   type MoverPeriod,
@@ -111,11 +118,7 @@ function MoverRow({ mover, by, active, onSelect }: RowProps) {
           </span>
           <span>
             <span className={classes.quiet}>
-              {[
-                `${quantity}×`,
-                `${card.setCode.toUpperCase()} #${card.collectorNumber}`,
-                finish !== 'nonfoil' && FINISH_LABEL[finish],
-              ]
+              {[`${quantity}×`, printingCode(card), finish !== 'nonfoil' && FINISH_LABEL[finish]]
                 .filter(Boolean)
                 .join(', ')}
             </span>

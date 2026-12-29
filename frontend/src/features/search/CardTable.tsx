@@ -4,7 +4,7 @@ import { AddButton } from '../../components/AddButton.tsx'
 import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { ManaText } from '../../components/Mana.tsx'
-import { formatPrice, fullName, RARITY_LABEL } from '../../format.ts'
+import { formatPrice, fullName, printingCode, RARITY_LABEL } from '../../format.ts'
 import type { CardSummary, Sort } from '../../shared/api.ts'
 import classes from './CardTable.module.css'
 import { t } from './messages.ts'
@@ -72,16 +72,14 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
                 >
                   <CardName card={card} />
                 </UnstyledButton>
-                <span className={`${columns.narrow} ${classes.details}`}>
-                  {card.setCode.toUpperCase()} #{card.collectorNumber}
-                </span>
+                <span className={`${columns.narrow} ${classes.details}`}>{printingCode(card)}</span>
               </Table.Td>
               <Table.Td>
                 <Costs text={card.manaCost} />
               </Table.Td>
               <Table.Td className={`${columns.widest} ${classes.quiet}`}>{card.typeLine}</Table.Td>
               <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={card.setName}>
-                {card.setCode.toUpperCase()} #{card.collectorNumber}
+                {printingCode(card)}
               </Table.Td>
               <Table.Td className={columns.widest} style={{ color: `var(--rarity-${card.rarity})` }}>
                 {RARITY_LABEL[card.rarity]}

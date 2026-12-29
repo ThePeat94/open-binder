@@ -1,5 +1,5 @@
 import { UnstyledButton } from '@mantine/core'
-import { fullName } from '../../format.ts'
+import { fullName, printingCode } from '../../format.ts'
 import { t } from './messages.ts'
 import classes from './PrintingChoice.module.css'
 import type { ScannedCard, SessionRow } from './session.ts'
@@ -17,9 +17,7 @@ export function PrintingChoice({ row, onChoose }: Props) {
             aria-pressed={printing.id === row.card.id}
             onClick={() => onChoose(printing)}
           >
-            <span className={`${classes.number} numbers`}>
-              {printing.setCode.toUpperCase()} #{printing.collectorNumber}
-            </span>
+            <span className={`${classes.number} numbers`}>{printingCode(printing)}</span>
             <span className={classes.set}>
               {printing.releasedAt.slice(0, 4)} {printing.setName}
             </span>

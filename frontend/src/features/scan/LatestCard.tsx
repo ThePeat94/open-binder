@@ -3,7 +3,7 @@ import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
-import { formatPrice } from '../../format.ts'
+import { formatPrice, printingCode } from '../../format.ts'
 import type { Language } from '../../shared/collections.ts'
 import { KindSwitch } from './KindSwitch.tsx'
 import classes from './LatestCard.module.css'
@@ -39,9 +39,7 @@ export function LatestCard({ row, languagesFor, onUndo, onChoosePrinting, onChan
           </span>
           <span className={classes.details}>
             <span className={classes.printing}>
-              {isUnread
-                ? t.readingNumber
-                : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${row.card.setName}`}
+              {isUnread ? t.readingNumber : `${printingCode(row.card)}, ${row.card.setName}`}
             </span>
             {!isUnread && <span className={`${classes.price} numbers`}>{formatPrice(priceOf(row))}</span>}
           </span>

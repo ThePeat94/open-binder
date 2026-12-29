@@ -57,6 +57,10 @@ export function fullName(card: CardNames): string {
   return original ? `${printed} (${original})` : printed
 }
 
+/** Tells the printings of a card apart, for example "MH2 #141". */
+export const printingCode = ({ setCode, collectorNumber }: { setCode: string; collectorNumber: string }) =>
+  `${setCode.toUpperCase()} #${collectorNumber}`
+
 export const formatPrice = (price: number | null) => (price === null ? '–' : euro.format(price))
 export const formatPriceChange = (euros: number) => euroChange.format(euros)
 export const formatPercentChange = (percent: number) => percentChange.format(percent / 100)

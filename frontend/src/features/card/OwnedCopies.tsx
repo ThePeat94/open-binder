@@ -3,7 +3,7 @@ import { IconChevronDown, IconPlus } from '@tabler/icons-react'
 import { useRemoveCopies, useUpdateEntry } from '../../api/entries.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { collectionName, describeCopy, describeCopyShort, formatCount, fullName } from '../../format.ts'
+import { collectionName, describeCopy, describeCopyShort, formatCount, fullName, printingCode } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
 import { type CollectionColor, type Entry, UNSORTED } from '../../shared/collections.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
@@ -73,7 +73,8 @@ function EntryRow({ entry, card, color }: RowProps) {
       <span className={classes.copy}>
         <span>{collectionName({ id: entry.collectionId, name: entry.collectionName })}</span>
         <span className={classes.quiet}>
-          {printing?.setCode.toUpperCase()} #{printing?.collectorNumber}, {describeCopyShort(entry)}
+          {printing && `${printingCode(printing)}, `}
+          {describeCopyShort(entry)}
         </span>
       </span>
       <QuantityStepper

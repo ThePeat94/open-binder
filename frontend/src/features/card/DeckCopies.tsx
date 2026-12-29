@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { decksQuery, useEditDeck } from '../../api/decks.ts'
 import { ManaDots } from '../../components/ManaDots.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { fullName, SECTION_LABEL } from '../../format.ts'
+import { fullName, printingCode, SECTION_LABEL } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
 import {
   type Deck,
@@ -209,11 +209,7 @@ function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: Ca
           })
         }
       />
-      {cardId !== card.id && (
-        <span className={classes.printing}>
-          {entry.card.setCode.toUpperCase()} #{entry.card.collectorNumber}
-        </span>
-      )}
+      {cardId !== card.id && <span className={classes.printing}>{printingCode(entry.card)}</span>}
       <Select
         aria-label={t.sectionOf(name)}
         className={classes.section}

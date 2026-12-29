@@ -5,7 +5,7 @@ import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopy, describeCopyShort, formatPrice, fullName } from '../../format.ts'
+import { describeCopy, describeCopyShort, formatPrice, fullName, printingCode } from '../../format.ts'
 import type { EntrySort } from '../../shared/collections.ts'
 import { useStable } from '../../useStable.ts'
 import { CollectionLabel } from './CollectionLabel.tsx'
@@ -91,7 +91,7 @@ type RowProps = {
 const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress, onChange }: RowProps) {
   const isMarking = isMarked !== undefined
   const press = (event: MouseEvent) => onPress(entry, event)
-  const number = `${entry.card.setCode.toUpperCase()} #${entry.card.collectorNumber}`
+  const number = printingCode(entry.card)
   const state = isMarking
     ? ({
         role: 'checkbox',

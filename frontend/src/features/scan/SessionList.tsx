@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { CONDITION_CODE, FINISH_SHORT, formatCards, formatPrice, fullName } from '../../format.ts'
+import { CONDITION_CODE, FINISH_SHORT, formatCards, formatPrice, fullName, printingCode } from '../../format.ts'
 import type { Collection, Language } from '../../shared/collections.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { useAddTarget } from '../collections/useAddTarget.ts'
@@ -90,9 +90,7 @@ export function SessionList(props: Props) {
                 <CardName card={row.card} />
               </span>
               <span className={classes.details}>
-                {isPrintingOpen(row)
-                  ? t.readingNumber
-                  : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${CONDITION_CODE[row.condition]}`}
+                {isPrintingOpen(row) ? t.readingNumber : `${printingCode(row.card)}, ${CONDITION_CODE[row.condition]}`}
               </span>
             </UnstyledButton>
             <span className={classes.copies}>
