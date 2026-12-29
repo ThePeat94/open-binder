@@ -11,9 +11,15 @@ const set = (code: string, owned: number, cards: number): SetInfo => ({
   cover: null,
 })
 
-it('starts with the fullest sets, but not with tiny ones', () => {
-  const sets = [set('new', 0, 300), set('tiny', 1, 1), set('half', 150, 300), set('full', 40, 40), set('few', 20, 300)]
-  expect(listStarted(sets).map(({ code }) => code)).toEqual(['full', 'half', 'few', 'tiny'])
+it('starts with the sets that have the most cards, and among them with the ones that lack the fewest', () => {
+  const sets = [
+    set('new', 0, 300),
+    set('tiny', 1, 1),
+    set('large', 20, 300),
+    set('most', 150, 300),
+    set('small', 20, 40),
+  ]
+  expect(listStarted(sets).map(({ code }) => code)).toEqual(['most', 'small', 'large', 'tiny'])
 })
 
 it('finds sets by a part of the name or by the whole code', () => {

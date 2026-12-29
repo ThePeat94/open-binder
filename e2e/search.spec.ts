@@ -283,8 +283,9 @@ test.describe('first start', () => {
   })
 
   test('loads the card data', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/sets')
     await expect(page.getByRole('heading', { name: 'Welcome to Deck Tracker' })).toBeVisible()
+    await page.goto('/')
     await page.getByRole('button', { name: 'Load all cards' }).click()
     await expect(page.getByText('Loading cards: 40%')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()

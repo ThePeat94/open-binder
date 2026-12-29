@@ -23,6 +23,7 @@ test('fills a set and shows what is missing', async ({ page, db, isMobile }) => 
   await panel(page).getByRole('button', { name: 'Close' }).click()
 
   await goToSets(page, isMobile)
+  if (isMobile) await expect(page.getByRole('link', { name: 'Cards', exact: true })).toHaveAttribute('aria-current')
   await expect(page.getByRole('heading', { name: 'Started' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: / of / })).toHaveCount(1)
   await expect(page.getByRole('heading', { name: 'Other sets' })).toBeVisible()

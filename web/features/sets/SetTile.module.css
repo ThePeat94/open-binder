@@ -39,9 +39,14 @@
 }
 
 .details {
-  display: flex;
-  justify-content: space-between;
   padding: 0 14px;
   color: var(--muted);
   font-size: 14px;
+
+  > strong {
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 17px;
+    font-family: var(--heading-font);
+  }
 }

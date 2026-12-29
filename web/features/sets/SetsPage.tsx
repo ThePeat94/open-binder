@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useDeferredValue } from 'react'
 import type { SetInfo } from '../../../shared/api.ts'
-import { setsQuery } from '../../api/queries.ts'
+import { setsQuery, useImport } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
@@ -11,6 +11,7 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { formatCards } from '../../format.ts'
+import { ImportScreen } from '../import/ImportScreen.tsx'
 import { t } from './messages.ts'
 import { listStarted, matchesSet } from './progress.ts'
 import classes from './SetsPage.module.css'
@@ -24,11 +25,20 @@ export function SetsPage() {
   const navigate = route.useNavigate()
   const { data = [], error, isSuccess, refetch } = useQuery(setsQuery)
   const search = useDeferredValue(q)
+  const cardImport = useImport()
 
   const found = data.filter((set) => matchesSet(set, search))
   const started = listStarted(found)
   const others = found.filter(({ owned }) => owned === 0)
   const shownStarted = all || search ? started : started.slice(0, FEW)
+
+  if (cardImport.status?.cards === 0) {
+    return (
+      <AppFrame header={null}>
+        <ImportScreen status={cardImport.status} onStart={cardImport.start} />
+      </AppFrame>
+    )
+  }
 
   return (
     <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
@@ -45,9 +55,12 @@ export function SetsPage() {
         {isSuccess && found.length === 0 && <Text>{t.noSetFound}</Text>}
         {started.length > 0 && (
           <section>
-            <Title order={2} size="h3" mb="sm">
+            <Title order={2} size="h3">
               {t.started}
             </Title>
+            <Text c="dimmed" mb="sm">
+              {t.mostCardsFirst}
+            </Text>
             <ul className={tiles.tiles}>
               {shownStarted.map((set) => (
                 <li key={set.code}>
