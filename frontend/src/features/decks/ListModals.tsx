@@ -62,7 +62,7 @@ function NewDeckForm() {
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
-          <FormatSelect label={t.format} value={format} onChange={setFormat} />
+          <FormatSelect value={format} onChange={setFormat} />
         </Group>
         <Button type="submit" ml="auto" mt="xs" disabled={!text.trim()} loading={create.isPending}>
           {t.createDeck}

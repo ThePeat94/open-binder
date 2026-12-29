@@ -8,14 +8,12 @@ const OPTIONS: { value: Format | ''; label: string }[] = [
   ...FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
 ]
 
-type Props = { label?: string; className?: string; value: Format | null; onChange: (format: Format | null) => void }
+type Props = { value: Format | null; onChange: (format: Format | null) => void }
 
-export function FormatSelect({ label, className, value, onChange }: Props) {
+export function FormatSelect({ value, onChange }: Props) {
   return (
     <Select
-      label={label}
-      aria-label={t.format}
-      className={className}
+      label={t.format}
       allowDeselect={false}
       data={OPTIONS}
       value={value ?? ''}

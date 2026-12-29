@@ -40,7 +40,7 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
           value={name}
           onChange={(event) => change({ name: event.currentTarget.value })}
         />
-        <FormatSelect label={t.format} value={format} onChange={(next) => change({ format: next })} />
+        <FormatSelect value={format} onChange={(next) => change({ format: next })} />
         <Input.Wrapper label={t.status} labelElement="div" description={t.statusHint}>
           <SegmentedControl
             fullWidth

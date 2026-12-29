@@ -31,7 +31,7 @@ export function NewDeck({ label, variant, onCreated }: Props) {
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
       />
-      <FormatSelect label={t.format} value={format} onChange={setFormat} />
+      <FormatSelect value={format} onChange={setFormat} />
       <Button
         type="submit"
         variant={variant}
