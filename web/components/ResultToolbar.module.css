@@ -1,0 +1,24 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.sort {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* On phones there is only room for it in a line of its own. */
+.extra {
+  min-width: 0;
+
+  @media (max-width: 48em) {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}

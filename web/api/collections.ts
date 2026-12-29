@@ -20,15 +20,18 @@ import { t } from '../messages.ts'
 import { toParams } from './queries.ts'
 import { request, send, showError, useChange } from './request.ts'
 
-export const useAddEntry = (cardName: string) =>
-  useChange(
-    (entry: NewEntry) => send<Entry>('POST', '/api/entries', entry),
-    ({ id, collectionId, collectionName, quantity }) => {
+/** Adds one copy. The message offers to take it back, no matter how many are there by then. */
+export function useAddEntry() {
+  const undo = useChange((copy: Copy) => send('POST', '/api/entries/remove', { copies: [copy] }))
+  return useChange(
+    ({ cardName, ...entry }: NewEntry & { cardName: string }) => send<Entry>('POST', '/api/entries', entry),
+    ({ cardId, collectionId, collectionName, finish, language, condition, quantity }, { cardName }) => {
       const message =
         collectionId === UNSORTED ? t.cardAdded(cardName, quantity) : t.cardAddedTo(cardName, quantity, collectionName)
-      notifications.show({ id: `added-${id}`, message })
+      showUndo(message, () => undo.mutate({ cardId, collectionId, finish, language, condition, quantity: 1 }))
     },
   )
+}
 
 export const useUpdateEntry = () =>
   useChange(({ id, ...patch }: EntryPatch & { id: number }) => send<Entry | null>('PATCH', `/api/entries/${id}`, patch))

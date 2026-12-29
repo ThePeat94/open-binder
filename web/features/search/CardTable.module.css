@@ -56,6 +56,11 @@
   white-space: nowrap;
 }
 
-.table th:last-child {
+.table th:nth-last-child(2) {
   text-align: right;
+}
+
+.add {
+  width: 0;
+  padding-block: 0;
 }

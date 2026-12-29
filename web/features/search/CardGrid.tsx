@@ -10,11 +10,12 @@ export type GridItem = {
   key: string | number
   card: CardSummary
   count: number
-  /** Shown on the right below the card, usually the price. */
+  /** Shown below the name, usually the price. */
   note: ReactNode
   /** A second line below the card. */
   below?: ReactNode
   dimmed?: boolean
+  /** A button beside the name. */
   action?: ReactNode
 }
 type Props = {
@@ -60,7 +61,7 @@ const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) 
     ? ({ role: 'checkbox', 'aria-checked': isMarked } as const)
     : ({ 'aria-current': isOpen ? 'true' : undefined } as const)
   return (
-    <li className={classes.item} data-key={key} data-dimmed={dimmed || undefined}>
+    <li className={classes.item} data-key={key} data-dimmed={dimmed || undefined} data-action={action ? '' : undefined}>
       <button
         type="button"
         {...state}

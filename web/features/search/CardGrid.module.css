@@ -60,21 +60,28 @@
 }
 
 .caption {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template: "name name" auto "count note" auto / auto 1fr;
+  row-gap: 1px;
   align-items: baseline;
-  padding: 6px 4px 2px;
-  font-size: 13px;
+  padding: 7px 4px 3px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.item[data-action] .caption {
+  padding-right: 48px;
 }
 
 .name {
-  flex: 1;
+  grid-area: name;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .note {
+  grid-area: note;
   color: var(--muted);
 }
 
@@ -84,6 +91,8 @@
 }
 
 .count {
+  grid-area: count;
+  margin-right: 8px;
   color: var(--accent);
   font-weight: 700;
 }
@@ -95,6 +104,6 @@
 
 .action {
   position: absolute;
-  right: 12px;
-  bottom: 40px;
+  right: 5px;
+  bottom: 5px;
 }

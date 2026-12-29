@@ -24,6 +24,7 @@ export const t = defineMessages({
     tagsExample: 'Trade, Commander staple…',
 
     addTo: (name: string) => `Add to “${name}”`,
+    addsTo: 'Adds to',
 
     copiesInDeck: (copies: number, deck: string) => (copies === 0 ? `Not in “${deck}” yet` : `${copies}× in “${deck}”`),
     inDecks(count: number) {
@@ -73,6 +74,7 @@ export const t = defineMessages({
     tagsExample: 'Trade, Commander-Staple …',
 
     addTo: (name) => `Zu „${name}“ hinzufügen`,
+    addsTo: 'Kommt in',
 
     copiesInDeck: (copies, deck) => (copies === 0 ? `Noch nicht in „${deck}“` : `${copies}× in „${deck}“`),
     inDecks(count) {

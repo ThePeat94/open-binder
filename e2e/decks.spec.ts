@@ -302,7 +302,7 @@ test('adds an open card to a deck, moves it and changes its printing', async ({ 
   const burn = addDeck(db, 'Burn', '4 Lightning Bolt (LEA)')
   const zoo = addDeck(db, 'Zoo')
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await expect(panel(page).getByRole('heading', { name: 'In 1 deck' })).toBeVisible()
   await expect(panel(page).getByText('4× Main deck, idea')).toBeVisible()
   await panel(page).getByRole('button', { name: 'Add to “Zoo”' }).click()

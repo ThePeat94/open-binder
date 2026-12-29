@@ -21,7 +21,7 @@ const createCollection = async (page: Page, name: string) => {
 
 test('collects cards from the search to the collection page', async ({ page }) => {
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await panel(page).getByRole('button', { name: 'Add to your collection' }).click()
   await expect(panel(page).getByText('1× in your collection')).toBeVisible()
   await panel(page).getByRole('button', { name: 'Lightning Bolt: one more' }).click()
@@ -183,12 +183,12 @@ test('shows the note and the cover of a collection and adds the cards found from
 
   await page.getByRole('link', { name: 'Find cards' }).click()
   await search(page).fill('sol ring')
-  await page.getByRole('button', { name: /Sol Ring/ }).click()
+  await page.getByRole('button', { name: /^Sol Ring/ }).click()
   await panel(page).getByRole('button', { name: 'Add to “Binder”' }).click()
   await expect(panel(page).getByText('1× in your collection')).toBeVisible()
   await page.goto(`/collections/${id}?q=bolt`)
   await page.getByRole('link', { name: 'Search in every card there is' }).click()
-  await expect(page.getByRole('button', { name: /Lightning Bolt/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Lightning Bolt/ })).toBeVisible()
 })
 
 const MANABOX = `Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Quantity,ManaBox ID,Condition,Language
@@ -348,7 +348,7 @@ test('imports into an open collection and exports it', async ({ page }) => {
 
 test('tags a card and finds it by its tag', async ({ page }) => {
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await panel(page).getByRole('combobox', { name: 'Tags' }).fill('Trade')
   await page.keyboard.press('Enter')
   await expect(panel(page).getByText('Trade', { exact: true })).toBeVisible()

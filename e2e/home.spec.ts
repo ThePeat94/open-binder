@@ -5,7 +5,7 @@ test('leads to the first cards and then shows what is there', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create a collection' })).toBeVisible()
   await page.getByRole('link', { name: 'Find a card' }).click()
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await panel(page).getByRole('button', { name: 'Add to your collection' }).click()
   await expect(panel(page).getByText('1× in your collection')).toBeVisible()
 

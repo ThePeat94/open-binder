@@ -39,7 +39,7 @@ async function recordMonth(db: DatabaseSync) {
 test('shows how the price of a card has changed', async ({ page, db }) => {
   await recordMonth(db)
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   const curve = panel(page).getByRole('slider', { name: 'Price history of Lightning Bolt' })
   await expect(curve).toHaveAttribute('aria-valuetext', /^23 Dec 2026, Normal €1\.50, Foil €5\.50$/)
   await curve.press('ArrowLeft')

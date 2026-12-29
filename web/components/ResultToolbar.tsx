@@ -1,7 +1,8 @@
-import { ActionIcon, Group, Select, Text } from '@mantine/core'
+import { ActionIcon, Select, Text } from '@mantine/core'
 import { IconSortAscending, IconSortDescending } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { t } from './messages.ts'
+import classes from './ResultToolbar.module.css'
 
 type Props<S extends string> = {
   summary: ReactNode
@@ -9,14 +10,17 @@ type Props<S extends string> = {
   desc: boolean
   options: { value: S; label: string; descFirst?: boolean }[]
   onSort: (sort: S, desc: boolean) => void
+  /** Stands between the summary and the order. */
+  children?: ReactNode
 }
 
-export function ResultToolbar<S extends string>({ summary, sort, desc, options, onSort }: Props<S>) {
+export function ResultToolbar<S extends string>({ summary, sort, desc, options, onSort, children }: Props<S>) {
   const Icon = desc ? IconSortDescending : IconSortAscending
   return (
-    <Group justify="space-between" mb="md" wrap="nowrap">
+    <div className={classes.toolbar}>
       <Text aria-live="polite">{summary}</Text>
-      <Group gap={4} wrap="nowrap">
+      {children && <div className={classes.extra}>{children}</div>}
+      <div className={classes.sort}>
         <Select
           aria-label={t.sortBy}
           size="xs"
@@ -32,7 +36,7 @@ export function ResultToolbar<S extends string>({ summary, sort, desc, options, 
         <ActionIcon aria-label={desc ? t.sortAscending : t.sortDescending} onClick={() => onSort(sort, !desc)}>
           <Icon size={20} />
         </ActionIcon>
-      </Group>
-    </Group>
+      </div>
+    </div>
   )
 }

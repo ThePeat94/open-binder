@@ -1,13 +1,14 @@
-import { ActionIcon } from '@mantine/core'
+import { UnstyledButton } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
+import classes from './AddButton.module.css'
 
-type Props = { label: string; loading?: boolean; onClick: () => void }
+type Props = { label: string; onClick: () => void }
 
-/** Lies on a card image. */
-export function AddButton({ label, loading, onClick }: Props) {
+/** Adds one copy of the card beside it. */
+export function AddButton({ label, onClick }: Props) {
   return (
-    <ActionIcon variant="default" radius="xl" loading={loading} aria-label={label} onClick={onClick}>
-      <IconPlus size={18} />
-    </ActionIcon>
+    <UnstyledButton className={classes.add} aria-label={label} onClick={onClick}>
+      <IconPlus size={20} stroke={2.2} aria-hidden />
+    </UnstyledButton>
   )
 }

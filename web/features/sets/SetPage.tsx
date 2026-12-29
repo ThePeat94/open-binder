@@ -1,15 +1,13 @@
 import { SegmentedControl, Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { CardSummary } from '../../../shared/api.ts'
-import { useAddEntry } from '../../api/collections.ts'
 import { cardsQuery, setsQuery } from '../../api/queries.ts'
 import { AddButton } from '../../components/AddButton.tsx'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { useAddDefaults } from '../card/useAddDefaults.ts'
+import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { t } from './messages.ts'
@@ -28,6 +26,7 @@ export function SetPage() {
     cardsQuery({ q: `s=${code} include:extras${OWNERSHIP[show]}`, sort: 'number', desc: false, prints: true }),
   )
   const cards = results.data?.pages.flatMap((page) => page.cards) ?? []
+  const { add } = useAddCard()
   const { selectedId, open, panel } = useCardPanel(cards.map((card) => card.id))
 
   return (
@@ -65,7 +64,7 @@ export function SetPage() {
               count: card.owned,
               note: `#${card.collectorNumber}`,
               dimmed: show === 'all' && card.owned === 0,
-              action: <QuickAdd card={card} />,
+              action: <AddButton label={t.add(card.name)} onClick={() => add(card)} />,
             }))}
             selectedId={selectedId}
             onSelect={open}
@@ -74,17 +73,5 @@ export function SetPage() {
         </>
       )}
     </AppFrame>
-  )
-}
-
-function QuickAdd({ card }: { card: CardSummary }) {
-  const [defaults] = useAddDefaults()
-  const addEntry = useAddEntry(card.name)
-  return (
-    <AddButton
-      label={t.add(card.name)}
-      loading={addEntry.isPending}
-      onClick={() => addEntry.mutate({ ...defaults, finish: card.finishes[0], cardId: card.id })}
-    />
   )
 }

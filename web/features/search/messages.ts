@@ -6,6 +6,7 @@ export const t = defineMessages({
     searchExample: 'Name, or try t:goblin c:r mv<=2',
     clearSearch: 'Clear search',
     showCards: (cards: string) => `Show ${cards}`,
+    add: (card: string) => `Add ${card}`,
     noMatch: 'No card matches this search. Remove a filter or check the spelling.',
 
     name: 'Name',
@@ -15,6 +16,7 @@ export const t = defineMessages({
     rarity: 'Rarity',
     quantity: 'Quantity',
     price: 'Price',
+    addColumn: 'Add',
     manaValue: 'Mana value',
     newest: 'Newest',
     numberInSet: 'Number in set',
@@ -49,6 +51,7 @@ export const t = defineMessages({
     searchExample: 'Name oder z. B. t:goblin c:r mv<=2',
     clearSearch: 'Suche leeren',
     showCards: (cards) => `${cards} zeigen`,
+    add: (card) => `${card} hinzufügen`,
     noMatch: 'Keine Karte passt zu dieser Suche. Entferne einen Filter oder prüfe die Schreibweise.',
 
     name: 'Name',
@@ -58,6 +61,7 @@ export const t = defineMessages({
     rarity: 'Seltenheit',
     quantity: 'Anzahl',
     price: 'Preis',
+    addColumn: 'Hinzufügen',
     manaValue: 'Manawert',
     newest: 'Neueste',
     numberInSet: 'Nummer im Set',

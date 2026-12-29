@@ -1,3 +1,4 @@
+import { createCollection } from '../server/collections.ts'
 import { openDb } from '../server/db.ts'
 import { insertCards, sampleCards, scryfallCard } from '../server/testing/cards.ts'
 import type { ImportStatus } from '../shared/api.ts'
@@ -7,7 +8,7 @@ test('finds cards with the search syntax and keeps the search in the link', asyn
   await page.goto('/cards')
   await search(page).fill('c:r mv<=2')
   await expect(inMain(page, '1 card')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Lightning Bolt/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Lightning Bolt/ })).toBeVisible()
   await page.reload()
   await expect(search(page)).toHaveValue('c:r mv<=2')
   await expect(inMain(page, '1 card')).toBeVisible()
@@ -41,13 +42,13 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
     await expect(page.getByRole('tooltip')).toBeHidden()
     expect((await show.boundingBox())?.height).toBeGreaterThan(30)
     await show.click()
-    await expect(page.getByRole('button', { name: /Delver of Secrets/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Delver of Secrets/ })).toBeVisible()
   }
 })
 
 test('opens a card, switches the printing and closes with the back button', async ({ page }) => {
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
   await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
   await expect(panel(page).getByText('2 printings')).toBeVisible()
   await panel(page)
@@ -57,6 +58,36 @@ test('opens a card, switches the printing and closes with the back button', asyn
   await page.goBack()
   await expect(panel(page)).toBeHidden()
   await expect(search(page)).toHaveValue('bolt')
+})
+
+test('adds cards from the results to the chosen collection and takes one back', async ({ page, db }) => {
+  createCollection(db, 'Binder')
+  createCollection(db, 'Trade box')
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: 'Adds to Binder' }).click()
+  await page.getByRole('button', { name: 'Trade box' }).click()
+  await page.getByRole('button', { name: 'Adds to Trade box' }).click()
+  await page.getByRole('combobox', { name: 'Finish' }).click()
+  await page.getByRole('option', { name: 'Foil', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Adds to Trade box Foil' })).toBeVisible()
+
+  const add = page.getByRole('button', { name: 'Add Lightning Bolt' })
+  await add.click()
+  await expect(page.getByText('“Trade box” now has 1× Lightning Bolt.')).toBeVisible()
+  await add.press('Enter')
+  await expect(page.getByText('“Trade box” now has 2× Lightning Bolt.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /2× Lightning Bolt/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: /1× Lightning Bolt/ })).toBeVisible()
+  expect(db.prepare('SELECT finish, quantity FROM entries').all()).toMatchObject([{ finish: 'foil', quantity: 1 }])
+})
+
+test('adds a card from the table', async ({ page }) => {
+  await page.goto('/cards?q=bolt&view=table')
+  await page.getByRole('button', { name: 'Add Lightning Bolt' }).click()
+  await expect(page.getByText('Your collection now has 1× Lightning Bolt.')).toBeVisible()
+  await expect(panel(page)).toBeHidden()
 })
 
 test('sorts a set by number and shows the numbers', async ({ page, db }) => {
@@ -129,7 +160,7 @@ test.describe('keyboard', () => {
     await page.getByRole('row', { name: /Bloodbraid Elf/ }).click()
     await expect(panel(page).getByRole('heading', { name: 'Bloodbraid Elf' })).toBeVisible()
     await page.keyboard.press('ArrowRight')
-    await expect(panel(page).getByRole('heading', { name: /Delver of Secrets/ })).toBeVisible()
+    await expect(panel(page).getByRole('heading', { name: /^Delver of Secrets/ })).toBeVisible()
     await page.keyboard.press('+')
     await expect(panel(page).getByText('1× in your collection')).toBeVisible()
     await page.keyboard.press('Escape')

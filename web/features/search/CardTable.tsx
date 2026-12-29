@@ -1,6 +1,7 @@
-import { Table, UnstyledButton } from '@mantine/core'
+import { Table, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
 import type { CardSummary, Sort } from '../../../shared/api.ts'
+import { AddButton } from '../../components/AddButton.tsx'
 import columns from '../../components/columns.module.css'
 import { ManaText } from '../../components/Mana.tsx'
 import { formatPrice, RARITY_LABEL } from '../../format.ts'
@@ -11,12 +12,13 @@ type Props = {
   cards: CardSummary[]
   selectedId: string
   onSelect: (id: string) => void
+  onAdd: (card: CardSummary) => void
   sort: Sort
   desc: boolean
   onSort: (sort: Sort, desc: boolean) => void
 }
 
-export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: Props) {
+export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSort }: Props) {
   const sortable = (column: Sort, label: string) => {
     const active = sort === column
     const Icon = desc ? IconArrowDown : IconArrowUp
@@ -48,6 +50,9 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
             <Table.Th className={columns.widest}>{t.rarity}</Table.Th>
             <Table.Th className={columns.wide}>{t.quantity}</Table.Th>
             {sortable('price', t.price)}
+            <Table.Th>
+              <VisuallyHidden>{t.addColumn}</VisuallyHidden>
+            </Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -84,6 +89,9 @@ export function CardTable({ cards, selectedId, onSelect, sort, desc, onSort }: P
                 {card.owned > 0 && `${card.owned}×`}
               </Table.Td>
               <Table.Td className={`${classes.price} numbers`}>{formatPrice(card.price)}</Table.Td>
+              <Table.Td className={classes.add} onClick={(event) => event.stopPropagation()}>
+                <AddButton label={t.add(card.name)} onClick={() => onAdd(card)} />
+              </Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

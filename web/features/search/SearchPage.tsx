@@ -1,9 +1,11 @@
 import { Text } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import type { Sort } from '../../../shared/api.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { cardsQuery, useImport } from '../../api/queries.ts'
+import { AddButton } from '../../components/AddButton.tsx'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
@@ -11,9 +13,11 @@ import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
+import { AddTarget } from '../card/AddTarget.tsx'
+import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { ImportScreen } from '../import/ImportScreen.tsx'
-import { CardGrid } from './CardGrid.tsx'
+import { CardGrid, type GridItem } from './CardGrid.tsx'
 import { CardTable } from './CardTable.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { t } from './messages.ts'
@@ -30,8 +34,22 @@ export function SearchPage() {
 
   const cardImport = useImport()
   const results = useInfiniteQuery(cardsQuery({ q, sort, desc, prints }))
-  const cards = results.data?.pages.flatMap((page) => page.cards) ?? []
+  const cards = useMemo(() => results.data?.pages.flatMap((page) => page.cards) ?? [], [results.data])
   const total = results.data?.pages[0]?.total ?? 0
+  const { add } = useAddCard()
+  const items = useMemo(
+    () =>
+      cards.map(
+        (card): GridItem => ({
+          key: card.id,
+          card,
+          count: card.owned,
+          note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
+          action: <AddButton label={t.add(card.name)} onClick={() => add(card)} />,
+        }),
+      ),
+    [cards, sort, add],
+  )
   const { selectedId, open, panel } = useCardPanel(cards.map((card) => card.id))
 
   if (cardImport.status?.cards === 0) {
@@ -73,24 +91,18 @@ export function SearchPage() {
             desc={desc}
             options={SORT_OPTIONS}
             onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
-          />
+          >
+            <AddTarget />
+          </ResultToolbar>
           {results.isSuccess && total === 0 && <Text>{t.noMatch}</Text>}
           {view === 'grid' ? (
-            <CardGrid
-              items={cards.map((card) => ({
-                key: card.id,
-                card,
-                count: card.owned,
-                note: sort === 'number' ? `#${card.collectorNumber}` : formatPrice(card.price),
-              }))}
-              selectedId={selectedId}
-              onSelect={open}
-            />
+            <CardGrid items={items} selectedId={selectedId} onSelect={open} />
           ) : (
             <CardTable
               cards={cards}
               selectedId={selectedId}
               onSelect={open}
+              onAdd={add}
               sort={sort}
               desc={desc}
               onSort={(nextSort, nextDesc) => update({ sort: nextSort, desc: nextDesc })}
