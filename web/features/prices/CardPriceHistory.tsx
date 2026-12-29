@@ -1,3 +1,4 @@
+import { Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { CardDetail } from '../../../shared/api.ts'
 import type { Finish } from '../../../shared/collections.ts'
@@ -17,11 +18,15 @@ const FINISH_COLOR: Record<Finish, string> = {
 
 export function CardPriceHistory({ card }: { card: CardDetail }) {
   const { data: history, isError } = useQuery(cardPricesQuery(card.id))
+  if (isError || history?.days.length === 0) return null
   return (
-    <div className={classes.history}>
+    <section className={classes.history}>
+      <Title order={3} size="h5" mb="xs">
+        {t.priceHistory}
+      </Title>
       {history ? (
         <PriceCurve
-          label={t.priceHistory(card.name)}
+          label={t.priceHistoryOf(card.name)}
           height={HEIGHT}
           days={history.days}
           series={history.series.map(({ finish, prices }) => ({
@@ -31,9 +36,9 @@ export function CardPriceHistory({ card }: { card: CardDetail }) {
           }))}
         />
       ) : (
-        !isError && <div style={{ height: HEIGHT }} />
+        <div style={{ height: HEIGHT }} />
       )}
       {card.finishes.includes('etched') && card.eurEtched === null && <Note>{t.noEtchedPrice}</Note>}
-    </div>
+    </section>
   )
 }

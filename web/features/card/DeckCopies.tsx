@@ -3,8 +3,16 @@ import { IconChevronDown, IconPlus, IconReplace } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { CardDetail } from '../../../shared/api.ts'
-import { type Deck, type DeckCard, type DeckDetail, SECTIONS, type Section } from '../../../shared/decks.ts'
+import {
+  type Deck,
+  type DeckCard,
+  type DeckDetail,
+  type DeckSummary,
+  SECTIONS,
+  type Section,
+} from '../../../shared/decks.ts'
 import { decksQuery, useEditDeck } from '../../api/decks.ts'
+import { ManaDots } from '../../components/ManaDots.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { SECTION_LABEL } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
@@ -36,7 +44,7 @@ export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail 
           ))}
         </ul>
       )}
-      {!deck && <DeckLinks decks={elsewhere} />}
+      {!deck && <DeckLinks links={elsewhere} decks={decks} />}
       {target ? (
         <AddToDeck card={card} target={target} decks={deck ? [] : decks} variant={deck ? 'filled' : 'default'} />
       ) : (
@@ -50,19 +58,20 @@ export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail 
           <Title order={4} size="sm" mt="md">
             {t.alsoIn}
           </Title>
-          <DeckLinks decks={elsewhere} />
+          <DeckLinks links={elsewhere} decks={decks} />
         </>
       )}
     </section>
   )
 }
 
-function DeckLinks({ decks }: { decks: CardDetail['decks'] }) {
-  if (!decks.length) return null
+function DeckLinks({ links, decks }: { links: CardDetail['decks']; decks: DeckSummary[] }) {
+  if (!links.length) return null
   return (
     <ul className={classes.links}>
-      {decks.map(({ id, name, built, section, quantity }) => (
+      {links.map(({ id, name, built, section, quantity }) => (
         <li key={`${id} ${section}`}>
+          <ManaDots colors={decks.find((deck) => deck.id === id)?.colors ?? []} />
           <Link to="/decks/$deckId" params={{ deckId: String(id) }}>
             {name}
           </Link>

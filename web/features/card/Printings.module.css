@@ -1,0 +1,56 @@
+.printings {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 6px 0 0;
+  border-radius: 10px;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &[data-active] {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+}
+
+.printing {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 6px 0 6px 8px;
+  border-radius: 10px;
+  font-size: 14.5px;
+}
+
+.set,
+.details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price {
+  text-align: right;
+}
+
+.details {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.owned {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-align: right;
+}

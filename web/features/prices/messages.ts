@@ -2,7 +2,8 @@ import { defineMessages } from '../../i18n.ts'
 
 export const t = defineMessages({
   en: {
-    priceHistory: (card: string) => `Price history of ${card}`,
+    priceHistory: 'Price history',
+    priceHistoryOf: (card: string) => `Price history of ${card}`,
     noEtchedPrice: 'Scryfall has no euro price for etched foils.',
     daysWithoutData: 'Days without data',
     noPrice: 'no price',
@@ -38,7 +39,8 @@ export const t = defineMessages({
     pricesLoading: (percent: string) => `Loading prices: ${percent}. You can keep using the app in the meantime.`,
   },
   de: {
-    priceHistory: (card) => `Preisverlauf von ${card}`,
+    priceHistory: 'Preisverlauf',
+    priceHistoryOf: (card) => `Preisverlauf von ${card}`,
     noEtchedPrice: 'Für Etched Foil liefert Scryfall keinen Euro-Preis.',
     daysWithoutData: 'Tage ohne Daten',
     noPrice: 'kein Preis',

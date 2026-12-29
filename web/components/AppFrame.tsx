@@ -66,12 +66,12 @@ export function AppFrame({
       footer={isFullScreen || isWide ? undefined : { height: 64 }}
       padding={isFullScreen ? 0 : { base: 'md', md: 'lg' }}
       withBorder={false}
-      transitionDuration={isWide ? 0 : undefined}
+      transitionDuration={0}
       classNames={{
         header: classes.header,
         navbar: classes.navbar,
         main: classes.main,
-        aside: classes.panel,
+        aside: `${classes.panel} ${classes.aside}`,
         footer: classes.footer,
       }}
     >

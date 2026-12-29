@@ -1,0 +1,46 @@
+.text {
+  display: grid;
+  gap: 10px;
+
+  > p,
+  > dl {
+    margin: 0;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 12px;
+    padding: 5px 0;
+    font-size: 14.5px;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.rules {
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.stats {
+  font-weight: 700;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+
+  @media (pointer: coarse) {
+    > a {
+      padding: 8px 0;
+    }
+  }
+}

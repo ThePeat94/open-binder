@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { createCollection } from '../server/collections.ts'
 import { openDb } from '../server/db.ts'
 import { insertCards, sampleCards, scryfallCard } from '../server/testing/cards.ts'
@@ -80,7 +81,7 @@ test('opens a card, switches the printing and closes with the back button', asyn
   await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
   await expect(panel(page).getByText('2 printings')).toBeVisible()
   await panel(page)
-    .getByRole('button', { name: /Limited Edition Alpha/ })
+    .getByRole('button', { name: /^Limited Edition Alpha/ })
     .click()
   await expect(panel(page).getByRole('definition').first()).toHaveText('€412.50')
   await page.goBack()
@@ -116,6 +117,91 @@ test('adds a card from the table', async ({ page }) => {
   await page.getByRole('button', { name: 'Add Lightning Bolt' }).click()
   await expect(page.getByText('Your collection now has 1× Lightning Bolt.')).toBeVisible()
   await expect(panel(page)).toBeHidden()
+})
+
+test.describe('a card on the phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'wide screens show it beside the page')
+
+  const swipe = async (page: Page, distance: number) => {
+    const picture = panel(page).locator('[data-swipe]')
+    const at = (clientX: number) => ({ touches: [{ identifier: 1, clientX, clientY: 300 }] })
+    await picture.dispatchEvent('touchstart', at(200))
+    await picture.dispatchEvent('touchmove', at(200 + distance))
+    await picture.dispatchEvent('touchend', { touches: [] })
+  }
+
+  test('covers the page, follows the finger and closes with the back button', async ({ page }) => {
+    await page.goto('/sets')
+    await page.goto('/cards?sort=name&desc=false')
+    await page.getByRole('button', { name: /^Bloodbraid Elf/ }).click()
+    await expect(panel(page).getByRole('heading', { name: 'Bloodbraid Elf' })).toBeVisible()
+    await expect(panel(page).getByRole('button', { name: 'Add to your collection' })).toBeInViewport({ ratio: 1 })
+    const covering = page.evaluate(() => document.elementFromPoint(200, 20)?.closest('section')?.ariaLabel)
+    expect(await covering).toBe('Card details')
+
+    await swipe(page, -30)
+    await expect(panel(page).getByRole('heading', { name: 'Bloodbraid Elf' })).toBeVisible()
+    await swipe(page, -120)
+    await expect(panel(page).getByRole('heading', { name: /Delver of Secrets/ })).toBeVisible()
+    await swipe(page, -120)
+    await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
+    await swipe(page, 120)
+    await expect(panel(page).getByRole('heading', { name: /Delver of Secrets/ })).toBeVisible()
+
+    await page.goBack()
+    await expect(panel(page)).toBeHidden()
+    await expect(page).toHaveURL(/\/cards\?sort=name&desc=false$/)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/sets$/)
+  })
+})
+
+test('closing a card leaves no extra step for the back button', async ({ page }) => {
+  await page.goto('/sets')
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
+  await panel(page)
+    .getByRole('button', { name: /^Limited Edition Alpha/ })
+    .click()
+  await expect(panel(page).getByRole('definition').first()).toHaveText('€412.50')
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await expect(panel(page)).toBeHidden()
+  await expect(search(page)).toHaveValue('bolt')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/sets$/)
+})
+
+test('keeps a search that was changed beside an open card', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the card covers the search')
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
+  await search(page).fill('sol')
+  await expect(page).toHaveURL(/q=sol/)
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await expect(panel(page)).toBeHidden()
+  await expect(search(page)).toHaveValue('sol')
+})
+
+test('finds one of many printings and adds exactly this one', async ({ page, db }) => {
+  insertCards(
+    db,
+    Array.from({ length: 12 }, (_, index) =>
+      scryfallCard({ name: 'Forest', set: `s${index}`, set_name: `Set ${index}` }),
+    ),
+  )
+  await page.goto('/cards?q=forest')
+  await page.getByRole('button', { name: /^Forest/ }).click()
+  await expect(panel(page).getByRole('button', { name: /^Set \d/ })).toHaveCount(6)
+  await panel(page).getByRole('button', { name: 'Show all 12' }).click()
+  await expect(panel(page).getByRole('button', { name: /^Set \d/ })).toHaveCount(12)
+  await panel(page).getByRole('textbox', { name: 'Find a printing' }).fill('set 11')
+  await panel(page)
+    .getByRole('button', { name: /^Add the printing Set 11/ })
+    .click()
+  await expect(panel(page).getByRole('button', { name: /^Set 11 .*1×$/ })).toBeVisible()
+  expect(db.prepare('SELECT set_code FROM entries JOIN cards ON cards.id = card_id').all()).toMatchObject([
+    { set_code: 's11' },
+  ])
 })
 
 test('sorts a set by number and shows the numbers', async ({ page, db }) => {

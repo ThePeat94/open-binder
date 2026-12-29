@@ -1,112 +1,39 @@
-.image {
-  max-width: 300px;
-  margin: 0 auto;
-  font-size: 1rem;
+.bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 8px;
 
   @media (max-width: 62em) {
-    max-width: 230px;
+    position: sticky;
+    z-index: 2;
+    top: -16px;
+    margin: -16px -16px 8px;
+    padding: 8px;
+    background: var(--raised);
   }
 }
 
-.rules {
-  white-space: pre-line;
-  line-height: 1.5;
+.bar > :disabled {
+  background: none;
 }
 
-.prices {
-  display: flex;
-  gap: 28px;
-  margin: 16px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+/* On wide screens it is in the outer corner, on phones where a page has its way back. */
+.close {
+  order: 1;
+  margin-left: auto;
 
-  dt {
-    color: var(--muted);
-    font-size: 13px;
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 700;
-    font-size: 20px;
+  @media (max-width: 62em) {
+    order: 0;
+    margin: 0 auto 0 0;
   }
 }
 
-.printings,
-.formats {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.printings {
-  max-height: 264px;
-  overflow-y: auto;
-}
-
-.printing {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 14px;
-
-  @media (pointer: coarse) {
-    min-height: 40px;
-  }
-
-  &:hover {
-    background: var(--page);
-  }
-
-  &[aria-current] {
-    background: var(--page);
-    font-weight: 700;
-  }
-}
-
-.rarity {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  transform: rotate(45deg);
-}
-
-.set {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.owned {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.number {
-  color: var(--muted);
-}
-
-.formats {
+.details {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 12px;
-  font-size: 14px;
+  gap: 26px;
 
-  li[data-status="legal"],
-  li[data-status="restricted"] {
-    color: var(--mana-g);
-  }
-
-  li[data-status="banned"] {
-    color: var(--mana-r);
-  }
-
-  li[data-status="not_legal"] {
-    color: var(--muted);
-    text-decoration: line-through;
+  > * {
+    min-width: 0;
   }
 }

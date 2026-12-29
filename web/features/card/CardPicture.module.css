@@ -1,0 +1,49 @@
+.picture {
+  touch-action: pan-y;
+
+  @media (max-width: 62em) {
+    margin: -8px 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-from="right"] {
+      animation: from-right 180ms ease-out;
+    }
+
+    &[data-from="left"] {
+      animation: from-left 180ms ease-out;
+    }
+  }
+}
+
+.card {
+  max-width: 300px;
+  margin: 0 auto;
+  border-radius: 4.75% / 3.4%;
+  font-size: 1rem;
+
+  @media (max-width: 62em) {
+    width: min(64vw, 30dvh);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 42%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:not([data-moving]) {
+      transition: transform 180ms ease-out;
+    }
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}

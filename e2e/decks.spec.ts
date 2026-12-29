@@ -323,7 +323,7 @@ test('adds an open card to a deck, moves it and changes its printing', async ({ 
   await page.getByRole('option', { name: 'Sideboard' }).click()
   await expect(page.getByText('Moved 4× Lightning Bolt to Sideboard')).toBeVisible()
   await panel(page)
-    .getByRole('button', { name: /Ravnica: Clue Edition/ })
+    .getByRole('button', { name: /^Ravnica: Clue Edition/ })
     .click()
   await panel(page).getByRole('button', { name: 'Use this printing in the deck' }).click()
   await expect(panel(page).getByRole('button', { name: 'Use this printing in the deck' })).toBeHidden()
