@@ -10,7 +10,6 @@ import { LoadError } from '../../components/LoadError.tsx'
 import { ManaSymbol } from '../../components/Mana.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { FORMAT_LABEL, formatCards } from '../../format.ts'
-import list from '../collections/CollectionsPage.module.css'
 import classes from './DecksPage.module.css'
 import { describeMissing } from './describe.ts'
 import { NewDeckFromListModal } from './ListModals.tsx'
@@ -23,12 +22,12 @@ export function DecksPage() {
   const [pasting, pasteActions] = useDisclosure(false)
   return (
     <AppFrame header={<PageTitle>{t.decks}</PageTitle>}>
-      <div className={list.page}>
+      <div className={classes.page}>
         {decks.isError && <LoadError error={decks.error} onRetry={() => void decks.refetch()} />}
         {decks.isSuccess && (
           <>
             {decks.data.length > 0 ? (
-              <ul className={list.list}>
+              <ul className={classes.list}>
                 {decks.data.map((deck) => (
                   <Row key={deck.id} deck={deck} />
                 ))}
