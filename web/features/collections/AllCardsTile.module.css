@@ -1,0 +1,25 @@
+.tile {
+  --mat: #22302f;
+}
+
+.covers {
+  position: absolute;
+  z-index: -2;
+  inset: 0 -24px 32%;
+  display: flex;
+  gap: 3px;
+}
+
+/* Slanted, like cards that lean against each other in a box. */
+.cover {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  transform: skewX(-9deg);
+}
+
+.art {
+  position: absolute;
+  inset: 0 -24px;
+  transform: skewX(9deg);
+}

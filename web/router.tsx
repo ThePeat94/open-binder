@@ -62,6 +62,8 @@ const scanRoute = createRoute({
 const collectionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections',
+  validateSearch: z.object({ q }),
+  search: { middlewares: [stripSearchParams({ q: '' })] },
   component: lazyRouteComponent(() => import('./features/collections/CollectionsPage.tsx'), 'CollectionsPage'),
 })
 

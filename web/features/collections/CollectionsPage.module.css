@@ -1,22 +1,99 @@
 .page {
-  max-width: 760px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding-top: 12px;
+  padding: 4px 0 40px;
 }
 
-.overview {
-  margin-bottom: 28px;
+.empty {
+  max-width: 560px;
 }
 
-.total {
-  margin: 0 0 20px;
-  color: var(--muted);
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
 
-  strong {
-    display: block;
-    color: var(--ink);
-    font-size: 40px;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+  @media (max-width: 48em) {
+    > button {
+      flex: 1 1 auto;
+      padding: 0 10px;
+    }
   }
+
+  @media (max-width: 24em) {
+    [data-position="left"] {
+      display: none;
+    }
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+
+  .actions + & {
+    margin-top: 12px;
+  }
+}
+
+.search {
+  flex: 1;
+  max-width: 340px;
+}
+
+.sort {
+  width: 180px;
+  margin-left: auto;
+
+  @media (max-width: 48em) {
+    width: 142px;
+  }
+}
+
+.all {
+  grid-column: span 2;
+}
+
+.tile {
+  --pin-right: 48px;
+
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  border-radius: 50%;
+  background: rgb(12 16 17 / 55%);
+  color: #ffffff;
+
+  &:hover {
+    background: rgb(12 16 17 / 80%);
+    color: #ffffff;
+  }
+}
+
+.noMatch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
+  margin-top: 36px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--raised);
 }

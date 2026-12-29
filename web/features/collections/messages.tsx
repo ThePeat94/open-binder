@@ -5,11 +5,15 @@ import { defineMessages } from '../../i18n.ts'
 export const t = defineMessages({
   en: {
     collections: 'Collections',
-    total: (value: string, cards: string) => (
-      <>
-        <strong className="numbers">{value}</strong> across {cards}
-      </>
-    ),
+    search: 'Search',
+    searchCollections: 'Search collections',
+    sortBy: 'Sort by',
+    numberOfCards: 'Number of cards',
+    showAsTiles: 'Show as tiles',
+    showAsList: 'Show as a list',
+    noCollectionFound: (name: string) => `No collection has “${name}” in its name.`,
+    showAllCollections: 'Show all collections',
+    shares: 'Shares',
     nothingOwned: (
       <>
         This is where you see what you own. Import your cards from another app, or create a collection, for example for
@@ -19,7 +23,6 @@ export const t = defineMessages({
     valueOverTime: 'Value over time',
     sharesBy: 'Shares by',
     measure: { cards: 'Cards', value: 'Value' },
-    ofTotal: { cards: 'of cards', value: 'of value' },
     others: (count: number) => `${formatCount(count)} others`,
 
     name: 'Name',
@@ -116,7 +119,6 @@ export const t = defineMessages({
     removeCards: 'Remove cards',
 
     importCards: 'Import cards',
-    importSources: 'from ManaBox, Moxfield, Archidekt and other apps',
     importInto: (collection: string) => `Import into “${collection}”`,
     howToExport: (
       <>
@@ -161,12 +163,16 @@ export const t = defineMessages({
     more: (count: string) => `and ${count} more`,
   },
   de: {
-    collections: 'Sammlung',
-    total: (value, cards) => (
-      <>
-        <strong className="numbers">{value}</strong> für {cards}
-      </>
-    ),
+    collections: 'Kollektionen',
+    search: 'Suchen',
+    searchCollections: 'Kollektionen suchen',
+    sortBy: 'Sortieren nach',
+    numberOfCards: 'Anzahl Karten',
+    showAsTiles: 'Als Kacheln zeigen',
+    showAsList: 'Als Liste zeigen',
+    noCollectionFound: (name) => `Keine Kollektion hat „${name}“ im Namen.`,
+    showAllCollections: 'Alle Kollektionen zeigen',
+    shares: 'Anteile',
     nothingOwned: (
       <>
         Hier siehst du, was du besitzt. Importiere deine Karten aus einer anderen App, oder leg eine Kollektion an, zum
@@ -176,7 +182,6 @@ export const t = defineMessages({
     valueOverTime: 'Wertverlauf',
     sharesBy: 'Anteile nach',
     measure: { cards: 'Karten', value: 'Wert' },
-    ofTotal: { cards: 'der Karten', value: 'des Werts' },
     others: (count) => `${formatCount(count)} weitere`,
 
     name: 'Name',
@@ -273,7 +278,6 @@ export const t = defineMessages({
     removeCards: 'Karten entfernen',
 
     importCards: 'Karten importieren',
-    importSources: 'aus ManaBox, Moxfield, Archidekt und anderen Apps',
     importInto: (collection) => `In „${collection}“ importieren`,
     howToExport: (
       <>

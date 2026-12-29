@@ -1,5 +1,5 @@
 import { Button, Checkbox, FileButton, Modal, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
+import { useDebouncedValue } from '@mantine/hooks'
 import { IconFileImport } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -22,19 +22,6 @@ const AS_IN_FILE = 'file'
 const NEW = 'new'
 
 let lists = 0
-
-export function ImportCards() {
-  const [isOpen, { open, close }] = useDisclosure(false)
-  return (
-    <div className={classes.open}>
-      <Button variant="default" leftSection={<IconFileImport size={18} />} onClick={open}>
-        {t.importCards}
-      </Button>
-      <span>{t.importSources}</span>
-      <ImportDialog opened={isOpen} onClose={close} />
-    </div>
-  )
-}
 
 type Props = { opened: boolean; onClose: () => void; collection?: Collection }
 

@@ -1,9 +1,22 @@
-import type { Page } from '@playwright/test'
-import { addEntry } from '../server/collections.ts'
+import type { Locator, Page } from '@playwright/test'
+import { addEntry, createCollection as insertCollection } from '../server/collections.ts'
 import { importList } from '../server/listImport.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, goToSets, inMain, panel, search, test } from './fixtures.ts'
+
+/** The names stand on the tiles, and a second time beside the ring with the shares. */
+const tile = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`${name} .*cards?`) })
+const shares = (page: Page) => page.getByRole('region', { name: 'Shares' })
+
+const createCollection = async (page: Page, name: string) => {
+  await page.goto('/collections')
+  await page.getByRole('button', { name: 'New collection' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New collection' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name)
+  await dialog.getByRole('button', { name: 'Create collection' }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
 
 test('collects cards from the search to the collection page', async ({ page }) => {
   await page.goto('/cards?q=bolt')
@@ -23,7 +36,7 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await panel(page).getByRole('button', { name: 'Close' }).click()
   await goTo(page, 'Collections')
   await expect(page.getByRole('link', { name: /All cards/ })).toContainText('3 cards')
-  await expect(page.getByRole('radiogroup', { name: 'Shares by' })).toBeHidden()
+  await expect(shares(page)).toBeHidden()
   await page.getByRole('link', { name: /Unsorted/ }).click()
   await expect(inMain(page, '3 cards, €3.18')).toBeVisible()
   await page.getByRole('button', { name: 'Show as a table' }).click()
@@ -116,15 +129,12 @@ test('adds all unsorted cards to a new collection and takes that back', async ({
   await page.getByRole('button', { name: 'Add all to a collection' }).click()
   await dialog.getByRole('button', { name: /Binder/ }).click()
   await goTo(page, 'Collections')
-  await expect(page.getByRole('link', { name: /Binder/ })).toContainText('3 cards')
+  await expect(tile(page, 'Binder')).toContainText('3 cards')
   await expect(page.getByRole('link', { name: /Unsorted/ })).toBeHidden()
 })
 
 test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
-  await page.goto('/collections')
-  await page.getByRole('textbox', { name: 'Name of the new collection' }).fill('Binder')
-  await page.getByRole('button', { name: 'Create collection' }).click()
-  await expect(page.getByRole('heading', { name: 'Binder' })).toBeVisible()
+  await createCollection(page, 'Binder')
   const chosen = (name: string) => {
     const card = db.prepare('SELECT id FROM cards WHERE name = ?').get(name) as { id: string }
     addEntry(db, newEntrySchema.parse({ cardId: card.id }))
@@ -177,6 +187,39 @@ const chooseManaBoxFile = async (page: Page) => {
   await expect(importDialog(page).getByText('9 cards from ManaBox')).toBeVisible()
 }
 
+test('finds, sorts and pins collections', async ({ page, db }) => {
+  for (const [name, quantity] of [
+    ['Commander box', 1],
+    ['Red binder', 3],
+    ['Trade binder', 2],
+  ] as const) {
+    const { id: collectionId } = insertCollection(db, name)
+    const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
+    addEntry(db, newEntrySchema.parse({ ...card, quantity, collectionId }))
+  }
+  await page.goto('/collections')
+  const names = page.getByRole('main').getByRole('link', { name: /cards?/ })
+  await expect(names).toContainText(['All cards', 'Commander box', 'Red binder', 'Trade binder'])
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
+  await page.getByRole('option', { name: 'Number of cards' }).click()
+  await expect(names).toContainText(['All cards', 'Red binder', 'Trade binder', 'Commander box'])
+  await page.getByRole('button', { name: 'Options for “Commander box”' }).click()
+  await page.getByRole('menuitem', { name: 'Pin' }).click()
+  await expect(names).toContainText(['All cards', 'Commander box', 'Red binder', 'Trade binder'])
+
+  await page.getByRole('searchbox', { name: 'Search collections' }).fill('binder')
+  await expect(names).toContainText(['All cards', 'Red binder', 'Trade binder'])
+  await page.getByRole('button', { name: 'Show as a list' }).click()
+  await tile(page, 'Red binder').click()
+  await expect(page.getByRole('heading', { name: 'Red binder' })).toBeVisible()
+  await page.goBack()
+  await expect(names).toContainText(['All cards', 'Red binder', 'Trade binder'])
+  await expect(page.getByRole('button', { name: 'Show as tiles' })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search collections' }).fill('green')
+  await page.getByRole('button', { name: 'Show all collections' }).click()
+  await expect(names).toHaveCount(4)
+})
+
 test('imports the binders of ManaBox as collections and takes them back', async ({ page }) => {
   await chooseManaBoxFile(page)
   const dialog = importDialog(page)
@@ -186,8 +229,8 @@ test('imports the binders of ManaBox as collections and takes them back', async 
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Sol Rign' })).toContainText('Unknown card.')
   await dialog.getByRole('button', { name: 'Import 6 cards' }).click()
   await expect(page.getByText('Imported 6 cards')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Hobbit/ })).toContainText('4 cards')
-  await expect(page.getByRole('link', { name: /Rares/ })).toContainText('2 cards')
+  await expect(tile(page, 'Hobbit')).toContainText('4 cards')
+  await expect(tile(page, 'Rares')).toContainText('2 cards')
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('This is where you see what you own.')).toBeVisible()
@@ -197,26 +240,34 @@ test('imports the binders of ManaBox as collections and takes them back', async 
 test('shows how much each collection makes up and opens it from the ring', async ({ page, db, isMobile }) => {
   importList(db, { text: MANABOX, to: null, folders: null, onlyMissing: true })
   await page.goto('/collections')
-  const [hobbit, rares] = [page.getByRole('link', { name: /Hobbit/ }), page.getByRole('link', { name: /Rares/ })]
-  await expect(hobbit).toContainText('67% of cards')
-  await expect(rares).toContainText('33% of cards')
-  await expect(page.getByRole('link', { name: /All cards/ })).not.toContainText('%')
+  const [hobbit, rares] = ['Hobbit', 'Rares'].map((name) => shares(page).getByRole('link', { name })) as [
+    Locator,
+    Locator,
+  ]
+  await expect(hobbit).toContainText('67%')
+  await expect(rares).toContainText('33%')
 
-  const position = await rares.boundingBox()
+  const placeInSection = () =>
+    rares.evaluate(
+      (row) => row.getBoundingClientRect().top - (row.closest('section')?.getBoundingClientRect().top ?? 0),
+    )
+  const place = await placeInSection()
   await page.getByRole('radiogroup', { name: 'Shares by' }).getByText('Value').click()
-  await expect(hobbit).toContainText('61% of value')
-  await expect(rares).toContainText('39% of value')
-  expect(await rares.boundingBox()).toEqual(position)
+  await expect(hobbit).toContainText('61%')
+  await expect(rares).toContainText('39%')
+  expect(await placeInSection()).toBe(place)
   await page.reload()
-  await expect(hobbit).toContainText('61% of value')
+  await expect(hobbit).toContainText('61%')
 
-  const ring = page.getByRole('main').locator('svg', { has: page.locator('a') })
+  const ring = shares(page).locator('svg', { has: page.locator('a') })
   const sliceOfRares = { position: { x: 25, y: 57 } }
   if (isMobile) {
     await ring.tap(sliceOfRares)
     await expect(rares).toHaveAttribute('data-highlighted')
     await ring.tap(sliceOfRares)
   } else {
+    await ring.hover(sliceOfRares)
+    await expect(rares).toHaveAttribute('data-highlighted')
     await ring.click(sliceOfRares)
   }
   await expect(page.getByRole('heading', { name: 'Rares' })).toBeVisible()
@@ -248,13 +299,11 @@ test('imports a pasted list into a new collection', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Import 3 cards' })).toBeDisabled()
   await dialog.getByRole('textbox', { name: 'Name of the new collection' }).fill('Box')
   await dialog.getByRole('button', { name: 'Import 3 cards' }).click()
-  await expect(page.getByRole('link', { name: /Box/ })).toContainText('3 cards')
+  await expect(tile(page, 'Box')).toContainText('3 cards')
 })
 
 test('imports into an open collection and exports it', async ({ page }) => {
-  await page.goto('/collections')
-  await page.getByRole('textbox', { name: 'Name of the new collection' }).fill('Binder')
-  await page.getByRole('button', { name: 'Create collection' }).click()
+  await createCollection(page, 'Binder')
   await page.getByRole('button', { name: 'Import cards' }).click()
   const dialog = page.getByRole('dialog', { name: 'Import into “Binder”' })
   await dialog.locator('input[type=file]').setInputFiles({

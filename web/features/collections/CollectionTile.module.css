@@ -45,7 +45,7 @@
 .pin {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: var(--pin-right, 10px);
   box-sizing: content-box;
   padding: 5px;
   border-radius: 50%;
