@@ -1,11 +1,18 @@
 import { defineMessages, locale } from './i18n.ts'
 import type { Rarity } from './shared/api.ts'
 import { type Condition, type Finish, type Language, UNSORTED, UNSORTED_NAME } from './shared/collections.ts'
-import type { CardType, Section } from './shared/decks.ts'
+import type { CardType, Mana, Section } from './shared/decks.ts'
 import { COLOR_LABEL as COLOR_LABELS } from './shared/messages.ts'
 
 export { FORMAT_LABEL } from './shared/api.ts'
+
+const t = defineMessages({
+  en: { card: 'card', cards: 'cards', allCards: 'All cards', colorless: 'Colorless' },
+  de: { card: 'Karte', cards: 'Karten', allCards: 'Alle Karten', colorless: 'Farblos' },
+})
+
 export const COLOR_LABEL = COLOR_LABELS[locale]
+export const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: t.colorless }
 
 /** Without a collection it is the name for the cards of all collections together. */
 export function collectionName(collection?: { id: number; name: string }): string {
@@ -31,11 +38,6 @@ const percent = new Intl.NumberFormat(FORMAT_LOCALE, { style: 'percent' })
 const integer = new Intl.NumberFormat(FORMAT_LOCALE)
 const decimal = new Intl.NumberFormat(FORMAT_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const day = new Intl.DateTimeFormat(FORMAT_LOCALE, { dateStyle: 'medium' })
-
-const t = defineMessages({
-  en: { card: 'card', cards: 'cards', allCards: 'All cards' },
-  de: { card: 'Karte', cards: 'Karten', allCards: 'Alle Karten' },
-})
 
 export type CardNames = {
   name: string

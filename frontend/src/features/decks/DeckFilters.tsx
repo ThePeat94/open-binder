@@ -4,7 +4,7 @@ import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { ManaSymbol } from '../../components/Mana.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
-import { COLOR_LABEL, FORMAT_LABEL } from '../../format.ts'
+import { FORMAT_LABEL, MANA_LABEL } from '../../format.ts'
 import { COLORS, FORMATS } from '../../shared/api.ts'
 import type { DeckSummary } from '../../shared/decks.ts'
 import { useIsWide } from '../../useIsWide.ts'
@@ -102,7 +102,7 @@ export function DeckFilters({ decks, filter, onChange, sort, onSort, view, onVie
               <UnstyledButton
                 key={symbol}
                 className={classes.pip}
-                aria-label={symbol === 'C' ? t.colorless : COLOR_LABEL[symbol]}
+                aria-label={MANA_LABEL[symbol]}
                 aria-pressed={colors.includes(symbol.toLowerCase())}
                 onClick={() => toggleColor(symbol.toLowerCase())}
               >

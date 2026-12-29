@@ -1,4 +1,4 @@
-import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, RARITY_LABEL } from '../../format.ts'
+import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
 import type { Rarity } from '../../shared/api.ts'
 import type { ColorGroup, EntrySort } from '../../shared/collections.ts'
 import type { CardType } from '../../shared/decks.ts'
@@ -9,7 +9,7 @@ import { t } from './messages.tsx'
 const COLOR_GROUP_LABEL: Record<ColorGroup, string> = {
   ...COLOR_LABEL,
   multi: t.multicolored,
-  colorless: t.colorless,
+  colorless: MANA_LABEL.C,
   land: CARD_TYPE_LABEL.land,
 }
 

@@ -20,7 +20,7 @@ import { collectionsQuery } from '../../api/collections.ts'
 import { tagsQuery } from '../../api/tags.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { CARD_TYPE_LABEL, COLOR_LABEL, collectionName, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
+import { CARD_TYPE_LABEL, COLOR_LABEL, collectionName, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
 import { COLORS, FORMATS, type Rarity } from '../../shared/api.ts'
 import { UNSORTED } from '../../shared/collections.ts'
 import { findTerms, setTerms } from '../../shared/query.ts'
@@ -253,7 +253,7 @@ function ColorFilters({ query, onQueryChange }: FilterProps) {
         <UnstyledButton
           className={classes.pip}
           aria-pressed={color.colorless}
-          aria-label={t.colorless}
+          aria-label={MANA_LABEL.C}
           onClick={() => onQueryChange(writeColors(query, { ...color, colors: [], colorless: !color.colorless }))}
         >
           <ManaSymbol symbol="C" />

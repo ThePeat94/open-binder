@@ -1,13 +1,11 @@
 import { Text, Title, VisuallyHidden } from '@mantine/core'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { CARD_TYPE_LABEL, COLOR_LABEL, formatCards, formatDecimal, formatPrice } from '../../format.ts'
-import { CARD_TYPES, type DeckDetail, MANA, type Mana, type DeckStats as Stats } from '../../shared/decks.ts'
+import { CARD_TYPE_LABEL, formatCards, formatDecimal, formatPrice, MANA_LABEL } from '../../format.ts'
+import { CARD_TYPES, type DeckDetail, MANA, type DeckStats as Stats } from '../../shared/decks.ts'
 import classes from './DeckStats.module.css'
 import { MissingCards } from './MissingCards.tsx'
 import { t } from './messages.ts'
 import { useComparison } from './useComparison.ts'
-
-const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: t.colorless }
 
 export function DeckStats({ deck: { cards, list, needs, missing, stats } }: { deck: DeckDetail }) {
   const [isCompared] = useComparison()

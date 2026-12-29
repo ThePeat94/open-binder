@@ -4,14 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { setsQuery } from '../../api/cards.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { COLOR_LABEL } from '../../format.ts'
-import type { Mana } from '../../shared/decks.ts'
+import { MANA_LABEL } from '../../format.ts'
 import classes from './ActiveFilters.module.css'
 import { describeFilter } from './describeFilter.ts'
 import { listFilters, removeTerms } from './filters.ts'
 import { t } from './messages.ts'
-
-const MANA_LABEL: Record<Mana, string> = { ...COLOR_LABEL, C: t.colorless }
 
 type Props = {
   query: string
