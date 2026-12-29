@@ -1,8 +1,7 @@
 import { Button, Menu, Select, Title } from '@mantine/core'
-import { IconChevronDown, IconPlus, IconReplace } from '@tabler/icons-react'
+import { IconPlus, IconReplace } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import { decksQuery, useEditDeck } from '../../api/decks.ts'
 import { ManaDots } from '../../components/ManaDots.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
@@ -23,6 +22,7 @@ import { COMMANDER_FOUND, useDeckUrl } from '../decks/useDeckSearch.ts'
 import classes from './DeckCopies.module.css'
 import { t } from './messages.ts'
 import copyClasses from './OwnedCopies.module.css'
+import { MoreButton, SplitButton } from './SplitButton.tsx'
 
 const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECTION_LABEL[section] }))
 
@@ -44,6 +44,15 @@ function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
   const freeSections = SECTIONS.filter(
     (section) => !entries.some((entry) => entry.card.id === card.id && entry.section === section),
   )
+  const sections = (
+    <Menu.Dropdown>
+      {freeSections.map((section) => (
+        <Menu.Item key={section} onClick={() => add(section)}>
+          {SECTION_LABEL[section]}
+        </Menu.Item>
+      ))}
+    </Menu.Dropdown>
+  )
   const elsewhere = card.decks.filter(({ id }) => id !== deck.id)
   return (
     <section>
@@ -64,28 +73,22 @@ function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
                 {deckTexts.addToOther}
               </Button>
             </Menu.Target>
-            <Menu.Dropdown>
-              {freeSections.map((section) => (
-                <Menu.Item key={section} onClick={() => add(section)}>
-                  {SECTION_LABEL[section]}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
+            {sections}
           </Menu>
         </>
       ) : (
-        <AddButton
-          variant="filled"
+        <SplitButton
           label={to === 'main' ? t.addTo(deck.name) : deckTexts.targets[to]}
-          onAdd={() => add(to)}
-          menuLabel={t.chooseSection}
+          variant="filled"
+          onClick={() => add(to)}
         >
-          {SECTIONS.map((section) => (
-            <Menu.Item key={section} onClick={() => add(section)}>
-              {SECTION_LABEL[section]}
-            </Menu.Item>
-          ))}
-        </AddButton>
+          <Menu position="bottom-end" width={240}>
+            <Menu.Target>
+              <MoreButton aria-label={t.chooseSection} variant="filled" />
+            </Menu.Target>
+            {sections}
+          </Menu>
+        </SplitButton>
       )}
       {elsewhere.length > 0 && (
         <>
@@ -149,47 +152,23 @@ function AddToDeck({ card, target, decks }: { card: CardDetail; target: Deck; de
   const add = useAddToMain(card, target)
   useShortcuts({ d: add })
   return (
-    <AddButton variant="default" label={t.addTo(target.name)} onAdd={add} menuLabel={t.chooseDeck}>
-      {decks.map((deck) => (
-        <DeckItem key={deck.id} deck={deck} card={card} />
-      ))}
-    </AddButton>
+    <SplitButton label={t.addTo(target.name)} variant="default" onClick={add}>
+      <Menu position="bottom-end" width={240}>
+        <Menu.Target>
+          <MoreButton aria-label={t.chooseDeck} variant="default" />
+        </Menu.Target>
+        <Menu.Dropdown className={classes.menu}>
+          {decks.map((deck) => (
+            <DeckItem key={deck.id} deck={deck} card={card} />
+          ))}
+        </Menu.Dropdown>
+      </Menu>
+    </SplitButton>
   )
 }
 
 function DeckItem({ deck, card }: { deck: Deck; card: CardDetail }) {
   return <Menu.Item onClick={useAddToMain(card, deck)}>{deck.name}</Menu.Item>
-}
-
-type AddButtonProps = {
-  variant: 'filled' | 'default'
-  label: string
-  onAdd: () => void
-  menuLabel: string
-  children: ReactNode
-}
-
-function AddButton({ variant, label, onAdd, menuLabel, children }: AddButtonProps) {
-  return (
-    <div className={copyClasses.addTo}>
-      <Button
-        classNames={{ root: copyClasses.add, label: copyClasses.addLabel }}
-        variant={variant}
-        leftSection={<IconPlus size={16} />}
-        onClick={onAdd}
-      >
-        {label}
-      </Button>
-      <Menu position="bottom-end" width={240}>
-        <Menu.Target>
-          <Button className={copyClasses.options} variant={variant} aria-label={menuLabel}>
-            <IconChevronDown size={16} />
-          </Button>
-        </Menu.Target>
-        <Menu.Dropdown className={classes.menu}>{children}</Menu.Dropdown>
-      </Menu>
-    </div>
-  )
 }
 
 function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: CardDetail }) {
