@@ -144,6 +144,13 @@ describe('searchCards by number', () => {
     expect(numbers('')).toEqual(['old 1'])
   })
 
+  it('shows a printing with a price rather than a newer one without', () => {
+    insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
+    insert('new', '2024-01-01', ['50'], 'Llanowar Elves')
+    db.exec("UPDATE cards SET eur = 0.2 WHERE set_code = 'old'")
+    expect(numbers('')).toEqual(['old 1'])
+  })
+
   it('uses the number and the set of the printing it shows', () => {
     insert('old', '2020-01-01', ['1'], 'Llanowar Elves')
     insert('new', '2024-01-01', ['50'], 'Llanowar Elves')
