@@ -2,15 +2,15 @@ import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
+import { CameraProblem } from './CameraProblem.tsx'
 import { CameraScreen } from './CameraScreen.tsx'
-import { PhotoPage } from './PhotoPage.tsx'
 import { prepareTextReader } from './readText.ts'
 import { useCamera } from './useCamera.ts'
 import { useScanResults } from './useScanResults.ts'
 
 export type Sheet = 'cards' | 'settings' | 'tips'
 
-/** Scans with the camera on the whole screen, or from photos on a normal page when there is no camera. */
+/** Scans with the camera on the whole screen. */
 export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
   const results = useScanResults()
   const camera = useCamera()
@@ -36,7 +36,7 @@ export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
 
   const { state } = camera
   if (state !== 'starting' && state !== 'running') {
-    return <PhotoPage problem={state} onRetry={camera.retry} results={results} cardPanel={cardPanel} />
+    return <CameraProblem problem={state} onRetry={camera.retry} results={results} cardPanel={cardPanel} />
   }
   return (
     <CameraScreen

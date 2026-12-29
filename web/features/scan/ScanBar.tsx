@@ -1,6 +1,6 @@
-import { Button, Loader, Popover, UnstyledButton } from '@mantine/core'
+import { Button, Popover, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconBulb, IconBulbFilled, IconCards, IconPhoto, IconSettings } from '@tabler/icons-react'
+import { IconBulb, IconBulbFilled, IconCards, IconSettings } from '@tabler/icons-react'
 import { FINISHES } from '../../../shared/collections.ts'
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
@@ -22,7 +22,7 @@ type Props = {
 const showLightError = () => notifications.show({ color: 'red', message: t.lightFailed })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
-  const { rows, kind, changeKind, isReadingPhoto, choosePhotos } = results
+  const { rows, kind, changeKind } = results
   const { cards } = totalsOf(rows)
   const toggle = (next: Sheet) => () => (sheet === next ? onCloseSheet() : onOpen(next))
   return (
@@ -37,14 +37,6 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
           {light.isOn ? <IconBulbFilled size={22} /> : <IconBulb size={22} />}
         </UnstyledButton>
       )}
-      <UnstyledButton
-        className={classes.button}
-        aria-label={t.choosePhotos}
-        disabled={isReadingPhoto}
-        onClick={choosePhotos}
-      >
-        {isReadingPhoto ? <Loader size={20} color="currentColor" /> : <IconPhoto size={22} />}
-      </UnstyledButton>
       <Popover
         opened={sheet === 'settings'}
         onChange={(isOpen) => !isOpen && onCloseSheet()}

@@ -12,7 +12,7 @@ const IMAGES_PER_SECOND = 30
 const PLAIN_TABLE = 3
 
 export const CAMERAS = { phone: { width: 1080, height: 1920 }, desktop: { width: 1280, height: 720 } }
-type Camera = keyof typeof CAMERAS
+export type Camera = keyof typeof CAMERAS
 
 /** The card lies in the middle of the image and nearly fills it. Null is an empty table. */
 export type Held = number | null
@@ -54,13 +54,17 @@ async function writeFilm(path: string, scenes: Scene[], camera: Camera): Promise
   const file = openSync(path, 'w')
   try {
     for (const [index, [content, seconds]] of scenes.entries()) {
-      const image = Array.isArray(content) ? await layOut(content, camera) : await hold(content, index, camera)
+      const image = await imageOf(content, index, camera)
       for (let count = 0; count < seconds * IMAGES_PER_SECOND; count++) writeSync(file, image)
     }
   } finally {
     closeSync(file)
   }
 }
+
+/** What the camera sees. `seed` changes how the card in the middle is held. */
+export const imageOf = (content: Held | Lying[], seed: number, camera: Camera): Promise<Buffer> =>
+  Array.isArray(content) ? layOut(content, camera) : hold(content, seed, camera)
 
 async function hold(card: Held, seed: number, camera: Camera): Promise<Buffer> {
   const { width, height } = CAMERAS[camera]

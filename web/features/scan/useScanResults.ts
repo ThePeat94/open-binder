@@ -1,15 +1,10 @@
-import { useFileDialog } from '@mantine/hooks'
-import { notifications } from '@mantine/notifications'
-import { useState } from 'react'
 import { type Collection, type NewEntry, type PrintingSwitch, UNSORTED } from '../../../shared/collections.ts'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { useAddCopiesToCollection } from '../../api/collections.ts'
 import { useAddCopy, useRemoveCopy, useSwitchPrinting } from '../../api/scan.ts'
 import { showUndo } from '../../components/undo.tsx'
-import { useStable } from '../../useStable.ts'
 import { type CopyKind, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.ts'
-import { type PhotoFind, scanPhoto } from './photo.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
   type Scan,
@@ -36,7 +31,6 @@ export type ScanResults = ReturnType<typeof useScanResults>
 export function useScanResults() {
   const { rows, questions } = useSession()
   const [{ collectionId: _, ...kind }, setDefaults] = useAddDefaults()
-  const [isReadingPhoto, setReadingPhoto] = useState(false)
 
   const addCopy = useAddCopy<{ copy: NewEntry; scan: Scan }>((entry, { scan, copy }) =>
     updateSession((session) => ({ rows: withCopy(session.rows, scan, entry, copy.quantity) })),
@@ -88,33 +82,6 @@ export function useScanResults() {
     updateSession((session) => ({ questions: [...session.questions, question] }))
   }
 
-  const keep = useStable((found: PhotoFind) => ('card' in found ? onCard(found.card) : onQuestion(found.question)))
-  /** One after the other, so that a card can help to guess the printing of the next one. */
-  const readPhotos = async (files: File[]) => {
-    setReadingPhoto(true)
-    let withoutCard = 0
-    let unreadable = 0
-    try {
-      for (const file of files) {
-        const found = await scanPhoto(file)
-        if (found === 'unreadable') unreadable += 1
-        else if (found) keep(found)
-        else withoutCard += 1
-      }
-    } catch (error) {
-      notifications.show({ color: 'red', message: (error as Error).message })
-    } finally {
-      setReadingPhoto(false)
-      if (withoutCard) notifications.show({ message: t.noCardInPhoto(withoutCard), autoClose: 6000 })
-      if (unreadable) notifications.show({ color: 'red', message: t.unreadablePhotos(unreadable), autoClose: 6000 })
-    }
-  }
-  const photoDialog = useFileDialog({
-    accept: 'image/*',
-    multiple: true,
-    onChange: (files) => files?.length && void readPhotos([...files]),
-  })
-
   return {
     rows,
     questions,
@@ -149,8 +116,5 @@ export function useScanResults() {
       dropRows(rows)
       showUndo(t.listCleared, () => returnRows(rows))
     },
-    isReadingPhoto,
-    choosePhotos: photoDialog.open,
-    readPhotos,
   }
 }

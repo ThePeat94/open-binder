@@ -22,8 +22,8 @@ shows the real card pictures.
 
 ## What it does
 
-- **Scan** cards with the phone camera, several at once and anywhere in the image, or from photos. If the app is unsure,
-  it asks instead of guessing the card.
+- **Scan** cards with the phone camera, several at once and anywhere in the image. If the app is unsure, it asks instead
+  of guessing the card.
 - **Organize collections** with colors, covers, notes and tags. Sort them by color, type or set, and move, tag or copy
   many cards in one go.
 - **Build decks** from any card, whether you own it or not: rule checks per format, statistics, labels, an archive, and
@@ -89,7 +89,7 @@ flowchart LR
 
 The server reads every card picture once and keeps only a 256-bit perceptual hash of the artwork. A camera image is hashed
 the same way, and the card with the fewest different bits wins. There is no model trained on cards. Only the small
-print goes through text recognition (Tesseract), which runs in the browser. Photos never leave your network.
+print goes through text recognition (Tesseract), which runs in the browser. Camera images never leave your network.
 
 Cards can lie anywhere in the camera image, also several at once, and each one counts once as long as it can be seen.
 

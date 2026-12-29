@@ -9,7 +9,7 @@
   align-items: center;
   margin-bottom: 24px;
   padding: 36px 24px 32px;
-  border: 1.5px dashed var(--line);
+  border: 1px solid var(--line);
   border-radius: 14px;
   text-align: center;
 
@@ -22,11 +22,6 @@
     max-width: 46ch;
     margin-top: 6px;
   }
-
-  &[data-over] {
-    border-color: var(--accent);
-    background: var(--raised);
-  }
 }
 
 .buttons {
@@ -35,12 +30,4 @@
   gap: 8px;
   justify-content: center;
   margin-top: 20px;
-}
-
-.question {
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--mantine-primary-color-filled);
-  border-radius: 10px;
-  background: var(--raised);
 }

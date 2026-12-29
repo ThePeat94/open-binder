@@ -44,7 +44,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   const { cards, error } = useCardScanner(camera, {
     zoom: zoom.value,
     /** Beside the camera the list does not hide anything. */
-    isPaused: results.isReadingPhoto || (sheet !== null && !(isListOpen && isWide)),
+    isPaused: sheet !== null && !(isListOpen && isWide),
     onCard: results.onCard,
     onQuestion: results.onQuestion,
   })

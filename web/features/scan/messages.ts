@@ -7,9 +7,7 @@ export const t = defineMessages({
     closeScanner: 'Close scanner',
     light: 'Light',
     lightFailed: 'The light cannot be switched.',
-    choosePhotos: 'Choose photos',
     chooseKind: 'Choose language and condition',
-    chosenKind: (kind: string) => `${kind}. Choose language and condition`,
     finish: 'Finish',
     tips: 'Tips for scanning',
     hint: 'Put a card in front of the camera. It can lie anywhere in the image.',
@@ -43,15 +41,10 @@ export const t = defineMessages({
     checkPrinting: (card: string) => `Printing guessed: check ${card}`,
     isItThisPrinting: 'Printing?',
 
-    noCardInPhoto: (count: number) =>
-      `No card found in ${count === 1 ? 'the photo' : `${count} photos`}. Take photos straight from above, without reflections.`,
-    unreadablePhotos: (count: number) =>
-      `${count === 1 ? 'One file' : `${count} files`} could not be opened as a photo.`,
     recognitionFailed: 'The image recognition does not start.',
 
-    photosInstead: 'Photos work as well. Take them from above, with one card in each.',
-    dropPhotos: 'You can also drop them here.',
     retryCamera: 'Try the camera again',
+    findInstead: 'Find cards by name',
     problems: {
       insecure: {
         title: 'The camera only works over a secure connection',
@@ -95,9 +88,7 @@ export const t = defineMessages({
     closeScanner: 'Scanner schließen',
     light: 'Licht',
     lightFailed: 'Das Licht lässt sich nicht schalten.',
-    choosePhotos: 'Fotos auswählen',
     chooseKind: 'Sprache und Zustand wählen',
-    chosenKind: (kind) => `${kind}. Sprache und Zustand wählen`,
     finish: 'Ausführung',
     tips: 'Tipps zum Scannen',
     hint: 'Leg eine Karte vor die Kamera. Wo sie im Bild liegt, ist egal.',
@@ -131,15 +122,10 @@ export const t = defineMessages({
     checkPrinting: (card) => `Druck geraten: ${card} prüfen`,
     isItThisPrinting: 'Druck?',
 
-    noCardInPhoto: (count) =>
-      `Auf ${count === 1 ? 'dem Foto' : `${count} Fotos`} ist keine Karte zu erkennen. Fotografiere gerade von oben, ohne Spiegelung.`,
-    unreadablePhotos: (count) =>
-      `${count === 1 ? 'Eine Datei lässt' : `${count} Dateien lassen`} sich nicht als Foto öffnen.`,
     recognitionFailed: 'Die Bilderkennung lässt sich nicht starten.',
 
-    photosInstead: 'Mit Fotos geht es auch. Fotografiere von oben, eine Karte pro Bild.',
-    dropPhotos: 'Du kannst sie auch hier hineinziehen.',
     retryCamera: 'Kamera noch einmal versuchen',
+    findInstead: 'Karten nach Namen suchen',
     problems: {
       insecure: {
         title: 'Die Kamera geht nur über eine gesicherte Verbindung',

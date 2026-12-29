@@ -48,8 +48,7 @@ delete this folder, all devices have to connect again and trust the new certific
    that, only the pictures of new cards are added. You can start scanning while it is still running, because the newest
    cards come first.
 2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
-   the camera. Choosing photos still works, also several at once with one card in each. On a computer you can drop them
-   on the page.
+   the camera.
 3. Set the language and condition with the gear icon, and Normal or Foil at the bottom of the screen.
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once. If other cards lie beside it, for example when the phone is mounted in a
