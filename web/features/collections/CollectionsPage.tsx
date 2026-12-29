@@ -118,9 +118,9 @@ export function CollectionsPage() {
                   <AllCardsTile collections={all} {...total} />
                 </li>
                 {shown.map((collection) => (
-                  <li key={collection.id} className={classes.tile}>
+                  <li key={collection.id} className={tiles.withMenu}>
                     <CollectionTile collection={collection} />
-                    <CollectionMenu collection={collection} className={classes.menu} />
+                    <CollectionMenu collection={collection} className={tiles.menu} />
                   </li>
                 ))}
               </ul>

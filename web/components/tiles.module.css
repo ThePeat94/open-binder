@@ -16,3 +16,24 @@
     gap: 12px;
   }
 }
+
+/* Around a tile with a menu on its art, which the pin has to leave room for. */
+.withMenu {
+  --pin-right: 48px;
+
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  border-radius: 50%;
+  background: rgb(12 16 17 / 55%);
+  color: #ffffff;
+
+  &:hover {
+    background: rgb(12 16 17 / 80%);
+    color: #ffffff;
+  }
+}

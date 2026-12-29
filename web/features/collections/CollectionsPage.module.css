@@ -56,26 +56,6 @@
   grid-column: span 2;
 }
 
-.tile {
-  --pin-right: 48px;
-
-  position: relative;
-}
-
-.menu {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  border-radius: 50%;
-  background: rgb(12 16 17 / 55%);
-  color: #ffffff;
-
-  &:hover {
-    background: rgb(12 16 17 / 80%);
-    color: #ffffff;
-  }
-}
-
 .noMatch {
   display: flex;
   flex-wrap: wrap;

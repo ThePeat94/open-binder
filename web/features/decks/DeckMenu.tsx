@@ -23,14 +23,15 @@ type Props = {
   deck: Deck
   onEdit: () => void
   onDeleted?: () => void
+  className?: string | undefined
   /** More items for the page of the deck. */
   children?: ReactNode
 }
 
-export const DeckMenu = ({ children, ...props }: Props) => (
+export const DeckMenu = ({ children, className, ...props }: Props) => (
   <Menu position="bottom-end" width={250}>
     <Menu.Target>
-      <ActionIcon aria-label={t.actionsFor(props.deck.name)}>
+      <ActionIcon className={className} aria-label={t.actionsFor(props.deck.name)}>
         <IconDots size={20} />
       </ActionIcon>
     </Menu.Target>
@@ -44,7 +45,7 @@ export const DeckMenu = ({ children, ...props }: Props) => (
 const nameCopy = (name: string) => t.copyOf(name.slice(0, MAX_DECK_NAME - 10))
 
 /** Only exists while the menu is open, so the overview loads the cards of a deck when they are needed. */
-function Items({ deck, onEdit, onDeleted }: Omit<Props, 'children'>) {
+function Items({ deck, onEdit, onDeleted }: Omit<Props, 'children' | 'className'>) {
   const navigate = useNavigate()
   const { data: detail } = useQuery(deckQuery(deck.id))
   const update = useUpdateDeck(deck.id)

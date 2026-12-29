@@ -53,9 +53,10 @@ export function DecksPage() {
   const archived = archive ? 0 : all.length - here.length
   const shown = sortDecks(findDecks(here, filter), sort)
   const isFiltered = Object.values(filter).some(Boolean)
-  const menuFor = (deck: DeckSummary) => (
+  const menuFor = (deck: DeckSummary, className?: string) => (
     <DeckMenu
       deck={deck}
+      className={className}
       onEdit={() => {
         setEdited(deck)
         editActions.open()
@@ -138,8 +139,9 @@ export function DecksPage() {
         {view === 'grid' || here.length < MIN_TO_FILTER ? (
           <ul className={tiles.tiles} aria-label={t.decks}>
             {shown.map((deck) => (
-              <li key={deck.id}>
-                <DeckTile deck={deck} menu={menuFor(deck)} />
+              <li key={deck.id} className={tiles.withMenu}>
+                <DeckTile deck={deck} hasDetails />
+                {menuFor(deck, tiles.menu)}
               </li>
             ))}
           </ul>
