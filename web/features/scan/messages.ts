@@ -52,7 +52,7 @@ export const t = defineMessages({
     problems: {
       insecure: {
         title: 'The camera only works over a secure connection',
-        text: 'Start the app on your computer with “npm run phone” and open the link from the QR code on your phone.',
+        text: 'Start the app on your computer with “make phone” and open the link from the QR code on your phone.',
       },
       denied: {
         title: 'The browser is not allowed to use the camera',
@@ -137,7 +137,7 @@ export const t = defineMessages({
     problems: {
       insecure: {
         title: 'Die Kamera geht nur über eine gesicherte Verbindung',
-        text: 'Starte die App auf dem Rechner mit „npm run phone“ und öffne auf dem Handy den Link aus dem QR-Code.',
+        text: 'Starte die App auf dem Rechner mit „make phone“ und öffne auf dem Handy den Link aus dem QR-Code.',
       },
       denied: {
         title: 'Der Browser darf die Kamera nicht benutzen',

@@ -1,4 +1,4 @@
-const CACHE = 'offline-1'
+const CACHE = 'offline-2'
 const PAGE = '/offline.html'
 const PATIENCE = 8000
 

@@ -16,7 +16,7 @@
     <main>
       <h1 id="title">Your computer cannot be reached</h1>
       <ol id="steps">
-        <li>Start the app there with <code>npm run phone</code>.</li>
+        <li>Start the app there with <code>make phone</code>.</li>
         <li>Check that the phone is on the same Wi-Fi.</li>
       </ol>
       <button id="retry" type="button" onclick="location.reload()">Try again</button>
@@ -29,7 +29,7 @@
         document.documentElement.lang = 'de'
         byId('title').textContent = 'Dein Rechner ist nicht erreichbar'
         byId('steps').innerHTML =
-          '<li>Starte dort die App mit <code>npm run phone</code>.</li><li>Prüfe, dass das Handy im selben WLAN ist.</li>'
+          '<li>Starte dort die App mit <code>make phone</code>.</li><li>Prüfe, dass das Handy im selben WLAN ist.</li>'
         byId('retry').textContent = 'Noch einmal versuchen'
       }
       if (isHosted) {

@@ -308,7 +308,7 @@ test('points to the phone mode when the connection is not secure', async ({ page
   await app.readPictures()
   await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }))
   await page.goto('/scan')
-  await expect(page.getByText('npm run phone')).toBeVisible()
+  await expect(page.getByText('make phone')).toBeVisible()
 })
 
 test.describe('in phone mode', () => {

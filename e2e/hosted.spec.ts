@@ -37,10 +37,10 @@ test('a server on the internet asks for the key and never mentions the computer 
   await expect(page).toHaveURL(/\/cards$/)
   await page.goto('/install')
   await expect(page.getByText('Your cards are on the server.')).toBeVisible()
-  await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|certificate|npm run/i)
+  await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|certificate|make phone/i)
   await page.goto('/offline.html')
   await expect(page.getByRole('heading', { name: 'The server cannot be reached' })).toBeVisible()
-  await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|npm run/i)
+  await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|make phone/i)
 })
 
 test('the link connects a device and leaves no trace of the key', async ({ page, accessKey }) => {

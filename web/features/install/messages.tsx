@@ -46,8 +46,8 @@ export const t = defineMessages<Messages>({
     keyWasGiven: 'If the app asks for a key, enter the one that you were given.',
     onComputer: (
       <>
-        Your cards stay on your computer. The app works while <code>npm run phone</code> is running there and the phone
-        is on the same Wi-Fi.
+        Your cards stay on your computer. The app works while <code>make phone</code> is running there and the phone is
+        on the same Wi-Fi.
       </>
     ),
     keyInTerminal: 'If the app asks for a key, you will find it in the terminal on the computer.',
@@ -103,8 +103,8 @@ export const t = defineMessages<Messages>({
     keyWasGiven: 'Fragt die App nach einem Schlüssel, gib den ein, den du bekommen hast.',
     onComputer: (
       <>
-        Die Karten bleiben auf deinem Rechner. Die App funktioniert, solange dort <code>npm run phone</code> läuft und
-        das Handy im selben WLAN ist.
+        Die Karten bleiben auf deinem Rechner. Die App funktioniert, solange dort <code>make phone</code> läuft und das
+        Handy im selben WLAN ist.
       </>
     ),
     keyInTerminal: 'Fragt die App nach einem Schlüssel, steht er auf dem Rechner im Terminal.',
