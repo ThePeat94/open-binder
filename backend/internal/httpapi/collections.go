@@ -72,10 +72,6 @@ func (s *server) updateCollection(w http.ResponseWriter, r *http.Request) error 
 		Name: body.Name.pointer(), Color: body.Color.pointer(), Note: body.Note.pointer(), Pinned: body.Pinned.pointer(),
 		CoverCardID: emptyForNull(body.CoverCardID),
 	}
-	if sent := body.CoverCardID.value; sent != nil && *sent == "" {
-		// Only null takes the cover away here. An empty ID is an unknown card.
-		patch.CoverCardID = new("unknown")
-	}
 	if err := collections.Update(r.Context(), s.DB, id, patch); err != nil {
 		return err
 	}

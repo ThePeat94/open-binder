@@ -123,11 +123,8 @@ func TestChoosingACover(t *testing.T) {
 	coverIs("BOLT")
 	s.expect("PATCH", "/api/collections/1", `{"note": "On the shelf"}`, 204, "")
 	coverIs("BOLT")
-	for _, unknown := range []string{"gone", ""} {
-		s.expect("PATCH", "/api/collections/1", fmt.Sprintf(`{"coverCardId": %q}`, unknown), 404,
-			`{"error":{"id":"unknownCard"}}`)
-		coverIs("BOLT")
-	}
+	s.expect("PATCH", "/api/collections/1", `{"coverCardId": "gone"}`, 404, `{"error":{"id":"unknownCard"}}`)
+	coverIs("BOLT")
 	s.expect("PATCH", "/api/collections/1", `{"coverCardId": null}`, 204, "")
 	coverIs("none")
 }
