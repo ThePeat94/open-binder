@@ -101,6 +101,9 @@ docker compose up -d --wait
 
 An app that is open during the update has to be loaded again.
 
+**Installed before 29 December 2026?** Run `git switch --detach f590460` first and update as `docs/docker.md` says there.
+Later versions cannot take over the collection from before PostgreSQL. Then `git switch -` and update again.
+
 The two parts can also be updated on their own, for example the interface. If both have changed, `api` goes first:
 
 ```sh

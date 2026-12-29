@@ -41,6 +41,9 @@ The server gets the version that is on your computer. To bring that one up to da
 install`. `make deploy` and `make deploy-api` ask for the password twice, for the backup and for the update, and `make
 deploy-web` once.
 
+**Set up before 29 December 2026?** Run `git switch --detach f590460`, `make install` and `make deploy` first. Later
+versions cannot update an app from before that day. Then go on with `git switch -`, `make install` and `make deploy`.
+
 **Which one?** `make deploy` is always right. If a change is only in `frontend/`, `make deploy-web` is enough. If the
 interface needs something new from the program, the program goes first.
 
