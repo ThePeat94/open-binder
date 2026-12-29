@@ -7,6 +7,7 @@ import type { Collection, Language } from '../../shared/collections.ts'
 import type { ScanCandidate } from '../../shared/scan/api.ts'
 import { useStored } from '../../useStored.ts'
 import { type CopyKind, useAddDefaults } from '../card/useAddDefaults.ts'
+import { decide, type FoundCard, improveGuess } from './decide.ts'
 import { t } from './messages.ts'
 import {
   addScan,
@@ -26,7 +27,7 @@ import {
   toRow,
   totalsOf,
 } from './rows.ts'
-import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
+import type { Question } from './scanner.ts'
 import { updateSession, useSession } from './session.ts'
 import { useLocalNames } from './useLocalNames.ts'
 

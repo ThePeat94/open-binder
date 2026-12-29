@@ -1,13 +1,12 @@
-import type { Finish, Language } from '../../shared/collections.ts'
-import type { ScanCandidate, ScanPrinting, ScanResult } from '../../shared/scan/api.ts'
+import type { ScanCandidate, ScanResult } from '../../shared/scan/api.ts'
 import { contains, type Point, type Quad } from '../../shared/scan/geometry.ts'
 import type { Pixels } from '../../shared/scan/hash.ts'
+import { decide, type FoundCard, isIdentified } from './decide.ts'
 import { newId } from './newId.ts'
+import { bestOf, type Recognition, recognize } from './sightings.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
-import { canBothBeCards, placeOf } from './vision/place.ts'
-import { choosePrinting, guessPrinting, type PrintingChoice } from './vision/printing.ts'
-import { createTracker, type Sighting, type TrackedCard } from './vision/tracker.ts'
-import type { Look, View, Wanted } from './vision/vision.ts'
+import { createTracker, type TrackedCard } from './vision/tracker.ts'
+import type { Look, Wanted } from './vision/vision.ts'
 
 /** What the scanner needs from camera, server and text recognition. */
 export type Senses = {
@@ -18,16 +17,6 @@ export type Senses = {
   cut(corners: Quad, style: LineStyle): Promise<Pixels>
   /** Takes a while on a phone, so the search goes on meanwhile. */
   read(line: Pixels): Promise<string>
-}
-
-export type FoundCard = {
-  printing: ScanPrinting
-  /** Every printing with this picture, the most likely ones first. */
-  printings: ScanPrinting[]
-  /** False when there are several and none of their numbers was read. */
-  isCertain: boolean
-  /** Only when it was read from the card. */
-  language: Language | null
 }
 
 export type Question = { id: number; candidates: ScanCandidate[]; texts: string[] }
@@ -59,11 +48,6 @@ const SHOWN_FOR = 400
 /** So long a card may be hidden until nobody waits for its small print any more. */
 const READABLE_AGAIN = 1000
 
-/** The edges of nearly every card fit better. Otherwise something else may lie there, so its picture has to fit better. */
-const [GOOD_SCORE, CLOSE_DISTANCE] = [0.82, 30]
-
-/** What the server says about one place in the image, the most similar card first. */
-type Recognition = Sighting & { confidence: ScanResult['confidence']; candidates: ScanCandidate[] }
 /** `id` is what the events call the card. */
 type Counted = Recognition & { id?: number }
 type Reading = { id: number; card: TrackedCard<Counted>; attempts: number; isBusy: boolean; texts: string[] }
@@ -217,67 +201,8 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
 
 const names = (candidates: ScanCandidate[], card: string) => candidates.some(({ oracleId }) => oracleId === card)
 
-/** Asks the server about every place, and leaves out those without a similar card or with only a part of one. */
-export async function recognize(found: View[][], match: Senses['match']): Promise<Recognition[]> {
-  const results = await Promise.all(found.map((views) => match(views.map(({ hash }) => hash))))
-  const sightings = results.flatMap(({ confidence, candidates }, place): Recognition[] => {
-    const [best] = candidates
-    const view = best && found[place]?.[best.hash]
-    if (!view) return []
-    const [fits, isClose] = [view.score >= GOOD_SCORE, best.distance <= CLOSE_DISTANCE]
-    const isClear = fits && isClose && confidence === 'sure'
-    return [{ ...view, card: best.oracleId, confidence: fits || isClose ? confidence : 'unsure', isClear, candidates }]
-  })
-  const cards: Recognition[] = []
-  for (const sighting of sightings.sort((a, b) => bestOf(a).distance - bestOf(b).distance)) {
-    const place = placeOf(sighting.corners)
-    if (cards.every((card) => canBothBeCards(place, placeOf(card.corners)))) cards.push(sighting)
-  }
-  return cards
-}
-
-const bestOf = ({ candidates }: Recognition) => candidates[0] as ScanCandidate
-
 function stylesOf(candidates: ScanCandidate[]): LineStyle[] {
   const printings = candidates.flatMap((candidate) => candidate.printings)
   const alike = printings.filter(({ sameLook }) => sameLook)
   return lineStylesOf((alike.length ? alike : printings).map(({ releasedAt }) => releasedAt))
-}
-
-/** Number and set were read, or the same number twice. */
-const isIdentified = ({ printings }: ScanCandidate, texts: string[]): boolean => {
-  const choices = texts.flatMap((text) => choosePrinting(printings, text) ?? [])
-  return choices.some(({ isCertain }) => isCertain) || countOf(choices, choices[0]) > 1
-}
-
-const countOf = (choices: Choice[], choice: Choice | undefined) =>
-  choices.filter(({ printing }) => printing === choice?.printing).length
-
-type Choice = PrintingChoice<ScanPrinting>
-
-/** The printing that the small print names, otherwise the most likely one. */
-export function decide({ printings }: ScanCandidate, texts: string[]): FoundCard {
-  const choices = texts.flatMap((text) => choosePrinting(printings, text) ?? [])
-  const choice =
-    choices.find(({ isCertain }) => isCertain) ??
-    choices.toSorted((a, b) => countOf(choices, b) - countOf(choices, a))[0]
-  const printing = choice?.printing ?? guessPrinting(printings)
-  const likely = [printing, ...(choice?.twins ?? [])]
-  return {
-    printing,
-    printings: [...likely, ...printings.filter((other) => !likely.includes(other))],
-    isCertain: printings.length === 1 || choice !== undefined,
-    language: choice?.language ?? null,
-  }
-}
-
-/** The same card earlier in this session and the wanted finish tell more than the release date. */
-export function improveGuess(found: FoundCard, scannedIds: string[], finish: Finish): FoundCard {
-  if (found.isCertain) return found
-  const earlier = scannedIds.find((id) => found.printings.some((printing) => printing.id === id))
-  const printing =
-    found.printings.find(({ id }) => id === earlier) ??
-    found.printings.find(({ sameLook, finishes }) => sameLook && finishes.includes(finish)) ??
-    found.printing
-  return { ...found, printing, printings: [printing, ...found.printings.filter((other) => other !== printing)] }
 }

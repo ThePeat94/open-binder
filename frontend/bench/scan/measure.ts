@@ -1,7 +1,7 @@
 import { isMainThread } from 'node:worker_threads'
 import sharp from 'sharp'
 import { createWorker, PSM } from 'tesseract.js'
-import { recognize } from '../../src/features/scan/scanner.ts'
+import { recognize } from '../../src/features/scan/sightings.ts'
 import { cutCollectorLine } from '../../src/features/scan/vision/collectorLine.ts'
 import { choosePrinting } from '../../src/features/scan/vision/printing.ts'
 import { createSearch, type Photo } from '../../src/features/scan/vision/search.ts'

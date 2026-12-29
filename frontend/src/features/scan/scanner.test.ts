@@ -2,15 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../shared/scan/api.ts'
 import { type Point, type Quad, rectangle } from '../../shared/scan/geometry.ts'
 import type { Pixels } from '../../shared/scan/hash.ts'
-import {
-  createCardTracker,
-  createScanner,
-  decide,
-  type FoundCard,
-  improveGuess,
-  type Question,
-  recognize,
-} from './scanner.ts'
+import { decide, type FoundCard, improveGuess } from './decide.ts'
+import { createCardTracker, createScanner, type Question } from './scanner.ts'
+import { recognize } from './sightings.ts'
 import type { Look, Wanted } from './vision/vision.ts'
 
 const printing = (id: string, overrides: Partial<ScanPrinting> = {}) =>

@@ -1,8 +1,8 @@
 import { type Finish, LANGUAGES, type Language } from '../../shared/collections.ts'
 import type { ScanPrinting } from '../../shared/scan/api.ts'
 import { type CopyKind, pickFinish } from '../card/useAddDefaults.ts'
+import type { FoundCard } from './decide.ts'
 import { newId } from './newId.ts'
-import type { FoundCard } from './scanner.ts'
 
 /** Only what the list shows, because every row is stored on the device. */
 const SHOWN = [
