@@ -15,14 +15,21 @@ import (
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/access"
+	"github.com/ThePeat94/open-binder/internal/cards"
 	"github.com/ThePeat94/open-binder/internal/config"
+	"github.com/ThePeat94/open-binder/internal/download"
 	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/scan"
 	"github.com/ThePeat94/open-binder/internal/store"
 	"golang.org/x/sync/errgroup"
 )
 
-// shutdownTimeout is short, because browsers keep connections open for later.
-const shutdownTimeout = time.Second
+const (
+	// shutdownTimeout is short, because browsers keep connections open for later.
+	shutdownTimeout   = time.Second
+	pictureRetryDelay = time.Second
+)
 
 // version is set by the build.
 var version = "local"
@@ -70,20 +77,31 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	}
 	defer db.Close()
 
-	dependencies := httpapi.Dependencies{Log: log, DB: db, IsHosted: *isHosted}
-	host := "127.0.0.1"
-	if *isHosted {
-		host = cfg.ListenAddress
-		if dependencies.AccessKey, err = access.LoadKey(cfg.AccessKeyFile()); err != nil {
-			return err
-		}
-	}
-	servers, ctx := errgroup.WithContext(ctx)
-	keepUpToDate, err := addJobs(ctx, cfg, &dependencies)
+	client, err := download.NewClient(cfg.UpstreamURL)
 	if err != nil {
 		return err
 	}
-	servers.Go(keepUpToDate)
+	host, accessKey := "127.0.0.1", ""
+	if *isHosted {
+		host = cfg.ListenAddress
+		if accessKey, err = access.LoadKey(cfg.AccessKeyFile()); err != nil {
+			return err
+		}
+	}
+
+	// This ctx also ends when a server fails, so the jobs have to use it too.
+	servers, ctx := errgroup.WithContext(ctx)
+	importer := cards.NewImporter(ctx, db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
+	artworks := scan.NewArtworks(ctx, db, client, pictureRetryDelay)
+	dependencies := httpapi.Dependencies{
+		Log: log, DB: db, AccessKey: accessKey, IsHosted: *isHosted,
+		Importer: importer, Backfill: prices.NewBackfill(ctx, db, client), Artworks: artworks,
+		LocalNames: cards.NewLocalNames(db, client),
+	}
+	servers.Go(func() error {
+		keepUpToDate(ctx, log, importer, artworks)
+		return nil
+	})
 	servers.Go(func() error {
 		return listen(ctx, log, "address", net.JoinHostPort(host, strconv.Itoa(cfg.Port)), httpapi.New(dependencies))
 	})
