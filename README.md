@@ -48,12 +48,13 @@ shows the real card pictures.
 
 ## Getting started
 
-**With Docker**, at home or on a server with a domain. On a server, the app gets a certificate by itself or works behind
-the reverse proxy that you already have. [All steps](docs/docker.md)
+**With Docker**, at home or on a server with a domain, without cloning or building anything. On a server, the app gets a
+certificate by itself or works behind the reverse proxy that you already have. [All steps](docs/docker.md)
 
 ```sh
+curl -O https://raw.githubusercontent.com/ThePeat94/open-binder/main/compose.yaml
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-docker compose up -d
+docker compose up -d --wait
 docker compose exec api /deck-tracker link    # the link that opens the app: http://localhost:4600
 ```
 

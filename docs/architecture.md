@@ -163,7 +163,9 @@ runs again. The files of the previous interface stay available, because an open 
 server](server.md) has the steps.
 
 **With Docker,** `compose.yaml` starts an image with nginx and the interface, an image with the program, the database
-and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)).
+and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)). GitHub Actions publishes both images
+after all checks on `main` have passed, with the commit as the version. `/api/version` and `/version.json` tell without
+a key which one runs.
 
 The key, typed or in the link, sets a cookie that is valid for a year. The server refuses changes that come from other
 sites. Without a key, the program only answers requests for `localhost` and `127.0.0.1`, not for other names of the
