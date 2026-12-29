@@ -66,10 +66,13 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
 
 ## Add cards without the camera
 
-1. Search for the card under **Cards**. The list next to **Adds to** shows the collection the card goes into. There you
-   also set foil, language and condition. The app remembers your choice.
+1. Search for the card under **Cards**. The button above the results shows the collection that cards go into, or
+   **Stays unsorted** as long as you have not chosen one. There you also set foil, language and condition. The app
+   remembers your choice.
 2. Tap **+** beside the card. **Undo** takes it back.
 3. If it should be a certain printing, open the card and tap **+** beside that printing.
+
+If you open a card on the page of a collection, it is added to that collection.
 
 ## Organize your collections
 
