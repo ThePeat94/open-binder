@@ -32,7 +32,10 @@ func newShelf(t *testing.T) shelf {
 	db, sample := storetest.New(t), cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
 	var names, ids []string
-	for index, name := range []string{"ALPHA", "BOLT", "LIMDUL", "ELF", "RING"} {
+	for index, name := range map[int]string{
+		cardtest.AlphaBolt: "ALPHA", cardtest.Bolt: "BOLT", cardtest.LimDul: "LIMDUL", cardtest.Elf: "ELF",
+		cardtest.Ring: "RING",
+	} {
 		names, ids = append(names, sample[index].ID, name), append(ids, name, sample[index].ID)
 	}
 	handler := httpapi.New(httpapi.Dependencies{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: db})

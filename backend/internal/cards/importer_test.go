@@ -206,7 +206,7 @@ func TestImportWritesOnlyChangedCards(t *testing.T) {
 	sample := cardtest.Sample()
 	load(t, db, newScryfall(yesterday, sample...))
 	exec(t, db, "CREATE TABLE before AS SELECT id, xmin::text AS version FROM cards")
-	sample[0].Prices = cardtest.Prices("eur", "413.00")
+	sample[cardtest.AlphaBolt].Prices = cardtest.Prices("eur", "413.00")
 	load(t, db, newScryfall(today, sample...))
 	expectRows(t, db, "SELECT eur FROM cards JOIN before USING (id) WHERE cards.xmin::text <> version", "413")
 }

@@ -308,7 +308,7 @@ func TestGetCard(t *testing.T) {
 	db := storetest.New(t)
 	cardtest.Insert(t, db, sample...)
 
-	card, err := cards.GetCard(t.Context(), db, sample[5].ID)
+	card, err := cards.GetCard(t.Context(), db, sample[cardtest.Delver].ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,8 +320,8 @@ func TestGetCard(t *testing.T) {
 	})
 
 	change(t, db, `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity)
-		VALUES (0, $1, 'foil', 'en', 'good', 2), (0, $1, 'nonfoil', 'en', 'good', 1)`, sample[0].ID)
-	card, err = cards.GetCard(t.Context(), db, sample[0].ID)
+		VALUES (0, $1, 'foil', 'en', 'good', 2), (0, $1, 'nonfoil', 'en', 'good', 1)`, sample[cardtest.AlphaBolt].ID)
+	card, err = cards.GetCard(t.Context(), db, sample[cardtest.AlphaBolt].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

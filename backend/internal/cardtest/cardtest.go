@@ -81,6 +81,17 @@ func Insert(t testing.TB, db store.DB, added ...cards.ScryfallCard) {
 	}
 }
 
+// The places of the cards in Sample.
+const (
+	AlphaBolt = iota
+	Bolt
+	LimDul
+	Elf
+	Ring
+	Delver
+	Goblin
+)
+
 // Sample answers two printings of Lightning Bolt, some other cards and a token.
 func Sample() []cards.ScryfallCard {
 	bolt := func(card *cards.ScryfallCard) {
@@ -91,17 +102,17 @@ func Sample() []cards.ScryfallCard {
 		card.Artist = new("Christopher Moeller")
 	}
 	return []cards.ScryfallCard{
-		New(func(card *cards.ScryfallCard) {
+		AlphaBolt: New(func(card *cards.ScryfallCard) {
 			bolt(card)
 			card.Set, card.SetName, card.ReleasedAt = "lea", "Limited Edition Alpha", "1993-08-05"
 			card.Prices = Prices("eur", "412.50")
 		}),
-		New(func(card *cards.ScryfallCard) {
+		Bolt: New(func(card *cards.ScryfallCard) {
 			bolt(card)
 			card.Set, card.SetName, card.ReleasedAt = "clu", "Ravnica: Clue Edition", "2024-02-23"
 			card.Rarity, card.Prices = "uncommon", Prices("eur", "0.89", "eur_foil", "1.40")
 		}),
-		New(func(card *cards.ScryfallCard) {
+		LimDul: New(func(card *cards.ScryfallCard) {
 			card.Name, card.ManaCost, card.CMC = "Lim-Dûl the Necromancer", "{5}{B}{B}", new(7.0)
 			card.TypeLine = "Legendary Creature — Human Wizard"
 			card.OracleText = "Whenever a creature an opponent controls dies, you may pay {1}{B}."
@@ -110,7 +121,7 @@ func Sample() []cards.ScryfallCard {
 			card.Set, card.SetName, card.ReleasedAt = "tsp", "Time Spiral", "2006-10-06"
 			card.Prices = Prices("eur_foil", "6.20")
 		}),
-		New(func(card *cards.ScryfallCard) {
+		Elf: New(func(card *cards.ScryfallCard) {
 			card.Name, card.ManaCost, card.CMC = "Bloodbraid Elf", "{2}{R}{G}", new(4.0)
 			card.TypeLine, card.OracleText = "Creature — Elf Berserker", "Haste\nCascade"
 			card.Colors, card.ColorIdentity, card.Rarity = []string{"R", "G"}, []string{"R", "G"}, "uncommon"
@@ -118,13 +129,13 @@ func Sample() []cards.ScryfallCard {
 			card.Set, card.SetName, card.ReleasedAt = "arb", "Alara Reborn", "2009-04-30"
 			card.Prices = Prices("eur", "0.35")
 		}),
-		New(func(card *cards.ScryfallCard) {
+		Ring: New(func(card *cards.ScryfallCard) {
 			card.Name, card.OracleText, card.Rarity = "Sol Ring", "{T}: Add {C}{C}.", "uncommon"
 			card.Set, card.SetName, card.ReleasedAt = "blc", "Bloomburrow Commander", "2024-08-02"
 			card.Legalities = map[string]string{"commander": "legal", "vintage": "restricted", "legacy": "banned"}
 			card.Prices = Prices("eur", "1.10")
 		}),
-		New(func(card *cards.ScryfallCard) {
+		Delver: New(func(card *cards.ScryfallCard) {
 			card.Name, card.Layout = "Delver of Secrets // Insectile Aberration", "transform"
 			card.TypeLine = "Creature — Human Wizard // Creature — Human Insect"
 			card.ManaCost, card.Colors, card.ImageURIs = "", nil, nil
@@ -152,7 +163,7 @@ func Sample() []cards.ScryfallCard {
 				},
 			}
 		}),
-		New(func(card *cards.ScryfallCard) {
+		Goblin: New(func(card *cards.ScryfallCard) {
 			card.Name, card.Layout, card.ManaCost, card.CMC = "Goblin", "token", "", new(0.0)
 			card.TypeLine = "Token Creature — Goblin"
 			card.Colors, card.ColorIdentity = []string{"R"}, []string{"R"}

@@ -105,7 +105,7 @@ func TestConditionForOwnData(t *testing.T) {
 	db := storetest.New(t)
 	sample := cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
-	alpha, dul := sample[0], sample[2]
+	alpha, dul := sample[cardtest.AlphaBolt], sample[cardtest.LimDul]
 	change(t, db, "INSERT INTO collections (id, name) VALUES (1, 'Trade 100%')")
 	change(t, db, `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity)
 		VALUES (1, $1, 'nonfoil', 'en', 'good', 3), (0, $2, 'foil', 'en', 'good', 1)`, alpha.ID, dul.ID)

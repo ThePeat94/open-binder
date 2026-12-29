@@ -30,8 +30,9 @@ func newApp(t *testing.T) app {
 	db, sample := storetest.New(t), cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
 	return app{
-		T: t, db: db, alphaBolt: sample[0].ID, bolt: sample[1].ID, limDul: sample[2].ID, elf: sample[3].ID,
-		solRing: sample[4].ID, delver: sample[5].ID,
+		T: t, db: db,
+		alphaBolt: sample[cardtest.AlphaBolt].ID, bolt: sample[cardtest.Bolt].ID, limDul: sample[cardtest.LimDul].ID,
+		elf: sample[cardtest.Elf].ID, solRing: sample[cardtest.Ring].ID, delver: sample[cardtest.Delver].ID,
 	}
 }
 

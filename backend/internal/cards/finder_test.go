@@ -17,7 +17,7 @@ func TestFinder(t *testing.T) {
 		card.Set, card.SetName, card.CollectorNumber = "iko", "Ikoria", "275"
 	})
 	cardtest.Insert(t, db, append(sample, godzilla)...)
-	alpha, clue, delver := sample[0], sample[1], sample[5]
+	alpha, clue, delver := sample[cardtest.AlphaBolt], sample[cardtest.Bolt], sample[cardtest.Delver]
 
 	for _, test := range []struct {
 		name    string
@@ -82,7 +82,7 @@ func TestFinderPrefersPrintingsInUse(t *testing.T) {
 	db := storetest.New(t)
 	sample := cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
-	alpha, clue := sample[0].ID, sample[1].ID
+	alpha, clue := sample[cardtest.AlphaBolt].ID, sample[cardtest.Bolt].ID
 	find := func(deck *cards.ForDeck) string {
 		t.Helper()
 		found, err := cards.NewFinder(db, deck).Find(t.Context(), cards.Wanted{Name: "Lightning Bolt"})

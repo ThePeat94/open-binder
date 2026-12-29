@@ -26,8 +26,9 @@ func newBox(t *testing.T) *box {
 	sample := cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
 	return &box{
-		t: t, db: db, alphaBolt: sample[0].ID, bolt: sample[1].ID, limDul: sample[2].ID, elf: sample[3].ID,
-		ring: sample[4].ID, delver: sample[5].ID,
+		t: t, db: db,
+		alphaBolt: sample[cardtest.AlphaBolt].ID, bolt: sample[cardtest.Bolt].ID, limDul: sample[cardtest.LimDul].ID,
+		elf: sample[cardtest.Elf].ID, ring: sample[cardtest.Ring].ID, delver: sample[cardtest.Delver].ID,
 	}
 }
 

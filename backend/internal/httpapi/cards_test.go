@@ -91,7 +91,7 @@ func TestSearchRoute(t *testing.T) {
 
 func TestCardRoutes(t *testing.T) {
 	app := newCardApp(t)
-	bolt := "/api/cards/" + app.sample[0].ID
+	bolt := "/api/cards/" + app.sample[cardtest.AlphaBolt].ID
 	app.expect(t, "GET", bolt, http.StatusOK, `"setCode":"lea"`)
 	app.expect(t, "GET", bolt, http.StatusOK, `"tags":[],"entries":[],"decks":[]`)
 	app.expect(t, "GET", "/api/cards/nope", http.StatusNotFound, `{"error":{"id":"unknownCard"}}`)
@@ -106,7 +106,7 @@ func TestCardRoutes(t *testing.T) {
 
 func TestCardPageShowsWhatThePersonHas(t *testing.T) {
 	app := newCardApp(t)
-	alpha, other := app.sample[0].ID, app.sample[1].ID
+	alpha, other := app.sample[cardtest.AlphaBolt].ID, app.sample[cardtest.Bolt].ID
 	for address, body := range map[string]string{
 		"/api/entries":     `{"cardId":"` + other + `","quantity":3}`,
 		"/api/tags/change": `{"changes":[{"tag":"Burn","isSet":true,"cardIds":["` + other + `"]}]}`,

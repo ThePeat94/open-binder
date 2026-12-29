@@ -28,7 +28,7 @@ func newDeckClient(t *testing.T, more ...cards.ScryfallCard) deckClient {
 	db, sample := storetest.New(t), cardtest.Sample()
 	cardtest.Insert(t, db, append(sample, more...)...)
 	handler := httpapi.New(httpapi.Dependencies{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: db})
-	return deckClient{t, handler, sample[1].ID}
+	return deckClient{t, handler, sample[cardtest.Bolt].ID}
 }
 
 func (c deckClient) send(method, address, body string) *httptest.ResponseRecorder {
