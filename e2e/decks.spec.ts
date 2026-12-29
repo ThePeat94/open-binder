@@ -169,6 +169,22 @@ test('gives a deck labels, a note and a cover', async ({ page, db }) => {
   await expect(dialog).toBeHidden()
   const { labels, note, cover } = getDeck(db, id)
   expect([labels, note, cover?.name]).toEqual([['Tournament', 'Red'], 'Needs an answer to lifegain.', 'Bloodbraid Elf'])
+
+  importDeckText(db, id, { text: '4 Lightning Bolt', replace: true })
+  await page.reload()
+  await menu(page, 'Edit')
+  await expect(dialog.getByRole('radio', { name: 'Bloodbraid Elf' })).toBeChecked()
+})
+
+test('going back closes the dialog of a deck instead of keeping it for the next one', async ({ page, db }) => {
+  await page.goto(`/decks/${addDeck(db, 'Burn', '4 Lightning Bolt')}`)
+  await menu(page, 'Duplicate')
+  await expect(page.getByRole('heading', { name: 'Burn (copy)' })).toBeVisible()
+  await menu(page, 'Edit')
+  await expect(page.getByRole('dialog', { name: 'Edit deck' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Burn', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Edit deck' })).toBeHidden()
 })
 
 test('compares a deck with the collection only when asked', async ({ page, db }) => {

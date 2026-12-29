@@ -70,6 +70,8 @@ const collectionsRoute = createRoute({
 const collectionRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections/$collectionId',
+  // An open dialog or a selection must not stay for the next collection.
+  remountDeps: ({ params }) => params,
   validateSearch: z.object({
     q,
     sort: withDefault(z.enum(ENTRY_SORTS), 'added'),
@@ -104,6 +106,7 @@ const decksRoute = createRoute({
 const deckRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/decks/$deckId',
+  remountDeps: ({ params }) => params,
   validateSearch: z.object({
     tab: withDefault(z.enum(['deck', 'search', 'stats']), 'deck'),
     q,

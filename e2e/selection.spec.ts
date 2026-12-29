@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Locator, Page } from '@playwright/test'
-import { addEntry, createCollection } from '../server/collections.ts'
+import { addEntry, createCollection, updateCollection } from '../server/collections.ts'
 import { changeDeck, createDeck } from '../server/decks.ts'
 import { changeTags, listTags } from '../server/tags.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
@@ -155,6 +155,20 @@ test('selects by holding with the mouse, and Escape leaves the open card alone',
   await expect(panel(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
+})
+
+test('ends the selection when another collection opens', async ({ page, db, isMobile }) => {
+  test.skip(isMobile, 'phones have no sidebar')
+  add(db, 'Lightning Bolt')
+  updateCollection(db, createCollection(db, 'Binder').id, { pinned: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/collections/0')
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await mark(page, /Lightning Bolt/).click()
+  await isSelected(page, '1 card')
+  await page.getByRole('navigation', { name: 'Pinned' }).getByRole('link', { name: 'Binder' }).click()
+  await expect(page.getByRole('heading', { name: 'Binder' })).toBeVisible()
+  await expect(bar(page)).toBeHidden()
 })
 
 test('selects rows of the table with the keyboard', async ({ page, db, isMobile }) => {
