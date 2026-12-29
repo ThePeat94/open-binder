@@ -8,7 +8,6 @@ export const t = defineMessages({
     light: 'Light',
     lightFailed: 'The light cannot be switched.',
     chooseKind: 'Choose language and condition',
-    finish: 'Finish',
     tips: 'Tips for scanning',
     hint: 'Put a card anywhere in front of the camera.',
 
@@ -25,6 +24,13 @@ export const t = defineMessages({
     addTo: (collection: string) => `Add to “${collection}”`,
     addToOther: 'Choose another collection',
     undo: 'Undo',
+
+    cardsBefore: 'Cards before that',
+    languageOf: (card: string) => `Language of ${card}`,
+    otherLanguage: (card: string) => `Other language for ${card}`,
+    finishOf: (card: string) => `Finish of ${card}`,
+    change: (kind: string, card: string) => `${kind}: change ${card}`,
+    howManyToChange: 'How many should change?',
 
     whichCard: 'Which card is this?',
     unsure: 'Unsure about a card',
@@ -85,7 +91,6 @@ export const t = defineMessages({
     light: 'Licht',
     lightFailed: 'Das Licht lässt sich nicht schalten.',
     chooseKind: 'Sprache und Zustand wählen',
-    finish: 'Ausführung',
     tips: 'Tipps zum Scannen',
     hint: 'Leg eine Karte irgendwo vor die Kamera.',
 
@@ -102,6 +107,13 @@ export const t = defineMessages({
     addTo: (collection) => `Zu „${collection}“ hinzufügen`,
     addToOther: 'Andere Kollektion wählen',
     undo: 'Rückgängig',
+
+    cardsBefore: 'Karten davor',
+    languageOf: (card) => `Sprache von ${card}`,
+    otherLanguage: (card) => `Andere Sprache für ${card}`,
+    finishOf: (card) => `Ausführung von ${card}`,
+    change: (kind, card) => `${kind}: ${card} ändern`,
+    howManyToChange: 'Wie viele ändern?',
 
     whichCard: 'Welche Karte ist das?',
     unsure: 'Unsicher erkannt',

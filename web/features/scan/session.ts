@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { type Finish, LANGUAGES, type Language } from '../../../shared/collections.ts'
 import type { ScanPrinting } from '../../../shared/scan/api.ts'
 import { type CopyKind, pickFinish } from '../card/useAddDefaults.ts'
 import type { FoundCard, Question } from './scanner.ts'
@@ -17,6 +18,9 @@ export type ScannedCard = Pick<
   | 'prices'
 >
 
+/** What the person can set for every card. */
+export type OwnKind = Pick<CopyKind, 'finish' | 'language'>
+
 /** Equal copies of one card. */
 export type SessionRow = CopyKind & {
   id: number
@@ -27,6 +31,8 @@ export type SessionRow = CopyKind & {
   isCertain: boolean
   /** Its small print is being read, so the printing can still change. Such a row stands alone. */
   isReading: boolean
+  /** What the person has set in the meantime. It counts more than what the small print says. */
+  chosen?: Partial<OwnKind>
   quantity: number
 }
 
@@ -55,6 +61,10 @@ const isEqual = (a: SessionRow, b: SessionRow) =>
 
 /** Which printing it is, and so its price, shows in a moment. */
 export const isPrintingOpen = ({ isReading, isCertain }: SessionRow) => isReading && !isCertain
+
+/** Until the number is read, any of the printings is possible. */
+export const finishesOf = (row: SessionRow): Finish[] =>
+  isPrintingOpen(row) ? row.printings.flatMap(({ finishes }) => finishes) : row.card.finishes
 
 export const priceOf = ({ card, finish }: SessionRow): number | null => card.prices[finish]
 
@@ -113,7 +123,6 @@ export function withReadRow(rows: SessionRow[], read: SessionRow): SessionRow[] 
   const equal = rows.find((other) => isEqual(other, read))
   const together = {
     ...read,
-    id: equal?.id ?? row.id,
     isCertain: read.isCertain && (equal?.isCertain ?? true),
     quantity: row.quantity + (equal?.quantity ?? 0),
   }
@@ -125,7 +134,7 @@ export function withReadRow(rows: SessionRow[], read: SessionRow): SessionRow[] 
 
 /** Nobody waits for their small print any more. */
 export const settled = (rows: SessionRow[]): SessionRow[] =>
-  rows.reduce((all, row) => withReadRow(all, { ...row, isReading: false }), rows)
+  rows.reduce((all, row) => withReadRow(all, { ...row, isReading: false, chosen: undefined }), rows)
 
 export const withQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
   rows.map((row) => (row.id === id ? { ...row, quantity } : row)).filter((row) => row.quantity > 0)
@@ -147,25 +156,62 @@ export function withRows(rows: SessionRow[], returned: SessionRow[]): SessionRow
 
 /** `count` copies of the row are the printing that the person chose, the others stay as they are. */
 export function withPrinting(rows: SessionRow[], id: number, card: ScannedCard, count: number): SessionRow[] {
-  const row = rows.find((other) => other.id === id)
-  if (!row) return rows
-  const chosen = {
-    ...row,
+  return withChange(rows, id, count, ({ finish }) => ({
     card,
-    finish: pickFinish(card.finishes, row.finish),
+    finish: pickFinish(card.finishes, finish),
     isCertain: true,
     isReading: false,
-    quantity: count,
+    chosen: undefined,
+  }))
+}
+
+/** The same for language and finish. A finish in which the card does not exist changes nothing. */
+export function withKind(rows: SessionRow[], id: number, wanted: Partial<OwnKind>, count: number): SessionRow[] {
+  return withChange(rows, id, count, (row) => {
+    const { finish = row.finish, language = row.language } = wanted
+    const kind = { finish: finishesOf(row).includes(finish) ? finish : row.finish, language }
+    return { ...kind, ...(row.isReading && { chosen: { ...row.chosen, ...wanted } }) }
+  })
+}
+
+/** Changed copies keep the number of the row. While the small print is read, all copies are changed together. */
+function withChange(
+  rows: SessionRow[],
+  id: number,
+  count: number,
+  changeOf: (row: SessionRow) => Partial<SessionRow>,
+): SessionRow[] {
+  const row = rows.find((other) => other.id === id)
+  if (!row) return rows
+  const change = changeOf(row)
+  const changed = { ...row, ...change }
+  if (isEqual(changed, row)) return rows.map((other) => (other === row ? changed : other))
+  const equal = rows.find((other) => isEqual(other, changed))
+  const left = row.isReading ? 0 : Math.max(0, row.quantity - count)
+  const together = {
+    ...changed,
+    isCertain: change.isCertain ?? (row.isCertain && (equal?.isCertain ?? true)),
+    quantity: row.quantity - left + (equal?.quantity ?? 0),
   }
-  if (isEqual(chosen, row))
-    return rows.map((other) => (other === row ? { ...row, isCertain: true, isReading: false } : other))
-  const equal = rows.find((other) => isEqual(other, chosen))
-  const left = row.quantity - count
-  const changed = { ...chosen, id: equal?.id ?? newId(), quantity: count + (equal?.quantity ?? 0) }
   return rows.flatMap((other) => {
     if (other === equal) return []
-    return other === row ? [changed, ...(left > 0 ? [{ ...row, quantity: left }] : [])] : [other]
+    return other === row ? [together, ...(left > 0 ? [{ ...row, id: newId(), quantity: left }] : [])] : [other]
   })
+}
+
+/** Somebody who taps so soon after the last card has shown up, in milliseconds, still means the card before. */
+const ALREADY_TAPPING = 300
+
+/** Every new card moves the others up by one place. */
+export function rowMeant(rows: SessionRow[], tapped: SessionRow, sinceLastCard: number): SessionRow {
+  if (sinceLastCard > ALREADY_TAPPING) return tapped
+  return rows[rows.findIndex(({ id }) => id === tapped.id) + 1] ?? tapped
+}
+
+/** The languages that are only one tap away: the one of this card, the `usual` ones, and those of the other cards. */
+export function quickLanguages(rows: SessionRow[], row: SessionRow, usual: Language[], count: number): Language[] {
+  const likely = [...new Set([row.language, ...usual, ...rows.map(({ language }) => language)])].slice(0, count)
+  return LANGUAGES.filter((candidate) => likely.includes(candidate))
 }
 
 export function totalsOf(rows: SessionRow[]): { cards: number; value: number } {

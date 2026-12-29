@@ -1,21 +1,26 @@
 import { Tooltip, UnstyledButton } from '@mantine/core'
 import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
+import type { Language } from '../../../shared/collections.ts'
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
-import { describeCopyShort, formatPrice } from '../../format.ts'
+import { formatPrice } from '../../format.ts'
+import { KindSwitch } from './KindSwitch.tsx'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
-import { isPrintingOpen, priceOf, type ScannedCard, type SessionRow } from './session.ts'
+import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow } from './session.ts'
 
 type Props = {
   row: SessionRow | undefined
+  languagesFor: (row: SessionRow) => Language[]
   onUndo: (row: SessionRow) => void
   onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
+  onChangeKind: (row: SessionRow, change: Partial<OwnKind>) => void
+  meant: (row: SessionRow) => SessionRow
 }
 
-export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
+export function LatestCard({ row, languagesFor, onUndo, onChoosePrinting, onChangeKind, meant }: Props) {
   const [toggled, setToggled] = useState<SessionRow | null>(null)
   if (!row) return <div role="status" />
   const isUnread = isPrintingOpen(row)
@@ -24,21 +29,21 @@ export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
   return (
     <>
       <div className={classes.latest}>
-        <span className={classes.thumb}>
+        <span key={row.id} className={classes.thumb}>
           <CardThumb src={row.card.thumb} />
         </span>
         <div role="status" className={classes.text}>
-          <span className={classes.title}>
-            <span className={classes.name}>
-              {row.quantity > 1 && <span className="numbers">{row.quantity}× </span>}
-              <CardName card={row.card} />
-            </span>
-            {!isUnread && <span className="numbers">{formatPrice(priceOf(row))}</span>}
+          <span className={classes.name}>
+            {row.quantity > 1 && <span className="numbers">{row.quantity}× </span>}
+            <CardName card={row.card} />
           </span>
           <span className={classes.details}>
-            {isUnread
-              ? t.readingNumber
-              : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${describeCopyShort(row)}`}
+            <span className={classes.printing}>
+              {isUnread
+                ? t.readingNumber
+                : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${row.card.setName}`}
+            </span>
+            {!isUnread && <span className={`${classes.price} numbers`}>{formatPrice(priceOf(row))}</span>}
           </span>
         </div>
         {hasChoice && (
@@ -54,12 +59,15 @@ export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
           </Tooltip>
         )}
         <Tooltip label={t.undo}>
-          <UnstyledButton className={classes.action} aria-label={t.undo} onClick={() => onUndo(row)}>
+          <UnstyledButton className={classes.action} aria-label={t.undo} onClick={() => onUndo(meant(row))}>
             <IconArrowBackUp size={22} />
           </UnstyledButton>
         </Tooltip>
       </div>
       {isExpanded && <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, 1)} />}
+      <div className={classes.kind}>
+        <KindSwitch row={row} languages={languagesFor(row)} onChange={onChangeKind} meant={meant} />
+      </div>
     </>
   )
 }

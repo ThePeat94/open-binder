@@ -44,7 +44,10 @@ for letters. Everything runs in the browser and on your own server, and photos n
   background, with up to six attempts while the card can be seen, so the next card does not have to wait.
 - The number decides the printing. If it is not readable, the app takes the printing that the same card already had in
   this list, otherwise the newest regular printing in the chosen finish. The list then shows “Printing?” beside the card.
-- The scanner does not recognize foils. You switch to foil yourself.
+- The scanner does not recognize foils. Every card starts as a normal one, and its bar has a switch for language and
+  foil. There is no switch for all cards, because it is wrong for every other card in a mixed pile and easily forgotten.
+- The bars of the last three cards stay on the screen, and a new card moves the others up. A tap within 0.3 seconds after
+  that still counts for the card that was there before, because nobody reacts faster.
 - There is no frame to hold the card in. Instead, every card that was found gets an outline.
 - The camera image fills the screen and has no zoom. It could only enlarge the image and not move the lens, so it did not
   make the small print any clearer. For reading the small print, a card is scaled down to about 800 pixels at most.

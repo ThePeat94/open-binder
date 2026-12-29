@@ -8,6 +8,21 @@
   flex: none;
   width: 40px;
   margin-right: 10px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: arrive 220ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.8);
+  }
+}
+
+.kind {
+  margin: 4px 2px 2px -4px;
 }
 
 .text {
@@ -16,30 +31,37 @@
   margin-right: 6px;
 }
 
-.title {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 17px;
-}
-
 .name {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  font-weight: 700;
+  font-size: 17px;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .details {
-  display: block;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.printing {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--muted);
-  font-size: 13.5px;
+}
+
+.price {
+  flex: none;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
 }
 
 .action {

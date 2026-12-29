@@ -1,17 +1,17 @@
 import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
-import { IconFolderPlus, IconX } from '@tabler/icons-react'
+import { IconChevronDown, IconFolderPlus, IconX } from '@tabler/icons-react'
 import { useState } from 'react'
-import type { Collection } from '../../../shared/collections.ts'
+import type { Collection, Language } from '../../../shared/collections.ts'
 import { CardName } from '../../components/CardName.tsx'
 import { CardThumb } from '../../components/CardThumb.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { describeCopyShort, formatCards, formatPrice, fullName } from '../../format.ts'
+import { CONDITION_CODE, FINISH_SHORT, formatCards, formatPrice, fullName } from '../../format.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { useAddTarget } from '../collections/useAddTarget.ts'
+import { EditRow } from './EditRow.tsx'
 import { t } from './messages.ts'
-import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
-import { isPrintingOpen, priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
+import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
 
 type Props = {
   rows: SessionRow[]
@@ -19,6 +19,8 @@ type Props = {
   onOpen: (cardId: string) => void
   onChange: (row: SessionRow, quantity: number) => void
   onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
+  languagesFor: (row: SessionRow) => Language[]
+  onChangeKind: (row: SessionRow, change: Partial<OwnKind>, quantity: number) => void
   onAddTo: (collection: Collection) => void
   isAdding: boolean
   onDiscard: () => void
@@ -27,10 +29,12 @@ type Props = {
 }
 
 export function SessionList(props: Props) {
-  const { rows, selectedId, onOpen, onChange, onChoosePrinting, onAddTo, isAdding, onDiscard, onClose } = props
+  const { rows, selectedId, onOpen, onChange, onChoosePrinting, languagesFor, onChangeKind } = props
+  const { onAddTo, isAdding, onDiscard, onClose } = props
   const { cards, value } = totalsOf(rows)
   const target = useAddTarget()
   const [openRow, setOpenRow] = useState<number | null>(null)
+  const toggle = ({ id }: SessionRow) => setOpenRow(openRow === id ? null : id)
   return (
     <section className={classes.session} aria-label={t.scannedCards}>
       <div className={classes.head}>
@@ -88,7 +92,7 @@ export function SessionList(props: Props) {
               <span className={classes.details}>
                 {isPrintingOpen(row)
                   ? t.readingNumber
-                  : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${describeCopyShort(row)}`}
+                  : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${CONDITION_CODE[row.condition]}`}
               </span>
             </UnstyledButton>
             <span className={classes.copies}>
@@ -97,6 +101,15 @@ export function SessionList(props: Props) {
                 label={fullName(row.card)}
                 onChange={(quantity) => onChange(row, quantity)}
               />
+              <UnstyledButton
+                className={classes.edit}
+                aria-expanded={openRow === row.id}
+                aria-label={t.change(kindOf(row), fullName(row.card))}
+                onClick={() => toggle(row)}
+              >
+                {kindOf(row)}
+                <IconChevronDown size={16} />
+              </UnstyledButton>
             </span>
             {row.isCertain || row.isReading ? (
               <span className={`${classes.price} numbers`}>{isPrintingOpen(row) ? '' : formatPrice(priceOf(row))}</span>
@@ -105,15 +118,23 @@ export function SessionList(props: Props) {
                 className={classes.price}
                 aria-expanded={openRow === row.id}
                 aria-label={t.checkPrinting(fullName(row.card))}
-                onClick={() => setOpenRow(openRow === row.id ? null : row.id)}
+                onClick={() => toggle(row)}
               >
                 <span className="numbers">{formatPrice(priceOf(row))}</span>
                 <span className={classes.guess}>{t.isItThisPrinting}</span>
               </UnstyledButton>
             )}
-            {!row.isCertain && openRow === row.id && (
-              <div className={classes.printings}>
-                <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, row.quantity)} />
+            {openRow === row.id && (
+              <div className={classes.editor}>
+                <EditRow
+                  row={row}
+                  languages={languagesFor(row)}
+                  onChangeKind={(change, quantity) => onChangeKind(row, change, quantity)}
+                  onChoosePrinting={(printing, quantity) => {
+                    onChoosePrinting(row, printing, quantity)
+                    setOpenRow(null)
+                  }}
+                />
               </div>
             )}
           </li>
@@ -122,3 +143,5 @@ export function SessionList(props: Props) {
     </section>
   )
 }
+
+const kindOf = ({ finish, language }: SessionRow) => `${FINISH_SHORT[finish]} ${language.toUpperCase()}`

@@ -9,7 +9,7 @@ import { useIsWide } from '../../useIsWide.ts'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import { ScanTipsModal } from '../help/HelpModal.tsx'
 import classes from './CameraScreen.module.css'
-import { FinishSwitch } from './FinishSwitch.tsx'
+import { CardsBefore } from './CardsBefore.tsx'
 import { LatestCard } from './LatestCard.tsx'
 import { t } from './messages.ts'
 import { QuestionBox } from './QuestionBox.tsx'
@@ -34,6 +34,7 @@ type Props = {
 }
 
 const HINT_VISIBLE_FOR = 4000
+const SMALL_BARS = 2
 
 /** The camera fills the screen, everything else floats above it. */
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
@@ -49,7 +50,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
     onQuestion: results.onQuestion,
   })
 
-  const { rows, questions, kind } = results
+  const { rows, questions } = results
   const [question] = questions
   const isEmpty = !question && !rows.length
   const isBeginning = useIsBeginning(camera.state === 'running')
@@ -66,6 +67,8 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
       onOpen={cardPanel.open}
       onChange={results.changeQuantity}
       onChoosePrinting={results.choosePrinting}
+      languagesFor={results.languagesFor}
+      onChangeKind={results.changeCopies}
       onAddTo={addTo}
       isAdding={results.isAdding}
       onDiscard={results.discard}
@@ -88,7 +91,12 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
         <div className={classes.bottom}>
           {notice && <p className={classes.notice}>{notice}</p>}
-          <FinishSwitch className={classes.finish} value={kind.finish} onChange={results.changeKind} />
+          <CardsBefore
+            rows={question ? rows.slice(0, SMALL_BARS) : rows.slice(1, 1 + SMALL_BARS)}
+            languagesFor={results.languagesFor}
+            onChangeKind={(row, change) => results.changeCopies(row, change)}
+            meant={results.meant}
+          />
           <div
             className={classes.result}
             data-question={question !== undefined || undefined}
@@ -103,7 +111,14 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
                 onDismiss={() => results.close(question)}
               />
             ) : (
-              <LatestCard row={rows[0]} onUndo={results.undo} onChoosePrinting={results.choosePrinting} />
+              <LatestCard
+                row={rows[0]}
+                languagesFor={results.languagesFor}
+                onUndo={results.undo}
+                onChoosePrinting={results.choosePrinting}
+                onChangeKind={(row, change) => results.changeCopies(row, change)}
+                meant={results.meant}
+              />
             )}
           </div>
         </div>

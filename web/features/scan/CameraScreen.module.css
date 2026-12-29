@@ -3,7 +3,7 @@
   --edge: 10px;
 
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   height: 100dvh;
   background: var(--mantine-color-dark-9);
   color: var(--ink);
@@ -64,23 +64,6 @@
   background: var(--glass);
   font-size: 14px;
   text-align: center;
-}
-
-.finish {
-  background: var(--glass);
-
-  label {
-    padding: 9px 16px;
-    color: var(--mantine-color-dark-1);
-
-    &[data-active] {
-      color: var(--mantine-color-dark-9);
-    }
-  }
-
-  > span {
-    background: var(--mantine-color-teal-4);
-  }
 }
 
 .result {

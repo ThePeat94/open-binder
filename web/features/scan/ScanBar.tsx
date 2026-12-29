@@ -1,7 +1,6 @@
 import { Button, Popover, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconBulb, IconBulbFilled, IconCards, IconSettings } from '@tabler/icons-react'
-import { FINISHES } from '../../../shared/collections.ts'
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
 import { t } from './messages.ts'
@@ -51,7 +50,7 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
           </UnstyledButton>
         </Popover.Target>
         <Popover.Dropdown>
-          <EntryFields values={kind} finishes={[...FINISHES]} onChange={changeKind} />
+          <EntryFields values={kind} finishes={[]} onChange={changeKind} />
           <Button fullWidth mt="md" h={40} variant="default" onClick={toggle('tips')}>
             {t.tips}
           </Button>

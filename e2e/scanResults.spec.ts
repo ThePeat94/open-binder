@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { buildApp } from '../server/app.ts'
 import { createCollection } from '../server/collections.ts'
 import { createImporter } from '../server/import.ts'
@@ -15,20 +15,24 @@ import { expect, goTo } from './fixtures.ts'
 const [CARD, OTHER] = [5, 8]
 /** So long a card has to be gone before it counts as the next copy, with some extra time for a busy computer. */
 const AWAY = 2000
+/** So soon after a new card, a tap still counts for the card before. */
+const TAP_FOR_THE_CARD_BEFORE = 400
 
 const latest = (page: Page) => page.getByRole('status')
 const list = (page: Page) => page.getByRole('region', { name: 'Scanned cards' })
+const finishOf = (place: Page | Locator, card: string) => place.getByRole('radiogroup', { name: `Finish of ${card}` })
+const languageOf = (page: Page, card: string) => page.getByRole('radiogroup', { name: `Language of ${card}` })
 const openList = (page: Page, cards: string) => page.getByRole('button', { name: `${cards} scanned` }).click()
 
 test('scans a card as foil, keeps it after a reload and takes it back', async ({ page, db, show }) => {
   insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER)])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
-  await page.getByRole('radiogroup', { name: 'Finish' }).getByText('Foil').click()
   await show(CARD)
-  await expect(latest(page)).toContainText('Halosul Halnor')
+  await expect(latest(page)).toContainText('1XK #197')
+  await expect(latest(page)).toContainText('€1.50')
+  await finishOf(page, 'Halosul Halnor').getByText('Foil').click()
   await expect(latest(page)).toContainText('€4.00')
-  await expect(latest(page)).toContainText('1XK #197, Foil EN NM')
   await page.reload()
   await expect(latest(page)).toContainText('Halosul Halnor')
 
@@ -45,6 +49,45 @@ test('scans a card as foil, keeps it after a reload and takes it back', async ({
   await expect(page.getByRole('button', { name: '1 card scanned' })).toBeVisible()
   await latest(page).locator('..').getByRole('button', { name: 'Undo' }).click()
   await expect(latest(page)).toBeEmpty()
+})
+
+test('sets language and foil for every card of a mixed pile', async ({ page, db, show }) => {
+  insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER, { finishes: ['nonfoil'] })])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/scan')
+  const [first, second] = ['Halosul Halnor', 'Torven Yorzen']
+  await show(CARD)
+  await expect(latest(page)).toContainText(first)
+  await finishOf(page, first).getByText('Foil').click()
+  await page.getByRole('button', { name: `Other language for ${first}` }).click()
+  await show(OTHER)
+  await expect(latest(page)).toContainText(second)
+  await page.getByRole('menuitem', { name: 'German' }).click()
+  await expect(languageOf(page, first).getByRole('radio', { name: 'DE' })).toBeChecked()
+  await expect(languageOf(page, second).getByRole('radio', { name: 'EN' })).toBeChecked()
+  await expect(finishOf(page, second).getByRole('radio', { name: 'Normal' })).toBeChecked()
+  await expect(finishOf(page, second).getByRole('radio', { name: 'Foil' })).toBeDisabled()
+
+  const before = page.getByRole('list', { name: 'Cards before that' })
+  await expect(before).toContainText(first)
+  await expect(finishOf(page, first).getByRole('radio', { name: 'Foil' })).toBeChecked()
+  await page.waitForTimeout(TAP_FOR_THE_CARD_BEFORE)
+  await languageOf(page, second).getByText('DE').click()
+  await expect(languageOf(page, second).getByRole('radio', { name: 'DE' })).toBeChecked()
+
+  await openList(page, '2 cards')
+  await expect(list(page).getByRole('button', { name: `Normal DE: change ${second}` })).toBeVisible()
+  await list(page)
+    .getByRole('button', { name: `${first}: one more` })
+    .click()
+  await list(page)
+    .getByRole('button', { name: `Foil DE: change ${first}` })
+    .click()
+  await list(page).getByRole('button', { name: 'Cards: one less' }).click()
+  await finishOf(list(page), first).getByText('Normal').click()
+  await expect(list(page).getByRole('button', { name: `Normal DE: change ${first}` })).toBeVisible()
+  await expect(list(page).getByRole('button', { name: `Foil DE: change ${first}` })).toBeVisible()
+  await expect(list(page).getByRole('heading', { name: '3 cards, €7.00' })).toBeVisible()
 })
 
 test('shows the picture and the name that is printed on the card', async ({ page, db, show }) => {

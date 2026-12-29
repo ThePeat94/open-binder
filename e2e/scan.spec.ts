@@ -92,7 +92,6 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect.poll(isWithoutBars).toBe(isMobile)
   await expect(page.getByRole('button', { name: 'Light', exact: true })).toBeHidden()
 
-  await page.getByRole('radiogroup', { name: 'Finish' }).getByText('Foil').click()
   await page.getByRole('button', { name: 'Choose language and condition' }).click()
   const settings = page.getByRole('combobox', { name: 'Language' })
   await expect(settings).toBeVisible()

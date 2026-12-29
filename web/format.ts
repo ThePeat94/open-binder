@@ -98,6 +98,8 @@ export const CARD_TYPE_LABEL: Record<CardType, string> = defineMessages({
 
 export const FINISH_LABEL: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched Foil' }
 
+export const FINISH_SHORT: Record<Finish, string> = { nonfoil: 'Normal', foil: 'Foil', etched: 'Etched' }
+
 export const CONDITION_LABEL: Record<Condition, string> = {
   mint: 'Mint',
   near_mint: 'Near Mint',
@@ -140,7 +142,8 @@ export const LANGUAGE_LABEL: Record<Language, string> = defineMessages({
 export const describeCopy = (copy: { finish: Finish; language: Language; condition: Condition }) =>
   [FINISH_LABEL[copy.finish], LANGUAGE_LABEL[copy.language], CONDITION_LABEL[copy.condition]].join(', ')
 
-const CONDITION_CODE: Record<Condition, string> = {
+/** The abbreviations that collectors know from Cardmarket. */
+export const CONDITION_CODE: Record<Condition, string> = {
   mint: 'MT',
   near_mint: 'NM',
   excellent: 'EX',
@@ -150,13 +153,13 @@ const CONDITION_CODE: Record<Condition, string> = {
   poor: 'PO',
 }
 
-/** The abbreviations collectors know from Cardmarket, for example "Foil DE NM". */
+/** For example "Foil DE NM". */
 export const describeCopyShort = (
   copy: { finish: Finish; language: Language; condition: Condition },
   { unusualOnly = false } = {},
 ) =>
   [
-    copy.finish === 'nonfoil' ? '' : copy.finish === 'foil' ? 'Foil' : 'Etched',
+    copy.finish === 'nonfoil' ? '' : FINISH_SHORT[copy.finish],
     unusualOnly && copy.language === 'en' ? '' : copy.language.toUpperCase(),
     unusualOnly && copy.condition === 'near_mint' ? '' : CONDITION_CODE[copy.condition],
   ]

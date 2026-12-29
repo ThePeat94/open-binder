@@ -11,7 +11,7 @@ type Props = { values: AddDefaults; finishes: Finish[]; onChange: (patch: Partia
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
   values.map((value) => ({ value, label: labels[value] }))
 
-/** Without a collection in the values there is no field for it. */
+/** Without a collection in the values there is no field for it, and none for the finish without a choice. */
 export function EntryFields({ values, finishes, onChange }: Props) {
   const collections = useQuery(collectionsQuery).data ?? []
   const shared = { size: 'xs', allowDeselect: false, comboboxProps: { withinPortal: false } } as const
@@ -27,15 +27,18 @@ export function EntryFields({ values, finishes, onChange }: Props) {
           onChange={(value) => value && onChange({ collectionId: Number(value) })}
         />
       )}
+      {finishes.length > 0 && (
+        <Select
+          {...shared}
+          label={t.finish}
+          data={options(finishes, FINISH_LABEL)}
+          value={values.finish}
+          onChange={(value) => value && onChange({ finish: value as Finish })}
+        />
+      )}
       <Select
         {...shared}
-        label={t.finish}
-        data={options(finishes, FINISH_LABEL)}
-        value={values.finish}
-        onChange={(value) => value && onChange({ finish: value as Finish })}
-      />
-      <Select
-        {...shared}
+        style={{ gridColumn: finishes.length > 0 ? undefined : '1 / -1' }}
         label={t.language}
         data={options(LANGUAGES, LANGUAGE_LABEL)}
         value={values.language}

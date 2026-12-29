@@ -62,7 +62,7 @@ export const t = defineMessages({
         'Same cards',
         'Every card counts once while it is in the image. Take it away for a moment or tap + in the list.',
       ],
-      ['Foil', 'The app cannot tell if a card is foil. Set this before you scan.'],
+      ['Foil', 'The app cannot tell if a card is foil. Tap Foil in the bar that shows up for the card.'],
       [
         'Number not readable',
         'Then the app takes the most likely printing, and the list shows “Printing?” beside the card. Tap it to choose another one.',
@@ -144,7 +144,7 @@ export const t = defineMessages({
         'Gleiche Karten',
         'Jede Karte zählt einmal, solange sie im Bild liegt. Nimm sie kurz weg oder tipp in der Liste auf +.',
       ],
-      ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Stell das vor dem Scannen um.'],
+      ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Tipp auf Foil in der Leiste, die zur Karte erscheint.'],
       [
         'Nummer nicht lesbar',
         'Dann nimmt die App den wahrscheinlichsten Druck, und in der Liste steht „Druck?“ neben der Karte. Tipp darauf, um einen anderen zu wählen.',

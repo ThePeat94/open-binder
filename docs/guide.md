@@ -49,14 +49,17 @@ delete this folder, all devices have to connect again and trust the new certific
    cards come first.
 2. Open the app on the phone with `npm run phone`. Without this secure connection, the browser does not let the app use
    the camera.
-3. Set the language and condition with the gear icon, and Normal or Foil at the bottom of the screen.
+3. Set the condition with the gear icon, and the language that cards have when the app cannot read it.
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once, so put your piles where the camera does not see them.
-5. Recognized cards go into a list with their pictures. The bottom of the screen shows the name, printing and price of
-   the latest one. You can already show the next card while the app is still reading the number of the last one.
-6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
-   or create a new one, and the list is empty again. If you started from the page of a collection, the button already
-   names it and needs only one tap. **Choose another collection** is below it.
+5. Every recognized card gets a bar at the bottom of the screen with its name, printing and price. There you set its
+   language and **Normal** or **Foil** with one tap. The app reads the language from the card if it can, and every card
+   starts as **Normal**. You can already show the next card meanwhile: the two cards before keep a smaller bar above it.
+6. The list at the top right has all scanned cards. The button beside the number of copies, for example **Normal EN**,
+   changes language, finish and printing later, also for some of several copies.
+7. When you are done with the pile, tap **Add to a collection** in the list. Choose a collection or create a new one,
+   and the list is empty again. If you started from the page of a collection, the button already names it and needs only
+   one tap. **Choose another collection** is below it.
 
 Scanned cards are in no collection until you add them. Until then the list stays on this device, also when you close the
 app, and the number on **Scan** reminds you of it. **Discard all** empties the list without adding anything.

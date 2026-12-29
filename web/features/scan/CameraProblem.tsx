@@ -43,6 +43,8 @@ export function CameraProblem({ problem, onRetry, results, cardPanel }: Props) {
             onOpen={cardPanel.open}
             onChange={results.changeQuantity}
             onChoosePrinting={results.choosePrinting}
+            languagesFor={results.languagesFor}
+            onChangeKind={results.changeCopies}
             onAddTo={results.addTo}
             isAdding={results.isAdding}
             onDiscard={results.discard}

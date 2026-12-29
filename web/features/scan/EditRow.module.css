@@ -1,0 +1,5 @@
+.edit {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}

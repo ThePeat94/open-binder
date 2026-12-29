@@ -1,0 +1,59 @@
+.cards {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 6px 4px 14px;
+  border-radius: 12px;
+  background: var(--glass);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 180ms ease-out;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.thumb {
+  flex: none;
+  width: 28px;
+}
+
+.name {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+@media (max-height: 720px) {
+  .card:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .cards {
+    display: none;
+  }
+}

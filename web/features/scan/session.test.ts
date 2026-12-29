@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Finish } from '../../../shared/collections.ts'
 import {
+  quickLanguages,
+  rowMeant,
   type ScannedCard,
   type SessionRow,
   settled,
   totalsOf,
+  withKind,
   withoutRows,
   withPrinting,
   withQuantity,
@@ -60,7 +63,7 @@ describe('a row whose number is still being read', () => {
     const rows = pile(older, open, row('Ring'))
     const read = withReadRow(rows, { ...open, card: card('Other'), isReading: false })
     expect(summary(read)).toEqual(['1 Ring nonfoil', '3 Other nonfoil'])
-    expect(read[1]).toMatchObject({ id: older.id, isCertain: false, isReading: false })
+    expect(read[1]).toMatchObject({ id: open.id, isCertain: false, isReading: false })
   })
 
   it('does not come back when the person has removed it or chosen the printing', () => {
@@ -97,6 +100,55 @@ it('moves copies to the printing that the person chose and keeps their place in 
 it('remembers that the person confirmed a guess', () => {
   const rows = pile(row('Bolt', { isCertain: false, quantity: 2 }))
   expect(withPrinting(rows, idOf(rows, 'Bolt'), card('Bolt'), 1)).toMatchObject([{ isCertain: true, quantity: 2 }])
+})
+
+describe('language and finish that the person sets', () => {
+  it('count for one copy and leave the others as they are', () => {
+    const rows = pile(row('Bolt', { quantity: 3 }), row('Ring'))
+    const id = idOf(rows, 'Bolt')
+    const one = withKind(rows, id, { finish: 'foil' }, 1)
+    expect(summary(one)).toEqual(['1 Ring nonfoil', '1 Bolt foil', '2 Bolt nonfoil'])
+    expect(one[1]?.id).toBe(id)
+    const german = withKind(one, id, { language: 'de' }, 1)
+    expect(german[1]).toMatchObject({ id, finish: 'foil', language: 'de', quantity: 1 })
+    const back = withKind(withKind(german, id, { language: 'en' }, 1), id, { finish: 'nonfoil' }, 1)
+    expect(summary(back)).toEqual(['1 Ring nonfoil', '3 Bolt nonfoil'])
+  })
+
+  it('cannot be a finish in which the card does not exist', () => {
+    const rows = pile(row('Bolt', { card: card('Bolt', ['nonfoil']) }))
+    expect(summary(withKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1))).toEqual(['1 Bolt nonfoil'])
+  })
+
+  it('do not hide that the printing was only guessed', () => {
+    const rows = pile(row('Bolt', { finish: 'foil', isCertain: false }), row('Bolt'))
+    const together = withKind(rows, rows[0]?.id as number, { finish: 'foil' }, 1)
+    expect(together).toMatchObject([{ quantity: 2, isCertain: false }])
+  })
+
+  it('are kept until the small print is read, for all copies', () => {
+    const open = row('Bolt', { isReading: true, quantity: 2 })
+    const rows = withKind(withKind([open], open.id, { finish: 'foil' }, 1), open.id, { language: 'de' }, 1)
+    expect(rows).toMatchObject([{ id: open.id, quantity: 2, chosen: { finish: 'foil', language: 'de' } }])
+    expect(settled(rows)).toMatchObject([{ finish: 'foil', language: 'de', chosen: undefined }])
+  })
+})
+
+it('takes a tap right after a new card for the card that was there before', () => {
+  const rows = pile(row('Bolt'), row('Ring'), row('Elf'))
+  const [elf, ring, bolt] = rows as [SessionRow, SessionRow, SessionRow]
+  expect(rowMeant(rows, elf, 100)).toBe(ring)
+  expect(rowMeant(rows, ring, 100)).toBe(bolt)
+  expect(rowMeant(rows, bolt, 100)).toBe(bolt)
+  expect(rowMeant(rows, elf, 1000)).toBe(elf)
+})
+
+it('offers the most likely languages, always in the same order', () => {
+  const rows = [row('Bolt'), row('Ring', { language: 'ja' }), row('Elf', { language: 'fr' })]
+  const [bolt, ring] = rows as [SessionRow, SessionRow]
+  expect(quickLanguages(rows, bolt, ['en', 'de', 'en'], 3)).toEqual(['en', 'de', 'ja'])
+  expect(quickLanguages(rows, ring, ['en', 'de', 'en'], 2)).toEqual(['en', 'ja'])
+  expect(quickLanguages([bolt], bolt, ['en', 'en', 'en'], 3)).toEqual(['en'])
 })
 
 it('keeps what is scanned while the others go to a collection, and takes those back', () => {
