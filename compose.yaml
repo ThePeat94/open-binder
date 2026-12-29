@@ -21,6 +21,9 @@ services:
     environment:
       DATABASE_URL: postgres://deck-tracker:${POSTGRES_PASSWORD:?is missing. Create the file .env first, see docs/docker.md}@db:5432/deck-tracker?sslmode=disable
       DOMAIN: ${DOMAIN:-http://localhost:${PORT:-4600}}
+      GOMEMLIMIT: 800MiB
+    # The same limits as in deck-tracker.service.
+    mem_limit: 1g
     volumes:
       - data:/data
     networks:
