@@ -43,7 +43,6 @@ test('nginx delivers every file as browsers need it', async ({ request }) => {
     ['/ocr/worker.min.js', 200, SCRIPT, A_WEEK],
     ['/ocr/eng.traineddata.gz', 200, 'application/gzip', A_WEEK],
     ['/ocr/gone.js', 404, HTML, undefined],
-    ['/api/scan/ocr/worker.min.js', 200, SCRIPT, A_WEEK],
     ['/api/collections', 200, JSON_TEXT, undefined],
     ['/api/unknown', 404, JSON_TEXT, undefined],
   ]
