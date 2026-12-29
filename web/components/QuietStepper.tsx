@@ -59,9 +59,10 @@ export function QuietStepper({ value, label, stepsClassName = '', onChange }: Pr
             if (isTap && !isOpen) setOpen(true)
             else setTyping(true)
           }}
-          onKeyDown={({ key }) => {
-            if (key === '+') onChange(value + 1)
-            if (key === '-') onChange(value - 1)
+          onKeyDown={(event) => {
+            if (event.key !== '+' && event.key !== '-') return
+            event.preventDefault()
+            onChange(event.key === '+' ? value + 1 : value - 1)
           }}
         >
           {value}
