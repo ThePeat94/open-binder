@@ -96,7 +96,6 @@ func (i *copyInput) copy() collections.Copy {
 	}
 }
 
-// addEntry puts a card without a collection into the first one.
 func (s *server) addEntry(w http.ResponseWriter, r *http.Request) error {
 	var body copyInput
 	if err := read(r, maxBody, &body); err != nil {
@@ -104,11 +103,11 @@ func (s *server) addEntry(w http.ResponseWriter, r *http.Request) error {
 	}
 	copy := body.copy()
 	if !body.CollectionID.isSet {
-		first, err := collections.First(r.Context(), s.DB)
+		usual, err := collections.UsualCollection(r.Context(), s.DB)
 		if err != nil {
 			return err
 		}
-		copy.CollectionID = first
+		copy.CollectionID = usual
 	}
 	entry, err := collections.AddEntry(r.Context(), s.DB, copy)
 	if err != nil {

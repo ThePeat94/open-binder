@@ -19,7 +19,7 @@ func TestListCollections(t *testing.T) {
 	b := newBox(t)
 	b.add(collections.Unsorted, b.bolt, 3)
 	id := b.create("Zinnkiste")
-	b.add(must(collections.First(t.Context(), b.db)), b.bolt, 1)
+	b.add(must(collections.UsualCollection(t.Context(), b.db)), b.bolt, 1)
 
 	found := must(collections.List(t.Context(), b.db))
 	equal(t, names(found), []string{"Zinnkiste", "Unsorted"})
@@ -28,9 +28,9 @@ func TestListCollections(t *testing.T) {
 	equal(t, []float64{found[0].Value, found[1].Value}, []float64{0.89, 2.67})
 }
 
-func TestFirstWithoutCollections(t *testing.T) {
+func TestUsualCollectionWithoutOwnOnes(t *testing.T) {
 	b := newBox(t)
-	equal(t, must(collections.First(t.Context(), b.db)), collections.Unsorted)
+	equal(t, must(collections.UsualCollection(t.Context(), b.db)), collections.Unsorted)
 }
 
 func TestUnsortedStaysAsItIs(t *testing.T) {

@@ -97,6 +97,13 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 	return found, err
 }
 
+// UsualCollection is for cards when nobody chose one: the first of the user, or Unsorted when there is none.
+func UsualCollection(ctx context.Context, db store.DB) (int, error) {
+	var id int
+	err := db.QueryRow(ctx, "SELECT id FROM collections ORDER BY id = $1, id LIMIT 1", Unsorted).Scan(&id)
+	return id, err
+}
+
 // Create chooses a color itself when there is none.
 func Create(ctx context.Context, db store.DB, name, color string) (*Collection, error) {
 	var created *Collection

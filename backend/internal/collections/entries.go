@@ -160,13 +160,6 @@ func AddEntry(ctx context.Context, db store.DB, copy Copy) (*Entry, error) {
 	return entry, err
 }
 
-// First is the collection for cards when nobody chose one.
-func First(ctx context.Context, db store.DB) (int, error) {
-	var id int
-	err := db.QueryRow(ctx, "SELECT id FROM collections ORDER BY id = $1, id LIMIT 1", Unsorted).Scan(&id)
-	return id, err
-}
-
 // UpdateEntry merges into an existing entry when the change makes both equal. It answers the entry with the copies that
 // are left, or nil when it is gone.
 func UpdateEntry(ctx context.Context, db store.DB, id int, patch EntryPatch) (*Entry, error) {
