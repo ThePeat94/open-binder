@@ -78,8 +78,8 @@ func entryCondition(collection *int, search string) (string, pgx.NamedArgs) {
 }
 
 func SearchEntries(ctx context.Context, db store.DB, search EntrySearch) (*EntryPage, error) {
-	from, args := entryCondition(search.Collection, search.Text)
-	from = " FROM " + entryTables + " WHERE " + from
+	condition, args := entryCondition(search.Collection, search.Text)
+	from := " FROM " + entryTables + " WHERE " + condition
 	order := entryOrders[search.Sort]
 	page := &EntryPage{Sort: search.Sort, Groups: map[string]int{}}
 	rows, err := db.Query(ctx, "SELECT "+order.group+`, count(*), coalesce(sum(entries.quantity), 0),
@@ -195,21 +195,20 @@ func UpdateEntry(ctx context.Context, db store.DB, id int, patch EntryPatch) (*E
 }
 
 func (p EntryPatch) applyTo(copy Copy) Copy {
-	for _, field := range []struct {
-		value  *string
-		target *string
-	}{{p.Finish, &copy.Finish}, {p.Language, &copy.Language}, {p.Condition, &copy.Condition}} {
-		if field.value != nil {
-			*field.target = *field.value
-		}
+	if p.CollectionID != nil {
+		copy.CollectionID = *p.CollectionID
 	}
-	for _, field := range []struct {
-		value  *int
-		target *int
-	}{{p.CollectionID, &copy.CollectionID}, {p.Quantity, &copy.Quantity}} {
-		if field.value != nil {
-			*field.target = *field.value
-		}
+	if p.Finish != nil {
+		copy.Finish = *p.Finish
+	}
+	if p.Language != nil {
+		copy.Language = *p.Language
+	}
+	if p.Condition != nil {
+		copy.Condition = *p.Condition
+	}
+	if p.Quantity != nil {
+		copy.Quantity = *p.Quantity
 	}
 	return copy
 }

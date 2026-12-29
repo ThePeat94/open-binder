@@ -67,7 +67,7 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 	rows, err := db.Query(ctx, `
 		SELECT collections.id, collections.name, collections.color, collections.note, collections.pinned,
 		  collections.cover_card_id, coalesce(sum(entries.quantity), 0), count(DISTINCT entries.card_id),
-		  coalesce(sum(entries.quantity * (`+entryPrice+`)::numeric), 0)::float8, max(entries.added_at),
+		  coalesce(sum(`+entryValue+`), 0)::float8, max(entries.added_at),
 		  coalesce(collections.cover_card_id,
 		    (array_agg(entries.card_id ORDER BY `+entryPrice+` DESC NULLS LAST, entries.id))[1], '')
 		FROM collections
