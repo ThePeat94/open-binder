@@ -38,6 +38,8 @@ From now on, the collection on the server is the one that counts. Changes on you
 | `npm run server upload <file>` | Brings back a backup, after asking you                                                 |
 | `npm run server link`          | Shows the QR code and the link again                                                   |
 
+The server gets the version that is on your computer. To bring that one up to date first, run `git pull` and `npm ci`.
+
 The short forms are `make deploy`, `make backup`, `make restore file=…` and `make link`. `make` alone lists all
 commands.
 
