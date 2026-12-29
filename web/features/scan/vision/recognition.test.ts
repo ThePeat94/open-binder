@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { drawCard, drawThumb, makeCard } from '../../../../bench/scan/card.ts'
+import { createHashIndex, type Nearest } from '../../../../bench/scan/matching.ts'
 import { openPhoto } from '../../../../bench/scan/photo.ts'
 import { DIFFICULTIES, takePhoto } from '../../../../bench/scan/scene.ts'
 import { takeWideShot } from '../../../../bench/scan/table.ts'
-import { createHashIndex, type Nearest } from '../../../../server/scan/nearest.ts'
 import type { Point, Quad } from '../../../../shared/scan/geometry.ts'
 import {
   type Brightness,

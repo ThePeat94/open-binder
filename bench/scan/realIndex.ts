@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
-import { createHashIndex } from '../../server/scan/nearest.ts'
+import { createHashIndex } from './matching.ts'
 
-/** Shows with the real artworks how close different cards come to each other, to check the limits in server/scan/match.ts. */
+/** Shows with the real artworks how close different cards come to each other, to check the limits in backend/internal/scan/match.go. */
 const path = process.argv[2] ?? 'data/cards.db'
 const SAMPLES = 1000
 
