@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import type { Format } from '../../../shared/api.ts'
 import { type Deck, MAX_DECK_NAME } from '../../../shared/decks.ts'
-import { parseDeckText } from '../../../shared/deckText.ts'
+import { readDeckName } from '../../../shared/deckText.ts'
 import { useCreateDeck, useImportDeckText } from '../../api/decks.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { FormatSelect } from './FormatSelect.tsx'
@@ -37,7 +37,7 @@ function NewDeckForm() {
   const [text, setText] = useState('')
   const [name, setName] = useState('')
   const [format, setFormat] = useState<Format | null>(null)
-  const suggestedName = parseDeckText(text).name?.slice(0, MAX_DECK_NAME) || t.newDeck
+  const suggestedName = readDeckName(text)?.slice(0, MAX_DECK_NAME) || t.newDeck
   const openDeck = (id: number) => void navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })
   const create = useCreateDeck(({ id, problems }) => problems.length === 0 && openDeck(id))
 

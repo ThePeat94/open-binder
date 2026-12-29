@@ -438,5 +438,70 @@
       { "line": 4, "section": "main", "quantity": 4, "name": "Urza's Tower" },
       { "line": 5, "section": "side", "quantity": 2, "name": "Minsc & Boo, Timeless Heroes" }
     ]
+  },
+  {
+    "name": "a list that the app has written",
+    "text": [
+      "Commander",
+      "1 Omnath (ZNR) 232",
+      "",
+      "Deck",
+      "2 Fire // Ice (APC) 128",
+      "1 Sol Ring (SLD) 1011★",
+      "",
+      "Sideboard",
+      "3 Duress (TST) 1",
+      "",
+      "Maybeboard",
+      "1 Opt (TST) 1",
+      ""
+    ],
+    "cards": [
+      {
+        "line": 2,
+        "section": "commander",
+        "quantity": 1,
+        "name": "Omnath",
+        "setCode": "znr",
+        "collectorNumber": "232",
+        "fullName": "Omnath (ZNR) 232"
+      },
+      {
+        "line": 5,
+        "section": "main",
+        "quantity": 2,
+        "name": "Fire // Ice",
+        "setCode": "apc",
+        "collectorNumber": "128",
+        "fullName": "Fire // Ice (APC) 128"
+      },
+      {
+        "line": 6,
+        "section": "main",
+        "quantity": 1,
+        "name": "Sol Ring",
+        "setCode": "sld",
+        "collectorNumber": "1011★",
+        "fullName": "Sol Ring (SLD) 1011★"
+      },
+      {
+        "line": 9,
+        "section": "side",
+        "quantity": 3,
+        "name": "Duress",
+        "setCode": "tst",
+        "collectorNumber": "1",
+        "fullName": "Duress (TST) 1"
+      },
+      {
+        "line": 12,
+        "section": "maybe",
+        "quantity": 1,
+        "name": "Opt",
+        "setCode": "tst",
+        "collectorNumber": "1",
+        "fullName": "Opt (TST) 1"
+      }
+    ]
   }
 ]
