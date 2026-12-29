@@ -17,6 +17,7 @@ const card = (id: string, finishes: Finish[] = ['nonfoil', 'foil']): ScannedCard
   id,
   name: id,
   flavorName: null,
+  thumb: null,
   setCode: 'tst',
   setName: 'Test',
   collectorNumber: '1',

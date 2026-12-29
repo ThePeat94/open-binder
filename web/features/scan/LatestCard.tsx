@@ -2,6 +2,7 @@ import { Tooltip, UnstyledButton } from '@mantine/core'
 import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
 import { CardName } from '../../components/CardName.tsx'
+import { CardThumb } from '../../components/CardThumb.tsx'
 import { describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
@@ -23,6 +24,9 @@ export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
   return (
     <>
       <div className={classes.latest}>
+        <span className={classes.thumb}>
+          <CardThumb src={row.card.thumb} />
+        </span>
         <div role="status" className={classes.text}>
           <span className={classes.title}>
             <span className={classes.name}>

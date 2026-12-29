@@ -18,6 +18,8 @@ export const scanInputSchema = z.object({
 export type ScanInput = z.infer<typeof scanInputSchema>
 
 export type ScanPrinting = CardSummary & {
+  /** A small picture for lists. */
+  thumb: string | null
   prices: Record<Finish, number | null>
   releasedAt: string
   /** False when the picture belongs to this printing, but sits in a different frame than on the photo. */

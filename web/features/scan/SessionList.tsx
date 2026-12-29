@@ -3,6 +3,7 @@ import { IconFolderPlus, IconX } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { CardName } from '../../components/CardName.tsx'
+import { CardThumb } from '../../components/CardThumb.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice, fullName } from '../../format.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
@@ -77,11 +78,9 @@ export function SessionList(props: Props) {
       <ul className={classes.rows}>
         {rows.map((row) => (
           <li key={row.id} data-selected={row.card.id === selectedId || undefined}>
-            <QuantityStepper
-              value={row.quantity}
-              label={fullName(row.card)}
-              onChange={(quantity) => onChange(row, quantity)}
-            />
+            <span className={classes.thumb}>
+              <CardThumb src={row.card.thumb} />
+            </span>
             <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
               <span className={classes.name}>
                 <CardName card={row.card} />
@@ -92,6 +91,13 @@ export function SessionList(props: Props) {
                   : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${describeCopyShort(row)}`}
               </span>
             </UnstyledButton>
+            <span className={classes.copies}>
+              <QuantityStepper
+                value={row.quantity}
+                label={fullName(row.card)}
+                onChange={(quantity) => onChange(row, quantity)}
+              />
+            </span>
             {row.isCertain || row.isReading ? (
               <span className={`${classes.price} numbers`}>{isPrintingOpen(row) ? '' : formatPrice(priceOf(row))}</span>
             ) : (

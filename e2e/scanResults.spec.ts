@@ -47,6 +47,25 @@ test('scans a card as foil, keeps it after a reload and takes it back', async ({
   await expect(latest(page)).toBeEmpty()
 })
 
+test('shows the picture and the name that is printed on the card', async ({ page, db, show }) => {
+  insertCards(db, [madeUpCard(CARD, { flavor_name: 'Newfound Adventure' }), madeUpCard(OTHER)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.route(`https://cards.scryfall.io/thumb/${CARD}.webp`, async (route) => {
+    const picture = await madeUpPictures(route.request().url())
+    await route.fulfill({ contentType: 'image/webp', body: Buffer.from(await picture.arrayBuffer()) })
+  })
+  await page.goto('/scan')
+  await show(CARD)
+  await expect(latest(page)).toContainText('Newfound Adventure (Halosul Halnor)')
+
+  await openList(page, '1 card')
+  const row = list(page).getByRole('listitem')
+  await expect(row.locator('img')).toHaveJSProperty('naturalWidth', 146)
+  await expect(list(page).getByRole('button', { name: 'Newfound Adventure (Halosul Halnor) 1XK #197' })).toBeVisible()
+  await row.click({ position: { x: 10, y: 20 } })
+  await expect(page.getByRole('heading', { name: 'Newfound Adventure (Halosul Halnor)' })).toBeVisible()
+})
+
 test('adds a pile with one tap to the collection where the scan was started', async ({ page, db, show, isMobile }) => {
   insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER)])
   await createArtworkIndex(db, madeUpPictures).run()

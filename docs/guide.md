@@ -53,8 +53,8 @@ delete this folder, all devices have to connect again and trust the new certific
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once. If other cards lie beside it, for example when the phone is mounted in a
    holder, zoom in with −/+ or two fingers until you no longer see them.
-5. Recognized cards go into a list. The bottom of the screen shows the name, printing and price of the latest one. You
-   can already show the next card while the app is still reading the number of the last one.
+5. Recognized cards go into a list with their pictures. The bottom of the screen shows the name, printing and price of
+   the latest one. You can already show the next card while the app is still reading the number of the last one.
 6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
    or create a new one, and the list is empty again. If you started from the page of a collection, the button already
    names it and needs only one tap. **Choose another collection** is below it.
