@@ -47,6 +47,11 @@ test('collects cards from the search to the collection page', async ({ page }) =
   await page.getByRole('textbox', { name: 'Lightning Bolt: quantity' }).fill('8')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main').getByText(/^9 cards/)).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Lightning Bolt' }).first().click()
+  await expect(page.getByText('Removed 1 card')).toBeVisible()
+  await expect(page.getByRole('main').getByText(/^8 cards/)).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('main').getByText(/^9 cards/)).toBeVisible()
 })
 
 test('opens a collection as pictures and keeps the table once it is chosen', async ({ page, db }) => {

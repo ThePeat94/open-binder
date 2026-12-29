@@ -1,7 +1,7 @@
 import { Table, UnstyledButton } from '@mantine/core'
 import { type MouseEvent, memo } from 'react'
 import type { EntrySort } from '../../../shared/collections.ts'
-import { useUpdateEntry } from '../../api/collections.ts'
+import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
@@ -28,7 +28,11 @@ type Props = {
 
 export function EntryTable({ groups, sort, showCollection, selectedId, onSelect, selection }: Props) {
   const { copies, toggle, hold } = selection
-  const { mutate: onChange } = useUpdateEntry()
+  const update = useUpdateEntry()
+  const remove = useRemoveCopies(() => {})
+  const onChange = useStable((entry: ListedEntry, quantity: number) =>
+    quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity }),
+  )
   const onPress = useStable((entry: ListedEntry, event: MouseEvent) =>
     copies ? toggle(keyOf(entry), event.shiftKey) : onSelect(entry.cardId),
   )
@@ -80,7 +84,7 @@ type RowProps = {
   /** Undefined when cards cannot be selected at the moment. */
   isMarked: boolean | undefined
   onPress: (entry: ListedEntry, event: MouseEvent) => void
-  onChange: (change: { id: number; quantity: number }) => void
+  onChange: (entry: ListedEntry, quantity: number) => void
 }
 
 const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress, onChange }: RowProps) {
@@ -106,7 +110,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
         <QuantityStepper
           value={entry.quantity}
           label={entry.card.name}
-          onChange={(quantity) => onChange({ id: entry.id, quantity })}
+          onChange={(quantity) => onChange(entry, quantity)}
         />
         {isMarking && (
           <span className={classes.mark}>
