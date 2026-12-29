@@ -2,8 +2,8 @@ package collections
 
 import (
 	"context"
+	"encoding/csv"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/ThePeat94/open-binder/internal/store"
@@ -76,42 +76,28 @@ func readCSV(text string) []csvRow {
 	return rows
 }
 
-const exportHeader = "Quantity,Name,Set code,Collector number,Foil,Language,Condition,Scryfall ID\r\n"
+var exportHeader = []string{
+	"Quantity", "Name", "Set code", "Collector number", "Foil", "Language", "Condition", "Scryfall ID",
+}
 
 // ExportCSV answers one collection, or all of them, in a format that other apps can read.
 func ExportCSV(ctx context.Context, db store.DB, collection *int) (string, error) {
 	rows, err := db.Query(ctx, `
-		SELECT entries.quantity, cards.name, upper(cards.set_code), cards.collector_number,
-		  CASE entries.finish WHEN 'nonfoil' THEN '' ELSE entries.finish END, entries.language, entries.condition, cards.id
+		SELECT ARRAY[entries.quantity::text, cards.name, upper(cards.set_code), cards.collector_number,
+		  CASE entries.finish WHEN 'nonfoil' THEN '' ELSE entries.finish END, entries.language, entries.condition, cards.id]
 		FROM entries JOIN cards ON cards.id = entries.card_id
 		WHERE $1::integer IS NULL OR entries.collection_id = $1
 		ORDER BY cards.search_name, cards.set_code, entries.id`, collection)
 	if err != nil {
 		return "", err
 	}
+	records, err := pgx.CollectRows(rows, pgx.RowTo[[]string])
+	if err != nil {
+		return "", err
+	}
 	var file strings.Builder
-	file.WriteString(exportHeader)
-	var quantity int
-	texts := make([]string, 7)
-	targets := []any{&quantity}
-	for index := range texts {
-		targets = append(targets, &texts[index])
-	}
-	_, err = pgx.ForEachRow(rows, targets, func() error {
-		file.WriteString(strconv.Itoa(quantity))
-		for _, text := range texts {
-			file.WriteByte(',')
-			file.WriteString(csvCell(text))
-		}
-		file.WriteString("\r\n")
-		return nil
-	})
+	writer := csv.NewWriter(&file)
+	writer.UseCRLF = true
+	err = writer.WriteAll(append([][]string{exportHeader}, records...))
 	return file.String(), err
-}
-
-func csvCell(text string) string {
-	if strings.ContainsAny(text, "\",\r\n") {
-		return `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
-	}
-	return text
 }
