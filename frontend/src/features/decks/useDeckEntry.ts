@@ -4,7 +4,7 @@ import type { DeckCard, DeckDetail } from '../../shared/decks.ts'
 import { describeEdit } from './describe.ts'
 import { useComparison } from './useComparison.ts'
 
-/** What the list and the piles need to show and change one card of a deck. */
+/** What is needed to show and change one card of a deck. */
 export function useDeckEntry(deck: DeckDetail, { card, section, quantity }: DeckCard) {
   const edit = useEditDeck(deck.id)
   const [isCompared] = useComparison()

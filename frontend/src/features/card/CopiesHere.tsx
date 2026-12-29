@@ -7,9 +7,9 @@ import { fullName, printingCode, SECTION_LABEL } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
 import { type Deck, type DeckCard, type DeckDetail, SECTIONS, type Section } from '../../shared/decks.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
-import { describeEdit } from '../decks/describe.ts'
 import { t as deckTexts } from '../decks/messages.ts'
 import { useAddToDeck } from '../decks/useAddToDeck.ts'
+import { useDeckEntry } from '../decks/useDeckEntry.ts'
 import { useDeckUrl } from '../decks/useDeckSearch.ts'
 import classes from './CopiesHere.module.css'
 import { DeckLinks } from './DeckLinks.tsx'
@@ -88,23 +88,15 @@ export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail 
   )
 }
 
-function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: CardDetail }) {
+function EntryRow({ deck, entry, card }: { deck: DeckDetail; entry: DeckCard; card: CardDetail }) {
   const edit = useEditDeck(deck.id)
+  const { setQuantity } = useDeckEntry(deck, entry)
   const { section, quantity } = entry
   const cardId = entry.card.id
   const name = fullName(entry.card)
   return (
     <li>
-      <QuantityStepper
-        value={quantity}
-        label={name}
-        onChange={(next) =>
-          edit.mutate({
-            changes: [{ cardId, section, quantity: next - quantity }],
-            message: describeEdit(name, next - quantity),
-          })
-        }
-      />
+      <QuantityStepper value={quantity} label={name} onChange={setQuantity} />
       {cardId !== card.id && <span className={classes.printing}>{printingCode(entry.card)}</span>}
       <Select
         aria-label={t.sectionOf(name)}
