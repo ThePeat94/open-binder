@@ -52,7 +52,11 @@ export function CollectionMenu({ collection, className, onDeleted }: Props) {
           {own && (
             <>
               <Menu.Divider />
-              <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={() => setDialog('delete')}>
+              <Menu.Item
+                color="var(--danger)"
+                leftSection={<IconTrash size={16} />}
+                onClick={() => setDialog('delete')}
+              >
                 {t.delete}
               </Menu.Item>
             </>

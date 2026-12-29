@@ -13,6 +13,19 @@ const teal: MantineColorsTuple = [
   '#06463f',
 ]
 
+const red: MantineColorsTuple = [
+  '#fdeeec',
+  '#f9d5d0',
+  '#f3aca3',
+  '#f08d80',
+  '#ef8170',
+  '#d9503f',
+  '#bd3828',
+  '#b03324',
+  '#962a1d',
+  '#7a2117',
+]
+
 const gray: MantineColorsTuple = [
   '#f5f6f4',
   '#eceeeb',
@@ -44,7 +57,7 @@ export const theme = createTheme({
   primaryShade: { light: 7, dark: 4 },
   autoContrast: true,
   black: '#191d1c',
-  colors: { teal, gray, dark },
+  colors: { teal, red, gray, dark },
   fontFamily: "'Figtree Variable', system-ui, sans-serif",
   fontFamilyMonospace: "'Recursive Variable', ui-monospace, monospace",
   headings: { fontFamily: "'Gabarito Variable', system-ui, sans-serif", fontWeight: '700', textWrap: 'balance' },

@@ -98,7 +98,7 @@ function Items({ deck, onEdit, onDeleted }: Omit<Props, 'children'>) {
         {archived ? t.unarchive : t.toArchive}
       </Menu.Item>
       <Menu.Item
-        color="red"
+        color="var(--danger)"
         leftSection={<IconTrash size={16} />}
         disabled={!detail}
         onClick={() => detail && remove.mutate(detail)}

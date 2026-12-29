@@ -7,6 +7,7 @@
   --ink: light-dark(#191d1c, #f2f1ed);
   --muted: light-dark(#5a6260, #a2a7a5);
   --accent: light-dark(#0a7669, #45c9b6);
+  --danger: light-dark(#b03324, #ef8170);
 
   --heading-font: "Gabarito Variable", system-ui, sans-serif;
 
