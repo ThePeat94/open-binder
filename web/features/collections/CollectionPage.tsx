@@ -70,6 +70,7 @@ export function CollectionPage() {
     { collectionId: id },
   )
 
+  const error = results.error ?? (collections.data ? null : collections.error)
   const isEmpty = summary?.total === 0
   const isSelecting = selection.copies !== null
   const hasCards = isSelecting || Boolean(q) || summary?.total !== 0
@@ -94,11 +95,11 @@ export function CollectionPage() {
     >
       {isMissing ? (
         <Text>{t.collectionGone}</Text>
-      ) : results.isError ? (
-        <LoadError error={results.error} onRetry={() => void results.refetch()} />
-      ) : (
+      ) : error ? (
+        <LoadError error={error} onRetry={() => void Promise.all([collections.refetch(), results.refetch()])} />
+      ) : !collections.data ? null : (
         <>
-          <CollectionMat collection={collection} collections={collections.data ?? []} />
+          <CollectionMat collection={collection} collections={collections.data} />
           <div className={classes.list}>
             <ActiveFilters query={q} onQueryChange={(next) => update({ q: next })} />
             {hasCards && (

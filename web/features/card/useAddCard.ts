@@ -21,7 +21,7 @@ export function useAddCard() {
     addEntry.mutate({
       ...defaults,
       finish: pickFinish(finishes, defaults.finish),
-      collectionId: target?.id,
+      collectionId: target?.id ?? chosen ?? UNSORTED,
       cardId: id,
       cardName: name,
     }),

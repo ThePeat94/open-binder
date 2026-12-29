@@ -245,6 +245,25 @@ test('shows the note and the cover of a collection and adds the cards found from
   await expect(page.getByRole('button', { name: 'Adds to Binder' })).toBeVisible()
 })
 
+test('adds to the chosen collection even before the collections have loaded', async ({ page, db }) => {
+  insertCollection(db, 'Older one')
+  const { id } = insertCollection(db, 'Binder')
+  await page.goto(`/collections/${id}`)
+  await page.getByRole('link', { name: 'Find cards' }).click()
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/api/collections', async (route) => {
+    await waiting
+    await route.continue()
+  })
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: 'Add Lightning Bolt' }).click()
+  await expect(page.getByText('“Binder” now has 1× Lightning Bolt.')).toBeVisible()
+  answer()
+})
+
 const MANABOX = `Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Quantity,ManaBox ID,Condition,Language
 Hobbit,binder,Sol Ring,BLC,Bloomburrow Commander,,normal,4,1,near_mint,de
 Hobbit,binder,Sol Rign,XXX,,,normal,1,2,near_mint,de
