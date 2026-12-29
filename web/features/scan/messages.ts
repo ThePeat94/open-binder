@@ -10,7 +10,7 @@ export const t = defineMessages({
     chooseKind: 'Choose language and condition',
     finish: 'Finish',
     tips: 'Tips for scanning',
-    hint: 'Put a card in front of the camera. It can lie anywhere in the image.',
+    hint: 'Put a card anywhere in front of the camera.',
 
     zoom: 'Zoom',
     zoomIn: 'Zoom in',
@@ -92,7 +92,7 @@ export const t = defineMessages({
     chooseKind: 'Sprache und Zustand wählen',
     finish: 'Ausführung',
     tips: 'Tipps zum Scannen',
-    hint: 'Leg eine Karte vor die Kamera. Wo sie im Bild liegt, ist egal.',
+    hint: 'Leg eine Karte irgendwo vor die Kamera.',
 
     zoom: 'Zoom',
     zoomIn: 'Größer',

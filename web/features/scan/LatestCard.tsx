@@ -9,22 +9,13 @@ import { isPrintingOpen, priceOf, type ScannedCard, type SessionRow } from './se
 
 type Props = {
   row: SessionRow | undefined
-  /** Shown until the first card is found. */
-  hint?: string
   onUndo: (row: SessionRow) => void
   onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
 }
 
-export function LatestCard({ row, hint, onUndo, onChoosePrinting }: Props) {
+export function LatestCard({ row, onUndo, onChoosePrinting }: Props) {
   const [toggled, setToggled] = useState<SessionRow | null>(null)
-  if (!row) {
-    return (
-      <div className={classes.latest}>
-        <div role="status" className={classes.text} />
-        <p className={classes.hint}>{hint}</p>
-      </div>
-    )
-  }
+  if (!row) return <div role="status" />
   const isUnread = isPrintingOpen(row)
   const hasChoice = row.printings.length > 1 && !isUnread
   const isExpanded = hasChoice && toggled === row

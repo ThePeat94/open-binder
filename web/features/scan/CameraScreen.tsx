@@ -1,5 +1,6 @@
 import { Drawer, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
+import { useEffect, useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import type { ArtworkStatus } from '../../../shared/scan/api.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -34,6 +35,8 @@ type Props = {
   onLeave: () => void
 }
 
+const HINT_VISIBLE_FOR = 4000
+
 /** The camera fills the screen, everything else floats above it. */
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
   const isWide = useIsWide()
@@ -52,7 +55,10 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
   const { rows, questions, kind } = results
   const [question] = questions
-  const notice = error ?? (artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null)
+  const isEmpty = !question && !rows.length
+  const isBeginning = useIsBeginning(camera.state === 'running')
+  const progress = artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null
+  const notice = error ?? progress ?? (isBeginning && isEmpty ? t.hint : null)
   const addTo = (collection: Collection) => {
     results.addTo(collection)
     if (!isWide) onCloseSheet()
@@ -90,7 +96,11 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
             <FinishSwitch className={classes.finish} value={kind.finish} onChange={results.changeKind} />
             <ZoomControl zoom={zoom} />
           </div>
-          <div className={classes.result} data-question={question !== undefined || undefined}>
+          <div
+            className={classes.result}
+            data-question={question !== undefined || undefined}
+            data-empty={isEmpty || undefined}
+          >
             {question ? (
               <QuestionBox
                 key={question.id}
@@ -100,7 +110,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
                 onDismiss={() => results.close(question)}
               />
             ) : (
-              <LatestCard row={rows[0]} hint={t.hint} onUndo={results.undo} onChoosePrinting={results.choosePrinting} />
+              <LatestCard row={rows[0]} onUndo={results.undo} onChoosePrinting={results.choosePrinting} />
             )}
           </div>
         </div>
@@ -123,4 +133,14 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
       )}
     </AppFrame>
   )
+}
+
+function useIsBeginning(isRunning: boolean): boolean {
+  const [isOver, setIsOver] = useState(false)
+  useEffect(() => {
+    if (!isRunning) return
+    const timer = setTimeout(() => setIsOver(true), HINT_VISIBLE_FOR)
+    return () => clearTimeout(timer)
+  }, [isRunning])
+  return isRunning && !isOver
 }

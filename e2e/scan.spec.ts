@@ -80,6 +80,8 @@ test('fills the screen and closes one thing after another when going back', asyn
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/sets')
   await goTo(page, 'Scan')
+  const hint = page.getByText('Put a card anywhere in front of the camera.')
+  await expect(hint).toBeVisible()
 
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   const railWidth = isMobile ? 0 : 80
@@ -111,6 +113,7 @@ test('fills the screen and closes one thing after another when going back', asyn
   await page.getByRole('button', { name: 'Close list' }).click()
   await expect(list).toBeHidden()
 
+  await expect(hint).toBeHidden()
   await page.getByRole('button', { name: 'Close scanner' }).click()
   await expect(page).toHaveURL(/\/sets$/)
   await expect.poll(isWithoutBars).toBe(false)

@@ -63,6 +63,7 @@
   border-radius: 16px;
   background: var(--glass);
   font-size: 14px;
+  text-align: center;
 }
 
 .controls {
@@ -98,6 +99,11 @@
   &[data-question] {
     padding: 8px 12px 12px;
     background: var(--raised);
+  }
+
+  &[data-empty] {
+    padding: 0;
+    background: none;
   }
 }
 
