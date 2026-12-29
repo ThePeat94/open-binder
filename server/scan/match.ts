@@ -67,6 +67,7 @@ function cardsWith(look: string, rows: OwnedCardRow[]): Map<string, OwnedCardRow
 function toScanPrinting(row: OwnedCardRow): ScanPrinting {
   return {
     ...toSummary(row),
+    prices: { nonfoil: row.eur, foil: row.eur_foil, etched: row.eur_etched },
     owned: row.owned,
     releasedAt: row.released_at,
     sameLook: false,

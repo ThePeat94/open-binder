@@ -45,7 +45,7 @@ export function CameraProblem({ problem, onRetry, results, cardPanel }: Props) {
             onChoosePrinting={results.choosePrinting}
             onAddTo={results.addTo}
             isAdding={results.isAdding}
-            onClear={results.clear}
+            onDiscard={results.discard}
           />
         )}
       </div>

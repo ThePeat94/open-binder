@@ -13,7 +13,6 @@ import {
   type EntrySearch,
   type Move,
   type newEntrySchema,
-  type printingSwitchSchema,
   type RemovedCopy,
   suggestColor,
   UNSORTED,
@@ -213,6 +212,13 @@ export function addEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema
   return transaction(db, () => insertEntry(db, input))
 }
 
+/** All of them or none. */
+export function addCopies(db: DatabaseSync, copies: Copy[]): void {
+  transaction(db, () => {
+    for (const copy of copies) insertEntry(db, copy)
+  })
+}
+
 export function insertEntry(db: DatabaseSync, input: z.output<typeof newEntrySchema>): Entry {
   if (!db.prepare('SELECT 1 FROM cards WHERE id = ?').get(input.cardId)) {
     throw new UserError({ id: 'unknownCard' }, 404)
@@ -244,14 +250,6 @@ export function restoreCopies(db: DatabaseSync, copies: RemovedCopy[]): void {
   transaction(db, () => {
     for (const id of new Set(copies.map(({ collectionId }) => collectionId))) assertExists(db, id)
     for (const copy of copies) putCopies(db, copy)
-  })
-}
-
-export function switchPrinting(db: DatabaseSync, { to, ...from }: z.output<typeof printingSwitchSchema>): Entry {
-  return transaction(db, () => {
-    const taken = takeCopies(db, from)
-    if (!taken) throw entryNotFound()
-    return insertEntry(db, { ...from, ...to, quantity: taken.quantity })
   })
 }
 

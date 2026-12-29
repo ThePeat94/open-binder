@@ -65,7 +65,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
       onChoosePrinting={results.choosePrinting}
       onAddTo={addTo}
       isAdding={results.isAdding}
-      onClear={results.clear}
+      onDiscard={results.discard}
       onClose={onCloseSheet}
     />
   )
@@ -99,13 +99,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
                 onDismiss={() => results.close(question)}
               />
             ) : (
-              <LatestCard
-                row={rows[0]}
-                hint={t.hint}
-                onUndo={results.undo}
-                isUndoing={results.isUndoing}
-                onChoosePrinting={results.choosePrinting}
-              />
+              <LatestCard row={rows[0]} hint={t.hint} onUndo={results.undo} onChoosePrinting={results.choosePrinting} />
             )}
           </div>
         </div>

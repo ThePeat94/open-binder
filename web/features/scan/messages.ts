@@ -23,8 +23,9 @@ export const t = defineMessages({
     emptyList: 'The cards you scan show up here.',
     emptyListFor: (collection: string) =>
       `The cards you scan show up here. When you are done, you can add all of them to “${collection}”.`,
-    clearList: 'Clear list',
-    listCleared: 'Cleared the list. The cards stay in “All cards”.',
+    notAddedYet: 'These cards are in no collection yet.',
+    discardAll: 'Discard all',
+    discarded: (cards: string) => `Discarded ${cards}`,
     addToCollection: 'Add to a collection',
     addTo: (collection: string) => `Add to “${collection}”`,
     addToOther: 'Choose another collection',
@@ -104,8 +105,9 @@ export const t = defineMessages({
     emptyList: 'Hier stehen die Karten, die du gescannt hast.',
     emptyListFor: (collection) =>
       `Hier stehen die Karten, die du gescannt hast. Zum Schluss kannst du sie alle zu „${collection}“ hinzufügen.`,
-    clearList: 'Liste leeren',
-    listCleared: 'Liste geleert, die Karten bleiben in „Alle Karten“',
+    notAddedYet: 'Diese Karten sind noch in keiner Kollektion.',
+    discardAll: 'Alle verwerfen',
+    discarded: (cards) => `${cards} verworfen`,
     addToCollection: 'Zu Kollektion hinzufügen',
     addTo: (collection) => `Zu „${collection}“ hinzufügen`,
     addToOther: 'Andere Kollektion wählen',

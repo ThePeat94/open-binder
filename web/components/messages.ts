@@ -22,6 +22,7 @@ export const t = defineMessages({
     closeHint: 'Close hint',
 
     updating: (percent: string) => `Card data: ${percent}`,
+    stillToAdd: (cards: string) => `${cards} not in a collection yet`,
 
     cover: 'Cover',
 
@@ -67,6 +68,7 @@ export const t = defineMessages({
     closeHint: 'Hinweis schließen',
 
     updating: (percent) => `Kartendaten: ${percent}`,
+    stillToAdd: (cards) => `${cards} noch in keiner Kollektion`,
 
     cover: 'Titelbild',
 

@@ -53,11 +53,13 @@ delete this folder, all devices have to connect again and trust the new certific
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once. If other cards lie beside it, for example when the phone is mounted in a
    holder, zoom in with −/+ or two fingers until you no longer see them.
-5. Recognized cards are added to **All cards** right away. The bottom of the screen shows the name, printing and price.
+5. Recognized cards go into a list. The bottom of the screen shows the name, printing and price of the latest one.
 6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
    or create a new one, and the list is empty again. If you started from the page of a collection, the button already
-   names it and needs only one tap. **Choose another collection** is below it. Cards that you do not put into a
-   collection are under **Collections** in **Unsorted**. You can add them to a collection together later.
+   names it and needs only one tap. **Choose another collection** is below it.
+
+Scanned cards are in no collection until you add them. Until then the list stays on this device, also when you close the
+app, and the number on **Scan** reminds you of it. **Discard all** empties the list without adding anything.
 
 If the app cannot read the small print, it says “Printing guessed” and you tap the right printing. If it is unsure about
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
@@ -78,8 +80,7 @@ If you open a card on the page of a collection, it is added to that collection.
 - **New collection** asks for a name and a color. The menu with the three dots on a collection has **Edit** for the
   name, the color, a note and the card on the cover, and **Pin**. Pinned collections stand before the others.
 - **Scan cards** and **Find cards** on the page of a collection make it the place for the cards you add next. The
-  card search shows it next to **Adds to**. Scanned cards go to **Unsorted** first, and one tap in the list of scanned
-  cards adds the whole pile to this collection.
+  card search shows it next to **Adds to**, and one tap in the list of scanned cards adds the whole pile to it.
 - When you delete a collection, you choose what happens to its cards: they go to **Unsorted**, or they are deleted too.
   **Undo** brings the collection and its cards back for 30 seconds.
 - Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in

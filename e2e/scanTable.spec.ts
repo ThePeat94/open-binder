@@ -31,13 +31,8 @@ test('counts every card once, wherever it lies and as long as it can be seen', a
   await expect(status).toContainText('Halosul Halnor')
   await expect(status).toContainText('Fenel Nortor')
   await page.waitForTimeout(5000)
-  expect(db.prepare('SELECT name, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY name').all()).toEqual(
-    [
-      { name: 'Fenel Nortor', quantity: 1 },
-      { name: 'Halosul Halnor', quantity: 1 },
-      { name: 'Ossardra Elquil', quantity: 1 },
-    ],
-  )
+  await expect(page.getByRole('button', { name: '3 cards scanned' })).toBeVisible()
+  await expect(status).toContainText(/^Fenel Nortor/)
 
   /** The outlines of the last card and of the one on top of the pile. */
   const video = page.locator('video')

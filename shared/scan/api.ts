@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CardSummary } from '../api.ts'
+import type { Finish } from '../collections.ts'
 import type { Message } from '../messages.ts'
 import { HASH_BITS } from './hash.ts'
 
@@ -17,6 +18,7 @@ export const scanInputSchema = z.object({
 export type ScanInput = z.infer<typeof scanInputSchema>
 
 export type ScanPrinting = CardSummary & {
+  prices: Record<Finish, number | null>
   releasedAt: string
   /** False when the picture belongs to this printing, but sits in a different frame than on the photo. */
   sameLook: boolean

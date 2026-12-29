@@ -9,7 +9,6 @@ import {
   collectionInputSchema,
   collectionPatchSchema,
   copiesInputSchema,
-  copySchema,
   copySearchSchema,
   type DeletedCollection,
   deletedCollectionSchema,
@@ -21,12 +20,12 @@ import {
   moveAllInputSchema,
   movesInputSchema,
   newEntrySchema,
-  printingSwitchSchema,
   type RemovedCopy,
   removedCopiesSchema,
 } from '../../shared/collections.ts'
 import { type ListInput, type ListResult, listInputSchema, listResultSchema } from '../../shared/listImport.ts'
 import {
+  addCopies,
   addEntry,
   createCollection,
   deleteCollection,
@@ -39,7 +38,6 @@ import {
   restoreCollection,
   restoreCopies,
   searchEntries,
-  switchPrinting,
   updateCollection,
   updateEntry,
 } from '../collections.ts'
@@ -147,10 +145,14 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
       reply.code(201).send(addEntry(db, request.body))
     },
   )
-  app.delete<{ Body: Copy }>('/api/entries', { schema: { body: copySchema } }, (request, reply) => {
-    removeCopies(db, [request.body])
-    reply.code(204).send()
-  })
+  app.post<{ Body: { copies: Copy[] } }>(
+    '/api/entries/add',
+    { schema: { body: copiesInputSchema }, bodyLimit: MAX_LIST_BYTES },
+    (request, reply) => {
+      addCopies(db, request.body.copies)
+      reply.code(204).send()
+    },
+  )
   app.post<{ Body: { copies: Copy[] } }>(
     '/api/entries/remove',
     { schema: { body: copiesInputSchema }, bodyLimit: MAX_LIST_BYTES },
@@ -164,13 +166,6 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     (request, reply) => {
       restoreCopies(db, request.body.copies)
       reply.code(204).send()
-    },
-  )
-  app.post<{ Body: z.output<typeof printingSwitchSchema> }>(
-    '/api/entries/switch',
-    { schema: { body: printingSwitchSchema } },
-    (request, reply) => {
-      reply.send(switchPrinting(db, request.body))
     },
   )
   app.post<{ Body: { moves: Move[] } }>(

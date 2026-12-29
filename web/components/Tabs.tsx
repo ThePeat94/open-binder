@@ -1,6 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { t } from './messages.ts'
 import { TABS } from './navigation.ts'
+import { ScannedCount } from './ScannedCount.tsx'
 import classes from './Tabs.module.css'
 
 /** The navigation on phones. */
@@ -21,6 +22,11 @@ export function Tabs() {
             <Icon size={to === '/scan' ? 25 : 22} stroke={1.8} aria-hidden />
           </span>
           {label}
+          {to === '/scan' && (
+            <span className={classes.scanned}>
+              <ScannedCount />
+            </span>
+          )}
         </Link>
       ))}
     </nav>

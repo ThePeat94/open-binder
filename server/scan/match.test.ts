@@ -33,7 +33,7 @@ describe('/api/scan', () => {
   it('recognises the picture and lists its printings, the matching frame first', async () => {
     const result = await scan(
       [
-        cardWithPicture(1, { name: 'Bolt', set: 'new', released_at: '2020-01-01' }),
+        cardWithPicture(1, { name: 'Bolt', set: 'new', released_at: '2020-01-01', prices: { eur: '1.50' } }),
         cardWithPicture(1, { name: 'Bolt', set: 'old', frame: '1997', image_uris: { thumb: thumb(5) } }),
         cardWithPicture(2, { name: 'Ring' }),
       ],
@@ -47,7 +47,7 @@ describe('/api/scan', () => {
           name: 'Bolt',
           hash: 1,
           printings: [
-            { setCode: 'new', sameLook: true, owned: 3 },
+            { setCode: 'new', sameLook: true, owned: 3, prices: { nonfoil: 1.5, foil: null, etched: null } },
             { setCode: 'old', sameLook: false, owned: 0 },
           ],
         },

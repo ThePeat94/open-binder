@@ -71,12 +71,6 @@ export const newEntrySchema = z.object({
 })
 export type NewEntry = z.input<typeof newEntrySchema>
 
-/** Moves copies to another printing of the card, for example after a scan that guessed the wrong one. */
-export const printingSwitchSchema = newEntrySchema.extend({
-  to: z.object({ cardId: z.string(), finish: z.enum(FINISHES) }),
-})
-export type PrintingSwitch = z.input<typeof printingSwitchSchema>
-
 /**
  * Equal copies in one collection. Lists are changed with these and not with the numbers of the entries, because SQLite
  * gives the number of a deleted entry to the next one, which another device may just have added.

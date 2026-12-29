@@ -7,14 +7,13 @@ import {
   type Move,
   type NewEntry,
   newEntrySchema,
-  type PrintingSwitch,
-  printingSwitchSchema,
   UNSORTED,
 } from '../shared/collections.ts'
 import { mainType } from '../shared/deckStats.ts'
 import { buildApp } from './app.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import {
+  addCopies,
   addEntry,
   createCollection,
   deleteCollection,
@@ -27,7 +26,6 @@ import {
   restoreCollection,
   restoreCopies,
   searchEntries,
-  switchPrinting,
   updateCollection,
   updateEntry,
 } from './collections.ts'
@@ -218,33 +216,26 @@ describe('entries', () => {
     expect(find('bolt')[0]?.owned).toBe(1)
   })
 
-  it('moves copies to another printing and changes nothing when that is not possible', () => {
-    const { collectionId } = add('bolt', { quantity: 3, language: 'de' })
-    add('sol ring', { collectionId, language: 'de', finish: 'foil' })
-    const change = (input: Partial<PrintingSwitch> = {}) =>
-      switchPrinting(
-        db,
-        printingSwitchSchema.parse({
-          cardId: cardId('bolt'),
-          collectionId,
-          language: 'de',
-          to: { cardId: cardId('sol ring'), finish: 'foil' },
-          ...input,
-        }),
-      )
-    const list = () =>
-      searchEntries(db, entrySearchSchema.parse({ sort: 'name', desc: 'false' })).entries.map(
-        ({ card, finish, language, quantity }) => [card.name, finish, language, quantity],
-      )
-    expect(change()).toMatchObject({ cardId: cardId('sol ring'), quantity: 2 })
+  it('adds a pile at once, or nothing when one of its cards is unknown', () => {
+    const box = createCollection(db, 'Box')
+    const copy = { collectionId: box.id, finish: 'nonfoil', language: 'de', condition: 'near_mint' } as const
+    const list = () => listCopies(db, { collection: box.id, q: '' }).map(({ cardId, quantity }) => [cardId, quantity])
+    const pile = [
+      { ...copy, cardId: cardId('bolt'), quantity: 2 },
+      { ...copy, cardId: cardId('sol ring'), quantity: 1 },
+    ]
+    addCopies(db, pile)
+    addCopies(db, pile)
     expect(list()).toEqual([
-      ['Lightning Bolt', 'nonfoil', 'de', 2],
-      ['Sol Ring', 'foil', 'de', 2],
+      [cardId('bolt'), 4],
+      [cardId('sol ring'), 2],
     ])
-    expect(() => change({ language: 'fr' })).toThrow('no longer in your collection')
-    expect(() => change({ to: { cardId: 'gone', finish: 'foil' } })).toThrow('Unknown card.')
-    expect(change({ quantity: 5 })).toMatchObject({ quantity: 4 })
-    expect(list()).toEqual([['Sol Ring', 'foil', 'de', 4]])
+    expect(() => addCopies(db, [...pile, { ...copy, cardId: 'gone', quantity: 1 }])).toThrow('Unknown card.')
+    removeCopies(db, pile)
+    expect(list()).toEqual([
+      [cardId('bolt'), 2],
+      [cardId('sol ring'), 1],
+    ])
   })
 
   it('moves copies to a collection and exactly the same ones back', () => {

@@ -9,7 +9,7 @@ import { useAddTarget } from '../collections/useAddTarget.ts'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
-import { type ScannedCard, type SessionRow, totalsOf } from './session.ts'
+import { priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
 
 type Props = {
   rows: SessionRow[]
@@ -19,18 +19,16 @@ type Props = {
   onChoosePrinting: (row: SessionRow, printing: ScannedCard, quantity: number) => void
   onAddTo: (collection: Collection) => void
   isAdding: boolean
-  onClear: () => void
+  onDiscard: () => void
   /** For a list that can be closed. */
   onClose?: () => void
 }
 
-const keyOf = ({ copy }: SessionRow) => Object.values(copy).join()
-
 export function SessionList(props: Props) {
-  const { rows, selectedId, onOpen, onChange, onChoosePrinting, onAddTo, isAdding, onClear, onClose } = props
+  const { rows, selectedId, onOpen, onChange, onChoosePrinting, onAddTo, isAdding, onDiscard, onClose } = props
   const { cards, value } = totalsOf(rows)
   const target = useAddTarget()
-  const [openRow, setOpenRow] = useState<string | null>(null)
+  const [openRow, setOpenRow] = useState<number | null>(null)
   return (
     <section className={classes.session} aria-label={t.scannedCards}>
       <div className={classes.head}>
@@ -38,8 +36,8 @@ export function SessionList(props: Props) {
           {formatCards(cards)}, {formatPrice(value)}
         </Title>
         {rows.length > 0 && (
-          <Button h={40} variant="subtle" onClick={onClear}>
-            {t.clearList}
+          <Button h={40} variant="subtle" onClick={onDiscard}>
+            {t.discardAll}
           </Button>
         )}
         {onClose && (
@@ -50,6 +48,9 @@ export function SessionList(props: Props) {
       </div>
       {rows.length > 0 && (
         <div className={classes.add}>
+          <Text c="dimmed" size="sm">
+            {t.notAddedYet}
+          </Text>
           {target && (
             <Button
               classNames={{ root: classes.addTo, label: classes.target }}
@@ -74,7 +75,7 @@ export function SessionList(props: Props) {
       {rows.length === 0 && <Text c="dimmed">{target ? t.emptyListFor(target.name) : t.emptyList}</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
-          <li key={keyOf(row)} data-selected={row.card.id === selectedId || undefined}>
+          <li key={row.id} data-selected={row.card.id === selectedId || undefined}>
             <QuantityStepper
               value={row.quantity}
               label={row.card.name}
@@ -83,23 +84,23 @@ export function SessionList(props: Props) {
             <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
               <span className={classes.name}>{row.card.name}</span>
               <span className={classes.details}>
-                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row.copy)}
+                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row)}
               </span>
             </UnstyledButton>
             {row.isCertain || row.printings.length < 2 ? (
-              <span className={`${classes.price} numbers`}>{formatPrice(row.price)}</span>
+              <span className={`${classes.price} numbers`}>{formatPrice(priceOf(row))}</span>
             ) : (
               <UnstyledButton
                 className={classes.price}
-                aria-expanded={openRow === keyOf(row)}
+                aria-expanded={openRow === row.id}
                 aria-label={t.checkPrinting(row.card.name)}
-                onClick={() => setOpenRow(openRow === keyOf(row) ? null : keyOf(row))}
+                onClick={() => setOpenRow(openRow === row.id ? null : row.id)}
               >
-                <span className="numbers">{formatPrice(row.price)}</span>
+                <span className="numbers">{formatPrice(priceOf(row))}</span>
                 <span className={classes.guess}>{t.isItThisPrinting}</span>
               </UnstyledButton>
             )}
-            {!row.isCertain && openRow === keyOf(row) && (
+            {!row.isCertain && openRow === row.id && (
               <div className={classes.printings}>
                 <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, row.quantity)} />
               </div>

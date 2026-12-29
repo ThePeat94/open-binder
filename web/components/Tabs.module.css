@@ -36,8 +36,17 @@
     }
   }
 
+  /* At the upper right edge of the round button. */
+  .scanned {
+    position: absolute;
+    bottom: 50px;
+    left: calc(50% + 8px);
+    display: flex;
+  }
+
   /* Scanning is what the phone is for, so its button stands out above the bar. */
   &[data-main] {
+    position: relative;
     color: var(--ink);
 
     .icon {

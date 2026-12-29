@@ -40,24 +40,19 @@ test('reads the card pictures once, then collects every card in front of the cam
   await expect(status).toContainText('1XK #197')
   await expect(status).toContainText('Fenel Nortor')
   await page.waitForTimeout(2500)
-  const entries = db.prepare(
-    'SELECT name, set_code, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY name',
-  )
-  expect(entries.all()).toEqual([
-    { name: 'Fenel Nortor', set_code: '3mp', quantity: 1 },
-    { name: 'Halosul Halnor', set_code: '1xk', quantity: 1 },
-    { name: 'Ossardra Elquil', set_code: 'vc2', quantity: 1 },
-  ])
 
   await page.getByRole('button', { name: '3 cards scanned' }).click()
   const list = page.getByRole('region', { name: 'Scanned cards' })
   await expect(list.getByRole('heading', { name: '3 cards, €4.50' })).toBeVisible()
-  const places = () =>
+  const added = () =>
     db
-      .prepare('SELECT DISTINCT name FROM entries JOIN collections ON collections.id = collection_id')
+      .prepare(
+        `SELECT collections.name AS place, cards.name, set_code, quantity
+         FROM entries JOIN cards ON cards.id = card_id JOIN collections ON collections.id = collection_id
+         ORDER BY cards.name`,
+      )
       .all()
-      .map(({ name }) => name)
-  expect(places()).toEqual(['Unsorted'])
+  expect(added()).toEqual([])
 
   await list.getByRole('button', { name: 'Add to a collection' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add 3 cards' })
@@ -66,14 +61,18 @@ test('reads the card pictures once, then collects every card in front of the cam
   await expect(page.getByText('Added 3 cards to “Binder”')).toBeVisible()
   await expect(page.getByRole('button', { name: '0 cards scanned' })).toBeVisible()
   await expect(list).toBeVisible({ visible: !isMobile })
-  expect(places()).toEqual(['Binder'])
+  expect(added()).toEqual([
+    { place: 'Binder', name: 'Fenel Nortor', set_code: '3mp', quantity: 1 },
+    { place: 'Binder', name: 'Halosul Halnor', set_code: '1xk', quantity: 1 },
+    { place: 'Binder', name: 'Ossardra Elquil', set_code: 'vc2', quantity: 1 },
+  ])
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: '3 cards scanned' })).toBeVisible()
-  expect(places()).toEqual(['Unsorted'])
+  expect(added()).toEqual([])
   if (isMobile) await page.getByRole('button', { name: '3 cards scanned' }).click()
   await list.getByText('Halosul Halnor').click()
-  await expect(panel(page).getByRole('heading', { name: '1× in your collection' })).toBeVisible()
+  await expect(panel(page).getByRole('heading', { name: 'Halosul Halnor' })).toBeVisible()
 })
 
 test('fills the screen and closes one thing after another when going back', async ({ page, db, isMobile }) => {

@@ -9,6 +9,7 @@ import { Logo } from './Logo.tsx'
 import { ManaDots } from './ManaDots.tsx'
 import { t } from './messages.ts'
 import { SIDEBAR } from './navigation.ts'
+import { ScannedCount } from './ScannedCount.tsx'
 import classes from './Sidebar.module.css'
 
 /** Shows labels beside the icons and what is pinned when the window is wide enough, otherwise it becomes a narrow rail. */
@@ -25,6 +26,11 @@ export function Sidebar({ onHelp }: { onHelp: () => void }) {
           <Link key={to} to={to} className={classes.link} activeOptions={{ exact: to === '/', includeSearch: false }}>
             <Icon size={21} stroke={1.8} aria-hidden />
             {label}
+            {to === '/scan' && (
+              <span className={classes.scanned}>
+                <ScannedCount />
+              </span>
+            )}
           </Link>
         ))}
       </nav>

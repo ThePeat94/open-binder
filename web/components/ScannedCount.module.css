@@ -1,0 +1,12 @@
+/* The parent decides where it is. */
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 650;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}

@@ -33,10 +33,10 @@ test('scans a card as foil, keeps it after a reload and takes it back', async ({
   await expect(latest(page)).toContainText('Halosul Halnor')
 
   await openList(page, '1 card')
-  await list(page).getByRole('button', { name: 'Clear list' }).click()
+  await list(page).getByRole('button', { name: 'Discard all' }).click()
+  await expect(page.getByText('Discarded 1 card')).toBeVisible()
   await expect(list(page).getByRole('heading', { name: /^0 cards/ })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).last().click()
-  await expect(page.getByText('Cleared the list')).toBeHidden()
   await list(page).getByRole('button', { name: 'Halosul Halnor: one more' }).click()
   await expect(list(page).getByRole('heading', { name: '2 cards, €8.00' })).toBeVisible()
   await page.getByRole('button', { name: 'Close list' }).click()
@@ -45,8 +45,6 @@ test('scans a card as foil, keeps it after a reload and takes it back', async ({
   await expect(page.getByRole('button', { name: '1 card scanned' })).toBeVisible()
   await latest(page).locator('..').getByRole('button', { name: 'Undo' }).click()
   await expect(latest(page)).toBeEmpty()
-  await page.getByRole('button', { name: 'Close scanner' }).click()
-  await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
 })
 
 test('adds a pile with one tap to the collection where the scan was started', async ({ page, db, show, isMobile }) => {
@@ -62,7 +60,7 @@ test('adds a pile with one tap to the collection where the scan was started', as
   await page.getByRole('link', { name: 'Scan cards' }).click()
   await show(CARD)
   await openList(page, '1 card')
-  expect(places()).toEqual([{ name: 'Unsorted', quantity: 1 }])
+  expect(places()).toEqual([])
   await list(page).getByRole('button', { name: 'Add to “Red binder”' }).click()
   await expect(page.getByText('Added 1 card to “Red binder”')).toBeVisible()
   await expect(page.getByRole('button', { name: '0 cards scanned' })).toBeVisible()
@@ -76,6 +74,26 @@ test('adds a pile with one tap to the collection where the scan was started', as
   await dialog.getByRole('button', { name: /Trade cards/ }).click()
   await expect(page.getByText('Added 1 card to “Trade cards”')).toBeVisible()
   expect(places()).toEqual([{ name: 'Trade cards', quantity: 1 }])
+})
+
+test('keeps what is in no collection yet when the scanner is closed, and reminds of it', async ({ page, db, show }) => {
+  insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/collections')
+  await goTo(page, 'Scan')
+  await show(CARD)
+  await expect(latest(page)).toContainText('Halosul Halnor')
+  await page.getByRole('button', { name: 'Close scanner' }).click()
+  await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
+  expect(db.prepare('SELECT count(*) AS entries FROM entries').get()).toEqual({ entries: 0 })
+
+  const reminder = page.getByRole('link', { name: 'Scan 1 card not in a collection yet' })
+  await expect(reminder).toBeVisible()
+  const later = await page.context().newPage()
+  await later.goto(page.url())
+  await page.close()
+  await later.getByRole('link', { name: /not in a collection yet/ }).click()
+  await expect(latest(later)).toContainText('Halosul Halnor')
 })
 
 test('asks when two cards look the same and adds nothing by itself', async ({ page, db, show }) => {
