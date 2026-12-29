@@ -1,8 +1,8 @@
 # Open Binder
 
-A self-hosted web app to organize Magic: The Gathering collections and decks. Hold cards in front of the phone camera,
-and they land in your collection. Give every binder and box its own color and cover, search all 111,000 printings, and
-build decks with or without the cards you own.
+A self-hosted collection tracker for Magic: The Gathering. Hold cards in front of the phone camera, and they land in
+your collection. Give every binder and box its own color and cover, follow what your cards are worth, and see which ones
+are still missing from a set.
 
 It runs on your own computer or server, needs no account and keeps everything in your own database. The interface is in
 English, with German as a choice. The [guide](docs/guide.md) explains how to use the app.
@@ -13,7 +13,7 @@ English, with German as a choice. The [guide](docs/guide.md) explains how to use
   <tr>
     <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner has recognized three cards on a table and outlined each of them"></td>
     <td width="33%"><img src="docs/images/collection-phone.webp" alt="A collection on the phone with its cover, note and cards"></td>
-    <td width="33%"><img src="docs/images/deck-phone.webp" alt="Statistics of a deck on the phone"></td>
+    <td width="33%"><img src="docs/images/sets-phone.webp" alt="Sets on the phone, with how many of their cards are in the collection"></td>
   </tr>
 </table>
 
@@ -24,19 +24,22 @@ shows the real card pictures.
 
 - **Scan** cards with the phone camera, several at once and anywhere in the image. If the app is unsure, it asks instead
   of guessing the card.
-- **Organize collections** with colors, covers, notes and tags. Sort them by color, type or set, and move, tag or copy
-  many cards in one go.
-- **Build decks** from any card, whether you own it or not: rule checks per format, statistics, labels, an archive, and
-  lists from Arena, Moxfield and MTGO. If you want, the app compares them with your collection and lists what is missing.
-- **Search** with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text, so they never disagree.
+- **Organize your collection** in binders and boxes with colors, covers, notes and tags. Sort them by color, type or set,
+  and move, tag or copy many cards in one go.
+- **Watch it grow:** the number of cards and their value over time, for everything or for one binder, and the price of
+  every printing, recorded once a day.
+- **Complete sets.** The app shows what you own from every set and which cards are missing.
 - **Bring your cards along** from ManaBox, Moxfield, Archidekt and other apps. Binders become collections, importing the
   same file again adds only what is missing, and one tap takes it back. Export as CSV.
-- **Complete sets** and **follow prices** per printing and for the whole collection, recorded once a day.
+- **Search** all 111,000 printings with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text,
+  so they never disagree.
+- **Build decks on the side,** from any card, whether you own it or not: rule checks per format, statistics, and lists
+  from Arena, Moxfield and MTGO. If you want, the app compares them with your collection and lists what is missing.
 - **Install it** on the phone as an app.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/collections.webp" alt="Collections as tiles with their colors, shares and value over time, in the light design"></td>
+    <td width="50%"><img src="docs/images/collections.webp" alt="Collections as tiles with their colors, their shares, and value and number of cards over time, in the light design"></td>
     <td width="50%"><img src="docs/images/deck.webp" alt="A Modern deck with its cards by type, mana curve and colors"></td>
   </tr>
 </table>
