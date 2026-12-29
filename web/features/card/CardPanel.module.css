@@ -2,16 +2,12 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  margin-bottom: 8px;
-
-  @media (max-width: 62em) {
-    position: sticky;
-    z-index: 2;
-    top: -16px;
-    margin: -16px -16px 8px;
-    padding: 8px;
-    background: var(--raised);
-  }
+  position: sticky;
+  z-index: 2;
+  top: -16px;
+  margin: -16px -16px 8px;
+  padding: 8px;
+  background: var(--raised);
 }
 
 .bar > :disabled {
