@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/cards"
@@ -82,13 +83,23 @@ func (s *server) handle(next handler) http.Handler {
 	})
 }
 
+// refuseOtherSites also refuses other names for this computer at home, where no key protects the data.
 func (s *server) refuseOtherSites(next http.Handler) http.Handler {
 	protection := http.NewCrossOriginProtection()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if protection.Check(r) != nil {
+		isOtherName := s.AccessKey == "" && !isThisComputer(r.Host)
+		if isOtherName || protection.Check(r) != nil {
 			_ = send(w, http.StatusForbidden, map[string]any{"error": apperr.NewMessage("foreignSite", nil)})
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isThisComputer(host string) bool {
+	switch (&url.URL{Host: host}).Hostname() {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
 }

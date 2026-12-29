@@ -57,7 +57,7 @@ func newCardApp(t *testing.T) cardApp {
 func (a cardApp) expect(t *testing.T, method, address string, status int, want string) {
 	t.Helper()
 	answer := httptest.NewRecorder()
-	a.ServeHTTP(answer, httptest.NewRequest(method, address, nil))
+	a.ServeHTTP(answer, httptest.NewRequest(method, "http://localhost"+address, nil))
 	if answer.Code != status || !strings.Contains(answer.Body.String(), want) {
 		t.Errorf("%s %s: got %d %s, want %d with %s", method, address, answer.Code, answer.Body, status, want)
 	}
@@ -66,7 +66,8 @@ func (a cardApp) expect(t *testing.T, method, address string, status int, want s
 func TestSearchRoute(t *testing.T) {
 	app := newCardApp(t)
 	answer := httptest.NewRecorder()
-	app.ServeHTTP(answer, httptest.NewRequest("GET", "/api/cards?q=c%3Ar&sort=price&desc=true&limit=1", nil))
+	const address = "http://localhost/api/cards?q=c%3Ar&sort=price&desc=true&limit=1"
+	app.ServeHTTP(answer, httptest.NewRequest("GET", address, nil))
 	var page cards.Page
 	if err := json.Unmarshal(answer.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
@@ -113,7 +114,7 @@ func TestCardPageShowsWhatThePersonHas(t *testing.T) {
 		"/api/decks":       `{"name":"Red","text":"2 Lightning Bolt"}`,
 	} {
 		answer := httptest.NewRecorder()
-		app.ServeHTTP(answer, httptest.NewRequest("POST", address, strings.NewReader(body)))
+		app.ServeHTTP(answer, httptest.NewRequest("POST", "http://localhost"+address, strings.NewReader(body)))
 		if answer.Code >= 300 {
 			t.Fatalf("%s: got %d %s", address, answer.Code, answer.Body)
 		}
@@ -136,10 +137,10 @@ func TestImportRoutes(t *testing.T) {
 		{"Sec-Fetch-Site", "same-origin", http.StatusAccepted},
 		// Older browsers only name the site.
 		{"Origin", "https://other.example.com", http.StatusForbidden},
-		{"Origin", "http://example.com", http.StatusAccepted},
+		{"Origin", "http://localhost", http.StatusAccepted},
 	} {
 		app.importer.starts = 0
-		request := httptest.NewRequest("POST", "/api/import", nil)
+		request := httptest.NewRequest("POST", "http://localhost/api/import", nil)
 		request.Header.Set(test.header, test.site)
 		answer := httptest.NewRecorder()
 		app.ServeHTTP(answer, request)

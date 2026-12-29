@@ -49,7 +49,7 @@ func TestPriceRoutes(t *testing.T) {
 	} {
 		t.Run(test.method+" "+test.path, func(t *testing.T) {
 			response := httptest.NewRecorder()
-			handler.ServeHTTP(response, httptest.NewRequest(test.method, "/api/prices/"+test.path, nil))
+			handler.ServeHTTP(response, httptest.NewRequest(test.method, "http://localhost/api/prices/"+test.path, nil))
 			if response.Code != test.status || !strings.Contains(response.Body.String(), test.body) {
 				t.Errorf("got %d %s, want %d %s", response.Code, response.Body, test.status, test.body)
 			}

@@ -15,7 +15,7 @@ import (
 
 func post(handler http.Handler, path, body string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, path, strings.NewReader(body)))
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "http://localhost"+path, strings.NewReader(body)))
 	return recorder
 }
 

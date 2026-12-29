@@ -12,7 +12,7 @@ import (
 const testKey = "ABCDEFGH2345"
 
 func visit(handler http.Handler, path string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
-	request := httptest.NewRequest(http.MethodGet, path, nil)
+	request := httptest.NewRequest(http.MethodGet, "http://localhost"+path, nil)
 	for _, cookie := range cookies {
 		request.AddCookie(cookie)
 	}

@@ -164,7 +164,8 @@ server](server.md) has the steps.
 and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)).
 
 The key, typed or in the link, sets a cookie that is valid for a year. The server refuses changes that come from other
-sites.
+sites. Without a key, the program only answers requests for `localhost` and `127.0.0.1`, not for other names of the
+computer.
 
 ## Limits
 

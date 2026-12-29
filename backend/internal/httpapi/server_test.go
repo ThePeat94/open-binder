@@ -25,12 +25,31 @@ func TestOtherWebsitesCannotChangeAnything(t *testing.T) {
 	for site, want := range map[string]int{
 		"cross-site": http.StatusForbidden, "same-site": http.StatusForbidden, "same-origin": http.StatusNotFound,
 	} {
-		request := httptest.NewRequest(http.MethodPost, "/api/unknown", nil)
+		request := httptest.NewRequest(http.MethodPost, "http://localhost/api/unknown", nil)
 		request.Header.Set("Sec-Fetch-Site", site)
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, request)
 		if recorder.Code != want {
 			t.Errorf("got %d for %s, want %d", recorder.Code, site, want)
+		}
+	}
+}
+
+func TestAnswersOtherNamesOnlyWithAKey(t *testing.T) {
+	for host, want := range map[string]int{
+		"localhost:4600": http.StatusNotFound, "127.0.0.1:4602": http.StatusNotFound, "[::1]:4602": http.StatusNotFound,
+		"localhost": http.StatusNotFound, "[::1]": http.StatusNotFound,
+		"cards.example.com:4602": http.StatusForbidden, "localhost.example.com": http.StatusForbidden,
+		"192.168.0.10:4602": http.StatusForbidden, "": http.StatusForbidden,
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/api/unknown", nil)
+		request.Host = host
+		request.AddCookie(&http.Cookie{Name: accessCookie, Value: testKey})
+		atHome, withKey := httptest.NewRecorder(), httptest.NewRecorder()
+		New(Dependencies{}).ServeHTTP(atHome, request)
+		New(Dependencies{AccessKey: testKey}).ServeHTTP(withKey, request)
+		if atHome.Code != want || withKey.Code != http.StatusNotFound {
+			t.Errorf("got %d at home and %d with a key for %q", atHome.Code, withKey.Code, host)
 		}
 	}
 }

@@ -45,7 +45,8 @@ func newShelf(t *testing.T) shelf {
 func (s shelf) send(method, address, body string) *httptest.ResponseRecorder {
 	s.Helper()
 	response := httptest.NewRecorder()
-	s.handler.ServeHTTP(response, httptest.NewRequest(method, address, strings.NewReader(s.id.Replace(body))))
+	request := httptest.NewRequest(method, "http://localhost"+address, strings.NewReader(s.id.Replace(body)))
+	s.handler.ServeHTTP(response, request)
 	return response
 }
 

@@ -34,7 +34,7 @@ func newDeckClient(t *testing.T, more ...cards.ScryfallCard) deckClient {
 func (c deckClient) send(method, address, body string) *httptest.ResponseRecorder {
 	c.Helper()
 	response := httptest.NewRecorder()
-	c.handler.ServeHTTP(response, httptest.NewRequest(method, address, strings.NewReader(body)))
+	c.handler.ServeHTTP(response, httptest.NewRequest(method, "http://localhost"+address, strings.NewReader(body)))
 	return response
 }
 
