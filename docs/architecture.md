@@ -27,11 +27,13 @@ flowchart LR
 `web/` is a React app with Mantine, built by Vite into `dist/`. `web/router.tsx` lists all pages. Search, filters,
 sorting and the open card are part of the URL. Zod checks them, and a wrong value falls back to the default.
 
-- `web/features/` has one folder per feature. All pages except the card search load when they are needed.
+- `web/features/` has one folder per feature. All pages except the start page load when they are needed.
 - `web/api/` holds all requests, built on TanStack Query. After a change, the data it can affect is loaded again,
   which is usually all of it, because counts and values appear in many places.
 - `web/components/` holds what several features use. Texts are in a `messages.ts` in each folder, in English and German
   ([decision 0004](decisions/0004-interface-languages.md)).
+- `web/styles.css` has all colors, and `web/theme.ts` the fonts and the defaults for Mantine
+  ([decision 0005](decisions/0005-look.md)).
 
 The app does not work offline. The service worker (`web/public/sw.js`) only shows a page that says so.
 
@@ -71,6 +73,10 @@ All card data and personal data is in one file, `data/cards.db`, opened with `no
   the recorded days and their source.
 - **Backups** are copies made with `VACUUM INTO` (`server/copyDb.ts`), which is safe while the app is running. They do
   not run by themselves. `server/backup.ts` packs such a copy into one file and brings it back.
+
+Collections and decks are independent. A deck lists cards by name and printing, whether they are in a collection or not,
+and only the count of owned and missing cards connects the two. A cover is a printing chosen by the user. Without one,
+the server takes the commander or the most valuable card (`server/cover.ts`).
 
 ## Scanner
 
