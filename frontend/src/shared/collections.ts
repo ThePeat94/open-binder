@@ -55,6 +55,11 @@ export type Collection = {
   lastAddedAt: string | null
 }
 
+export const sumCollections = (collections: Collection[]) => ({
+  cards: collections.reduce((sum, { cards }) => sum + cards, 0),
+  value: collections.reduce((sum, { value }) => sum + value, 0),
+})
+
 export type CollectionInput = { name: string; color?: CollectionColor }
 export type CollectionPatch = Partial<Pick<Collection, 'name' | 'color' | 'note' | 'pinned' | 'coverCardId'>>
 

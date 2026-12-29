@@ -10,7 +10,7 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
-import { UNSORTED } from '../../shared/collections.ts'
+import { sumCollections, UNSORTED } from '../../shared/collections.ts'
 import { useStored } from '../../useStored.ts'
 import { TagChips } from '../tags/TagChips.tsx'
 import { AllCardsTile } from './AllCardsTile.tsx'
@@ -45,10 +45,7 @@ export function CollectionsPage() {
   const [view, setView] = useStored<View>('collections-view', 'grid')
 
   const all = collections.data ?? []
-  const total = {
-    cards: all.reduce((sum, collection) => sum + collection.cards, 0),
-    value: all.reduce((sum, collection) => sum + collection.value, 0),
-  }
+  const total = sumCollections(all)
   const isEmpty = total.cards === 0 && !all.some(({ id }) => id !== UNSORTED)
   const shown = arrangeCollections(all, sort, q)
   const groups = groupCollections(all)

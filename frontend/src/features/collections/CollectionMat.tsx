@@ -6,7 +6,7 @@ import { useAddAllToCollection } from '../../api/entries.ts'
 import { Mat } from '../../components/Mat.tsx'
 import buttons from '../../components/matButtons.module.css'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
-import { type Collection, UNSORTED } from '../../shared/collections.ts'
+import { type Collection, sumCollections, UNSORTED } from '../../shared/collections.ts'
 import { useAddDefaults } from '../card/useAddDefaults.ts'
 import { AddToCollection } from './AddToCollection.tsx'
 import classes from './CollectionMat.module.css'
@@ -20,9 +20,7 @@ type Props = { collection: Collection | undefined; collections: Collection[] }
 
 export function CollectionMat({ collection, collections }: Props) {
   const navigate = useNavigate()
-  const shown = collection ? [collection] : collections
-  const cards = shown.reduce((sum, { cards }) => sum + cards, 0)
-  const value = shown.reduce((sum, { value }) => sum + value, 0)
+  const { cards, value } = collection ?? sumCollections(collections)
   const artist = collection?.cover?.artist
   return (
     <Mat color={collection?.color ?? 'teal'} cover={collection?.cover ?? null}>

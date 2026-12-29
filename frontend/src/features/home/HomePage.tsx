@@ -14,7 +14,7 @@ import { InstallHint } from '../../components/InstallHint.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { Logo } from '../../components/Logo.tsx'
 import { Shelf } from '../../components/Shelf.tsx'
-import { type Collection, UNSORTED } from '../../shared/collections.ts'
+import { type Collection, sumCollections, UNSORTED } from '../../shared/collections.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CollectionTile } from '../collections/CollectionTile.tsx'
@@ -42,8 +42,7 @@ export function HomePage() {
   const [isImporting, importActions] = useDisclosure(false)
 
   const all = collections.data ?? []
-  const cards = all.reduce((sum, collection) => sum + collection.cards, 0)
-  const value = all.reduce((sum, collection) => sum + collection.value, 0)
+  const { cards, value } = sumCollections(all)
   const { data: movers } = useQuery({ ...moversQuery({ days, by, limit: MOVERS_PER_LIST }), enabled: cards > 0 })
   const latestCards = latest?.entries.map(({ card }) => card) ?? []
   const { selectedId, open, panel } = useCardPanel([
