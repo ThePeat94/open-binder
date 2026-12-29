@@ -22,7 +22,7 @@ type Props = {
 const showLightError = () => notifications.show({ color: 'red', message: t.lightFailed })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
-  const { rows, kind, changeKind, isReadingPhoto, choosePhoto } = results
+  const { rows, kind, changeKind, isReadingPhoto, choosePhotos } = results
   const { cards } = totalsOf(rows)
   const toggle = (next: Sheet) => () => (sheet === next ? onCloseSheet() : onOpen(next))
   return (
@@ -39,9 +39,9 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
       )}
       <UnstyledButton
         className={classes.button}
-        aria-label={t.choosePhoto}
+        aria-label={t.choosePhotos}
         disabled={isReadingPhoto}
-        onClick={choosePhoto}
+        onClick={choosePhotos}
       >
         {isReadingPhoto ? <Loader size={20} color="currentColor" /> : <IconPhoto size={22} />}
       </UnstyledButton>

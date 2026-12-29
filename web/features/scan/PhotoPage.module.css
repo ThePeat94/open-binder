@@ -4,10 +4,28 @@
 }
 
 .problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-bottom: 24px;
+  padding: 36px 24px 32px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  text-align: center;
+
+  > svg {
+    margin-bottom: 12px;
+    color: var(--accent);
+  }
 
   p {
+    max-width: 46ch;
     margin-top: 6px;
+  }
+
+  &[data-over] {
+    border-color: var(--accent);
+    background: var(--raised);
   }
 }
 
@@ -15,7 +33,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  justify-content: center;
+  margin-top: 20px;
 }
 
 .question {

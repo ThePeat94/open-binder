@@ -6,9 +6,10 @@ import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { useAddCopiesToCollection } from '../../api/collections.ts'
 import { useAddCopy, useRemoveCopy, useSwitchPrinting } from '../../api/scan.ts'
 import { showUndo } from '../../components/undo.tsx'
+import { useStable } from '../../useStable.ts'
 import { type CopyKind, pickFinish, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.ts'
-import { scanPhoto } from './photo.ts'
+import { type PhotoResult, scanPhoto } from './photo.ts'
 import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
   type Scan,
@@ -87,14 +88,20 @@ export function useScanResults() {
     updateSession((session) => ({ questions: [...session.questions, question] }))
   }
 
-  const readPhoto = async (file: File) => {
+  const keep = useStable((found: NonNullable<PhotoResult>) =>
+    'card' in found ? onCard(found.card) : onQuestion(found.question),
+  )
+  /** One after the other, so that a card can help to guess the printing of the next one. */
+  const readPhotos = async (files: File[]) => {
     setReadingPhoto(true)
+    let withoutCard = 0
     try {
-      const found = await scanPhoto(file)
-      if (!found) {
-        notifications.show({ message: t.noCardInPhoto, autoClose: 6000 })
-      } else if ('card' in found) onCard(found.card)
-      else onQuestion(found.question)
+      for (const file of files) {
+        const found = await scanPhoto(file)
+        if (found) keep(found)
+        else withoutCard += 1
+      }
+      if (withoutCard) notifications.show({ message: t.noCardInPhoto(withoutCard), autoClose: 6000 })
     } catch (error) {
       notifications.show({ color: 'red', message: (error as Error).message })
     } finally {
@@ -103,8 +110,8 @@ export function useScanResults() {
   }
   const photoDialog = useFileDialog({
     accept: 'image/*',
-    multiple: false,
-    onChange: (files) => files?.[0] && void readPhoto(files[0]),
+    multiple: true,
+    onChange: (files) => files?.length && void readPhotos([...files]),
   })
 
   return {
@@ -142,6 +149,7 @@ export function useScanResults() {
       showUndo(t.listCleared, () => returnRows(rows))
     },
     isReadingPhoto,
-    choosePhoto: photoDialog.open,
+    choosePhotos: photoDialog.open,
+    readPhotos,
   }
 }

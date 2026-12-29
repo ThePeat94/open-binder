@@ -7,7 +7,7 @@ export const t = defineMessages({
     closeScanner: 'Close scanner',
     light: 'Light',
     lightFailed: 'The light cannot be switched.',
-    choosePhoto: 'Choose a photo',
+    choosePhotos: 'Choose photos',
     chooseKind: 'Choose language and condition',
     chosenKind: (kind: string) => `${kind}. Choose language and condition`,
     finish: 'Finish',
@@ -39,10 +39,12 @@ export const t = defineMessages({
     checkPrinting: (card: string) => `Printing guessed: check ${card}`,
     isItThisPrinting: 'Printing?',
 
-    noCardInPhoto: 'No card found in the photo. Take the photo straight from above, without reflections.',
+    noCardInPhoto: (count: number) =>
+      `No card found in ${count === 1 ? 'the photo' : `${count} photos`}. Take photos straight from above, without reflections.`,
     recognitionFailed: 'The image recognition does not start.',
 
-    photoInstead: 'Instead, you can take a photo of a card and choose it here.',
+    photosInstead: 'Photos work as well. Take them from above, with one card in each.',
+    dropPhotos: 'You can also drop them here.',
     retryCamera: 'Try the camera again',
     problems: {
       insecure: {
@@ -87,7 +89,7 @@ export const t = defineMessages({
     closeScanner: 'Scanner schließen',
     light: 'Licht',
     lightFailed: 'Das Licht lässt sich nicht schalten.',
-    choosePhoto: 'Foto auswählen',
+    choosePhotos: 'Fotos auswählen',
     chooseKind: 'Sprache und Zustand wählen',
     chosenKind: (kind) => `${kind}. Sprache und Zustand wählen`,
     finish: 'Ausführung',
@@ -119,10 +121,12 @@ export const t = defineMessages({
     checkPrinting: (card) => `Druck geraten: ${card} prüfen`,
     isItThisPrinting: 'Druck?',
 
-    noCardInPhoto: 'Auf dem Foto ist keine Karte zu erkennen. Fotografiere sie gerade von oben, ohne Spiegelung.',
+    noCardInPhoto: (count) =>
+      `Auf ${count === 1 ? 'dem Foto' : `${count} Fotos`} ist keine Karte zu erkennen. Fotografiere gerade von oben, ohne Spiegelung.`,
     recognitionFailed: 'Die Bilderkennung lässt sich nicht starten.',
 
-    photoInstead: 'Du kannst stattdessen eine Karte fotografieren und das Foto auswählen.',
+    photosInstead: 'Mit Fotos geht es auch. Fotografiere von oben, eine Karte pro Bild.',
+    dropPhotos: 'Du kannst sie auch hier hineinziehen.',
     retryCamera: 'Kamera noch einmal versuchen',
     problems: {
       insecure: {

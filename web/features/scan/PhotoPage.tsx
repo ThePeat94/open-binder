@@ -1,5 +1,8 @@
 import { Button, Text, Title } from '@mantine/core'
+import { IconPhotoScan } from '@tabler/icons-react'
+import { useState } from 'react'
 import { AppFrame } from '../../components/AppFrame.tsx'
+import { useIsWide } from '../../useIsWide.ts'
 import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import { KindPicker } from './KindPicker.tsx'
 import { LatestCard } from './LatestCard.tsx'
@@ -18,18 +21,38 @@ export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
   const [question] = questions
   const [latest] = rows
   const { title, text } = t.problems[problem]
+  const isWide = useIsWide()
+  const [isOver, setOver] = useState(false)
   return (
     <AppFrame header={<KindPicker values={kind} onChange={results.changeKind} />} aside={cardPanel.panel}>
       <div className={classes.page}>
-        <section className={classes.problem} aria-label={t.camera}>
-          <Title order={2} size="h4">
+        <section
+          className={classes.problem}
+          aria-label={t.camera}
+          data-over={isOver || undefined}
+          onDragOver={(event) => {
+            event.preventDefault()
+            setOver(true)
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setOver(false)
+            const photos = [...event.dataTransfer.files].filter(({ type }) => type.startsWith('image/'))
+            if (photos.length) void results.readPhotos(photos)
+          }}
+        >
+          <IconPhotoScan size={44} stroke={1.4} aria-hidden />
+          <Title order={2} size="h3">
             {title}
           </Title>
           <Text>{text}</Text>
-          <Text>{t.photoInstead}</Text>
+          <Text>
+            {t.photosInstead} {isWide && t.dropPhotos}
+          </Text>
           <div className={classes.buttons}>
-            <Button h={40} loading={results.isReadingPhoto} onClick={results.choosePhoto}>
-              {t.choosePhoto}
+            <Button h={40} loading={results.isReadingPhoto} onClick={results.choosePhotos}>
+              {t.choosePhotos}
             </Button>
             {problem !== 'insecure' && (
               <Button h={40} variant="default" onClick={onRetry}>

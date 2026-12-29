@@ -25,11 +25,16 @@ test.use({
   },
 })
 
-async function choosePhoto(page: Page, seed: number | null) {
+/** Null is a photo without a card. */
+async function choosePhotos(page: Page, ...seeds: (number | null)[]) {
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose a photo' }).click()
-  const buffer = await photoOf(seed === null ? null : makeCard(seed), 3)
-  await (await chooser).setFiles({ name: 'card.jpg', mimeType: 'image/jpeg', buffer })
+  await page.getByRole('button', { name: 'Choose photos' }).click()
+  const photos = seeds.map(async (seed) => ({
+    name: `${seed}.jpg`,
+    mimeType: 'image/jpeg',
+    buffer: await photoOf(seed === null ? null : makeCard(seed), 3),
+  }))
+  await (await chooser).setFiles(await Promise.all(photos))
 }
 
 test('without a camera a photo can be scanned as foil and undone', async ({ page, db }) => {
@@ -38,7 +43,7 @@ test('without a camera a photo can be scanned as foil and undone', async ({ page
   await page.goto('/scan')
   await expect(page.getByText('The browser is not allowed to use the camera')).toBeVisible()
   await page.getByRole('radiogroup', { name: 'Finish' }).getByText('Foil').click()
-  await choosePhoto(page, CARD)
+  await choosePhotos(page, CARD)
 
   const status = page.getByRole('status')
   await expect(status).toContainText('Halosul Halnor')
@@ -73,13 +78,13 @@ test('asks when two cards look the same and adds nothing by itself', async ({ pa
   await page.goto('/scan')
   const question = page.getByRole('region', { name: 'Unsure about a card' })
 
-  await choosePhoto(page, CARD)
+  await choosePhotos(page, CARD)
   await expect(question).toBeVisible()
   expect(db.prepare('SELECT count(*) AS entries FROM entries').get()).toEqual({ entries: 0 })
   await question.getByRole('button', { name: 'None of these' }).click()
   await expect(question).toBeHidden()
 
-  await choosePhoto(page, CARD)
+  await choosePhotos(page, CARD)
   await question.getByRole('button', { name: 'Twin Two' }).click()
   await expect(page.getByRole('status')).toContainText('Twin Two')
   await expect(question).toBeHidden()
@@ -99,7 +104,7 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
   const owned = () =>
     db.prepare('SELECT set_code, quantity FROM entries JOIN cards ON cards.id = card_id ORDER BY set_code').all()
 
-  await choosePhoto(page, CARD)
+  await choosePhotos(page, CARD)
   await expect(status).toContainText('Printing guessed: ABC #12')
   await expect(latest.getByRole('button', { name: 'ABC #12' })).toHaveAttribute('aria-pressed', 'true')
   await latest.getByRole('button', { name: '1XK #197' }).click()
@@ -108,7 +113,7 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
   await expect(latest).toBeHidden()
   expect(owned()).toEqual([{ set_code: '1xk', quantity: 1 }])
 
-  await choosePhoto(page, CARD)
+  await choosePhotos(page, CARD)
   await expect(status).toContainText('2× Halosul Halnor')
   await expect(status).toContainText('Printing guessed: 1XK #197')
   await page.getByRole('button', { name: 'Printing guessed: check Halosul Halnor' }).click()
@@ -128,11 +133,20 @@ test('corrects a guessed printing with one tap', async ({ page, db }) => {
   ])
 })
 
+test('reads several photos and says how many had no card', async ({ page, db }) => {
+  insertCards(db, [madeUpCard(CARD), madeUpCard(8)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/scan')
+  await choosePhotos(page, CARD, null, 8, null)
+  await expect(page.getByText('No card found in 2 photos.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^2 cards, / })).toBeVisible()
+})
+
 test('says when there is no card on the photo', async ({ page, db }) => {
   insertCards(db, [madeUpCard(CARD)])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
-  await choosePhoto(page, null)
+  await choosePhotos(page, null)
   await expect(page.getByText('No card found in the photo.')).toBeVisible()
 })
 
@@ -142,7 +156,7 @@ test('points to the phone mode when the connection is not secure', async ({ page
   await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }))
   await page.goto('/scan')
   await expect(page.getByText('npm run phone')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Choose a photo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose photos' })).toBeVisible()
 })
 
 test.describe('in phone mode', () => {
@@ -162,7 +176,7 @@ test.describe('in phone mode', () => {
       expect((await page.request.get(`${address}/api/scan/ocr/worker.min.js`)).status()).toBe(401)
       await page.goto(`${address}/?key=${accessKey}`)
       await goTo(page, 'Scan')
-      await choosePhoto(page, CARD)
+      await choosePhotos(page, CARD)
       await expect(page.getByRole('status')).toContainText('1XK #197')
       await expect(page.getByRole('status')).not.toContainText('guessed')
     } finally {
