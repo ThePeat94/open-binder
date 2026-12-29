@@ -5,6 +5,7 @@ import { buildApp } from '../server/app.ts'
 import { createBackfill } from '../server/backfill.ts'
 import { openDb } from '../server/db.ts'
 import type { Importer } from '../server/import.ts'
+import { createLocalNames } from '../server/localNames.ts'
 import { createArtworkIndex } from '../server/scan/artworks.ts'
 import { insertCards, sampleCards } from '../server/testing/cards.ts'
 
@@ -16,6 +17,8 @@ type Fixtures = {
   mtgjson: typeof fetch
   /** Answers the server's requests for card pictures. */
   pictures: typeof fetch
+  /** Answers when the server asks for the names of cards in other languages. */
+  names: typeof fetch
   baseURL: string
 }
 
@@ -37,10 +40,13 @@ export const test = base.extend<Fixtures>({
   mtgjson: async ({}, use) => use(offline),
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
   pictures: async ({}, use) => use(offline),
-  baseURL: async ({ db, importer, mtgjson, pictures }, use) => {
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+  names: async ({}, use) => use(offline),
+  baseURL: async ({ db, importer, mtgjson, pictures, names }, use) => {
     const backfill = createBackfill(db, mtgjson)
     const artworks = createArtworkIndex(db, pictures, 0)
-    const app = buildApp({ db, webRoot, backfill, artworks, ...(importer && { importer }) })
+    const localNames = createLocalNames(db, names, 0)
+    const app = buildApp({ db, webRoot, backfill, artworks, localNames, ...(importer && { importer }) })
     await use(await app.listen({ port: 0, host: '127.0.0.1' }))
     await app.close()
   },

@@ -1,11 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 import { type CardSearch, cardSearchSchema } from '../../shared/api.ts'
+import { LANGUAGES, type Language } from '../../shared/collections.ts'
 import { getCard, listSets, searchCards } from '../cards.ts'
 import { UserError } from '../errors.ts'
 import type { Importer } from '../import.ts'
+import type { LocalNames } from '../localNames.ts'
 
-export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Importer): void {
+const localNameSchema = z.object({ id: z.string(), language: z.enum(LANGUAGES) })
+
+export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Importer, localNames: LocalNames): void {
   app.get<{ Querystring: CardSearch }>(
     '/api/cards',
     { schema: { querystring: cardSearchSchema } },
@@ -18,6 +23,11 @@ export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Imp
     if (!card) throw new UserError({ id: 'unknownCard' }, 404)
     reply.send(card)
   })
+  app.get<{ Params: { id: string; language: Language } }>(
+    '/api/cards/:id/names/:language',
+    { schema: { params: localNameSchema } },
+    async ({ params }) => ({ name: await localNames.find(params.id, params.language) }),
+  )
   app.get('/api/sets', (_request, reply) => {
     reply.send(listSets(db))
   })

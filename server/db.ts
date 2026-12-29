@@ -153,6 +153,15 @@ const MIGRATIONS = [
   ALTER TABLE cards ADD COLUMN search_flavor TEXT NOT NULL DEFAULT '';
   INSERT INTO meta SELECT 'cards_incomplete', 'yes' WHERE EXISTS (SELECT 1 FROM cards);
   `,
+  `
+  CREATE TABLE local_names (
+    card_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    name TEXT,
+    checked_at TEXT NOT NULL,
+    PRIMARY KEY (card_id, language)
+  ) WITHOUT ROWID;
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */

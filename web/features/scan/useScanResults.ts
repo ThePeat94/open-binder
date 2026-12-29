@@ -28,6 +28,7 @@ import {
   withRow,
   withRows,
 } from './session.ts'
+import { useLocalNames } from './useLocalNames.ts'
 
 const FOUND_VIBRATION = 60
 const QUESTION_VIBRATION = [40, 80, 40]
@@ -36,7 +37,9 @@ export type ScanResults = ReturnType<typeof useScanResults>
 
 /** Keeps what the scanner finds in a list on this device, until the person adds it to a collection. */
 export function useScanResults() {
-  const { rows, questions } = useSession()
+  const session = useSession()
+  const { questions } = session
+  const rows = useLocalNames(session.rows)
   const [{ language, condition }, setDefaults] = useAddDefaults()
   /** Nobody can see beforehand that the next card is a foil, so every card starts as a normal one. */
   const kind: CopyKind = { language, condition, finish: 'nonfoil' }

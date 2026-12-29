@@ -24,9 +24,9 @@ export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string
   return request<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
-/** Work on the server that no change of the user affects. */
-const JOBS: unknown[] = ['import', 'artworks']
-const isUserData = ([area]: QueryKey) => !JOBS.includes(area)
+/** What no change of the user affects. */
+const FIXED: unknown[] = ['import', 'artworks', 'local names']
+const isUserData = ([area]: QueryKey) => !FIXED.includes(area)
 
 /** Most changes affect counts and values in many places, so all data is reloaded afterwards. */
 export function useChange<Input, Result>(

@@ -37,10 +37,25 @@ const t = defineMessages({
   de: { card: 'Karte', cards: 'Karten', allCards: 'Alle Karten' },
 })
 
-export type CardNames = { name: string; flavorName?: string | null }
+export type CardNames = {
+  name: string
+  /** Another name than the one in the rules. */
+  flavorName?: string | null
+  /** The name in the language of the copy. */
+  localName?: string | null
+}
+
+/** What is printed on the card, and the name in the rules if nobody would find the card without it. */
+export function namesOf({ name, flavorName, localName }: CardNames): { printed: string; original: string | null } {
+  const printed = localName ?? flavorName ?? name
+  return { printed, original: flavorName && printed !== name ? name : null }
+}
 
 /** As plain text what `CardName` shows. */
-export const fullName = ({ name, flavorName }: CardNames) => (flavorName ? `${flavorName} (${name})` : name)
+export function fullName(card: CardNames): string {
+  const { printed, original } = namesOf(card)
+  return original ? `${printed} (${original})` : printed
+}
 
 export const formatPrice = (price: number | null) => (price === null ? '–' : euro.format(price))
 export const formatPriceChange = (euros: number) => euroChange.format(euros)

@@ -54,7 +54,8 @@ delete this folder, all devices have to connect again and trust the new certific
    it. Every card in the image counts once, so put your piles where the camera does not see them.
 5. Every recognized card gets a bar at the bottom of the screen with its name, printing and price. There you set its
    language and **Normal** or **Foil** with one tap. The app reads the language from the card if it can, and every card
-   starts as **Normal**. You can already show the next card meanwhile: the two cards before keep a smaller bar above it.
+   starts as **Normal**. The bar shows the name in the language of the card. You can already show the next card
+   meanwhile: the two cards before keep a smaller bar above it.
 6. The list at the top right has all scanned cards. The button beside the number of copies, for example **Normal EN**,
    changes language, finish and printing later, also for some of several copies.
 7. When you are done with the pile, tap **Add to a collection** in the list. Choose a collection or create a new one,

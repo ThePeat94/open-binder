@@ -10,6 +10,7 @@ import { requireAccessKey } from './access.ts'
 import { type Backfill, createBackfill } from './backfill.ts'
 import { UserError } from './errors.ts'
 import { createImporter, type Importer } from './import.ts'
+import { createLocalNames, type LocalNames } from './localNames.ts'
 import { cardRoutes } from './routes/cards.ts'
 import { collectionRoutes } from './routes/collections.ts'
 import { deckRoutes } from './routes/decks.ts'
@@ -23,6 +24,7 @@ export type AppOptions = {
   importer?: Importer
   backfill?: Backfill
   artworks?: ArtworkIndex
+  localNames?: LocalNames
   webRoot?: string
   https?: { key: string; cert: string; authority: string }
   accessKey?: string
@@ -33,6 +35,7 @@ export type AppOptions = {
 export function buildApp(options: AppOptions): FastifyInstance {
   const { db, webRoot, https, accessKey, isHosted = false } = options
   const { importer = createImporter(db), backfill = createBackfill(db), artworks = createArtworkIndex(db) } = options
+  const { localNames = createLocalNames(db) } = options
   // Browsers keep connections open for later, and closing would wait for them.
   const forceCloseConnections = true
   const app: FastifyInstance = https
@@ -59,7 +62,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     }
   })
 
-  cardRoutes(app, db, importer)
+  cardRoutes(app, db, importer, localNames)
   collectionRoutes(app, db)
   tagRoutes(app, db)
   priceRoutes(app, db, backfill)

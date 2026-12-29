@@ -16,7 +16,10 @@ export type ScannedCard = Pick<
   | 'releasedAt'
   | 'finishes'
   | 'prices'
->
+> & {
+  /** In the language of the copy. Only for showing it, never stored. */
+  localName?: string
+}
 
 /** What the person can set for every card. */
 export type OwnKind = Pick<CopyKind, 'finish' | 'language'>

@@ -98,6 +98,41 @@ test('sets language and foil for every card of a mixed pile', async ({ page, db,
   await expect(languageOf(page, first).getByText('DE')).toBeVisible()
 })
 
+test.describe('with names in other languages', () => {
+  test.use({
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument
+    names: async ({}, use) =>
+      use(async (url) =>
+        String(url).endsWith('/cards/1xk/197/de')
+          ? Response.json({ printed_name: 'Ein Blick in die Weite' })
+          : Response.json({}, { status: 404 }),
+      ),
+  })
+
+  test('shows the name in the language that is set for the card', async ({ page, db, show }) => {
+    insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER)])
+    await createArtworkIndex(db, madeUpPictures).run()
+    const [english, german] = ['Halosul Halnor', 'Ein Blick in die Weite']
+    await page.goto('/scan')
+    await show(CARD)
+    await expect(latest(page)).toContainText(`${english}1XK #197`)
+    await page.getByRole('button', { name: `Other language for ${english}` }).click()
+    await page.getByRole('menuitem', { name: 'German' }).click()
+    await expect(latest(page)).toContainText(`${german}1XK #197`)
+    await languageOf(page, german).getByText('EN').click()
+    await expect(latest(page)).toContainText(`${english}1XK #197`)
+    await languageOf(page, english).getByText('DE').click()
+    await expect(latest(page)).toContainText(`${german}1XK #197`)
+
+    await openList(page, '1 card')
+    await expect(list(page).getByRole('button', { name: `Normal DE: change ${german}` })).toBeVisible()
+    await list(page)
+      .getByRole('button', { name: `${german} 1XK #197` })
+      .click()
+    await expect(page.getByRole('heading', { name: english })).toBeVisible()
+  })
+})
+
 test('shows the picture and the name that is printed on the card', async ({ page, db, show }) => {
   insertCards(db, [madeUpCard(CARD, { flavor_name: 'Newfound Adventure' }), madeUpCard(OTHER)])
   await createArtworkIndex(db, madeUpPictures).run()

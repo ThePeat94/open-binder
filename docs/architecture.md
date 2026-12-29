@@ -92,8 +92,9 @@ never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresho
 ## Outside sources
 
 - **Scryfall:** one file with all cards and their current prices, loaded once a day, the list of sets that says which ones
-  belong together (`server/releases.ts`), and the small card pictures that the server reads for the scanner. The browser
-  loads the pictures it shows directly from Scryfall.
+  belong together (`server/releases.ts`), and the small card pictures that the server reads for the scanner. The daily
+  file has no names in other languages, so the server asks for each one when a scanned card needs it, and keeps it
+  (`server/localNames.ts`). The browser loads the pictures it shows directly from Scryfall.
 - **MTGJSON:** Cardmarket prices of the last 90 days, only on request. Days that the app has recorded itself stay as
   they are.
 
