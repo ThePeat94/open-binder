@@ -9,7 +9,8 @@ import { type Deck, type DeckCard, type DeckDetail, SECTIONS, type Section } fro
 import { useShortcuts } from '../../useShortcuts.ts'
 import { describeEdit } from '../decks/describe.ts'
 import { t as deckTexts } from '../decks/messages.ts'
-import { COMMANDER_FOUND, useDeckUrl } from '../decks/useDeckSearch.ts'
+import { useAddToDeck } from '../decks/useAddToDeck.ts'
+import { useDeckUrl } from '../decks/useDeckSearch.ts'
 import classes from './CopiesHere.module.css'
 import { DeckLinks } from './DeckLinks.tsx'
 import entryList from './entryList.module.css'
@@ -21,13 +22,9 @@ const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECT
 /** The copies in the deck whose page is open, to change and to move them. */
 export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
   const decks = useQuery(decksQuery).data ?? []
-  const { to, update }: { to: Section; update: (patch: object) => void } = useDeckUrl()
-  const edit = useEditDeck(deck.id)
-  const add = (section: Section) => {
-    edit.mutate({ changes: [{ cardId: card.id, section, quantity: 1 }], message: describeEdit(fullName(card), 1) })
-    if (section === 'commander' && to === 'commander') update(COMMANDER_FOUND)
-  }
-  useShortcuts({ d: () => add(to) })
+  const { to }: { to: Section } = useDeckUrl()
+  const add = useAddToDeck(deck.id)
+  useShortcuts({ d: () => add(card, to) })
   const entries = deck.list.filter((entry) => entry.card.oracleId === card.oracleId)
   const copies = entries.reduce((sum, { quantity }) => sum + quantity, 0)
   const freeSections = SECTIONS.filter(
@@ -36,7 +33,7 @@ export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail 
   const sections = (
     <Menu.Dropdown>
       {freeSections.map((section) => (
-        <Menu.Item key={section} onClick={() => add(section)}>
+        <Menu.Item key={section} onClick={() => add(card, section)}>
           {SECTION_LABEL[section]}
         </Menu.Item>
       ))}
@@ -69,7 +66,7 @@ export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail 
         <SplitButton
           label={to === 'main' ? t.addTo(deck.name) : deckTexts.targets[to]}
           variant="filled"
-          onClick={() => add(to)}
+          onClick={() => add(card, to)}
         >
           <Menu position="bottom-end" width={240}>
             <Menu.Target>
