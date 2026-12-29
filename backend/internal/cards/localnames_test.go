@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -113,6 +114,33 @@ func TestLocalNameIsLookedUpForOthersWhenTheFirstHasLeft(t *testing.T) {
 	f.mu.Unlock()
 	f.expect("Weitsicht")
 	f.expectAsked(samePrinting)
+}
+
+func TestLocalNamesRefuseNewSearchesWhileTooManyAreWaiting(t *testing.T) {
+	f := setupLocalNames(t, map[string]string{samePrinting: `{"printed_name": "Weitsicht"}`})
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	f.mu.Lock() // Scryfall takes its time.
+	languages := []string{"de"}
+	for number := range cards.MaxWaiting - 1 {
+		languages = append(languages, strconv.Itoa(number))
+	}
+	for _, language := range languages {
+		_, _ = f.names.Find(gone, "farseek", language)
+	}
+	for f.names.Waiting() < cards.MaxWaiting {
+		time.Sleep(time.Millisecond)
+	}
+	soon, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	name, err := f.names.Find(soon, "farseek", "ja")
+	if known, ok := apperr.As(err); !ok || known.Status != http.StatusBadGateway {
+		t.Errorf("got %s, %v for one more", textOf(name), err)
+	}
+	var waiting sync.WaitGroup
+	waiting.Go(func() { f.expect("Weitsicht") })
+	f.mu.Unlock()
+	waiting.Wait()
 }
 
 func TestLocalNameOfAnotherPrinting(t *testing.T) {

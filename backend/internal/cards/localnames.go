@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
@@ -18,7 +19,11 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-const localNameTimeout = 10 * time.Second
+const (
+	localNameTimeout = 10 * time.Second
+	// maxWaiting is more than anybody scans while Scryfall answers.
+	maxWaiting = 50
+)
 
 // LocalNames knows the names that are printed on cards in other languages. The daily file of Scryfall only has English
 // cards, so every other name is asked for once and then kept.
@@ -28,6 +33,7 @@ type LocalNames struct {
 	// running joins the searches for the same name.
 	running singleflight.Group
 
+	waiting atomic.Int32
 	// turn lets only one request at a time go to Scryfall, and not before next.
 	turn sync.Mutex
 	next time.Time
@@ -95,6 +101,10 @@ func (l *LocalNames) loadAndKeep(ctx context.Context, cardID, language string) (
 
 // load asks for the same printing first and then for any other one of the card.
 func (l *LocalNames) load(ctx context.Context, oracleID, setCode, number, language string) (*string, error) {
+	defer l.waiting.Add(-1)
+	if l.waiting.Add(1) > maxWaiting {
+		return nil, errors.New("too many searches are waiting")
+	}
 	l.turn.Lock()
 	defer l.turn.Unlock()
 	var same ScryfallCard
