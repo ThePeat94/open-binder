@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications'
 import { type QueryKey, queryOptions, useQueryClient } from '@tanstack/react-query'
-import { hideUndo, LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
+import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
 import { FORMAT_LABEL, formatCards } from '../format.ts'
 import { t } from '../messages.ts'
 import type { Copy } from '../shared/collections.ts'
@@ -35,7 +35,7 @@ export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void
 export const useUpdateDeck = (id: number, onDone?: () => void) =>
   useChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone, isDeckData)
 
-/** Without a message the change itself is an undo, which ends the offer to undo. */
+/** The message offers to undo the changes. What undoes them has none. */
 type Edit = { changes: DeckChange[]; message?: string }
 
 /** `isFromSearch` keeps the results as they are, because loading them again would slow down adding many cards. */
@@ -46,7 +46,6 @@ export function useEditDeck(id: number, isFromSearch = false) {
     (deck, { changes, message }) => {
       client.setQueryData(deckQuery(id).queryKey, deck)
       if (message) showUndo(message, () => edit.mutate({ changes: negate(changes) }))
-      else hideUndo()
     },
     isFromSearch ? isDeckOrCard : isDeckData,
   )

@@ -39,7 +39,7 @@ export function showUndoWithRetry(message: string, undo: () => Promise<unknown>)
   showUndo(message, () => void undo().catch(() => showUndoWithRetry(message, undo)), LONG_VISIBLE_MS)
 }
 
-export function hideUndo() {
+function hideUndo() {
   clearTimeout(timer)
   notifications.hide(ID)
 }
