@@ -132,8 +132,12 @@ reach the server.
 
 To change the database, append a migration to `MIGRATIONS` in `server/db.ts` and never edit an existing one.
 
----
+## License
 
-Card data, images and prices come from [Scryfall](https://scryfall.com), older prices on request from
-[MTGJSON](https://mtgjson.com). Unofficial fan content under the Fan Content Policy, not approved or endorsed by Wizards of
-the Coast.
+The code is under the [MIT license](LICENSE). It does not cover what others have made:
+
+- **Magic: The Gathering:** card texts, card pictures and mana symbols belong to Wizards of the Coast. This app is
+  unofficial fan content under the Fan Content Policy, not approved or endorsed by Wizards of the Coast.
+- **Card data, pictures and prices** come from [Scryfall](https://scryfall.com), older prices on request from
+  [MTGJSON](https://mtgjson.com). They are not part of this repo, and the terms of these services apply.
+- **Packages and fonts** keep their own licenses. The build collects those of the interface in `dist/licenses.md`.
