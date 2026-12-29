@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { makeCard } from '../bench/scan/card.ts'
 import { buildApp } from '../server/app.ts'
+import { createCollection } from '../server/collections.ts'
 import { createImporter } from '../server/import.ts'
 import { loadPhoneSetup } from '../server/phone.ts'
 import { createArtworkIndex } from '../server/scan/artworks.ts'
@@ -67,6 +68,35 @@ test('without a camera a photo can be scanned as foil and undone', async ({ page
   await expect(page.getByRole('region', { name: 'Scanned cards' })).toBeHidden()
   await goTo(page, 'Collections')
   await expect(page.getByRole('heading', { name: 'Your first collection' })).toBeVisible()
+})
+
+test('adds a pile with one tap to the collection where the scan was started', async ({ page, db }) => {
+  insertCards(db, [madeUpCard(CARD), madeUpCard(8)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  const box = createCollection(db, 'Red binder')
+  createCollection(db, 'Trade cards')
+  const places = () =>
+    db
+      .prepare('SELECT collections.name, quantity FROM entries JOIN collections ON collections.id = collection_id')
+      .all()
+  await page.goto(`/collections/${box.id}`)
+  await page.getByRole('link', { name: 'Scan cards' }).click()
+  await choosePhotos(page, CARD)
+  const list = page.getByRole('region', { name: 'Scanned cards' })
+  await expect(list.getByRole('heading', { name: /^1 card/ })).toBeVisible()
+  expect(places()).toEqual([{ name: 'Unsorted', quantity: 1 }])
+  await list.getByRole('button', { name: 'Add to “Red binder”' }).click()
+  await expect(page.getByText('Added 1 card to “Red binder”')).toBeVisible()
+  await expect(list).toBeHidden()
+  expect(places()).toEqual([{ name: 'Red binder', quantity: 1 }])
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await list.getByRole('button', { name: 'Choose another collection' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add 1 card' })
+  await expect(dialog.getByRole('button', { name: /Red binder/ })).toBeHidden()
+  await dialog.getByRole('button', { name: /Trade cards/ }).click()
+  await expect(page.getByText('Added 1 card to “Trade cards”')).toBeVisible()
+  expect(places()).toEqual([{ name: 'Trade cards', quantity: 1 }])
 })
 
 test('asks when two cards look the same and adds nothing by itself', async ({ page, db }) => {

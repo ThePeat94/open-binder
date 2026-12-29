@@ -1,10 +1,11 @@
 import { ActionIcon, Button, Text, Title, UnstyledButton } from '@mantine/core'
-import { IconX } from '@tabler/icons-react'
+import { IconFolderPlus, IconX } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { describeCopyShort, formatCards, formatPrice } from '../../format.ts'
 import { AddToCollection } from '../collections/AddToCollection.tsx'
+import { useAddTarget } from '../collections/useAddTarget.ts'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
@@ -28,6 +29,7 @@ const keyOf = ({ copy }: SessionRow) => Object.values(copy).join()
 export function SessionList(props: Props) {
   const { rows, selectedId, onOpen, onChange, onChoosePrinting, onAddTo, isAdding, onClear, onClose } = props
   const { cards, value } = totalsOf(rows)
+  const target = useAddTarget()
   const [openRow, setOpenRow] = useState<string | null>(null)
   return (
     <section className={classes.session} aria-label={t.scannedCards}>
@@ -47,11 +49,29 @@ export function SessionList(props: Props) {
         )}
       </div>
       {rows.length > 0 && (
-        <AddToCollection fullWidth mt={4} mb={12} cards={cards} loading={isAdding} onChoose={onAddTo}>
-          {t.addToCollection}
-        </AddToCollection>
+        <div className={classes.add}>
+          {target && (
+            <Button
+              classNames={{ root: classes.addTo, label: classes.target }}
+              leftSection={<IconFolderPlus size={18} />}
+              loading={isAdding}
+              onClick={() => onAddTo(target)}
+            >
+              {t.addTo(target.name)}
+            </Button>
+          )}
+          <AddToCollection
+            variant={target ? 'subtle' : 'filled'}
+            except={target}
+            cards={cards}
+            loading={isAdding}
+            onChoose={onAddTo}
+          >
+            {target ? t.addToOther : t.addToCollection}
+          </AddToCollection>
+        </div>
       )}
-      {rows.length === 0 && <Text c="dimmed">{t.emptyList}</Text>}
+      {rows.length === 0 && <Text c="dimmed">{target ? t.emptyListFor(target.name) : t.emptyList}</Text>}
       <ul className={classes.rows}>
         {rows.map((row) => (
           <li key={keyOf(row)} data-selected={row.card.id === selectedId || undefined}>
