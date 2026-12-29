@@ -70,10 +70,6 @@
 
 .quiet {
   color: var(--muted);
-}
-
-.set {
-  color: var(--muted);
   white-space: nowrap;
 }
 

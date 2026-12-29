@@ -11,4 +11,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  td & {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

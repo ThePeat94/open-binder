@@ -252,6 +252,20 @@ test('keeps the cursor in its place while searching for a collection', async ({ 
   await expect(page).toHaveURL(/q=reddish/)
 })
 
+test('the tables fit on a phone', async ({ page, db, isMobile }) => {
+  test.skip(!isMobile, 'needs a small screen')
+  await page.setViewportSize({ width: 360, height: 800 })
+  const cards = [scryfallCard({ name: 'Assault // Battery', mana_cost: '{3}{R}{R} // {3}{G}{G}' })]
+  insertCards(db, cards)
+  const { id } = insertCollection(db, 'Everything from my old school days and the attic')
+  for (const card of cards) addEntry(db, newEntrySchema.parse({ cardId: card.id, collectionId: id, quantity: 12 }))
+  for (const path of ['/collections/all?view=table', '/cards?q=assault&view=table']) {
+    await page.goto(path)
+    await expect(page.getByRole('button', { name: /^Assault/ }).first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360)
+  }
+})
+
 test('imports the binders of ManaBox as collections and takes them back', async ({ page }) => {
   await chooseManaBoxFile(page)
   const dialog = importDialog(page)

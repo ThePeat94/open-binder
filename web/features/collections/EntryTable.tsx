@@ -124,7 +124,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
         </span>
         {showCollection && <CollectionLabel entry={entry} className={classes.collection} />}
       </Table.Td>
-      <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={entry.card.setName}>
+      <Table.Td className={`${columns.wide} ${classes.quiet} numbers`} title={entry.card.setName}>
         {number}
       </Table.Td>
       <Table.Td className={`${columns.wider} ${classes.quiet}`} title={describeCopy(entry)}>

@@ -45,7 +45,7 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
           <Table.Tr>
             {sortable('name', t.name)}
             {sortable('cmc', t.cost)}
-            <Table.Th className={columns.wider}>{t.type}</Table.Th>
+            <Table.Th className={columns.widest}>{t.type}</Table.Th>
             <Table.Th className={columns.wide}>{t.set}</Table.Th>
             <Table.Th className={columns.widest}>{t.rarity}</Table.Th>
             <Table.Th className={columns.wide}>{t.quantity}</Table.Th>
@@ -75,10 +75,10 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
                   {card.setCode.toUpperCase()} #{card.collectorNumber}
                 </span>
               </Table.Td>
-              <Table.Td className={classes.cost}>
-                <ManaText text={card.manaCost} />
+              <Table.Td>
+                <Costs text={card.manaCost} />
               </Table.Td>
-              <Table.Td className={`${columns.wider} ${classes.quiet}`}>{card.typeLine}</Table.Td>
+              <Table.Td className={`${columns.widest} ${classes.quiet}`}>{card.typeLine}</Table.Td>
               <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={card.setName}>
                 {card.setCode.toUpperCase()} #{card.collectorNumber}
               </Table.Td>
@@ -97,5 +97,23 @@ export function CardTable({ cards, selectedId, onSelect, onAdd, sort, desc, onSo
         </Table.Tbody>
       </Table>
     </div>
+  )
+}
+
+/** A card with two faces has two costs, which may stand below each other. */
+function Costs({ text }: { text: string }) {
+  const [front = '', back] = text.split(' // ')
+  return (
+    <>
+      <span className={classes.cost}>
+        <ManaText text={front} />
+      </span>
+      {back && ' // '}
+      {back && (
+        <span className={classes.cost}>
+          <ManaText text={back} />
+        </span>
+      )}
+    </>
   )
 }
