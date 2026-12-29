@@ -72,7 +72,7 @@ func Change(ctx context.Context, db DB, work func(tx pgx.Tx) error) error {
 const (
 	// CardsUpdatedAt has the time of the card data in the format RFC 3339.
 	CardsUpdatedAt = "cards_updated_at"
-	// CardsIncomplete is set when an update of the app needs more data about the cards.
+	// CardsIncomplete is for a migration that needs more data about the cards. The next import removes it.
 	CardsIncomplete = "cards_incomplete"
 )
 
