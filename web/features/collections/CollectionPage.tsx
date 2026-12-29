@@ -65,7 +65,10 @@ export function CollectionPage() {
   const shownSort = summary?.sort ?? sort
   // Comes before the open card, so that Escape ends the selection first.
   const selection = useSelection(entries)
-  const { selectedId, open, panel } = useCardPanel(entries.map((entry) => entry.cardId))
+  const { selectedId, open, panel } = useCardPanel(
+    entries.map((entry) => entry.cardId),
+    { collectionId: id },
+  )
 
   const isEmpty = summary?.total === 0
   const isSelecting = selection.copies !== null

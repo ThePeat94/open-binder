@@ -93,7 +93,7 @@ test('adds cards from the results to the chosen collection and takes one back', 
   createCollection(db, 'Binder')
   createCollection(db, 'Trade box')
   await page.goto('/cards?q=bolt')
-  await page.getByRole('button', { name: 'Adds to Binder' }).click()
+  await page.getByRole('button', { name: 'Stays unsorted' }).click()
   await page.getByRole('button', { name: 'Trade box' }).click()
   await page.getByRole('button', { name: 'Adds to Trade box' }).click()
   await page.getByRole('combobox', { name: 'Finish' }).click()
@@ -110,6 +110,37 @@ test('adds cards from the results to the chosen collection and takes one back', 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: /1× Lightning Bolt/ })).toBeVisible()
   expect(db.prepare('SELECT finish, quantity FROM entries').all()).toMatchObject([{ finish: 'foil', quantity: 1 }])
+})
+
+test('a card on the page of a collection goes to this collection, and the card search keeps its own choice', async ({
+  page,
+  db,
+}) => {
+  const { id } = createCollection(db, 'Binder')
+  createCollection(db, 'Trade box')
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
+  await panel(page).getByRole('button', { name: 'Choose finish, language and condition' }).click()
+  await page.getByRole('button', { name: 'Binder' }).click()
+  await panel(page).getByRole('button', { name: 'Add to “Binder”' }).click()
+  await panel(page).getByRole('button', { name: 'Choose finish, language and condition' }).click()
+  await page.getByRole('button', { name: 'Trade box' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Add to “Trade box”' })).toBeVisible()
+
+  await page.goto(`/collections/${id}`)
+  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await panel(page).getByRole('button', { name: 'Add to “Binder”' }).click()
+  await expect(page.getByText('“Binder” now has 2× Lightning Bolt.')).toBeVisible()
+  await panel(page)
+    .getByRole('button', { name: /^Add the printing Limited Edition Alpha/ })
+    .click()
+  await expect(page.getByText('“Binder” now has 1× Lightning Bolt.')).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Choose finish, language and condition' }).click()
+  await page.getByRole('button', { name: 'Unsorted' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Add to your collection' })).toBeVisible()
+
+  await page.goto('/cards')
+  await expect(page.getByRole('button', { name: 'Adds to Trade box' })).toBeVisible()
 })
 
 test('adds a card from the table', async ({ page }) => {

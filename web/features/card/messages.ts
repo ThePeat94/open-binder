@@ -31,6 +31,7 @@ export const t = defineMessages({
 
     addTo: (name: string) => `Add to “${name}”`,
     addsTo: 'Adds to',
+    staysUnsorted: 'Stays unsorted',
 
     copiesInDeck: (copies: number, deck: string) => (copies === 0 ? `Not in “${deck}” yet` : `${copies}× in “${deck}”`),
     inDecks(count: number) {
@@ -88,6 +89,7 @@ export const t = defineMessages({
 
     addTo: (name) => `Zu „${name}“ hinzufügen`,
     addsTo: 'Kommt in',
+    staysUnsorted: 'Bleibt ohne Kollektion',
 
     copiesInDeck: (copies, deck) => (copies === 0 ? `Noch nicht in „${deck}“` : `${copies}× in „${deck}“`),
     inDecks(count) {

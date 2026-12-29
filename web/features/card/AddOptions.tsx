@@ -21,7 +21,7 @@ type Props = {
 
 /** Asks where added cards go and what kind of copies they are. The answer stays until the next change. */
 export function AddOptions({ finishes = [...FINISHES], position = 'bottom-start', children }: Props) {
-  const { collections, target, defaults, setDefaults } = useAddCard()
+  const { collections, target, choose, defaults, setDefaults } = useAddCard()
   const [opened, { close, toggle }] = useDisclosure(false)
   return (
     <Popover opened={opened} onDismiss={close} width={300} position={position} trapFocus returnFocus shadow="md">
@@ -35,7 +35,7 @@ export function AddOptions({ finishes = [...FINISHES], position = 'bottom-start'
                 aria-pressed={collection.id === target?.id}
                 data-autofocus={collection.id === target?.id || undefined}
                 onClick={() => {
-                  setDefaults({ ...defaults, collectionId: collection.id })
+                  choose(collection.id)
                   close()
                 }}
               >

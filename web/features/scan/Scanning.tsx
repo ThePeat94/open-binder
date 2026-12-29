@@ -27,8 +27,7 @@ export function Scanning({ artworks }: { artworks: ArtworkStatus }) {
   }
   const cardPanel = useCardPanel(
     results.rows.map((row) => row.card.id),
-    undefined,
-    () => goBack(() => void navigate({ search: { sheet, card: '' }, replace: true })),
+    { onClose: () => goBack(() => void navigate({ search: { sheet, card: '' }, replace: true })) },
   )
 
   useEffect(() => {

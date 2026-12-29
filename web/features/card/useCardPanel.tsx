@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { cardQuery } from '../../api/queries.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
+import { AddHere } from './AddHere.tsx'
 import { CardPanel } from './CardPanel.tsx'
 
 declare module '@tanstack/react-router' {
@@ -15,11 +16,17 @@ declare module '@tanstack/react-router' {
 
 export type CardPanelControl = { selectedId: string; open: (id: string) => void; panel: ReactNode }
 
-/**
- * Keeps the opened card in the URL, so the back button closes it and links can point to it.
- * `onClose` replaces what the close button of the panel does.
- */
-export function useCardPanel(ids: string[], deck?: DeckDetail, onClose?: () => void): CardPanelControl {
+type Options = {
+  /** The deck whose page is open. */
+  deck?: DeckDetail | undefined
+  /** The collection whose page is open. */
+  collectionId?: number | undefined
+  /** Replaces what the close button of the panel does. */
+  onClose?: () => void
+}
+
+/** Keeps the opened card in the URL, so the back button closes it and links can point to it. */
+export function useCardPanel(ids: string[], { deck, collectionId, onClose }: Options = {}): CardPanelControl {
   const { card: selectedId = '' } = useSearch({ strict: false })
   const navigate = useNavigate()
   const router = useRouter()
@@ -78,19 +85,20 @@ export function useCardPanel(ids: string[], deck?: DeckDetail, onClose?: () => v
     Escape: () => selectedId && close(),
   })
 
+  const panel = selectedId ? (
+    <CardPanel
+      id={selectedId}
+      deck={deck}
+      onClose={close}
+      onSelect={open}
+      onPrevious={previousId ? () => open(previousId) : undefined}
+      onNext={nextId ? () => open(nextId) : undefined}
+    />
+  ) : null
   return {
     selectedId,
     open,
-    panel: selectedId ? (
-      <CardPanel
-        id={selectedId}
-        deck={deck}
-        onClose={close}
-        onSelect={open}
-        onPrevious={previousId ? () => open(previousId) : undefined}
-        onNext={nextId ? () => open(nextId) : undefined}
-      />
-    ) : null,
+    panel: panel && collectionId !== undefined ? <AddHere collectionId={collectionId}>{panel}</AddHere> : panel,
   }
 }
 

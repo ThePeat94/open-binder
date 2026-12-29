@@ -39,7 +39,7 @@ export function DeckPage() {
   const { grouping } = useDeckLayout()
   const { selectedId, open, panel } = useCardPanel(
     isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? [], grouping),
-    deck,
+    { deck },
   )
   const [isCompared, setCompared] = useComparison()
   const [isImporting, importActions] = useDisclosure(false)
