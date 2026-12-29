@@ -34,6 +34,7 @@ export const t = defineMessages({
     idea: 'Idea',
     labels: 'Labels',
     labelsExample: 'Tournament, casual…',
+    createLabel: (label: string) => `Create “${label}”`,
     note: 'Note',
     automaticCover: 'Commander or most valuable card',
     save: 'Save',
@@ -172,6 +173,7 @@ export const t = defineMessages({
     note: 'Notiz',
     automaticCover: 'Commander oder wertvollste Karte',
     save: 'Speichern',
+    createLabel: (label) => `„${label}“ anlegen`,
 
     compare: 'Mit Sammlung vergleichen',
     allThere: 'Alle Karten da',

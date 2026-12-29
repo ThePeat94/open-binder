@@ -1,14 +1,14 @@
-import { Button, Input, Modal, SegmentedControl, Stack, TagsInput, Textarea, TextInput } from '@mantine/core'
+import { Button, Input, Modal, SegmentedControl, Stack, Textarea, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { MAX_NOTE } from '../../../shared/collections.ts'
-import { type Deck, type DeckDetail, MAX_DECK_NAME, MAX_LABEL, MAX_LABELS } from '../../../shared/decks.ts'
-import { deckQuery, decksQuery, useUpdateDeck } from '../../api/decks.ts'
+import { type Deck, type DeckDetail, MAX_DECK_NAME } from '../../../shared/decks.ts'
+import { deckQuery, useUpdateDeck } from '../../api/decks.ts'
 import { CoverPicker } from '../../components/CoverPicker.tsx'
 import { DialogActions } from '../../components/DialogActions.tsx'
 import { useIsWide } from '../../useIsWide.ts'
 import { FormatSelect } from './FormatSelect.tsx'
-import { labelsOf } from './findDecks.ts'
+import { LabelsInput } from './LabelsInput.tsx'
 import { t } from './messages.ts'
 
 export function EditDeck({ deck, opened, onClose }: { deck: Deck; opened: boolean; onClose: () => void }) {
@@ -22,7 +22,6 @@ export function EditDeck({ deck, opened, onClose }: { deck: Deck; opened: boolea
 function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
   const [{ name, format, built, labels, note, coverCardId }, setFields] = useState(deck)
   const change = (patch: Partial<Deck>) => setFields((fields) => ({ ...fields, ...patch }))
-  const { data: decks = [] } = useQuery(decksQuery)
   const { data: detail } = useQuery(deckQuery(deck.id))
   const update = useUpdateDeck(deck.id, onDone)
   return (
@@ -54,15 +53,7 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
             ]}
           />
         </Input.Wrapper>
-        <TagsInput
-          label={t.labels}
-          placeholder={labels.length ? undefined : t.labelsExample}
-          data={labelsOf(decks)}
-          maxTags={MAX_LABELS}
-          maxLength={MAX_LABEL}
-          value={labels}
-          onChange={(next) => change({ labels: next })}
-        />
+        <LabelsInput value={labels} onChange={(next) => change({ labels: next })} />
         <Textarea
           label={t.note}
           autosize
