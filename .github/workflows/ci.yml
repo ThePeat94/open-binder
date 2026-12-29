@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db: &db
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: deck-tracker
+          POSTGRES_PASSWORD: deck-tracker
+        ports: ["5460:5432"]
+        options: --shm-size 256m --health-cmd "pg_isready -U deck-tracker" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: &go
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+        env:
+          TEST_DATABASE_URL: &address postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
+
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: &node
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db: *db
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: *go
+      - uses: actions/setup-node@v7
+        with: *node
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          E2E_DATABASE_URL: *address
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-results
+          path: data/test-results
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck --severity=warning deploy/*.sh
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: only-for-this-test
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - run: curl --fail --silent --show-error --output /dev/null http://127.0.0.1:4600/manifest.webmanifest
+      - run: docker compose exec -T deck-tracker /deck-tracker link
+      - run: docker compose logs
+        if: failure()
