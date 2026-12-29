@@ -70,7 +70,7 @@ All card data and personal data is in one file, `data/cards.db`, opened with `no
   difference in cents, about two bytes per change ([decision 0002](decisions/0002-price-history.md)). `price_days` lists
   the recorded days and their source.
 - **Backups** are copies made with `VACUUM INTO` (`server/copyDb.ts`), which is safe while the app is running. They do
-  not run by themselves.
+  not run by themselves. `server/backup.ts` packs such a copy into one file and brings it back.
 
 ## Scanner
 
