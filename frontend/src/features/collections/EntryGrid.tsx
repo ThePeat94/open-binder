@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
+import { CardGrid, type GridItem } from '../../components/CardGrid.tsx'
 import { describeCopyShort, formatPrice } from '../../format.ts'
 import type { EntrySort } from '../../shared/collections.ts'
-import { CardGrid, type GridItem } from '../search/CardGrid.tsx'
 import { CollectionLabel } from './CollectionLabel.tsx'
 import classes from './EntryGrid.module.css'
 import { GroupLabel } from './GroupLabel.tsx'

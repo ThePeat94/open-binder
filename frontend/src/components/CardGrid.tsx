@@ -1,11 +1,11 @@
 import { type MouseEvent, memo, type ReactNode } from 'react'
-import { CardImage } from '../../components/CardImage.tsx'
-import { CardName } from '../../components/CardName.tsx'
-import { Mark } from '../../components/Mark.tsx'
-import type { CardSummary } from '../../shared/api.ts'
-import { useStable } from '../../useStable.ts'
-import type { Selection } from '../collections/useSelection.ts'
+import type { Selection } from '../features/collections/useSelection.ts'
+import type { CardSummary } from '../shared/api.ts'
+import { useStable } from '../useStable.ts'
 import classes from './CardGrid.module.css'
+import { CardImage } from './CardImage.tsx'
+import { CardName } from './CardName.tsx'
+import { Mark } from './Mark.tsx'
 
 export type GridItem = {
   key: string | number

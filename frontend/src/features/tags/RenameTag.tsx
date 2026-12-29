@@ -2,8 +2,8 @@ import { Button, Modal, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { useRenameTag } from '../../api/tags.ts'
 import { DialogActions } from '../../components/DialogActions.tsx'
+import { isSameName } from '../../isSameName.ts'
 import { MAX_TAG_NAME, type Tag } from '../../shared/collections.ts'
-import { isSameName } from './links.ts'
 import { t } from './messages.ts'
 
 type FormProps = { tag: Tag; tags: Tag[]; onClose: () => void }
