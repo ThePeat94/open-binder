@@ -22,9 +22,9 @@ export function OwnedCopies({ card, variant }: Props) {
   const copies = card.entries.reduce((sum, entry) => sum + entry.quantity, 0)
   return (
     <section>
-      <Group gap={2} wrap="nowrap">
+      <Group gap={2} wrap="nowrap" align="stretch">
         <Button
-          className={classes.add}
+          classNames={{ root: classes.add, label: classes.target }}
           variant={variant}
           leftSection={<IconPlus size={18} />}
           onClick={() => add(card)}
