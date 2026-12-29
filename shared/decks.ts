@@ -7,6 +7,8 @@ export const SECTIONS = ['commander', 'main', 'side', 'maybe'] as const
 export type Section = (typeof SECTIONS)[number]
 
 export const MAX_DECK_NAME = 80
+export const MAX_LABEL = 40
+export const MAX_LABELS = 12
 const deckName = z.string().trim().min(1).max(MAX_DECK_NAME)
 const deckFormat = z.enum(FORMATS).nullable()
 
@@ -17,7 +19,7 @@ const deckFields = {
   format: deckFormat,
   built: z.boolean(),
   note: z.string().trim().max(MAX_NOTE),
-  labels: z.array(z.string().trim().min(1).max(40)).max(12),
+  labels: z.array(z.string().trim().min(1).max(MAX_LABEL)).max(MAX_LABELS),
   pinned: z.boolean(),
   archived: z.boolean(),
   /** Null chooses the commander or the most valuable card. */
@@ -187,6 +189,8 @@ export type DeckSummary = Deck & {
   /** Commander and main deck. */
   cards: number
   colors: Color[]
+  /** The names of the cards in the section for commanders. */
+  commanders: string[]
   /** Null without cards. */
   cover: Cover | null
   /** Includes the sideboard. */

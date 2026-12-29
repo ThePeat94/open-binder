@@ -91,15 +91,26 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
 export const useCopyDeck = (id: number, onCopied: (copy: Deck) => void) =>
   useChange((copy: DeckCopy) => send<Deck>('POST', `/api/decks/${id}/copy`, copy), onCopied, isDeckData)
 
-export function useDeleteDeck(deck: DeckDetail, onDeleted: () => void) {
-  const { id, name, format, built, note, labels, pinned, archived, coverCardId, list } = deck
-  const fields = { name, format, built, note, labels, pinned, archived, coverCardId }
+export function useArchiveDeck({ id, name }: Deck) {
+  const undo = useUpdateDeck(id)
+  return useChange(
+    (archived: boolean) => send<Deck>('PATCH', `/api/decks/${id}`, { archived }),
+    (_, archived) => {
+      const message = archived ? t.deckArchived(name) : t.deckUnarchived(name)
+      showUndo(message, () => undo.mutate({ archived: !archived }))
+    },
+    isDeckData,
+  )
+}
+
+export function useDeleteDeck(onDeleted?: () => void) {
   const restore = useCreateDeck(() => {})
   return useChange(
-    (_: undefined) => send('DELETE', `/api/decks/${id}`),
-    () => {
+    ({ id }: DeckDetail) => send('DELETE', `/api/decks/${id}`),
+    (_, { name, format, built, note, labels, pinned, archived, coverCardId, list }) => {
+      const fields = { name, format, built, note, labels, pinned, archived, coverCardId }
       showUndo(t.deckDeleted(name), () => restore.mutate({ ...fields, text: formatDeckText(list) }))
-      onDeleted()
+      onDeleted?.()
     },
     isDeckData,
   )

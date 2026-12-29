@@ -35,7 +35,7 @@ const contents = (deck: number) =>
   getDeck(db, deck).list.map(({ section, quantity, card }) => `${section} ${quantity} ${card.name} (${card.setCode})`)
 
 describe('decks', () => {
-  it('lists the last changed deck first, with its size and colors', () => {
+  it('lists the last changed deck first, with its size, colors and commanders', () => {
     const burn = newDeck()
     newDeck('Leer')
     db.exec(`UPDATE decks SET updated_at = '2020-01-01'`)
@@ -43,8 +43,8 @@ describe('decks', () => {
     add(burn, 'bloodbraid', 2, 'commander')
     add(burn, 'delver', 4, 'side')
     expect(listDecks(db)).toMatchObject([
-      { name: 'Burn', format: 'modern', cards: 6, colors: ['R', 'G'] },
-      { name: 'Leer', cards: 0, colors: [] },
+      { name: 'Burn', format: 'modern', cards: 6, colors: ['R', 'G'], commanders: ['Bloodbraid Elf'] },
+      { name: 'Leer', cards: 0, colors: [], commanders: [] },
     ])
   })
 

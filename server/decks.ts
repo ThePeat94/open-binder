@@ -69,6 +69,7 @@ function deckReader(db: DatabaseSync): (deck: Deck) => DeckDetail {
       price: stats.price,
       cards: sum(played, ({ quantity }) => quantity),
       colors: COLORS.filter((color) => played.some(({ card }) => card.colors.includes(color))),
+      commanders: list.filter(({ section }) => section === 'commander').map(({ card }) => card.name),
       problems: checkDeck(deck.format, list),
       missing: {
         cards: sum(needs, ({ missing }) => missing),
