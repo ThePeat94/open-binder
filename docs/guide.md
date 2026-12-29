@@ -56,8 +56,9 @@ delete this folder, all devices have to connect again and trust the new certific
    holder, zoom in with −/+ or two fingers until you no longer see them.
 5. Recognized cards are added to **All cards** right away. The bottom of the screen shows the name, printing and price.
 6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
-   or create a new one, and the list is empty again. Cards that you do not put into a collection are under
-   **Collections** in **Unsorted**. You can add them to a collection together later.
+   or create a new one, and the list is empty again. If you started from the page of a collection, the button already
+   names it and needs only one tap. **Choose another collection** is below it. Cards that you do not put into a
+   collection are under **Collections** in **Unsorted**. You can add them to a collection together later.
 
 If the app cannot read the small print, it says “Printing guessed” and you tap the right printing. If it is unsure about
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
@@ -75,8 +76,10 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
 - **New collection** asks for a name and a color. The menu with the three dots on a collection has **Edit** for the
   name, the color, a note and the card on the cover, and **Pin**. Pinned collections stand before the others.
 - **Scan cards** and **Find cards** on the page of a collection make it the place for the cards you add next. The
-  card search shows it next to **Adds to**. Scanned cards go to **Unsorted** first, and this collection is the
-  first one in the list when you tap **Add to a collection**.
+  card search shows it next to **Adds to**. Scanned cards go to **Unsorted** first, and one tap in the list of scanned
+  cards adds the whole pile to this collection.
+- When you delete a collection, you choose what happens to its cards: they go to **Unsorted**, or they are deleted too.
+  **Undo** brings the collection and its cards back for 30 seconds.
 - Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in
   one group only: an artifact creature counts as a creature, for example.
 - Tags work across all collections, for example for cards you want to sell or have lent to somebody. You can add them
@@ -90,7 +93,8 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
    takes every card that matches the search and the filters, even if the page has not loaded it yet. You can then take
    out single cards again.
 3. Choose at the bottom what happens with them. You can take each of these back with **Undo** for 30 seconds.
-   - **Move** puts them into another collection or a new one.
+   - **Move** puts them into another collection or a new one. If you marked one card that you have several times, you
+     can choose how many of them to move.
    - **Copy to deck** (on the phone: **To deck**) adds them to the main deck of a deck or a new one. They also stay in
      your collection. The deck gets no more copies of a card than its format allows, and a message says how many were
      left out. Cards that are not legal in the format are copied too, and the deck page points them out.
@@ -99,7 +103,10 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
    - **Remove** deletes them from your collection.
 
 The selection stays the same when you search, filter or sort. So you can search for a card, mark it, and search for the
-next one. A marked card always stands for all of its copies in that row. The number at the bottom counts these copies.
+next one. It also stays after **Tag** and **Copy to deck**, so you can tag cards and then move them. A marked card stands
+for all of its copies in that row. The number at the bottom counts these copies.
+
+To change only some copies of a card, open the card and click the pencil beside them.
 
 ## Build and organize decks
 
