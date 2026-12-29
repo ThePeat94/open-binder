@@ -112,6 +112,9 @@ export function readOwnership(query: string): Ownership {
 export const writeOwnership = (query: string, ownership: Ownership) =>
   setTerms(query, 'is', ownership === 'all' ? [] : [{ value: 'owned', negated: ownership === 'missing' }])
 
+/** For the mark on the button of the filters. It also counts a filter with a problem, which `listFilters` leaves out. */
+export const hasFilters = (query: string): boolean => parseQuery(query).some(({ kind }) => kind !== 'name')
+
 /** Names stay in the search field, and everything else has a label of its own above the results. */
 export const listFilters = (query: string): Term[] =>
   parseQuery(query).filter(({ kind, negated, problem }) => !problem && (kind !== 'name' || negated))

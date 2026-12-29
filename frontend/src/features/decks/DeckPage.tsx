@@ -8,10 +8,10 @@ import { deckQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { formatCards } from '../../format.ts'
-import { parseQuery } from '../../shared/query.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
+import { hasFilters } from '../search/filters.ts'
 import { QueryInput } from '../search/QueryInput.tsx'
 import { DeckMat } from './DeckMat.tsx'
 import { DeckMenu } from './DeckMenu.tsx'
@@ -118,7 +118,7 @@ export function DeckPage() {
         </>
       }
       filters={isSearching && <FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
-      filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
+      filtersActive={hasFilters(q)}
       showResults={t.showCards(formatCards(total))}
       aside={panel ?? (isWide ? beside : null)}
     >

@@ -12,11 +12,11 @@ import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import { type EntrySort, UNSORTED } from '../../shared/collections.ts'
-import { parseQuery } from '../../shared/query.ts'
 import { useStored } from '../../useStored.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
+import { hasFilters } from '../search/filters.ts'
 import { QueryInput } from '../search/QueryInput.tsx'
 import { CollectionMat } from './CollectionMat.tsx'
 import classes from './CollectionPage.module.css'
@@ -87,7 +87,7 @@ export function CollectionPage() {
         </>
       }
       filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} isInCollection />}
-      filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
+      filtersActive={hasFilters(q)}
       showResults={t.showCards(formatCards(summary?.cards ?? 0))}
       aside={panel}
     >

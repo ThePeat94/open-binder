@@ -15,7 +15,6 @@ import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { formatCards, formatPrice, fullName } from '../../format.ts'
 import type { Sort } from '../../shared/api.ts'
-import { parseQuery } from '../../shared/query.ts'
 import { AddTarget } from '../card/AddTarget.tsx'
 import { useAddCard } from '../card/useAddCard.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
@@ -24,6 +23,7 @@ import { ActiveFilters } from './ActiveFilters.tsx'
 import { CardTable } from './CardTable.tsx'
 import { Examples } from './Examples.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
+import { hasFilters } from './filters.ts'
 import { t } from './messages.ts'
 import { NoMatch } from './NoMatch.tsx'
 import { QueryInput } from './QueryInput.tsx'
@@ -82,7 +82,7 @@ export function SearchPage() {
           onPrintsChange={(next) => update({ prints: next })}
         />
       }
-      filtersActive={prints || parseQuery(q).some((term) => term.kind !== 'name')}
+      filtersActive={prints || hasFilters(q)}
       showResults={t.showCards(formatCards(total))}
       aside={panel}
     >
