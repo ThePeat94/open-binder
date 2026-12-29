@@ -219,8 +219,8 @@ func changeSome(ctx context.Context, tx pgx.Tx, current, changed Copy, quantity 
 	if err != nil {
 		return err
 	}
-	if !stock.isCollection[changed.CollectionID] {
-		return errCollectionGone
+	if err := stock.assertCollections(changed); err != nil {
+		return err
 	}
 	current.Quantity, changed.Quantity = quantity, quantity
 	taken, _ := stock.take(current)

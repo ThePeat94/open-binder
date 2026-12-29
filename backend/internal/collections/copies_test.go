@@ -2,6 +2,7 @@ package collections_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/ThePeat94/open-binder/internal/cards"
@@ -67,6 +68,10 @@ func TestAddCopies(t *testing.T) {
 	equal(t, b.copies(&box, ""), []collections.Copy{copyOf(box, b.bolt, 4), copyOf(box, b.ring, 2)})
 	fails(t, add(append(pile, copyOf(box, "gone", 1))...), "unknownCard")
 	fails(t, add(append(pile, copyOf(99, b.bolt, 1))...), "collectionGone")
+	bothWrong := []collections.Copy{copyOf(99, b.bolt, 1), copyOf(box, "gone", 1)}
+	fails(t, add(bothWrong...), "collectionGone")
+	slices.Reverse(bothWrong)
+	fails(t, add(bothWrong...), "unknownCard")
 	b.remove(pile...)
 	equal(t, b.copies(&box, ""), pile)
 }

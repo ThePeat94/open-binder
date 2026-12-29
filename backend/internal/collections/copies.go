@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
@@ -84,8 +85,8 @@ func addCopies(ctx context.Context, tx pgx.Tx, copies []Copy) error {
 		if !isCard[copy.CardID] {
 			return apperr.NotFound("unknownCard")
 		}
-		if !stock.isCollection[copy.CollectionID] {
-			return errCollectionGone
+		if err := stock.assertCollections(copy); err != nil {
+			return err
 		}
 		stock.put(DatedCopy{Copy: copy, AddedAt: now})
 	}
@@ -129,10 +130,10 @@ func putCopies(ctx context.Context, tx pgx.Tx, copies []DatedCopy) error {
 	if err != nil {
 		return err
 	}
+	if err := stock.assertCollections(touched...); err != nil {
+		return err
+	}
 	for _, copy := range copies {
-		if !stock.isCollection[copy.CollectionID] {
-			return errCollectionGone
-		}
 		stock.put(copy)
 	}
 	return stock.write(ctx, tx)
@@ -167,20 +168,18 @@ func MoveAll(ctx context.Context, db store.DB, from, to int) ([]Move, error) {
 }
 
 func moveCopies(ctx context.Context, tx pgx.Tx, moves []Move) ([]Move, error) {
-	touched := make([]Copy, 0, 2*len(moves))
+	var sources, targets []Copy
 	for _, move := range moves {
 		target := move.Copy
 		target.CollectionID = move.To
-		touched = append(touched, move.Copy, target)
+		sources, targets = append(sources, move.Copy), append(targets, target)
 	}
-	stock, err := readStock(ctx, tx, touched)
+	stock, err := readStock(ctx, tx, slices.Concat(sources, targets))
 	if err != nil {
 		return nil, err
 	}
-	for _, move := range moves {
-		if !stock.isCollection[move.To] {
-			return nil, errCollectionGone
-		}
+	if err := stock.assertCollections(targets...); err != nil {
+		return nil, err
 	}
 	moved := []Move{}
 	for _, move := range moves {

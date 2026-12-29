@@ -76,6 +76,16 @@ func readKnown[ID comparable](ctx context.Context, db store.DB, query string, ar
 	return isKnown, err
 }
 
+// assertCollections fails when a collection is gone by now.
+func (s *stock) assertCollections(copies ...Copy) error {
+	for _, copy := range copies {
+		if !s.isCollection[copy.CollectionID] {
+			return errCollectionGone
+		}
+	}
+	return nil
+}
+
 // put lets copies that join equal ones get their date.
 func (s *stock) put(copy DatedCopy) {
 	kind := kindOf(copy.Copy)
@@ -107,14 +117,14 @@ func (s *stock) take(copy Copy) (DatedCopy, bool) {
 	return taken, true
 }
 
-// putBack, takeBack and redate change the past, as if the copies had been there since their date, never, or since
-// another day.
-func (s *stock) putBack(copy DatedCopy) {
+// putDated, takeDated and redate also change the history, as if the copies had been there since their date, never, or
+// since another day.
+func (s *stock) putDated(copy DatedCopy) {
 	s.put(copy)
 	s.dated = append(s.dated, copy)
 }
 
-func (s *stock) takeBack(copy DatedCopy) {
+func (s *stock) takeDated(copy DatedCopy) {
 	taken, _ := s.take(copy.Copy)
 	copy.Quantity = -taken.Quantity
 	s.dated = append(s.dated, copy)

@@ -125,8 +125,12 @@ func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult,
 			}
 			result.Copies[index].CollectionID = id
 		}
-		stock, err := readStock(ctx, tx, result.touched())
+		touched := result.touched()
+		stock, err := readStock(ctx, tx, touched)
 		if err != nil {
+			return err
+		}
+		if err := stock.assertCollections(touched...); err != nil {
 			return err
 		}
 		// The first one comes last, because the entry gets its date.
@@ -134,10 +138,7 @@ func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult,
 			stock.redate(copy.Copy, copy.Before, copy.AddedAt)
 		}
 		for _, copy := range result.Copies {
-			if !stock.isCollection[copy.CollectionID] {
-				return errCollectionGone
-			}
-			stock.putBack(copy)
+			stock.putDated(copy)
 		}
 		return stock.write(ctx, tx)
 	})
@@ -163,7 +164,7 @@ func UndoImport(ctx context.Context, db store.DB, result ListResult) error {
 			return err
 		}
 		for _, copy := range result.Copies {
-			stock.takeBack(copy)
+			stock.takeDated(copy)
 		}
 		for _, copy := range result.Redated {
 			stock.redate(copy.Copy, copy.AddedAt, copy.Before)
