@@ -9,6 +9,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 RUN install -d -m 700 /volumes/data
 
 FROM gcr.io/distroless/static-debian12
+LABEL org.opencontainers.image.source=https://github.com/ThePeat94/open-binder
 COPY --from=program /deck-tracker /
 COPY LICENSE /
 # The user 1000 already owned the data in earlier versions of this image.

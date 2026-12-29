@@ -91,11 +91,14 @@ jobs:
     timeout-minutes: 15
     env:
       POSTGRES_PASSWORD: only-for-this-test
+      OPEN_BINDER_VERSION: test
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up -d --build --wait
       - run: curl --fail --silent --show-error --output /dev/null http://127.0.0.1:4600/manifest.webmanifest
       - run: test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:4600/api/collections)" = 401
+      - run: test "$(curl --silent http://127.0.0.1:4600/version.json)" = '{"version":"test"}'
+      - run: test "$(curl --silent http://127.0.0.1:4600/api/version)" = '{"version":"test"}'
       - run: docker compose exec -T api /deck-tracker link
       - run: docker compose logs
         if: failure()

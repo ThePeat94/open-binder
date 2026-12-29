@@ -2,9 +2,12 @@ name: deck-tracker
 
 services:
   web:
+    image: ghcr.io/thepeat94/open-binder-web:${OPEN_BINDER_VERSION:-latest}
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VERSION: ${OPEN_BINDER_VERSION:-local}
     ports:
       # Only reachable from this computer. Without the address, Docker opens the port to everyone, past the firewall.
       - "127.0.0.1:${PORT:-4600}:8080"
@@ -15,9 +18,12 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   api:
+    image: ghcr.io/thepeat94/open-binder-api:${OPEN_BINDER_VERSION:-latest}
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        VERSION: ${OPEN_BINDER_VERSION:-local}
     environment:
       DATABASE_URL: postgres://deck-tracker:${POSTGRES_PASSWORD:?is missing. Create the file .env first, see docs/docker.md}@db:5432/deck-tracker?sslmode=disable
       DOMAIN: ${DOMAIN:-http://localhost:${PORT:-4600}}
