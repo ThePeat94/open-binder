@@ -127,4 +127,29 @@ test.describe('with a key', () => {
     expect(logs).toContain('error.log')
     for (const name of logs) expect(await readFile(join(dataDir, 'home', name), 'utf8')).not.toContain(key)
   })
+
+  test('a web server that logs every address does not learn the key from the link', async ({
+    page,
+    request,
+    app: _,
+    dataDir,
+  }) => {
+    const folder = join(dataDir, 'home')
+    const read = (name: string) => readFile(join(folder, name), 'utf8')
+    await writeFile(join(folder, 'nginx-app.conf'), (await read('nginx-app.conf')).replace('access_log off;', ''))
+    process.kill(Number(await read('pid')), 'SIGHUP')
+    await expect
+      .poll(async () => {
+        await request.get('/icon.svg')
+        return read('access.log')
+      })
+      .toContain('/icon.svg')
+
+    const key = (await readFile(join(dataDir, 'access-key.txt'), 'utf8')).trim()
+    await page.goto(`/#key=${key}`)
+    await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
+    const log = await read('access.log')
+    expect(log).toContain('POST /api/connection')
+    expect(log).not.toContain(key)
+  })
 })

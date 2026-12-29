@@ -47,8 +47,10 @@ default.
 The app does not work offline. The service worker (`frontend/public/sw.js`) only shows a page that says so.
 
 The interface is only code and needs no key. When the API answers that it does not know the device,
-`frontend/src/features/connect` asks for the key. The link with the key does the same without typing: the interface
-takes the key out of the address and the history of the browser before it shows anything.
+`frontend/src/features/connect` asks for the key. The link with the key does the same without typing. Its key is behind
+`#key=`, which browsers never send, so it gets into the log of no web server. The interface takes it out of the address
+before it shows anything, and the back button does not bring it back. The browser may still list the address of the link
+in its history. Older links with `?key=` keep working.
 
 ## Backend
 

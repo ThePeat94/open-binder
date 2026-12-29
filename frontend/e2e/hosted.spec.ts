@@ -19,6 +19,13 @@ test.use({
   },
 })
 
+/** Older links have the key where the server can see it. */
+const LINKS = { 'the link': '/#key=', 'an older link': '/?key=' }
+
+/** Everything in the browser that could still have the key. */
+const memory = (page: Page) =>
+  page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]))
+
 const connectPage = (page: Page) => page.getByRole('heading', { name: 'Connect this device' })
 const keyField = (page: Page) => page.getByRole('textbox', { name: 'Key' })
 const connect = async (page: Page, key: string) => {
@@ -46,27 +53,47 @@ test('a server on the internet asks for the key and never mentions the computer 
   await reloaded
 })
 
-test('the link connects a device and leaves no trace of the key', async ({ page, accessKey }) => {
-  await page.goto(`/?key=${accessKey}`)
-  await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
-  expect(new URL(page.url()).search).toBe('')
-  await goTo(page, 'Decks')
-  await expect(page).toHaveURL(/\/decks$/)
-  await page.goBack()
-  await expect(page).toHaveURL(/\/$/)
-  expect(await page.goBack()).toBeNull()
-  expect(page.url()).toBe('about:blank')
+for (const [name, link] of Object.entries(LINKS)) {
+  test(`${name} connects a device and leaves no trace of the key`, async ({ page, accessKey, baseURL }) => {
+    await page.route('**/api/connection', async (route) => {
+      expect(page.url()).toBe(`${baseURL}/`)
+      await route.continue()
+    })
+    await page.goto(link + accessKey)
+    await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
+    expect(page.url()).toBe(`${baseURL}/`)
+    await goTo(page, 'Decks')
+    await expect(page).toHaveURL(/\/decks$/)
+    expect(await memory(page)).not.toContain(accessKey)
+    await page.goBack()
+    await expect(page).toHaveURL(`${baseURL}/`)
+    expect(await page.goBack()).toBeNull()
+    expect(page.url()).toBe('about:blank')
 
-  await page.goto('/decks')
-  await expect(page.getByRole('button', { name: 'Create deck' }).first()).toBeVisible()
-  const [cookie] = await page.context().cookies()
-  expect(cookie).toMatchObject({ name: 'deck_tracker_key', httpOnly: true, secure: true, sameSite: 'Lax' })
+    await page.goto('/decks')
+    await expect(page.getByRole('button', { name: 'Create deck' }).first()).toBeVisible()
+    const [cookie] = await page.context().cookies()
+    expect(cookie).toMatchObject({ name: 'deck_tracker_key', httpOnly: true, secure: true, sameSite: 'Lax' })
+  })
+}
+
+test('the link also connects a device that already shows the app', async ({ page, accessKey, baseURL }) => {
+  await page.goto('/')
+  await expect(connectPage(page)).toBeVisible()
+  await page.goto(`/#key=${accessKey}`)
+  await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
+  expect(page.url()).toBe(`${baseURL}/`)
+  await page.goto(`/#key=${accessKey}`)
+  await expect(page).toHaveURL(`${baseURL}/`)
+  await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
+  expect(await memory(page)).not.toContain(accessKey)
 })
 
-test('a wrong key changes nothing, typed or in the link', async ({ page, accessKey }) => {
-  await page.goto('/?key=WRONG')
+test('a wrong key changes nothing, typed or in the link', async ({ page, accessKey, baseURL }) => {
+  await page.goto('/#key=WRONG')
   await expect(page.getByText('This key is not correct.')).toBeVisible()
-  expect(new URL(page.url()).search).toBe('')
+  expect(page.url()).toBe(`${baseURL}/`)
+  expect(await memory(page)).not.toContain('WRONG')
   await page.reload()
   await expect(connectPage(page)).toBeVisible()
   await expect(page.getByText('This key is not correct.')).toBeHidden()
