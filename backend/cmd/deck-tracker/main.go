@@ -100,7 +100,7 @@ func listen(ctx context.Context, log *slog.Logger, name, address string, handler
 	if err != nil {
 		return err
 	}
-	log.Info("Deck Tracker is running", "version", version, name, "http://"+listener.Addr().String())
+	log.Info("Open Binder is running", "version", version, name, "http://"+listener.Addr().String())
 	server := &http.Server{
 		Handler: handler, ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelDebug),

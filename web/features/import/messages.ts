@@ -2,7 +2,7 @@ import { defineMessages } from '../../i18n.ts'
 
 export const t = defineMessages({
   en: {
-    welcome: 'Welcome to Deck Tracker',
+    welcome: 'Welcome to Open Binder',
     whatHappens:
       'To find and scan cards, the app needs the data of all Magic cards once. It comes from Scryfall and is then stored here. Only the card pictures are still loaded from there.',
     loading: 'Loading cards',
@@ -10,7 +10,7 @@ export const t = defineMessages({
     loadAll: 'Load all cards',
   },
   de: {
-    welcome: 'Willkommen bei Deck Tracker',
+    welcome: 'Willkommen bei Open Binder',
     whatHappens:
       'Damit du Karten suchen und scannen kannst, braucht die App einmal die Daten aller Magic-Karten. Sie kommen von Scryfall und bleiben danach hier gespeichert. Nur die Kartenbilder werden weiter von dort geladen.',
     loading: 'Karten werden geladen',

@@ -60,7 +60,7 @@ func (s Service) request(ctx context.Context, address string, header http.Header
 		cancel()
 		return nil, err
 	}
-	header.Set("User-Agent", "MtgDeckTracker/0.1")
+	header.Set("User-Agent", "OpenBinder/0.1")
 	header.Set("Accept", "application/json;q=0.9,*/*;q=0.8")
 	request.Header = header
 	silence := time.AfterFunc(maxSilence, cancel)

@@ -91,6 +91,8 @@ sudo rm -f /var/lib/deck-tracker/cards.db /var/lib/deck-tracker/previous.db
 
 ## What happens on the server
 
+Everything there has the first name of the app, `deck-tracker`.
+
 - **Program:** `/opt/deck-tracker/app` is a link to the version in use in `/opt/deck-tracker/releases`. It only answers
   requests for data. The version before is kept for emergencies.
 - **Interface:** `/opt/deck-tracker/web` is a link to the version in use in `/opt/deck-tracker/web-releases`, and

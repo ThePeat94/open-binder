@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup of Deck Tracker
+Description=Backup of Open Binder
 After=postgresql.service
 
 [Service]

@@ -1,8 +1,8 @@
 {
-  "name": "Deck Tracker",
-  "short_name": "Deck Tracker",
+  "name": "Open Binder",
+  "short_name": "Open Binder",
   "lang": "en",
-  "description": "Scan and collect Magic cards, build decks",
+  "description": "Scan Magic cards and keep track of your collection",
   "id": "/",
   "start_url": "/",
   "display": "standalone",

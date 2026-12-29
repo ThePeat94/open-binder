@@ -42,10 +42,10 @@ test('offers a way out when a page breaks', async ({ page }) => {
 test('names the open page in the title of the window', async ({ page, app }) => {
   const id = await app.createCollection('Binder')
   await page.goto(`/collections/${id}`)
-  await expect(page).toHaveTitle('Binder – Deck Tracker')
+  await expect(page).toHaveTitle('Binder – Open Binder')
   await goTo(page, 'Cards')
-  await expect(page).toHaveTitle('Cards – Deck Tracker')
+  await expect(page).toHaveTitle('Cards – Open Binder')
   await expect(page.getByRole('heading', { name: 'Cards', level: 1 })).toBeAttached()
   await goTo(page, 'Home')
-  await expect(page).toHaveTitle('Deck Tracker')
+  await expect(page).toHaveTitle('Open Binder')
 })

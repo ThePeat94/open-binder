@@ -45,7 +45,7 @@ for your device:
 2. Open the page again and tap **Install**. On the iPhone, tap Share and then “Add to Home Screen”.
 
 The certificate is only valid for addresses in the home network and for names that end in `.local`. If you no longer
-need it, remove “Deck Tracker” in the settings of the phone. The key and the certificate are in `data/phone/`. If you
+need it, remove “Open Binder” in the settings of the phone. The key and the certificate are in `data/phone/`. If you
 delete this folder, all devices have to connect again and trust the new certificate.
 
 ## Scan cards

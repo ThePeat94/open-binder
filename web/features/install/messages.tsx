@@ -23,7 +23,7 @@ type Messages = {
 export const t = defineMessages<Messages>({
   en: {
     installAsApp: 'Install as an app',
-    why: 'Deck Tracker then opens like any other app, without the address bar.',
+    why: 'Open Binder then opens like any other app, without the address bar.',
     isInstalled: 'The app is installed. You will find it with your other apps.',
     install: 'Install',
     howToInstall: {
@@ -61,7 +61,7 @@ export const t = defineMessages<Messages>({
       android: [
         <>
           Open the settings of the phone and search for <b>CA certificate</b>. Tap “Install anyway” and choose the file{' '}
-          <b>deck-tracker.crt</b>.
+          <b>open-binder.crt</b>.
         </>,
       ],
       iphone: [
@@ -69,17 +69,17 @@ export const t = defineMessages<Messages>({
           Open the settings. Tap <b>Profile Downloaded</b> at the top and then “Install”.
         </>,
         <>
-          In the settings, go to General, About, <b>Certificate Trust Settings</b> and turn on “Deck Tracker”.
+          In the settings, go to General, About, <b>Certificate Trust Settings</b> and turn on “Open Binder”.
         </>,
       ],
-      computer: ['Open the file and trust the certificate “Deck Tracker”.'],
+      computer: ['Open the file and trust the certificate “Open Binder”.'],
     },
     openAgain:
       'Close the browser completely, open this page again and follow the last step, which will then be shown here.',
   },
   de: {
     installAsApp: 'Als App installieren',
-    why: 'Deck Tracker öffnet sich dann wie jede andere App, ohne Adresszeile.',
+    why: 'Open Binder öffnet sich dann wie jede andere App, ohne Adresszeile.',
     isInstalled: 'Die App ist installiert. Du findest sie bei deinen anderen Apps.',
     install: 'Installieren',
     howToInstall: {
@@ -118,7 +118,7 @@ export const t = defineMessages<Messages>({
       android: [
         <>
           Öffne die Einstellungen des Handys und such dort nach <b>CA-Zertifikat</b>. Tipp auf „Trotzdem installieren“
-          und wähl die Datei <b>deck-tracker.crt</b>.
+          und wähl die Datei <b>open-binder.crt</b>.
         </>,
       ],
       iphone: [
@@ -130,7 +130,7 @@ export const t = defineMessages<Messages>({
           Tracker“ ein.
         </>,
       ],
-      computer: ['Öffne die Datei und vertrau dem Zertifikat „Deck Tracker“.'],
+      computer: ['Öffne die Datei und vertrau dem Zertifikat „Open Binder“.'],
     },
     openAgain:
       'Schließ den Browser ganz, öffne diese Seite noch einmal und folge dem letzten Schritt, der dann hier steht.',

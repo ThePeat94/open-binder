@@ -17,9 +17,9 @@ export function Sidebar({ onHelp }: { onHelp: () => void }) {
   const { status } = useImport()
   return (
     <div className={classes.sidebar}>
-      <Link to="/" className={classes.brand} aria-label="Deck Tracker">
+      <Link to="/" className={classes.brand} aria-label="Open Binder">
         <Logo size={30} />
-        <span>Deck Tracker</span>
+        <span>Open Binder</span>
       </Link>
       <nav aria-label={t.areas} className={classes.links}>
         {SIDEBAR.map(({ to, label, icon: Icon }) => (

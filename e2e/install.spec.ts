@@ -46,6 +46,6 @@ test.describe('while the phone does not trust the computer', () => {
     await page.goto(`${app.phoneAddress}/install`)
     const download = page.waitForEvent('download')
     await page.getByRole('link', { name: 'Download certificate' }).click()
-    expect((await download).suggestedFilename()).toBe('deck-tracker.crt')
+    expect((await download).suggestedFilename()).toBe('open-binder.crt')
   })
 })

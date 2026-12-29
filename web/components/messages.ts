@@ -17,7 +17,7 @@ export const t = defineMessages({
     help: 'Help',
 
     installation: 'Installation',
-    asApp: 'Deck Tracker as an app',
+    asApp: 'Open Binder as an app',
     install: 'Install',
     closeHint: 'Close hint',
 
@@ -63,7 +63,7 @@ export const t = defineMessages({
     help: 'Hilfe',
 
     installation: 'Installation',
-    asApp: 'Deck Tracker als App',
+    asApp: 'Open Binder als App',
     install: 'Installieren',
     closeHint: 'Hinweis schließen',
 

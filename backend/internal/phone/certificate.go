@@ -48,7 +48,7 @@ func createAuthority() (certificate, error) {
 	number := make([]byte, 2)
 	_, _ = rand.Read(number)
 	template := &x509.Certificate{
-		Subject:               pkix.Name{CommonName: fmt.Sprintf("Deck Tracker %X", number)},
+		Subject:               pkix.Name{CommonName: fmt.Sprintf("Open Binder %X", number)},
 		BasicConstraintsValid: true,
 		IsCA:                  true,
 		MaxPathLenZero:        true,
@@ -69,7 +69,7 @@ func createServerCertificate(authority certificate, names []string) (certificate
 		return certificate{}, err
 	}
 	template := &x509.Certificate{
-		Subject:               pkix.Name{CommonName: "Deck Tracker"},
+		Subject:               pkix.Name{CommonName: "Open Binder"},
 		BasicConstraintsValid: true,
 		KeyUsage:              x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},

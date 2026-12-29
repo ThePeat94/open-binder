@@ -24,7 +24,7 @@ func visit(handler http.Handler, path string, cookies ...*http.Cookie) *httptest
 func TestAccessKeyBlocksDevicesWithoutIt(t *testing.T) {
 	handler := New(Dependencies{AccessKey: testKey, Authority: []byte("certificate")})
 	for _, path := range []string{
-		"/api/", "/api/cards", "/api/collections?key=" + testKey, "/api/connection", "/api/deck-tracker.crt", "/api/unknown",
+		"/api/", "/api/cards", "/api/collections?key=" + testKey, "/api/connection", "/api/open-binder.crt", "/api/unknown",
 		"/%61pi/cards",
 	} {
 		answer := visit(handler, path)
@@ -91,7 +91,7 @@ func TestStopsLookingAtKeysAfterTooManyWrongOnes(t *testing.T) {
 func TestConnectedPhonesGetTheCertificate(t *testing.T) {
 	authority := []byte("certificate")
 	handler := New(Dependencies{AccessKey: testKey, Authority: authority})
-	const path = "/api/deck-tracker.crt"
+	const path = "/api/open-binder.crt"
 	if got := visit(handler, path).Code; got != http.StatusUnauthorized {
 		t.Errorf("got %d without the key", got)
 	}

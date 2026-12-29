@@ -75,7 +75,7 @@ export function HomePage() {
           <>
             <div className={classes.brand}>
               <Logo size={30} />
-              <span>Deck Tracker</span>
+              <span>Open Binder</span>
               <ActionIcon component={Link} to="/settings" aria-label={t.settings}>
                 <IconSettings size={23} />
               </ActionIcon>

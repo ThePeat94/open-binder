@@ -12,7 +12,7 @@ import { t } from './messages.ts'
 
 /** Takes the place of every page until the server knows this device. */
 export function ConnectPage() {
-  useDocumentTitle(`${t.connectDevice} – Deck Tracker`)
+  useDocumentTitle(`${t.connectDevice} – Open Binder`)
   const { mutate, isPending, error } = useMutation({ mutationFn: connect, onSuccess: () => setConnected(true) })
   const problem = error ?? linkError
   const submit = (event: FormEvent<HTMLFormElement>) => {

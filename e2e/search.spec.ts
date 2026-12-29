@@ -270,7 +270,7 @@ test.describe('first start', () => {
     const download = Promise.withResolvers<void>()
     app.scryfall.send = (file) => answerInParts(file, 0.4, download.promise)
     await page.goto('/sets')
-    await expect(page.getByRole('heading', { name: 'Welcome to Deck Tracker' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Open Binder' })).toBeVisible()
     await page.goto('/')
     await page.getByRole('button', { name: 'Load all cards' }).click()
     await expect(page.getByText('Loading cards: 40%')).toBeVisible()

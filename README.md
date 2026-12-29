@@ -1,4 +1,4 @@
-# Deck Tracker
+# Open Binder
 
 A self-hosted web app to organize Magic: The Gathering collections and decks. Hold cards in front of the phone camera,
 and they land in your collection. Give every binder and box its own color and cover, search all 111,000 printings, and

@@ -354,7 +354,7 @@ restore() {
   local file=$upload/$1 cards answer
   use_postgres
   if [[ $file = *.dump ]] && ! as_app pg_restore --list < "$file" | grep 'TABLE DATA public entries' > /dev/null; then
-    fail "This file is damaged or not a backup of Deck Tracker. Nothing has changed."
+    fail "This file is damaged or not a backup of Open Binder. Nothing has changed."
   fi
   cards=$(count_cards)
   if [ "$cards" != 0 ]; then

@@ -98,9 +98,9 @@ func (s *server) authorityRoute(mux *http.ServeMux) {
 	if s.Authority == nil {
 		return
 	}
-	mux.HandleFunc("GET /api/deck-tracker.crt", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/open-binder.crt", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
-		w.Header().Set("Content-Disposition", `attachment; filename="deck-tracker.crt"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="open-binder.crt"`)
 		_, _ = w.Write(s.Authority)
 	})
 }

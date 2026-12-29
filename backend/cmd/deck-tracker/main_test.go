@@ -138,7 +138,7 @@ func TestPhonesConnectWithTheirOwnKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	certificate := address + "/api/deck-tracker.crt"
+	certificate := address + "/api/open-binder.crt"
 	if got, err := statusAt(certificate); err != nil || got != http.StatusUnauthorized {
 		t.Errorf("got %d, %v without the key", got, err)
 	}

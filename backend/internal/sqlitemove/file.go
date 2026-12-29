@@ -63,7 +63,7 @@ func update(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	if version < 1 || version > len(files) {
-		return errors.New("this is not a database of Deck Tracker")
+		return errors.New("this is not a database of Open Binder")
 	}
 	if err := applySchema(ctx, db, files[version:]); err != nil {
 		return err

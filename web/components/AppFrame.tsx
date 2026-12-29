@@ -42,7 +42,7 @@ export function AppFrame({
   aside,
   children,
 }: Props) {
-  useDocumentTitle(title ? `${title} – Deck Tracker` : 'Deck Tracker')
+  useDocumentTitle(title ? `${title} – Open Binder` : 'Open Binder')
   const isWide = useIsWide()
   const [mobileFilters, mobileFilterActions] = useDisclosure(false)
   const [filtersOpen, setFiltersOpen] = useLocalStorage({

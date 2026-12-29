@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup of Deck Tracker every night
+Description=Backup of Open Binder every night
 
 [Timer]
 OnCalendar=*-*-* 03:30

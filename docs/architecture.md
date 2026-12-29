@@ -1,9 +1,12 @@
 # Architecture
 
-Deck Tracker has two parts that are built and updated on their own: the interface, a React app that a web server
+Open Binder has two parts that are built and updated on their own: the interface, a React app that a web server
 delivers as files, and a Go program with a JSON API. The program keeps everything in a PostgreSQL database and loads the
 card data from Scryfall. This page shows the parts and where to find them. The [decisions](decisions/) explain the
 reasons.
+
+The app was first called Deck Tracker. The program, the database and the folders on a server still have the name
+`deck-tracker`, so that an update does not have to move them.
 
 ```mermaid
 flowchart LR
