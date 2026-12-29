@@ -6,19 +6,21 @@ const MAX_SIDE = 2400
 /** So many times every place in the photo is searched. The search for edges is sometimes only lucky at another size. */
 const ROUNDS = 3
 
-export type PhotoResult = { card: FoundCard } | { question: Question } | null
+export type PhotoFind = { card: FoundCard } | { question: Question }
 
-/** Searches one photo for a card. */
-export async function scanPhoto(file: Blob): Promise<PhotoResult> {
+/** Searches one photo for a card. Null means that there is none. */
+export async function scanPhoto(file: Blob): Promise<PhotoFind | 'unreadable' | null> {
+  const photo = await loadPhoto(file).catch(() => null)
+  if (!photo) return 'unreadable'
   const vision = startVision()
   try {
-    return await search(await loadPhoto(file), vision)
+    return await search(photo, vision)
   } finally {
     vision.close()
   }
 }
 
-async function search(photo: ImageBitmap, vision: Vision): Promise<PhotoResult> {
+async function search(photo: ImageBitmap, vision: Vision): Promise<PhotoFind | null> {
   const { match, read } = sensesWith(vision)
   const view = { x: 0, y: 0, width: photo.width, height: photo.height }
   let best: Recognition | null = null

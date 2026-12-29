@@ -41,6 +41,8 @@ export const t = defineMessages({
 
     noCardInPhoto: (count: number) =>
       `No card found in ${count === 1 ? 'the photo' : `${count} photos`}. Take photos straight from above, without reflections.`,
+    unreadablePhotos: (count: number) =>
+      `${count === 1 ? 'One file' : `${count} files`} could not be opened as a photo.`,
     recognitionFailed: 'The image recognition does not start.',
 
     photosInstead: 'Photos work as well. Take them from above, with one card in each.',
@@ -123,6 +125,8 @@ export const t = defineMessages({
 
     noCardInPhoto: (count) =>
       `Auf ${count === 1 ? 'dem Foto' : `${count} Fotos`} ist keine Karte zu erkennen. Fotografiere gerade von oben, ohne Spiegelung.`,
+    unreadablePhotos: (count) =>
+      `${count === 1 ? 'Eine Datei lässt' : `${count} Dateien lassen`} sich nicht als Foto öffnen.`,
     recognitionFailed: 'Die Bilderkennung lässt sich nicht starten.',
 
     photosInstead: 'Mit Fotos geht es auch. Fotografiere von oben, eine Karte pro Bild.',

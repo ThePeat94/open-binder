@@ -26,13 +26,13 @@ test.use({
 })
 
 /** Null is a photo without a card. */
-async function choosePhotos(page: Page, ...seeds: (number | null)[]) {
+async function choosePhotos(page: Page, ...seeds: (number | null | 'broken')[]) {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose photos' }).click()
   const photos = seeds.map(async (seed) => ({
     name: `${seed}.jpg`,
     mimeType: 'image/jpeg',
-    buffer: await photoOf(seed === null ? null : makeCard(seed), 3),
+    buffer: seed === 'broken' ? Buffer.from('no picture') : await photoOf(seed === null ? null : makeCard(seed), 3),
   }))
   await (await chooser).setFiles(await Promise.all(photos))
 }
@@ -137,8 +137,9 @@ test('reads several photos and says how many had no card', async ({ page, db }) 
   insertCards(db, [madeUpCard(CARD), madeUpCard(8)])
   await createArtworkIndex(db, madeUpPictures).run()
   await page.goto('/scan')
-  await choosePhotos(page, CARD, null, 8, null)
+  await choosePhotos(page, CARD, 'broken', null, 8, null)
   await expect(page.getByText('No card found in 2 photos.')).toBeVisible()
+  await expect(page.getByText('One file could not be opened as a photo.')).toBeVisible()
   await expect(page.getByRole('heading', { name: /^2 cards, / })).toBeVisible()
 })
 
