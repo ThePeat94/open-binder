@@ -5,7 +5,7 @@ import { describeCopyShort, formatPrice } from '../../format.ts'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
-import { priceOf, type ScannedCard, type SessionRow } from './session.ts'
+import { isPrintingOpen, priceOf, type ScannedCard, type SessionRow } from './session.ts'
 
 type Props = {
   row: SessionRow | undefined
@@ -25,9 +25,9 @@ export function LatestCard({ row, hint, onUndo, onChoosePrinting }: Props) {
       </div>
     )
   }
-  const hasChoice = row.printings.length > 1
-  const isToggled = toggled === row
-  const isOpen = hasChoice && (row.isCertain ? isToggled : !isToggled)
+  const isUnread = isPrintingOpen(row)
+  const hasChoice = row.printings.length > 1 && !isUnread
+  const isExpanded = hasChoice && toggled === row
   return (
     <>
       <div className={classes.latest}>
@@ -37,11 +37,12 @@ export function LatestCard({ row, hint, onUndo, onChoosePrinting }: Props) {
               {row.quantity > 1 && <span className="numbers">{row.quantity}× </span>}
               {row.card.name}
             </span>
-            <span className="numbers">{formatPrice(priceOf(row))}</span>
+            {!isUnread && <span className="numbers">{formatPrice(priceOf(row))}</span>}
           </span>
           <span className={classes.details}>
-            {!row.isCertain && <strong className={classes.guess}>{t.printingGuessed} </strong>}
-            {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row)}
+            {isUnread
+              ? t.readingNumber
+              : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${describeCopyShort(row)}`}
           </span>
         </div>
         {hasChoice && (
@@ -49,8 +50,8 @@ export function LatestCard({ row, hint, onUndo, onChoosePrinting }: Props) {
             <UnstyledButton
               className={classes.action}
               aria-label={t.otherPrinting}
-              aria-expanded={isOpen}
-              onClick={() => setToggled(isToggled ? null : row)}
+              aria-expanded={isExpanded}
+              onClick={() => setToggled(isExpanded ? null : row)}
             >
               <IconChevronDown size={22} />
             </UnstyledButton>
@@ -62,7 +63,7 @@ export function LatestCard({ row, hint, onUndo, onChoosePrinting }: Props) {
           </UnstyledButton>
         </Tooltip>
       </div>
-      {isOpen && <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, 1)} />}
+      {isExpanded && <PrintingChoice row={row} onChoose={(printing) => onChoosePrinting(row, printing, 1)} />}
     </>
   )
 }

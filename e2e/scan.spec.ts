@@ -96,7 +96,7 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect(settings).toBeVisible()
   await page.getByRole('button', { name: 'Tips for scanning' }).click()
   const tips = page.getByRole('dialog', { name: 'Tips for scanning' })
-  await expect(tips).toContainText('Printing guessed')
+  await expect(tips).toContainText('Number not readable')
   await page.goBack()
   await expect(tips).toBeHidden()
   await expect(settings).toBeHidden()

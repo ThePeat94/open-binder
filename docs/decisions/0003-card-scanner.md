@@ -36,8 +36,10 @@ for letters. Everything runs in the browser and on your own server, and photos n
   - A card may disappear behind a hand for 5 seconds. After that, it counts again.
 - If two places overlap so that one card would hide the artwork of the other, only the better one counts. Otherwise a
   part of a card could be taken for another card.
-- Without readable small print, the app takes the printing that the same card already had in this session, otherwise the
-  newest regular printing in the chosen finish. The app adds “Printing guessed” and offers the others.
+- A card counts as soon as its picture is recognized. The small print is cut out of the same image and read in the
+  background, with up to six attempts while the card can be seen, so the next card does not have to wait.
+- The number decides the printing. If it is not readable, the app takes the printing that the same card already had in
+  this list, otherwise the newest regular printing in the chosen finish. The list then shows “Printing?” beside the card.
 - The scanner does not recognize foils. You switch to foil yourself.
 - There is no frame to hold the card in. Instead, every card that was found gets an outline.
 - The camera image is shown without magnification. The zoom can be set from 0.5× to 4× with two fingers or −/+, and

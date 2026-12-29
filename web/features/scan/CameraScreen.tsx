@@ -46,6 +46,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
     /** Beside the camera the list does not hide anything. */
     isPaused: sheet !== null && !(isListOpen && isWide),
     onCard: results.onCard,
+    onRead: results.onRead,
     onQuestion: results.onQuestion,
   })
 

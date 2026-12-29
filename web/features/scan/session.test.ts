@@ -1,12 +1,14 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Finish } from '../../../shared/collections.ts'
 import {
   type ScannedCard,
   type SessionRow,
+  settled,
   totalsOf,
   withoutRows,
   withPrinting,
   withQuantity,
+  withReadRow,
   withRow,
   withRows,
 } from './session.ts'
@@ -27,6 +29,7 @@ const row = (id: string, changes: Partial<SessionRow> = {}): SessionRow => ({
   card: card(id),
   printings: [card(id), card('Other')],
   isCertain: true,
+  isReading: false,
   finish: 'nonfoil',
   language: 'en',
   condition: 'near_mint',
@@ -41,6 +44,36 @@ it('adds up equal copies in one row, the latest first', () => {
   const rows = pile(row('Bolt'), row('Bolt', { finish: 'foil' }), row('Ring', { finish: 'etched' }), row('Bolt'))
   expect(summary(rows)).toEqual(['2 Bolt nonfoil', '1 Ring etched', '1 Bolt foil'])
   expect(totalsOf(rows)).toEqual({ cards: 4, value: 3 })
+})
+
+describe('a row whose number is still being read', () => {
+  const reading = (name: string, changes: Partial<SessionRow> = {}) => row(name, { isReading: true, ...changes })
+
+  it('stands alone until then', () => {
+    expect(summary(pile(row('Bolt'), reading('Bolt'), row('Bolt')))).toEqual(['2 Bolt nonfoil', '1 Bolt nonfoil'])
+  })
+
+  it('becomes the printing that was read, together with equal copies, and stays in its place', () => {
+    const [older, open] = [row('Other', { isCertain: false }), reading('Bolt', { quantity: 2 })]
+    const rows = pile(older, open, row('Ring'))
+    const read = withReadRow(rows, { ...open, card: card('Other'), isReading: false })
+    expect(summary(read)).toEqual(['1 Ring nonfoil', '3 Other nonfoil'])
+    expect(read[1]).toMatchObject({ id: older.id, isCertain: false, isReading: false })
+  })
+
+  it('does not come back when the person has removed it or chosen the printing', () => {
+    const open = reading('Bolt')
+    const read = { ...open, isReading: false, card: card('Other') }
+    expect(withReadRow([], read)).toEqual([])
+    const chosen = withPrinting([open], open.id, card('Bolt'), 1)
+    expect(summary(withReadRow(chosen, read))).toEqual(['1 Bolt nonfoil'])
+  })
+
+  it('is an ordinary one when nobody reads it any more', () => {
+    const rows = settled(pile(row('Bolt'), reading('Bolt'), reading('Ring')))
+    expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
+    expect(rows.some(({ isReading }) => isReading)).toBe(false)
+  })
 })
 
 it('changes the number of copies, and a row without any is gone', () => {

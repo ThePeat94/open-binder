@@ -9,7 +9,7 @@ import { useAddTarget } from '../collections/useAddTarget.ts'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
 import classes from './SessionList.module.css'
-import { priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
+import { isPrintingOpen, priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
 
 type Props = {
   rows: SessionRow[]
@@ -84,11 +84,13 @@ export function SessionList(props: Props) {
             <UnstyledButton className={classes.card} data-card={row.card.id} onClick={() => onOpen(row.card.id)}>
               <span className={classes.name}>{row.card.name}</span>
               <span className={classes.details}>
-                {row.card.setCode.toUpperCase()} #{row.card.collectorNumber}, {describeCopyShort(row)}
+                {isPrintingOpen(row)
+                  ? t.readingNumber
+                  : `${row.card.setCode.toUpperCase()} #${row.card.collectorNumber}, ${describeCopyShort(row)}`}
               </span>
             </UnstyledButton>
-            {row.isCertain || row.printings.length < 2 ? (
-              <span className={`${classes.price} numbers`}>{formatPrice(priceOf(row))}</span>
+            {row.isCertain || row.isReading ? (
+              <span className={`${classes.price} numbers`}>{isPrintingOpen(row) ? '' : formatPrice(priceOf(row))}</span>
             ) : (
               <UnstyledButton
                 className={classes.price}

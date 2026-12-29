@@ -93,7 +93,7 @@ test('keeps what is in no collection yet when the scanner is closed, and reminds
   await later.goto(page.url())
   await page.close()
   await later.getByRole('link', { name: /not in a collection yet/ }).click()
-  await expect(latest(later)).toContainText('Halosul Halnor')
+  await expect(later.getByText('Halosul Halnor').first()).toBeVisible()
 })
 
 test('asks when two cards look the same and adds nothing by itself', async ({ page, db, show }) => {
@@ -120,7 +120,7 @@ test('asks when two cards look the same and adds nothing by itself', async ({ pa
   await expect(page.getByRole('button', { name: '1 card scanned' })).toBeVisible()
 })
 
-test('corrects a guessed printing with one tap', async ({ page, db, show }) => {
+test('lets the person correct the printing when the number is not readable', async ({ page, db, show }) => {
   insertCards(db, [
     madeUpCard(CARD),
     madeUpCard(CARD, { set: 'abc', set_name: 'Later Reprint', collector_number: '12', released_at: '2024-01-01' }),
@@ -131,20 +131,21 @@ test('corrects a guessed printing with one tap', async ({ page, db, show }) => {
   const printings = page.getByRole('list', { name: 'Printings of Halosul Halnor' }).first()
 
   await show(CARD)
-  await expect(latest(page)).toContainText('Printing guessed: ABC #12')
+  await expect(latest(page)).toContainText('ABC #12')
+  await expect(printings).toBeHidden()
+  await page.getByRole('button', { name: 'Other printing' }).click()
   await expect(printings.getByRole('button', { name: 'ABC #12' })).toHaveAttribute('aria-pressed', 'true')
   await printings.getByRole('button', { name: '1XK #197' }).click()
   await expect(latest(page)).toContainText('1XK #197')
-  await expect(latest(page)).not.toContainText('guessed')
   await expect(printings).toBeHidden()
 
   await show(null)
   await page.waitForTimeout(AWAY)
   await show(CARD, 4)
   await expect(latest(page)).toContainText('2× Halosul Halnor')
-  await expect(latest(page)).toContainText('Printing guessed: 1XK #197')
+  await expect(latest(page)).toContainText('1XK #197')
   await openList(page, '2 cards')
-  await page.getByRole('button', { name: 'Printing guessed: check Halosul Halnor' }).click()
+  await page.getByRole('button', { name: 'Number not readable: check Halosul Halnor' }).click()
   await list(page)
     .getByRole('list', { name: /^Printings/ })
     .getByRole('button', { name: 'ABC #12' })
@@ -205,7 +206,6 @@ test.describe('in phone mode', () => {
       await goTo(page, 'Scan')
       await show(CARD)
       await expect(latest(page)).toContainText('1XK #197')
-      await expect(latest(page)).not.toContainText('guessed')
     } finally {
       await app.close()
       rmSync(directory, { recursive: true })

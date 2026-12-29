@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import type { ScanCandidate } from '../../../shared/scan/api.ts'
 import { useAddCopies } from '../../api/collections.ts'
@@ -9,6 +10,7 @@ import { decide, type FoundCard, improveGuess, type Question } from './scanner.t
 import {
   type ScannedCard,
   type SessionRow,
+  settled,
   toRow,
   totalsOf,
   updateSession,
@@ -16,6 +18,7 @@ import {
   withoutRows,
   withPrinting,
   withQuantity,
+  withReadRow,
   withRow,
   withRows,
 } from './session.ts'
@@ -32,6 +35,14 @@ export function useScanResults() {
 
   const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
     updateSession((session) => ({ rows: change(session.rows) }))
+  const settleRows = () => {
+    let all: SessionRow[] = []
+    changeRows((rows) => {
+      all = settled(rows)
+      return all
+    })
+    return all
+  }
   const dropRows = (gone: SessionRow[]) => changeRows((all) => withoutRows(all, gone))
   const returnRows = (gone: SessionRow[]) => changeRows((all) => withRows(all, gone))
   const addToCollection = useAddCopies<{ to: Collection; rows: SessionRow[] }>(
@@ -48,11 +59,14 @@ export function useScanResults() {
     ({ rows }) => returnRows(rows),
   )
 
-  const add = (found: FoundCard) =>
-    changeRows((all) => {
-      const scannedIds = all.map(({ card }) => card.id)
-      return withRow(all, toRow(improveGuess(found, scannedIds, kind.finish), kind))
-    })
+  const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
+    improveGuess(
+      found,
+      others.map(({ card }) => card.id),
+      finish,
+    )
+  /** What was chosen when a card was scanned still counts when its small print is read. */
+  const kinds = useRef(new Map<number, CopyKind>())
   const close = (question: Question) =>
     updateSession((session) => ({ questions: session.questions.filter(({ id }) => id !== question.id) }))
 
@@ -61,10 +75,19 @@ export function useScanResults() {
     questions,
     kind,
     changeKind: (patch: Partial<CopyKind>) => setDefaults((defaults) => ({ ...defaults, ...patch })),
-    onCard(card: FoundCard, answered: Question | null) {
+    onCard(id: number, card: FoundCard, answered: Question | null) {
       navigator.vibrate?.(FOUND_VIBRATION)
       if (answered) close(answered)
-      add(card)
+      kinds.current.set(id, kind)
+      changeRows((all) => withRow(all, toRow(improve(card, kind, all), kind, { id, isReading: true })))
+    },
+    onRead(id: number, card: FoundCard) {
+      const wanted = kinds.current.get(id) ?? kind
+      kinds.current.delete(id)
+      changeRows((all) => {
+        const others = all.filter((row) => row.id !== id)
+        return withReadRow(all, toRow(improve(card, wanted, others), wanted, { id }))
+      })
     },
     onQuestion(question: Question) {
       navigator.vibrate?.(QUESTION_VIBRATION)
@@ -73,18 +96,19 @@ export function useScanResults() {
     close,
     answer(question: Question, candidate: ScanCandidate) {
       close(question)
-      add(decide(candidate, question.texts))
+      changeRows((all) => withRow(all, toRow(improve(decide(candidate, question.texts), kind, all), kind)))
     },
     undo: ({ id, quantity }: SessionRow) => changeRows((all) => withQuantity(all, id, quantity - 1)),
     changeQuantity: ({ id }: SessionRow, quantity: number) => changeRows((all) => withQuantity(all, id, quantity)),
     /** `quantity` is the number of copies that are this printing. */
     choosePrinting: ({ id }: SessionRow, card: ScannedCard, quantity: number) =>
       changeRows((all) => withPrinting(all, id, card, quantity)),
-    addTo: (to: Collection) => addToCollection.mutate({ to, rows }),
+    addTo: (to: Collection) => addToCollection.mutate({ to, rows: settleRows() }),
     isAdding: addToCollection.isPending,
     discard() {
-      dropRows(rows)
-      showUndo(t.discarded(formatCards(totalsOf(rows).cards)), () => returnRows(rows), LONG_VISIBLE_MS)
+      const all = settleRows()
+      dropRows(all)
+      showUndo(t.discarded(formatCards(totalsOf(all).cards)), () => returnRows(all), LONG_VISIBLE_MS)
     },
   }
 }

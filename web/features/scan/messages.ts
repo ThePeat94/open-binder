@@ -38,8 +38,8 @@ export const t = defineMessages({
 
     printingsOf: (card: string) => `Printings of ${card}`,
     otherPrinting: 'Other printing',
-    printingGuessed: 'Printing guessed:',
-    checkPrinting: (card: string) => `Printing guessed: check ${card}`,
+    readingNumber: 'Reading the number …',
+    checkPrinting: (card: string) => `Number not readable: check ${card}`,
     isItThisPrinting: 'Printing?',
 
     recognitionFailed: 'The image recognition does not start.',
@@ -120,8 +120,8 @@ export const t = defineMessages({
 
     printingsOf: (card) => `Drucke von ${card}`,
     otherPrinting: 'Anderer Druck',
-    printingGuessed: 'Druck geraten:',
-    checkPrinting: (card) => `Druck geraten: ${card} prüfen`,
+    readingNumber: 'Nummer wird gelesen …',
+    checkPrinting: (card) => `Nummer nicht lesbar: ${card} prüfen`,
     isItThisPrinting: 'Druck?',
 
     recognitionFailed: 'Die Bilderkennung lässt sich nicht starten.',

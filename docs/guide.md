@@ -53,7 +53,8 @@ delete this folder, all devices have to connect again and trust the new certific
 4. Put a card in front of the camera. It can lie anywhere in the image and gets an outline once the app has recognized
    it. Every card in the image counts once. If other cards lie beside it, for example when the phone is mounted in a
    holder, zoom in with −/+ or two fingers until you no longer see them.
-5. Recognized cards go into a list. The bottom of the screen shows the name, printing and price of the latest one.
+5. Recognized cards go into a list. The bottom of the screen shows the name, printing and price of the latest one. You
+   can already show the next card while the app is still reading the number of the last one.
 6. When you are done with the pile, open the list at the top right and tap **Add to a collection**. Choose a collection
    or create a new one, and the list is empty again. If you started from the page of a collection, the button already
    names it and needs only one tap. **Choose another collection** is below it.
@@ -61,9 +62,10 @@ delete this folder, all devices have to connect again and trust the new certific
 Scanned cards are in no collection until you add them. Until then the list stays on this device, also when you close the
 app, and the number on **Scan** reminds you of it. **Discard all** empties the list without adding anything.
 
-If the app cannot read the small print, it says “Printing guessed” and you tap the right printing. If it is unsure about
-the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
-works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
+The number on the card decides which printing it is. If it is not readable, the app takes the most likely printing and the
+list shows “Printing?” beside the card, so you can choose another one. If the app is unsure about the card itself, it
+asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition works and what has
+not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
 ## Add cards without the camera
 

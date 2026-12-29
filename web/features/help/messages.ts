@@ -67,8 +67,8 @@ export const t = defineMessages({
       ],
       ['Foil', 'The app cannot tell if a card is foil. Set this before you scan.'],
       [
-        'Printing guessed',
-        'The small print was not readable. Tap the right printing: newer cards have the set code and number at the bottom left.',
+        'Number not readable',
+        'Then the app takes the most likely printing, and the list shows “Printing?” beside the card. Tap it to choose another one.',
       ],
     ],
 
@@ -152,8 +152,8 @@ export const t = defineMessages({
       ],
       ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Stell das vor dem Scannen um.'],
       [
-        'Druck geraten',
-        'Das Kleingedruckte war nicht lesbar. Tipp auf den richtigen Druck: Kürzel und Nummer stehen bei neueren Karten unten links.',
+        'Nummer nicht lesbar',
+        'Dann nimmt die App den wahrscheinlichsten Druck, und in der Liste steht „Druck?“ neben der Karte. Tipp darauf, um einen anderen zu wählen.',
       ],
     ],
 

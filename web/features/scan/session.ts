@@ -16,6 +16,8 @@ export type SessionRow = CopyKind & {
   printings: ScannedCard[]
   /** False when the picture was recognised, but the printing had to be guessed. */
   isCertain: boolean
+  /** Its small print is being read, so the printing can still change. Such a row stands alone. */
+  isReading: boolean
   quantity: number
 }
 
@@ -35,12 +37,24 @@ const newId = () => {
 }
 
 const isEqual = (a: SessionRow, b: SessionRow) =>
-  a.card.id === b.card.id && a.finish === b.finish && a.language === b.language && a.condition === b.condition
+  !a.isReading &&
+  !b.isReading &&
+  a.card.id === b.card.id &&
+  a.finish === b.finish &&
+  a.language === b.language &&
+  a.condition === b.condition
+
+/** Which printing it is, and so its price, shows in a moment. */
+export const isPrintingOpen = ({ isReading, isCertain }: SessionRow) => isReading && !isCertain
 
 export const priceOf = ({ card, finish }: SessionRow): number | null => card.prices[finish]
 
 /** One copy, in the wanted finish if the printing exists in it. */
-export function toRow({ printing, printings, isCertain, language }: FoundCard, kind: CopyKind): SessionRow {
+export function toRow(
+  { printing, printings, isCertain, language }: FoundCard,
+  kind: CopyKind,
+  { id = newId(), isReading = false } = {},
+): SessionRow {
   const toCard = ({
     id,
     name,
@@ -52,10 +66,11 @@ export function toRow({ printing, printings, isCertain, language }: FoundCard, k
     prices,
   }: ScanPrinting): ScannedCard => ({ id, name, setCode, setName, collectorNumber, releasedAt, finishes, prices })
   return {
-    id: newId(),
+    id,
     card: toCard(printing),
     printings: printings.map(toCard),
     isCertain,
+    isReading,
     finish: pickFinish(printing.finishes, kind.finish),
     language: language ?? kind.language,
     condition: kind.condition,
@@ -68,6 +83,27 @@ export function withRow(rows: SessionRow[], row: SessionRow): SessionRow[] {
   if (!equal) return [row, ...rows]
   return [{ ...row, id: equal.id, quantity: equal.quantity + row.quantity }, ...rows.filter((other) => other !== equal)]
 }
+
+/** The small print of the row with the same number was read. Without such a row the person has taken it out by now. */
+export function withReadRow(rows: SessionRow[], read: SessionRow): SessionRow[] {
+  const row = rows.find(({ id, isReading }) => isReading && id === read.id)
+  if (!row) return rows
+  const equal = rows.find((other) => isEqual(other, read))
+  const together = {
+    ...read,
+    id: equal?.id ?? row.id,
+    isCertain: read.isCertain && (equal?.isCertain ?? true),
+    quantity: row.quantity + (equal?.quantity ?? 0),
+  }
+  const place = rows.findIndex((other) => other === row || other === equal)
+  return rows.flatMap((other, index) =>
+    index === place ? [together] : other === row || other === equal ? [] : [other],
+  )
+}
+
+/** Nobody waits for their small print any more. */
+export const settled = (rows: SessionRow[]): SessionRow[] =>
+  rows.reduce((all, row) => withReadRow(all, { ...row, isReading: false }), rows)
 
 export const withQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
   rows.map((row) => (row.id === id ? { ...row, quantity } : row)).filter((row) => row.quantity > 0)
@@ -91,8 +127,16 @@ export function withRows(rows: SessionRow[], returned: SessionRow[]): SessionRow
 export function withPrinting(rows: SessionRow[], id: number, card: ScannedCard, count: number): SessionRow[] {
   const row = rows.find((other) => other.id === id)
   if (!row) return rows
-  const chosen = { ...row, card, finish: pickFinish(card.finishes, row.finish), isCertain: true, quantity: count }
-  if (isEqual(chosen, row)) return rows.map((other) => (other === row ? { ...row, isCertain: true } : other))
+  const chosen = {
+    ...row,
+    card,
+    finish: pickFinish(card.finishes, row.finish),
+    isCertain: true,
+    isReading: false,
+    quantity: count,
+  }
+  if (isEqual(chosen, row))
+    return rows.map((other) => (other === row ? { ...row, isCertain: true, isReading: false } : other))
   const equal = rows.find((other) => isEqual(other, chosen))
   const left = row.quantity - count
   const changed = { ...chosen, id: equal?.id ?? newId(), quantity: count + (equal?.quantity ?? 0) }
@@ -152,7 +196,8 @@ function subscribe(listener: () => void): () => void {
 
 function load(): Session {
   try {
-    return { ...EMPTY, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>) }
+    const { rows = [], questions = [] } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>
+    return { rows: settled(rows), questions }
   } catch {
     return EMPTY
   }

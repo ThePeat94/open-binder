@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Quad } from '../../../shared/scan/geometry.ts'
-import { createCardTracker, createScanner, type FoundCard, type Question } from './scanner.ts'
+import { createCardTracker, createScanner, type ScannerEvents } from './scanner.ts'
 import { sensesWith } from './senses.ts'
 import type { Camera } from './useCamera.ts'
 import { partOnScreen, takeImage } from './viewfinder.ts'
 import { startVision } from './vision/vision.ts'
 
-type Options = {
+type Options = Pick<ScannerEvents, 'onCard' | 'onRead' | 'onQuestion'> & {
   zoom: number
   isPaused: boolean
-  onCard: (card: FoundCard, answered: Question | null) => void
-  onQuestion: (question: Question) => void
 }
 
 /** More images per second would only make the phone warm. */
@@ -45,7 +43,8 @@ export function useCardScanner({ video, state }: Camera, { zoom, isPaused, ...ev
         },
       },
       {
-        onCard: (card, answered) => latest.current.onCard(card, answered),
+        onCard: (...card) => latest.current.onCard(...card),
+        onRead: (...card) => latest.current.onRead(...card),
         onQuestion: (question) => latest.current.onQuestion(question),
         onSight: setCards,
       },
@@ -63,7 +62,7 @@ export function useCardScanner({ video, state }: Camera, { zoom, isPaused, ...ev
         }
         await wait(Math.max(20, IMAGE_INTERVAL - (performance.now() - start)))
       }
-      scanner.finish()
+      scanner.stop()
       vision.close()
     }
     void run()

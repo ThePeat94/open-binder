@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../../shared/scan/api.ts'
 import { type Quad, rectangle } from '../../../shared/scan/geometry.ts'
+import type { Pixels } from '../../../shared/scan/hash.ts'
 import {
   createCardTracker,
   createScanner,
@@ -45,13 +46,17 @@ const lookAt = (places: number[], changes: Partial<Look> = {}): Look => ({
   ...changes,
 })
 type Image = ScanResult | 'unchanged' | ScanResult[]
+const LINE: Pixels = { data: new Uint8ClampedArray(), width: 0, height: 0 }
+/** Lets everything finish that was only waiting for its turn. */
+const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 /**
  * Shows one image after another, 150 ms apart, with one result for each place in it. `texts` is what is read from the
  * cards, one after another.
  */
 async function play(images: Image[], texts: string[] = []) {
-  const cards: { card: FoundCard; answered: Question | null }[] = []
+  const cards: { id: number; card: FoundCard; answered: Question | null }[] = []
+  const read: number[] = []
   const questions: Question[] = []
   const sights: number[][] = []
   const reads: number[] = []
@@ -68,19 +73,29 @@ async function play(images: Image[], texts: string[] = []) {
         return lookAt([...(results() as ScanResult[]).keys()], { hasChanged })
       },
       match: async ([hash]) => results()[Number(hash)] as ScanResult,
-      read: async (corners) => {
+      cut: async (corners) => {
         reads.push(placeOf(corners))
-        return texts.shift() ?? ''
+        return LINE
       },
+      read: async () => texts.shift() ?? '',
     },
     {
-      onCard: (card, answered) => cards.push({ card, answered }),
+      onCard: (id, card, answered) => cards.push({ id, card, answered }),
+      onRead: (id, card) => {
+        read.push(id)
+        Object.assign(cards.find((other) => other.id === id) as object, { card })
+      },
       onQuestion: (question) => questions.push(question),
       onSight: (found) => sights.push(found.map(placeOf)),
     },
   )
-  for (; position < images.length; position++) await scanner.step(position * 150)
-  scanner.finish()
+  for (; position < images.length; position++) {
+    await scanner.step(position * 150)
+    await settle()
+  }
+  scanner.stop()
+  await settle()
+  expect(read.toSorted()).toEqual(cards.map(({ id }) => id))
   return { ids: cards.map(({ card }) => card.printing.id), cards, questions, sights, reads, wishes }
 }
 
@@ -116,9 +131,37 @@ describe('sure cards', () => {
     expect(questions).toEqual([])
   })
 
-  it('are reported at the end even if the small print was not read yet', async () => {
-    const bolt = candidate('Bolt', printing('m10-146'), printing('m11-149'))
-    expect((await play(times(2, sure(bolt)))).ids).toHaveLength(1)
+  it('are reported before their small print is read, and the next one does not wait for it either', async () => {
+    const [bolt, ring] = ['Bolt', 'Ring'].map((name) => candidate(name, printing('m10-146'), printing('m11-149')))
+    const events: string[] = []
+    const answers: ((text: string) => void)[] = []
+    let shown = bolt as ScanCandidate
+    const scanner = createScanner(
+      {
+        look: async () => lookAt([0]),
+        match: async () => sure(shown),
+        cut: async () => LINE,
+        read: () => new Promise((resolve) => answers.push(resolve)),
+      },
+      {
+        onCard: (_, card) => events.push(`found ${card.isCertain}`),
+        onRead: (_, { printing, isCertain }) => events.push(`read ${printing.id} ${isCertain}`),
+        onQuestion: () => {},
+        onSight: () => {},
+      },
+    )
+    for (const time of [0, 150]) await scanner.step(time)
+    expect(events).toEqual(['found false'])
+    shown = ring as ScanCandidate
+    for (const time of [300, 450]) await scanner.step(time)
+    expect(events).toEqual(['found false', 'found false'])
+    scanner.stop()
+    await settle()
+    answers[0]?.('149/249 C\nM11 • EN')
+    await settle()
+    answers[1]?.('146/249 C\nM10 • EN')
+    await settle()
+    expect(events.slice(2)).toEqual(['read m11-149 true', 'read m10-146 true'])
   })
 })
 
@@ -131,13 +174,25 @@ describe('the printing', () => {
     expect(reads).toHaveLength(2)
   })
 
-  it('is guessed after three attempts', async () => {
-    const { cards, reads } = await play(times(8, sure(bolt)))
+  it('is the most likely one when six attempts did not show the number', async () => {
+    const { cards, reads } = await play(times(12, sure(bolt)))
     expect(cards).toMatchObject([{ card: { isCertain: false, language: null } }])
+    expect(reads).toHaveLength(6)
+  })
+
+  it('needs no more attempts when the same number was read twice', async () => {
+    const { cards, reads } = await play(times(12, sure(bolt)), ['149', '141', '149'])
+    expect(cards).toMatchObject([{ card: { printing: { id: 'm11-149' }, isCertain: true } }])
     expect(reads).toHaveLength(3)
   })
 
-  it('is guessed from the first regular printing in the same frame', () => {
+  it('is not waited for once the card is gone', async () => {
+    const { cards, reads } = await play([...times(3, sure(bolt)), ...times(12, nothing)], ['', '', '', '149/249'])
+    expect(cards).toMatchObject([{ card: { isCertain: false } }])
+    expect(reads.length).toBeLessThan(4)
+  })
+
+  it('is, without a number, the first regular printing in the same frame', () => {
     const printings = [
       printing('sld-900', { sameLook: false }),
       printing('plst-MH2-12'),
@@ -158,7 +213,7 @@ describe('the printing', () => {
   })
 })
 
-describe('a guessed printing', () => {
+describe('a printing without a readable number', () => {
   const printings = [
     printing('new-7', { finishes: ['nonfoil'] }),
     printing('mid-3', { finishes: ['nonfoil', 'foil'] }),
@@ -190,12 +245,22 @@ it('does not report the card again that still lies there after a break', async (
   const tracker = createCardTracker()
   for (const start of [0, 60_000]) {
     const scanner = createScanner(
-      { look: async () => lookAt([0]), match: async () => sure(candidate('Bolt')), read: async () => '' },
-      { onCard: ({ printing }) => ids.push(printing.id), onQuestion: () => {}, onSight: () => {} },
+      {
+        look: async () => lookAt([0]),
+        match: async () => sure(candidate('Bolt')),
+        cut: async () => LINE,
+        read: async () => '',
+      },
+      {
+        onCard: (_, { printing }) => ids.push(printing.id),
+        onRead: () => {},
+        onQuestion: () => {},
+        onSight: () => {},
+      },
       tracker,
     )
     for (let time = 0; time < 600; time += 100) await scanner.step(start + time)
-    scanner.finish()
+    scanner.stop()
   }
   expect(ids).toEqual(['Bolt-1'])
 })
@@ -264,9 +329,10 @@ it('does not skip an image before every place was searched three times', async (
         return lookAt([0], { share: 0.5, hasChanged: wishes.length === 1 })
       },
       match: async () => sure(candidate('Bolt')),
+      cut: async () => LINE,
       read: async () => '',
     },
-    { onCard: () => {}, onQuestion: () => {}, onSight: () => {} },
+    { onCard: () => {}, onRead: () => {}, onQuestion: () => {}, onSight: () => {} },
   )
   for (let time = 0; time < 1200; time += 150) await scanner.step(time)
   expect(wishes.map(({ onlyChanges }) => onlyChanges)).toEqual([...times(6, false), true, true])

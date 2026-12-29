@@ -35,10 +35,6 @@
   font-size: 13.5px;
 }
 
-.guess {
-  color: var(--missing);
-}
-
 .action {
   display: grid;
   flex: none;
