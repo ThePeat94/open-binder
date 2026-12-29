@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -170,7 +171,7 @@ func printedNameOf(card ScryfallCard) *string {
 	hasPrinted := false
 	for index, face := range card.CardFaces {
 		hasPrinted = hasPrinted || valueOf(face.PrintedName) != ""
-		names[index] = firstOf(valueOf(face.PrintedName), face.Name)
+		names[index] = cmp.Or(valueOf(face.PrintedName), face.Name)
 	}
 	if !hasPrinted {
 		return nil

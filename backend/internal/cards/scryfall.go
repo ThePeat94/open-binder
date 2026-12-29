@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strconv"
@@ -68,7 +69,7 @@ func FromScryfall(card ScryfallCard) (Card, bool) {
 	if len(card.CardFaces) > 0 {
 		front = card.CardFaces[0]
 	}
-	oracleID := firstOf(card.OracleID, front.OracleID)
+	oracleID := cmp.Or(card.OracleID, front.OracleID)
 	if !slices.Contains(card.Games, "paper") || oracleID == "" {
 		return Card{}, false
 	}
@@ -108,15 +109,15 @@ func FromScryfall(card ScryfallCard) (Card, bool) {
 		SetDay:          card.ReleasedAt,
 		Rarity:          card.Rarity,
 		ManaCost:        card.joined(" // ", func(face ScryfallFace) string { return face.ManaCost }),
-		CMC:             valueOf(firstNotNil(card.CMC, front.CMC)),
+		CMC:             valueOf(cmp.Or(card.CMC, front.CMC)),
 		TypeLine:        card.joined(" // ", func(face ScryfallFace) string { return face.TypeLine }),
 		OracleText:      card.joined("\n//\n", func(face ScryfallFace) string { return face.OracleText }),
 		Colors:          ColorMask(colors),
 		ColorIdentity:   ColorMask(card.ColorIdentity),
-		Power:           firstNotNil(card.Power, front.Power),
-		Toughness:       firstNotNil(card.Toughness, front.Toughness),
-		Loyalty:         firstNotNil(card.Loyalty, front.Loyalty),
-		Artist:          firstNotNil(card.Artist, front.Artist),
+		Power:           cmp.Or(card.Power, front.Power),
+		Toughness:       cmp.Or(card.Toughness, front.Toughness),
+		Loyalty:         cmp.Or(card.Loyalty, front.Loyalty),
+		Artist:          cmp.Or(card.Artist, front.Artist),
 		Finishes:        ToFinishes(card.Finishes),
 		Legalities:      legalities,
 		ImageThumb:      thumb,
@@ -128,7 +129,7 @@ func FromScryfall(card ScryfallCard) (Card, bool) {
 		EUREtched:       card.price("eur_etched"),
 		ScryfallURL:     card.ScryfallURI,
 		CardmarketURL:   firstPointer(card.PurchaseURIs["cardmarket"]),
-		IllustrationID:  firstOf(card.IllustrationID, front.IllustrationID, card.ID),
+		IllustrationID:  cmp.Or(card.IllustrationID, front.IllustrationID, card.ID),
 		Look:            lookOf(card),
 		HasImage:        frontImages != nil,
 		IsEnglish:       card.Lang == "en",
@@ -184,7 +185,7 @@ func flavorNameOf(card ScryfallCard) *string {
 		for index, face := range card.CardFaces {
 			printed := valueOf(printedOn(face))
 			hasOwn = hasOwn || printed != ""
-			names[index] = firstOf(printed, face.Name)
+			names[index] = cmp.Or(printed, face.Name)
 		}
 		if hasOwn {
 			name = strings.Join(names, " // ")
@@ -200,7 +201,7 @@ var frameLook = map[string]string{"1993": "old", "1997": "old", "future": "futur
 
 // lookOf is the same for printings that show the same picture at the same place when they share the illustration.
 func lookOf(card ScryfallCard) string {
-	look := firstOf(frameLook[card.Frame], "modern")
+	look := cmp.Or(frameLook[card.Frame], "modern")
 	if card.BorderColor == "borderless" {
 		look += " borderless"
 	}
@@ -236,27 +237,9 @@ func NumberOf(collectorNumber string) int {
 	return number
 }
 
-func firstOf(texts ...string) string {
-	for _, text := range texts {
-		if text != "" {
-			return text
-		}
-	}
-	return ""
-}
-
 func firstPointer(texts ...string) *string {
-	if text := firstOf(texts...); text != "" {
+	if text := cmp.Or(texts...); text != "" {
 		return &text
-	}
-	return nil
-}
-
-func firstNotNil[T any](values ...*T) *T {
-	for _, value := range values {
-		if value != nil {
-			return value
-		}
 	}
 	return nil
 }

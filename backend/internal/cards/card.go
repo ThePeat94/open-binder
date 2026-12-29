@@ -2,6 +2,7 @@
 package cards
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -90,14 +91,7 @@ func (c Card) Values() []any {
 }
 
 // Price is the same as the column price.
-func (c Card) Price() *float64 {
-	for _, price := range []*float64{c.EUR, c.EURFoil, c.EUREtched} {
-		if price != nil {
-			return price
-		}
-	}
-	return nil
-}
+func (c Card) Price() *float64 { return cmp.Or(c.EUR, c.EURFoil, c.EUREtched) }
 
 // Read answers the cards for a condition such as "WHERE cards.id = $1".
 func Read(ctx context.Context, db store.DB, condition string, args ...any) ([]Card, error) {
