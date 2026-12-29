@@ -122,7 +122,7 @@ corrected the course. All five parts of the app date from 23 December 2026.
 To run it on your own server behind nginx, see [docs/server.md](docs/server.md).
 
 `PORT`, `PHONE_PORT` and `DB_PATH` can be set as environment variables. Without `npm run phone`, only this computer can
-reach the server.
+reach the server. `LISTEN_ADDRESS` changes that for `server/main.ts --hosted`, which always asks for the access key.
 
 - `shared/`: API types, search parser, deck rules and fingerprints
 - `server/`: Fastify, SQLite, imports from Scryfall and MTGJSON
