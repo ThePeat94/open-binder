@@ -394,6 +394,28 @@ test('counts nothing twice when the same file is imported again', async ({ page,
   await expect(dialog.getByRole('button', { name: 'Import 9 cards' })).toBeEnabled()
 })
 
+test('takes over the dates when a file is imported again', async ({ page, app }) => {
+  await app.importList(MANABOX)
+  const before = await app.entries()
+  await page.goto('/collections')
+  await page.getByRole('button', { name: 'Import cards' }).click()
+  const [header, ...rows] = MANABOX.split('\n')
+  const dated = [`${header},Added`, ...rows.map((row) => `${row},2026-11-20T18:30:00.000Z`)].join('\n')
+  await importDialog(page)
+    .locator('input[type=file]')
+    .setInputFiles({ ...manaBoxFile, buffer: Buffer.from(dated) })
+  await expect(importDialog(page).getByText('The earlier date from the file counts for 6 cards.')).toBeVisible()
+  await importDialog(page).getByRole('button', { name: 'Take over the dates' }).click()
+  await expect(page.getByText('Took over the date of 6 cards')).toBeVisible()
+  expect(await app.entries()).toEqual(before)
+  await page.getByRole('radiogroup', { name: 'What the curve shows' }).getByText('Cards').click()
+  const cards = page.getByRole('slider', { name: 'Cards over time' })
+  await cards.press('Home')
+  await expect(cards).toHaveAttribute('aria-valuetext', '19 Nov 2026, In total 0 cards')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(cards).not.toHaveAttribute('aria-valuetext', /19 Nov 2026/)
+})
+
 test('imports a pasted list into a new collection', async ({ page }) => {
   await page.goto('/collections')
   await page.getByRole('button', { name: 'Import cards' }).click()
