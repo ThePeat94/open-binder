@@ -67,9 +67,10 @@ checks once an hour whether there is card data from a newer day, loads it and re
 fingerprint of a card picture, the text of a deck list and the messages of the server. The server checks all input
 itself. It also checks decks, calculates their statistics and reads lists of cards, and the interface shows the results.
 
-Some rules exist twice, in TypeScript and in Go. For the search text, the fingerprint and the type that a card is listed
-under, the tests of both sides read the same examples from `examples/`, so a rule that changes on one side only
-fails there. The filters and the search bar edit the same text, and the server turns it into SQL.
+Some rules exist twice, in TypeScript and in Go: the search text, the fingerprint, the type that a card is listed under,
+the values that an entry can have and the color of a new collection. The tests of both sides read the same examples from
+`examples/`, so a rule that changes on one side only fails there. The filters and the search bar edit the same text, and
+the server turns it into SQL.
 
 ## Changing the API
 
