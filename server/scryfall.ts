@@ -5,6 +5,8 @@ type ImageUris = Partial<Record<'thumb' | 'small' | 'grid' | 'display' | 'normal
 type ScryfallFace = {
   oracle_id?: string
   name?: string
+  flavor_name?: string
+  printed_name?: string
   mana_cost?: string
   cmc?: number
   type_line?: string
@@ -80,6 +82,8 @@ export type CardRow = {
   illustration_id: string | null
   look: string | null
   image_thumb: string | null
+  flavor_name: string | null
+  search_flavor: string
 }
 
 const EXTRA_LAYOUTS = new Set([
@@ -138,6 +142,7 @@ export function toCardRow(card: ScryfallCard): CardRow | null {
     return value ? Number(value) : null
   }
   const hasRealImage = card.image_status !== 'missing' && card.image_status !== 'placeholder'
+  const flavorName = flavorNameOf(card)
   const isPlain = !card.promo && !card.full_art && card.border_color !== 'borderless' && card.set_type !== 'promo'
 
   return {
@@ -175,7 +180,18 @@ export function toCardRow(card: ScryfallCard): CardRow | null {
     illustration_id: card.illustration_id ?? front?.illustration_id ?? card.id,
     look: lookOf(card),
     image_thumb: hasRealImage ? (frontImages?.thumb ?? frontImages?.small ?? null) : null,
+    flavor_name: flavorName,
+    search_flavor: normalizeName(flavorName ?? ''),
   }
+}
+
+/** What is printed on a card as its name when that is not the name in the rules, as on the Godzilla cards. */
+function flavorNameOf(card: ScryfallCard): string | null {
+  const printedOn = (side: ScryfallFace) => side.flavor_name ?? (card.lang === 'en' ? side.printed_name : undefined)
+  const faces = card.card_faces ?? []
+  const name =
+    printedOn(card) ?? (faces.some(printedOn) ? faces.map((face) => printedOn(face) ?? face.name).join(' // ') : '')
+  return normalizeName(name) === normalizeName(card.name) ? null : name || null
 }
 
 const FRAME_LOOK: Record<string, string> = { 1993: 'old', 1997: 'old', future: 'future' }

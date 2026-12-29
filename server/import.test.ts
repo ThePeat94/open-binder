@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { lacksIllustrations, openDb, setMeta } from './db.ts'
+import { lacksCardData, lacksIllustrations, openDb, setMeta } from './db.ts'
 import { createImporter } from './import.ts'
 import { type PriceChange, toDay, unpackPrices } from './priceSeries.ts'
 import { saveSets } from './releases.ts'
@@ -221,6 +221,27 @@ describe('refresh', () => {
     expect(lacksIllustrations(db)).toBe(false)
     await importer.refresh()
     expect(scryfall).toHaveBeenCalledTimes(3)
+  })
+
+  it('downloads the data of today once more when an update of the app needs more of it', async () => {
+    const cards = jsonl([scryfallCard({ flavor_name: 'Newfound Adventure' })])
+    insertCards(db, [scryfallCard()])
+    setMeta(db, 'cards_updated_at', '2026-12-24T07:00:00Z')
+    setMeta(db, 'cards_incomplete', 'yes')
+    const scryfall = fakeScryfall(cards, '2026-12-24T07:00:00Z')
+    const importer = createImporter(db, scryfall)
+    await importer.refresh()
+    expect(db.prepare('SELECT flavor_name AS name FROM cards').all()).toEqual([{ name: 'Newfound Adventure' }])
+    await importer.refresh()
+    expect(scryfall).toHaveBeenCalledTimes(3)
+  })
+
+  it('tries that again after a failed download', async () => {
+    insertCards(db, sampleCards())
+    setMeta(db, 'cards_updated_at', '2026-12-24T07:00:00Z')
+    setMeta(db, 'cards_incomplete', 'yes')
+    await createImporter(db, fakeScryfall('', '2026-12-24T07:00:00Z', 503)).refresh()
+    expect(lacksCardData(db)).toBe(true)
   })
 
   it('does not wait for the illustration of an owned card that Scryfall has dropped', async () => {

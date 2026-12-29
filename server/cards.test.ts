@@ -74,6 +74,18 @@ describe('searchCards', () => {
     expect(search('bolt s:lea').cards[0]).toMatchObject({ setCode: 'lea', price: 412.5 })
   })
 
+  it('finds a card by the name that is printed on it, and shows that printing', () => {
+    const id = 'adventure'
+    insertCards(db, [
+      scryfallCard({ name: 'Farseek', released_at: '2026-01-01' }),
+      scryfallCard({ id, name: 'Farseek', flavor_name: 'Newfound Adventure', released_at: '2025-06-13' }),
+    ])
+    expect(search('newfound').cards).toMatchObject([{ id, name: 'Farseek', flavorName: 'Newfound Adventure' }])
+    expect(search('farseek').cards).toMatchObject([{ flavorName: null, printings: 2 }])
+    expect(search('farseek -newfound', { prints: true }).cards).toMatchObject([{ flavorName: null }])
+    expect(getCard(db, id)?.printings.map(({ flavorName }) => flavorName)).toEqual([null, 'Newfound Adventure'])
+  })
+
   it('does not show Summer Magic, unless only that printing is asked for', () => {
     db.exec(`UPDATE cards SET set_code = 'sum', eur = 0.02 WHERE set_code = 'clu'`)
     expect(search('bolt').cards[0]?.price).toBe(412.5)

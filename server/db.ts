@@ -148,6 +148,11 @@ const MIGRATIONS = [
     release_code TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE cards ADD COLUMN flavor_name TEXT;
+  ALTER TABLE cards ADD COLUMN search_flavor TEXT NOT NULL DEFAULT '';
+  INSERT INTO meta SELECT 'cards_incomplete', 'yes' WHERE EXISTS (SELECT 1 FROM cards);
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */
@@ -174,6 +179,10 @@ export function lacksIllustrations(db: DatabaseSync): boolean {
   const missing = `SELECT 1 FROM cards WHERE illustration_id IS NULL AND id NOT IN (${REFERENCED_CARDS}) LIMIT 1`
   return db.prepare(missing).get() !== undefined
 }
+
+/** True until the cards were loaded once more after an update of the app that needs more data about them. */
+export const lacksCardData = (db: DatabaseSync): boolean =>
+  lacksIllustrations(db) || getMeta(db, 'cards_incomplete') !== null
 
 /** Tests choose an older version of the database to update it from there. */
 export function openDb(path: string, version = MIGRATIONS.length): DatabaseSync {

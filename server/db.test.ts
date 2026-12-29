@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { UNSORTED } from '../shared/collections.ts'
 import { listCollections } from './collections.ts'
-import { openDb } from './db.ts'
+import { lacksCardData, openDb } from './db.ts'
+import { type CardRow, toCardRow } from './scryfall.ts'
+import { scryfallCard } from './testing/cards.ts'
 
 let directory: string
 
@@ -42,5 +44,25 @@ it('gives the collections from before there were colors one each', () => {
     'Box: teal',
     'Unsorted: gray',
   ])
+  db.close()
+})
+
+it.each([
+  ['asks for the card data once more when it is from before the names on the cards', [scryfallCard()], true],
+  ['leaves the first download to the user', [], false],
+])('%s', (_label, cards, expected) => {
+  const path = join(directory, 'app.db')
+  const old = openDb(path, 10)
+  for (const card of cards) {
+    const { flavor_name, search_flavor, ...row } = toCardRow(card) as CardRow
+    const columns = Object.keys(row)
+    old
+      .prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `:${column}`).join(', ')})`)
+      .run(row)
+  }
+  old.close()
+
+  const db = openDb(path)
+  expect(lacksCardData(db)).toBe(expected)
   db.close()
 })

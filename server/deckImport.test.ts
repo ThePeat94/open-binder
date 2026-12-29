@@ -50,6 +50,21 @@ describe('importing a deck list', () => {
     ])
   })
 
+  it('finds a card by the name that is printed on it, unless another card is really called like that', () => {
+    insertCards(db, [
+      scryfallCard({ name: 'Farseek', set: 'fca', collector_number: '45', flavor_name: 'Newfound Adventure' }),
+      scryfallCard({ name: 'Farseek', set: 'fca', collector_number: '46', prices: { eur: '0.10' } }),
+      scryfallCard({ name: 'Copy', set: 'fca', collector_number: '47', flavor_name: 'Sol Ring' }),
+    ])
+    const { id, problems } = create('1 Newfound Adventure (FCA) 45\n1 Sol Ring')
+    expect(problems).toEqual([])
+    expect(getDeck(db, id).list.map(({ card }) => [card.name, card.flavorName])).toEqual([
+      ['Farseek', 'Newfound Adventure'],
+      ['Sol Ring', null],
+    ])
+    expect(contents(create('1 Newfound Adventure').id)).toEqual(['main 1 Farseek (fca)'])
+  })
+
   it('reports every line it could not follow exactly', () => {
     const { id, added, problems } = create(
       [

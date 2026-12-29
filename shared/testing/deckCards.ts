@@ -20,6 +20,7 @@ export function deckCard(name: string, overrides: Overrides = {}): DeckCard {
       id: `id-${name}`,
       oracleId: `oracle-${name}`,
       name,
+      flavorName: null,
       manaCost: '{1}',
       typeLine: 'Artifact',
       oracleText: '',

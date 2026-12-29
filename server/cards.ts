@@ -106,6 +106,7 @@ export function getCard(db: DatabaseSync, id: string): CardDetail | null {
 function toPrinting(row: CardRow, owned: number): Printing {
   return {
     id: row.id,
+    flavorName: row.flavor_name,
     setCode: row.set_code,
     setName: row.set_name,
     collectorNumber: row.collector_number,

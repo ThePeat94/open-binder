@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ImportStatus } from '../shared/api.ts'
 import type { Message } from '../shared/messages.ts'
-import { getMeta, lacksIllustrations, replaceCards, setMeta, transaction } from './db.ts'
+import { getMeta, lacksCardData, replaceCards, setMeta, transaction } from './db.ts'
 import { createDownloader, describeError } from './download.ts'
 import { UserError } from './errors.ts'
 import { toDay } from './priceSeries.ts'
@@ -39,7 +39,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     const bulk = (await (await scryfall.request(BULK_URL)).json()) as BulkObject
     if (!bulk.jsonl_download_uri) throw new UserError({ id: 'noDownloadLink' })
     const updatedAt = getMeta(db, 'cards_updated_at')
-    if (!lacksIllustrations(db)) {
+    if (!lacksCardData(db)) {
       if (bulk.updated_at === updatedAt) return false
       if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return false
     }
@@ -79,6 +79,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     }
     await replaceCards(db, 'cards_next')
     setMeta(db, 'cards_updated_at', bulk.updated_at)
+    db.exec("DELETE FROM meta WHERE key = 'cards_incomplete'")
     await recordPrices(db)
     return true
   }
@@ -129,7 +130,7 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
       const updatedAt = getMeta(db, 'cards_updated_at')
       if (current || !updatedAt) return
       const seeded = isRecorded(db, toDay(updatedAt))
-      const outdated = toDay(updatedAt) < toDay(new Date()) || lacksIllustrations(db)
+      const outdated = toDay(updatedAt) < toDay(new Date()) || lacksCardData(db)
       if (seeded && !outdated && !lacksSets(db)) return
       silent = true
       await start(async () => {

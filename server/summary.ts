@@ -23,6 +23,7 @@ export function toSummary(row: CardRow): CardSummary {
     id: row.id,
     oracleId: row.oracle_id,
     name: row.name,
+    flavorName: row.flavor_name,
     manaCost: row.mana_cost,
     typeLine: row.type_line,
     oracleText: row.oracle_text,

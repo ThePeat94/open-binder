@@ -37,6 +37,21 @@ describe('toCardRow', () => {
     expect(row({ image_uris, image_status: 'lowres' })?.image_thumb).toBe(image_uris.thumb)
   })
 
+  it.each<[string, Partial<ScryfallCard>, string | null]>([
+    ['another name', { name: 'Farseek', flavor_name: 'Newfound Adventure' }, 'Newfound Adventure'],
+    ['the name from the rules', { name: 'Farseek' }, null],
+    ['only different accents', { name: 'Lim-Dûl', printed_name: 'Lim-Dul' }, null],
+    ['another name without a word from Scryfall', { name: 'Farseek', printed_name: 'Adventure' }, 'Adventure'],
+    ['a translated name', { name: 'Farseek', lang: 'de', printed_name: 'Weitsuche' }, null],
+    [
+      'another name on one side',
+      { name: 'A // B', card_faces: [{ name: 'A', flavor_name: 'C' }, { name: 'B' }] },
+      'C // B',
+    ],
+  ])('knows a card with %s', (_label, overrides, expected) => {
+    expect(row(overrides)?.flavor_name).toBe(expected)
+  })
+
   it('uses the card itself when the illustration is unknown', () => {
     expect(row({ id: 'card' })?.illustration_id).toBe('card')
   })

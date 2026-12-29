@@ -60,6 +60,8 @@ export type CardSummary = {
   id: string
   oracleId: string
   name: string
+  /** The name printed on the card when it is another one, for example "Godzilla, King of the Monsters". */
+  flavorName: string | null
   manaCost: string
   typeLine: string
   oracleText: string
@@ -83,6 +85,7 @@ export type CardPage = { total: number; cards: CardSummary[] }
 
 export type Printing = {
   id: string
+  flavorName: string | null
   setCode: string
   setName: string
   collectorNumber: string

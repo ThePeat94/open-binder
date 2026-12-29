@@ -28,7 +28,7 @@ function positiveCondition({ kind, operator, value }: Term, prints: boolean): Co
   switch (kind) {
     case 'name': {
       const name = normalizeName(value)
-      return name ? { sql: '(search_name LIKE ?)', params: [`%${name}%`] } : null
+      return name ? { sql: '(search_name LIKE ? OR search_flavor LIKE ?)', params: [`%${name}%`, `%${name}%`] } : null
     }
     case 'type': {
       const types = value.split(',').flatMap((words) => allWords('type_line', words) ?? [])

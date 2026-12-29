@@ -35,6 +35,7 @@ export function createCardFinder(db: DatabaseSync, deck?: Pick<Deck, 'id' | 'for
   const byNumber = db.prepare(
     'SELECT id, name, finishes FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE LIMIT 1',
   )
+  const flavorOf = db.prepare('SELECT flavor_name AS name FROM cards WHERE id = ? AND flavor_name IS NOT NULL')
   const best = db.prepare(
     `SELECT id, name, finishes, set_code = :set AS inSet FROM cards
      WHERE oracle_id IN (SELECT value FROM json_each(:oracleIds))
@@ -58,6 +59,10 @@ export function createCardFinder(db: DatabaseSync, deck?: Pick<Deck, 'id' | 'for
     }
     return ''
   }
+  function isCalled({ id, name }: Printing, wanted: string): boolean {
+    const flavor = flavorOf.get(id) as { name: string } | undefined
+    return [name, ...(flavor ? [flavor.name] : [])].flatMap(namesOf).includes(normalizeName(wanted))
+  }
   function choosePrinting(oracleIds: string[], set: string) {
     const { inSet, ...printing } = best.get({
       oracleIds: JSON.stringify(oracleIds),
@@ -74,9 +79,7 @@ export function createCardFinder(db: DatabaseSync, deck?: Pick<Deck, 'id' | 'for
       if (exact) return { ...exact, differs: null }
       const setCode = findSet(set, setName)
       const numbered = setCode && number ? (byNumber.get(setCode, number) as Printing | undefined) : undefined
-      if (numbered && (!name || namesOf(numbered.name).includes(normalizeName(name)))) {
-        return { ...numbered, differs: null }
-      }
+      if (numbered && (!name || isCalled(numbered, name))) return { ...numbered, differs: null }
       const byFullName = fullName && names().get(normalizeName(fullName))
       if (byFullName) return { ...choosePrinting(byFullName, '').printing, differs: null }
       const byName = names().get(normalizeName(name))
@@ -114,18 +117,21 @@ function readSets(db: DatabaseSync): Map<string, string> {
 /** Double-faced and split cards are known by both names together and by the front name. */
 const namesOf = (name: string) => [normalizeName(name), normalizeName(name.split(' // ')[0] ?? '')]
 
+/** A name that is only printed on some copies of a card counts when no other card is really called like that. */
 function readNames(db: DatabaseSync): Map<string, string[]> {
-  const rows = db.prepare('SELECT DISTINCT oracle_id AS oracleId, name FROM cards').all() as {
-    oracleId: string
-    name: string
-  }[]
-  const names = new Map<string, string[]>()
-  for (const { oracleId, name } of rows) {
-    for (const key of new Set(namesOf(name))) {
-      if (key) names.set(key, [...(names.get(key) ?? []), oracleId])
+  const read = (column: 'name' | 'flavor_name') => {
+    const rows = db
+      .prepare(`SELECT DISTINCT oracle_id AS oracleId, ${column} AS name FROM cards WHERE ${column} IS NOT NULL`)
+      .all() as { oracleId: string; name: string }[]
+    const names = new Map<string, string[]>()
+    for (const { oracleId, name } of rows) {
+      for (const key of new Set(namesOf(name))) {
+        if (key) names.set(key, [...(names.get(key) ?? []), oracleId])
+      }
     }
+    return names
   }
-  return names
+  return new Map([...read('flavor_name'), ...read('name')])
 }
 
 export function findClosest(wanted: string, names: Iterable<string>): string | null {
