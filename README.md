@@ -1,35 +1,45 @@
 # Deck Tracker
 
-A self-hosted web app for Magic: The Gathering collections. Hold a card in front of the phone camera, and it lands in your
-collection. Search all 111,000 printings, build decks, see which cards are missing and how prices move.
+A self-hosted web app to organize Magic: The Gathering collections and decks. Hold cards in front of the phone camera,
+and they land in your collection. Give every binder and box its own color and cover, search all 111,000 printings, and
+build decks with or without the cards you own.
 
 It runs on your own computer or server, needs no account and keeps everything in one SQLite file. The interface is in
 English, with German as a choice. The [guide](docs/guide.md) explains how to use the app.
 
-![A Modern deck with card groups, missing cards, mana curve and colors](docs/images/deck.webp)
+![The start page with the value of the collection, the newest cards, collections and decks](docs/images/home.webp)
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner fills the phone screen and draws an outline around every card it has found"></td>
-    <td width="33%"><img src="docs/images/collection-phone.webp" alt="The value of the collection over the last 90 days"></td>
-    <td width="33%"><img src="docs/images/deck-phone.webp" alt="Deck statistics on the phone"></td>
+    <td width="33%"><img src="docs/images/scanner.webp" alt="The scanner has recognized three cards on a table and outlined each of them"></td>
+    <td width="33%"><img src="docs/images/collection-phone.webp" alt="A collection on the phone with its cover, note and cards"></td>
+    <td width="33%"><img src="docs/images/deck-phone.webp" alt="Statistics of a deck on the phone"></td>
   </tr>
 </table>
 
-The collection and its price history are made up for these pictures. The cards in the scanner are computer-made, like
-all cards in the scanner tests.
+The collection and its price history are made up for these pictures. So are the landscapes on the cards: the app itself
+shows the real card pictures.
 
 ## What it does
 
-- **Scan** cards with the phone camera or from a photo. If the app is unsure, it asks instead of guessing the card.
+- **Scan** cards with the phone camera, several at once and anywhere in the image, or from photos. If the app is unsure,
+  it asks instead of guessing the card.
+- **Organize collections** with colors, covers, notes and tags. Sort them by color, type or set, and move, tag or copy
+  many cards in one go.
+- **Build decks** from any card, whether you own it or not: rule checks per format, statistics, labels, an archive, and
+  lists from Arena, Moxfield and MTGO. If you want, the app compares them with your collection and lists what is missing.
 - **Search** with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text, so they never disagree.
-- **Collect** in any number of collections, with tags, condition, language and foil.
 - **Bring your cards along** from ManaBox, Moxfield, Archidekt and other apps. Binders become collections, importing the
   same file again adds only what is missing, and one tap takes it back. Export as CSV.
-- **Build decks** with rule checks per format, statistics, import from Arena, Moxfield and MTGO lists, and a shopping list
-  of the missing cards.
-- **Install it** on the phone as an app. While scanning, the camera fills the whole screen.
-- **Follow prices** per printing and for the whole collection, recorded once a day.
+- **Complete sets** and **follow prices** per printing and for the whole collection, recorded once a day.
+- **Install it** on the phone as an app.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/collections.webp" alt="Collections as tiles with their colors, shares and value over time, in the light design"></td>
+    <td width="50%"><img src="docs/images/deck.webp" alt="A Modern deck with its cards by type, mana curve and colors"></td>
+  </tr>
+</table>
 
 ![Search results for cheap red goblins, with the matching filters set](docs/images/search.webp)
 
@@ -108,17 +118,21 @@ No wrong card was added.
 - **A small chart of its own.** 3 kB instead of 128 kB for the chart package, with visible gaps where data is missing.
 - **Mantine as the UI toolkit**, picked after measuring four toolkits with the same ten components.
   [Decision 0001](docs/decisions/0001-frontend-stack.md)
+- **Color comes from the cards.** The interface is graphite with teal for actions, and each collection has a color of its
+  own. [Decision 0005](docs/decisions/0005-look.md)
 
-[Architecture](docs/architecture.md) explains on one page how the parts work together. There is also a
-[concept for accounts and profiles](docs/concepts/accounts-and-profiles.md), which is not built yet.
+[Architecture](docs/architecture.md) explains on one page how the parts work together. Two things are planned but not
+built yet: [a backend in Go with PostgreSQL](docs/concepts/go-backend.md), and after that
+[accounts and profiles](docs/concepts/accounts-and-profiles.md).
 
 ## Built with AI
 
 The code, tests and documents were written by Claude Code. A person set the goals, tried the app on a phone and
-corrected the course. All five parts of the app date from 23 December 2026.
+corrected the course. The five parts of the app date from 23 December 2026, the look of today from 29 December.
 
-- **Parallel work:** decks, prices and the scanner were built by three agents at the same time, each in its own git worktree.
-  A main session planned, reviewed and merged.
+- **Parallel work:** decks, prices and the scanner were built by three agents at the same time, each in its own git
+  worktree. Four agents later rebuilt collections, decks, the card search and the scanner in one night. A main session
+  planned, reviewed and merged.
 - **Commits that stand alone:** every commit is one finished change. The main branch only moves when lint, types, unit tests
   and browser tests in desktop and phone size pass. That rule came after it had once moved with failing browser tests.
 - **Real data finds what tests miss:** the lookup of owned cards took 28 seconds with the full card database and takes
