@@ -17,6 +17,10 @@
       display: none;
     }
   }
+
+  @media (max-width: 24em) {
+    right: -16px;
+  }
 }
 
 .card {

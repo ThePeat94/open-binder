@@ -22,7 +22,7 @@ export function Hero({ cards, value, latest, onImport }: Props) {
     <Mat color="teal">
       <div className={classes.hero}>
         {cards > 0 ? (
-          <div>
+          <div className={classes.numbers}>
             <h1 className={classes.label}>{t.yourCollection}</h1>
             <p className={classes.count}>{formatCards(cards)}</p>
             <p>{t.worth(formatPrice(value))}</p>
