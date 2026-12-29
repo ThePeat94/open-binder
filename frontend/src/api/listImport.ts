@@ -3,7 +3,7 @@ import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
 import { t } from '../messages.ts'
 import type { ListInput, ListPreview, ListResult } from '../shared/listImport.ts'
-import { countCards } from './collections.ts'
+import { countCards } from './entries.ts'
 import { send, useChange } from './request.ts'
 
 /** The `id` stands for the text in the cache, because a file can be large. */

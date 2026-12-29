@@ -1,16 +1,21 @@
 import { queryOptions } from '@tanstack/react-query'
 import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
 import { t } from '../messages.ts'
-import type { SharedTag, TagChange } from '../shared/collections.ts'
-import { send, useChange } from './request.ts'
+import type { SharedTag, Tag, TagChange } from '../shared/collections.ts'
+import { request, send, useChange } from './request.ts'
 
 const urlOf = (name: string) => `/api/tags/${encodeURIComponent(name)}`
+
+export const tagsQuery = queryOptions({ queryKey: ['tags'], queryFn: () => request<Tag[]>('/api/tags') })
 
 export const sharedTagsQuery = (cardIds: string[]) =>
   queryOptions({
     queryKey: ['tags', 'shared', cardIds],
     queryFn: () => send<SharedTag[]>('POST', '/api/tags/shared', { cardIds }),
   })
+
+export const useSetTags = (oracleId: string) =>
+  useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))
 
 const changeTags = (changes: TagChange[]) => send<TagChange[]>('POST', '/api/tags/change', { changes })
 

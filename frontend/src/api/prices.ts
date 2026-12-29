@@ -3,8 +3,8 @@ import { keepPreviousData, queryOptions, useQueryClient } from '@tanstack/react-
 import { formatDate } from '../format.ts'
 import { t } from '../messages.ts'
 import type { MoversSearch, PriceBackfillStatus, PriceHistory, PriceMovers, ValueHistory } from '../shared/prices.ts'
-import { toParams, useJob } from './queries.ts'
-import { request } from './request.ts'
+import { useJob } from './job.ts'
+import { request, toParams } from './request.ts'
 
 export const cardPricesQuery = (id: string) =>
   queryOptions({

@@ -1,7 +1,6 @@
 import { TagsInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { useSetTags } from '../../api/collections.ts'
-import { tagsQuery } from '../../api/queries.ts'
+import { tagsQuery, useSetTags } from '../../api/tags.ts'
 import type { CardDetail } from '../../shared/api.ts'
 import { t } from './messages.ts'
 

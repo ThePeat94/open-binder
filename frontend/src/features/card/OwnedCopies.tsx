@@ -1,6 +1,6 @@
 import { Button, Text, Title } from '@mantine/core'
 import { IconChevronDown, IconPlus } from '@tabler/icons-react'
-import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
+import { useRemoveCopies, useUpdateEntry } from '../../api/entries.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatCount, fullName } from '../../format.ts'

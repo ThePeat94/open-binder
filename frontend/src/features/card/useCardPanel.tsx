@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type ParsedLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
-import { cardQuery } from '../../api/queries.ts'
+import { cardQuery } from '../../api/cards.ts'
 import type { DeckDetail } from '../../shared/decks.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { AddHere } from './AddHere.tsx'

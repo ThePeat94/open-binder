@@ -26,6 +26,19 @@ export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string
   return request<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
+export const toParams = (values: Record<string, string | number | boolean | undefined>) =>
+  new URLSearchParams(
+    Object.entries(values)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, String(value)]),
+  )
+
+export const PAGE_SIZE = 60
+
+export function nextOffset(offset: number, received: number, total: number): number | undefined {
+  return received > 0 && offset + received < total ? offset + received : undefined
+}
+
 /** What no change of the user affects. */
 const FIXED: unknown[] = ['import', 'artworks', 'local names']
 const isUserData = ([area]: QueryKey) => !FIXED.includes(area)

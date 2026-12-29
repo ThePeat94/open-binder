@@ -1,6 +1,6 @@
 import { useLocalStorage } from '@mantine/hooks'
 import { useRef } from 'react'
-import { useAddCopies } from '../../api/collections.ts'
+import { useAddCopies } from '../../api/entries.ts'
 import { LONG_VISIBLE_MS, showUndo } from '../../components/undo.tsx'
 import { formatCards } from '../../format.ts'
 import { locale } from '../../i18n.ts'

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { tagsQuery } from '../../api/queries.ts'
+import { tagsQuery } from '../../api/tags.ts'
 import { formatCount } from '../../format.ts'
 import { Shelf } from '../home/Shelf.tsx'
 import { cardsLink } from './links.ts'

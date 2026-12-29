@@ -1,7 +1,7 @@
 import { ActionIcon, Popover, Stack } from '@mantine/core'
 import { IconPencil } from '@tabler/icons-react'
 import { useState } from 'react'
-import { useUpdateEntry } from '../../api/collections.ts'
+import { useUpdateEntry } from '../../api/entries.ts'
 import { HowMany } from '../../components/HowMany.tsx'
 import type { Entry, Finish } from '../../shared/collections.ts'
 import { EntryFields } from './EntryFields.tsx'

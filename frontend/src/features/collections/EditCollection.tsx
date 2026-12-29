@@ -2,7 +2,7 @@ import { Button, Modal, Stack, Switch, Textarea, TextInput } from '@mantine/core
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useUpdateCollection } from '../../api/collections.ts'
-import { mostValuableQuery } from '../../api/queries.ts'
+import { mostValuableQuery } from '../../api/entries.ts'
 import { CoverPicker } from '../../components/CoverPicker.tsx'
 import { DialogActions } from '../../components/DialogActions.tsx'
 import { type Collection, MAX_COLLECTION_NAME, MAX_NOTE } from '../../shared/collections.ts'

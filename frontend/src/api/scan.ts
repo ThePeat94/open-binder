@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Language } from '../shared/collections.ts'
 import type { ArtworkStatus, ScanInput, ScanResult } from '../shared/scan/api.ts'
-import { useJob } from './queries.ts'
+import { useJob } from './job.ts'
 import { request, send } from './request.ts'
 
 export const useArtworks = () => useJob<ArtworkStatus>('artworks', '/api/scan/artworks', () => {})

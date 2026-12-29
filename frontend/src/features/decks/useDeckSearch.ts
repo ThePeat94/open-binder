@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { cardsQuery } from '../../api/queries.ts'
+import { cardsQuery } from '../../api/cards.ts'
 import type { Format } from '../../shared/api.ts'
 import type { DeckDetail } from '../../shared/decks.ts'
 import { commanderQuery, fitQuery } from './fitQuery.ts'

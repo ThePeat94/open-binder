@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { cardsQuery, setsQuery } from '../../api/queries.ts'
+import { cardsQuery, setsQuery } from '../../api/cards.ts'
 import { AddButton } from '../../components/AddButton.tsx'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'

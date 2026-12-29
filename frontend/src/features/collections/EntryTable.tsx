@@ -1,6 +1,6 @@
 import { Table, UnstyledButton } from '@mantine/core'
 import { type MouseEvent, memo } from 'react'
-import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
+import { useRemoveCopies, useUpdateEntry } from '../../api/entries.ts'
 import { CardName } from '../../components/CardName.tsx'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'

@@ -1,5 +1,5 @@
 import { Alert, Button, Progress, Stack, Text, Title } from '@mantine/core'
-import { useImport } from '../../api/queries.ts'
+import { useImport } from '../../api/job.ts'
 import { formatCount, formatPercent } from '../../format.ts'
 import { textOf } from '../../i18n.ts'
 import type { ArtworkStatus } from '../../shared/scan/api.ts'

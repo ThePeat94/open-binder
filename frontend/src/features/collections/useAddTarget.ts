@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { collectionsQuery } from '../../api/queries.ts'
+import { collectionsQuery } from '../../api/collections.ts'
 import { UNSORTED } from '../../shared/collections.ts'
 import { useAddDefaults } from '../card/useAddDefaults.ts'
 

@@ -1,6 +1,6 @@
 import { Select, SimpleGrid } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { collectionsQuery } from '../../api/queries.ts'
+import { collectionsQuery } from '../../api/collections.ts'
 import { CONDITION_LABEL, collectionName, FINISH_LABEL, LANGUAGE_LABEL } from '../../format.ts'
 import { CONDITIONS, type Condition, type Finish, LANGUAGES, type Language } from '../../shared/collections.ts'
 import { t } from './messages.ts'
