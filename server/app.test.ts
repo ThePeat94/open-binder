@@ -51,6 +51,20 @@ it('answers 404 for an unknown card', async () => {
   expect((await app.inject('/api/cards/nope')).statusCode).toBe(404)
 })
 
+it('renames and deletes a tag whatever characters it has', async () => {
+  const { app } = setup()
+  const [card] = (await app.inject('/api/cards?q=bolt')).json().cards
+  const changes = [{ tag: 'Ja/Nein? 50 %', isSet: true, cardIds: [card.id] }]
+  await app.inject({ method: 'POST', url: '/api/tags/change', payload: { changes } })
+  const url = (name: string) => `/api/tags/${encodeURIComponent(name)}`
+  const rename = { method: 'PATCH', url: url('Ja/Nein? 50 %'), payload: { name: ' 1/2 #1 ' } } as const
+  expect((await app.inject(rename)).statusCode).toBe(204)
+  expect((await app.inject('/api/tags')).json()).toEqual([{ name: '1/2 #1', cards: 0, missing: 1 }])
+  expect((await app.inject(rename)).json()).toMatchObject({ error: { id: 'tagGone' } })
+  expect((await app.inject({ method: 'DELETE', url: url('1/2 #1') })).statusCode).toBe(204)
+  expect((await app.inject('/api/tags')).json()).toEqual([])
+})
+
 it('starts an import, but not for other websites', async () => {
   const { app, importer } = setup()
   const foreign = await app.inject({ method: 'POST', url: '/api/import', headers: { 'sec-fetch-site': 'cross-site' } })

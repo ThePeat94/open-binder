@@ -1,11 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { FastifyInstance } from 'fastify'
 import { type CardSearch, cardSearchSchema } from '../../shared/api.ts'
-import { tagsInputSchema } from '../../shared/collections.ts'
 import { getCard, listSets, searchCards } from '../cards.ts'
 import { UserError } from '../errors.ts'
 import type { Importer } from '../import.ts'
-import { listTags, setCardTags } from '../tags.ts'
 
 export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Importer): void {
   app.get<{ Querystring: CardSearch }>(
@@ -23,16 +21,6 @@ export function cardRoutes(app: FastifyInstance, db: DatabaseSync, importer: Imp
   app.get('/api/sets', (_request, reply) => {
     reply.send(listSets(db))
   })
-  app.get('/api/tags', (_request, reply) => {
-    reply.send(listTags(db))
-  })
-  app.put<{ Params: { oracleId: string }; Body: { tags: string[] } }>(
-    '/api/tags/:oracleId',
-    { schema: { body: tagsInputSchema } },
-    (request, reply) => {
-      reply.send(setCardTags(db, request.params.oracleId, request.body.tags))
-    },
-  )
   app.get('/api/import', (_request, reply) => {
     reply.send(importer.status())
   })

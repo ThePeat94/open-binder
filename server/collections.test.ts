@@ -31,7 +31,6 @@ import {
   updateEntry,
 } from './collections.ts'
 import { openDb, replaceCards, transaction } from './db.ts'
-import { listTags, setCardTags } from './tags.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
@@ -448,16 +447,6 @@ describe('owned cards in the search', () => {
   it('counts owned printings per set', () => {
     expect(listSets(db).find((set) => set.code === 'clu')).toMatchObject({ cards: 1, owned: 1 })
     expect(listSets(db).find((set) => set.code === 'lea')).toMatchObject({ cards: 1, owned: 0 })
-  })
-})
-
-describe('tags', () => {
-  it('finds tagged cards and drops unused tags', () => {
-    const bolt = find('bolt')[0]?.oracleId ?? ''
-    expect(setCardTags(db, bolt, ['Trade', 'trade', 'Burn'])).toEqual(['Burn', 'Trade'])
-    expect(names('tag:TRADE')).toEqual(['Lightning Bolt'])
-    setCardTags(db, bolt, ['Burn'])
-    expect(listTags(db)).toEqual([{ name: 'Burn', cards: 1 }])
   })
 })
 

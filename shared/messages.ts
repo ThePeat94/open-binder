@@ -20,6 +20,7 @@ const en = {
   collectionGone: 'This collection no longer exists.',
   unsortedIsFixed: 'The place for unsorted cards stays as it is.',
   entryGone: 'These cards are no longer in your collection.',
+  tagGone: 'This tag no longer exists.',
   deckGone: 'This deck no longer exists.',
   notEnoughInDeck: ({ card }: { card: string }) => `The deck no longer has that many copies of “${card}”.`,
 
@@ -101,6 +102,7 @@ const de: Catalog = {
   collectionGone: 'Diese Kollektion gibt es nicht mehr.',
   unsortedIsFixed: 'Der Platz für Karten ohne Kollektion bleibt, wie er ist.',
   entryGone: 'Diese Karten sind nicht mehr in deiner Sammlung.',
+  tagGone: 'Dieses Tag gibt es nicht mehr.',
   deckGone: 'Dieses Deck gibt es nicht mehr.',
   notEnoughInDeck: ({ card }) => `„${card}“ ist nicht mehr so oft im Deck.`,
 

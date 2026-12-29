@@ -159,6 +159,21 @@ export type EntryPage = {
   entries: (Entry & { collectionColor: CollectionColor; card: CardSummary; group: string | null })[]
 }
 
-export const tagsInputSchema = z.object({ tags: z.array(z.string().trim().min(1).max(40)).max(30) })
+export const MAX_TAG_NAME = 40
+const tagNameSchema = z.string().trim().min(1).max(MAX_TAG_NAME)
+export const tagsInputSchema = z.object({ tags: z.array(tagNameSchema).max(30) })
+export const tagInputSchema = z.object({ name: tagNameSchema })
 
-export type Tag = { name: string; cards: number }
+const tagChangeSchema = z.object({ tag: tagNameSchema, isSet: z.boolean(), cardIds: z.array(z.string()) })
+export type TagChange = z.output<typeof tagChangeSchema>
+export const tagChangesSchema = z.object({ changes: z.array(tagChangeSchema).max(100) })
+export const tagsOfCardsSchema = z.object({ cardIds: z.array(z.string()) })
+
+export type Tag = {
+  name: string
+  /** Every copy counts. */
+  cards: number
+  /** How many different cards with this tag are not in the collection. */
+  missing: number
+}
+export type SharedTag = { name: string; isOnAll: boolean }

@@ -14,6 +14,7 @@ import { collectionRoutes } from './routes/collections.ts'
 import { deckRoutes } from './routes/decks.ts'
 import { priceRoutes } from './routes/prices.ts'
 import { scanRoutes } from './routes/scan.ts'
+import { tagRoutes } from './routes/tags.ts'
 import { type ArtworkIndex, createArtworkIndex } from './scan/artworks.ts'
 
 export type AppOptions = {
@@ -55,6 +56,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   cardRoutes(app, db, importer)
   collectionRoutes(app, db)
+  tagRoutes(app, db)
   priceRoutes(app, db, backfill)
   deckRoutes(app, db)
   scanRoutes(app, db, artworks)
