@@ -22,7 +22,7 @@ export function CopiesInDecks({ card }: { card: CardDetail }) {
       <Title order={3} size="h5" mb="xs">
         {t.inDecks(new Set(card.decks.map(({ id }) => id)).size)}
       </Title>
-      <DeckLinks links={card.decks} decks={decks} />
+      <DeckLinks links={card.decks} />
       {target ? (
         <AddToDeck card={card} target={target} decks={decks} />
       ) : (

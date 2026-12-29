@@ -1,12 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { decksQuery } from '../../api/decks.ts'
 import { ManaDots } from '../../components/ManaDots.tsx'
 import { SECTION_LABEL } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
-import type { DeckSummary } from '../../shared/decks.ts'
 import classes from './DeckLinks.module.css'
 import { t } from './messages.ts'
 
-export function DeckLinks({ links, decks }: { links: CardDetail['decks']; decks: DeckSummary[] }) {
+export function DeckLinks({ links }: { links: CardDetail['decks'] }) {
+  const decks = useQuery(decksQuery).data ?? []
   if (!links.length) return null
   return (
     <ul className={classes.links}>

@@ -1,7 +1,6 @@
 import { Button, Menu, Select, Title } from '@mantine/core'
 import { IconPlus, IconReplace } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
-import { decksQuery, useEditDeck } from '../../api/decks.ts'
+import { useEditDeck } from '../../api/decks.ts'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { fullName, printingCode, SECTION_LABEL } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
@@ -21,7 +20,6 @@ const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECT
 
 /** The copies in the deck whose page is open, to change and to move them. */
 export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
-  const decks = useQuery(decksQuery).data ?? []
   const { to }: { to: Section } = useDeckUrl()
   const add = useAddToDeck(deck.id)
   useShortcuts({ d: () => add(card, to) })
@@ -81,7 +79,7 @@ export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail 
           <Title order={4} size="sm" mt="md">
             {t.alsoIn}
           </Title>
-          <DeckLinks links={elsewhere} decks={decks} />
+          <DeckLinks links={elsewhere} />
         </>
       )}
     </section>
