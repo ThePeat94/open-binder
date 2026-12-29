@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { collectionsQuery } from '../../api/collections.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { collectionName } from '../../format.ts'
+import { isSameName } from '../../isSameName.ts'
 import { UNSORTED } from '../../shared/collections.ts'
 import { findTerms, setTerms } from '../../shared/query.ts'
 import classes from './CollectionFilter.module.css'
@@ -14,7 +15,7 @@ export function CollectionFilter({ query, onQueryChange }: Props) {
   const { data: collections = [] } = useQuery(collectionsQuery)
   const typed = findTerms(query, 'collection')[0]?.value
   const names = collections.map(collectionName)
-  const selected = names.find((name) => name.toLowerCase() === typed?.toLowerCase()) ?? typed
+  const selected = typed && (names.find((name) => isSameName(name, typed)) ?? typed)
   const colorOf = (name: string) => collections.find((collection) => collectionName(collection) === name)?.color
   const mark = (name: string) => <CollectionMark color={colorOf(name) ?? 'gray'} />
   /** The unsorted cards have a name in every language, so an exact comparison would not find them. */

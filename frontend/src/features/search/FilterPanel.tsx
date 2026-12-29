@@ -10,6 +10,7 @@ import { ColorFilter } from './ColorFilter.tsx'
 import classes from './FilterPanel.module.css'
 import { FilterToggles } from './FilterToggles.tsx'
 import {
+  clearFilters,
   listFilters,
   MAIN_TYPES,
   type Ownership,
@@ -18,7 +19,6 @@ import {
   readOwnership,
   readRarities,
   readTypes,
-  removeTerms,
   writeManaValue,
   writeOwnership,
   writeRarities,
@@ -73,7 +73,6 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
   const { data: tags = [] } = useQuery(tagsQuery)
   const selectedTags = findTerms(query, 'tag').map((term) => term.value)
   const types = readTypes(query)
-  const filters = listFilters(query)
 
   return (
     <Stack gap={18}>
@@ -81,12 +80,12 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         <Title order={2} size="h4">
           {t.filters}
         </Title>
-        {(filters.length > 0 || prints) && (
+        {(listFilters(query).length > 0 || prints) && (
           <Button
             variant="subtle"
             size="compact-md"
             onClick={() => {
-              onQueryChange(removeTerms(query, filters))
+              onQueryChange(clearFilters(query))
               if (prints) onPrintsChange?.(false)
             }}
           >

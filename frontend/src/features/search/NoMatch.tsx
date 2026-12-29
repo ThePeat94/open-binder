@@ -1,6 +1,6 @@
 import { Button, Stack, Text } from '@mantine/core'
 import { setTerms } from '../../shared/query.ts'
-import { listFilters, removeTerms } from './filters.ts'
+import { clearFilters, listFilters } from './filters.ts'
 import { t } from './messages.ts'
 
 type Props = { query: string; onQueryChange: (query: string) => void }
@@ -12,7 +12,7 @@ export function NoMatch({ query, onQueryChange }: Props) {
     <Stack align="start" gap="sm">
       <Text>{filters.length ? t.noMatch : t.noName}</Text>
       {filters.length ? (
-        <Button variant="default" onClick={() => onQueryChange(removeTerms(query, filters))}>
+        <Button variant="default" onClick={() => onQueryChange(clearFilters(query))}>
           {t.clearFilters}
         </Button>
       ) : (

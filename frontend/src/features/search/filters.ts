@@ -125,3 +125,5 @@ export const removeTerms = (query: string, terms: Pick<Term, 'start' | 'end'>[])
     .reduce((rest, { start, end }) => rest.slice(0, start) + rest.slice(end), query)
     .replace(/\s+/g, ' ')
     .trim()
+
+export const clearFilters = (query: string) => removeTerms(query, listFilters(query))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  clearFilters,
   listFilters,
   readColors,
   readManaValue,
@@ -76,5 +77,5 @@ it('lists everything but names as a filter and takes any of them away', () => {
   const filters = listFilters(query)
   expect(filters.map(({ kind, value }) => `${kind} ${value}`)).toEqual(['color r', 'name bolt', 'mv 2'])
   expect(removeTerms(query, filters.slice(2))).toBe('sol c:r "ring" -bolt c:pink')
-  expect(removeTerms(query, filters)).toBe('sol "ring" c:pink')
+  expect(clearFilters(query)).toBe('sol "ring" c:pink')
 })

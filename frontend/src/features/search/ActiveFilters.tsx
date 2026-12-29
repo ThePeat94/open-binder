@@ -7,7 +7,7 @@ import { ManaSymbol } from '../../components/Mana.tsx'
 import { MANA_LABEL } from '../../format.ts'
 import classes from './ActiveFilters.module.css'
 import { describeFilter } from './describeFilter.ts'
-import { listFilters, removeTerms } from './filters.ts'
+import { clearFilters, listFilters, removeTerms } from './filters.ts'
 import { t } from './messages.ts'
 
 type Props = {
@@ -24,7 +24,7 @@ export function ActiveFilters({ query, onQueryChange, prints = false, onPrintsCh
   const filters = listFilters(query)
   if (!filters.length && !prints) return null
   const clear = () => {
-    onQueryChange(removeTerms(query, filters))
+    onQueryChange(clearFilters(query))
     if (prints) onPrintsChange?.(false)
   }
   return (
