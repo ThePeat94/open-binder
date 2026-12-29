@@ -30,6 +30,9 @@ fail() {
   exit 1
 }
 
+# When another web server has taken over, the files for nginx only stay ready for a way back.
+reload_nginx() { ! systemctl is-active --quiet nginx || systemctl reload nginx; }
+
 check_nginx() { nginx -t 2> "$upload/nginx.log" || fail "$1"$'\n'"$(cat "$upload/nginx.log")"; }
 
 setup() {
@@ -182,7 +185,7 @@ replace_version() {
     journalctl -u "$SERVICE" -n 30 --no-pager >&2 || true
     fail "Version $version does not start, see the messages above."
   fi
-  [ -z "$is_site_new" ] || is_online || fail "nginx does not deliver the interface."
+  [ -z "$is_site_new" ] || is_online || fail "The web server does not deliver the interface."
   trap - EXIT
 }
 
@@ -289,14 +292,14 @@ write_site() {
     fail "nginx rejects the settings. They are removed again, your other sites keep running:"$'\n'"$(cat "$upload/nginx.log")"
   fi
   serves "$domain" || { restore_site; fail "nginx does not read the folder $(dirname "$SITE")."; }
-  systemctl reload nginx
+  reload_nginx
 }
 
 restore_site() {
   [ -n "$is_site_new" ] || return 0
   is_site_new=''
   if [ -f "$BASE/previous-site.conf" ]; then cp "$BASE/previous-site.conf" "$SITE"; else rm -f "$SITE"; fi
-  ! nginx -t 2> /dev/null || systemctl reload nginx
+  ! nginx -t 2> /dev/null || reload_nginx
 }
 
 schema_version() { ask "SELECT max(version_id) FROM goose_db_version"; }
