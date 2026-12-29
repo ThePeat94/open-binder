@@ -6,7 +6,7 @@ import { SearchField } from '../../components/SearchField.tsx'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
 import { FORMAT_LABEL, MANA_LABEL } from '../../format.ts'
 import { COLORS, FORMATS } from '../../shared/api.ts'
-import type { DeckSummary } from '../../shared/decks.ts'
+import { type DeckSummary, MANA } from '../../shared/decks.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import classes from './DeckFilters.module.css'
 import { DECK_SORTS, type DeckFilter, type DeckSort, labelsOf } from './findDecks.ts'
@@ -98,7 +98,7 @@ export function DeckFilters({ decks, filter, onChange, sort, onSort, view, onVie
           />
           {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend that repeats the label */}
           <div className={classes.mana} role="group" aria-label={t.colors}>
-            {[...COLORS, 'C' as const].map((symbol) => (
+            {MANA.map((symbol) => (
               <UnstyledButton
                 key={symbol}
                 className={classes.pip}
