@@ -1,5 +1,5 @@
 import { ActionIcon, AppShell, Box, Button, Indicator, Tooltip } from '@mantine/core'
-import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { useDisclosure, useDocumentTitle, useLocalStorage } from '@mantine/hooks'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { HelpModal } from '../features/help/HelpModal.tsx'
@@ -12,6 +12,8 @@ import { Tabs } from './Tabs.tsx'
 import { runUndo } from './undo.tsx'
 
 type Props = {
+  /** Of the window and in the history of the browser. */
+  title?: string | undefined
   /** Stays at the top while the page scrolls. */
   header?: ReactNode
   /** The content gets everything beside the navigation, on phones the whole screen. */
@@ -31,6 +33,7 @@ const SIDEBAR_WIDTH = 224
 const FILTER_WIDTH = 280
 
 export function AppFrame({
+  title,
   header,
   isFullScreen = false,
   filters,
@@ -39,6 +42,7 @@ export function AppFrame({
   aside,
   children,
 }: Props) {
+  useDocumentTitle(title ? `${title} – Deck Tracker` : 'Deck Tracker')
   const isWide = useIsWide()
   const [mobileFilters, mobileFilterActions] = useDisclosure(false)
   const [filtersOpen, setFiltersOpen] = useLocalStorage({

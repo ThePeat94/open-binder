@@ -1,4 +1,4 @@
-import { Button, Text, Title } from '@mantine/core'
+import { Button, Text, Title, VisuallyHidden } from '@mantine/core'
 import { IconPhotoScan } from '@tabler/icons-react'
 import { useState } from 'react'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -24,7 +24,12 @@ export function PhotoPage({ problem, onRetry, results, cardPanel }: Props) {
   const isWide = useIsWide()
   const [isOver, setOver] = useState(false)
   return (
-    <AppFrame header={<KindPicker values={kind} onChange={results.changeKind} />} aside={cardPanel.panel}>
+    <AppFrame
+      title={t.scan}
+      header={<KindPicker values={kind} onChange={results.changeKind} />}
+      aside={cardPanel.panel}
+    >
+      <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
       <div className={classes.page}>
         <section
           className={classes.problem}

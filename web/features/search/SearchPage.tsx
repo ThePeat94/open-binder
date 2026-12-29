@@ -1,3 +1,4 @@
+import { VisuallyHidden } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -9,6 +10,7 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
+import { t as areas } from '../../components/messages.ts'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
 import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
@@ -64,6 +66,7 @@ export function SearchPage() {
 
   return (
     <AppFrame
+      title={areas.cards}
       header={
         <>
           <QueryInput value={q} onChange={(next) => update({ q: next })} />
@@ -86,6 +89,7 @@ export function SearchPage() {
         <LoadError error={results.error} onRetry={() => void results.refetch()} />
       ) : (
         <>
+          <VisuallyHidden component="h1">{areas.cards}</VisuallyHidden>
           <CardsTabs value="/cards" />
           {q || prints ? (
             <ActiveFilters

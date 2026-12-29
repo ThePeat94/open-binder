@@ -12,7 +12,7 @@ export function InstallPage() {
   const device = deviceOf(navigator)
   const needsTrust = !state.isInstalled && state.isTrusted === false
   return (
-    <AppFrame>
+    <AppFrame title={t.installAsApp}>
       <div className={classes.page}>
         <Intro title={t.installAsApp}>
           {state.isInstalled ? (

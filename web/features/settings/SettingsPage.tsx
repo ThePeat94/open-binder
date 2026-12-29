@@ -20,7 +20,10 @@ import classes from './SettingsPage.module.css'
 export function SettingsPage() {
   const isWide = useIsWide()
   return (
-    <AppFrame header={<PageTitle {...(!isWide && { back: { to: '/', label: t.back } })}>{t.settings}</PageTitle>}>
+    <AppFrame
+      title={t.settings}
+      header={<PageTitle {...(!isWide && { back: { to: '/', label: t.back } })}>{t.settings}</PageTitle>}
+    >
       <div className={classes.page}>
         <Appearance />
         <Decks />

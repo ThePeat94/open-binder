@@ -41,7 +41,7 @@ export function SetsPage() {
   }
 
   return (
-    <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
+    <AppFrame title={t.sets} header={<PageTitle>{t.sets}</PageTitle>}>
       <CardsTabs value="/sets" />
       <div className={classes.page}>
         <SearchField

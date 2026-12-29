@@ -16,7 +16,7 @@ export function Sidebar({ onHelp }: { onHelp: () => void }) {
   const { status } = useImport()
   return (
     <div className={classes.sidebar}>
-      <Link to="/" className={classes.brand}>
+      <Link to="/" className={classes.brand} aria-label="Deck Tracker">
         <Logo size={30} />
         <span>Deck Tracker</span>
       </Link>

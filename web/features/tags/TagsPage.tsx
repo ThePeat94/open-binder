@@ -19,7 +19,10 @@ import classes from './TagsPage.module.css'
 export function TagsPage() {
   const tags = useQuery(tagsQuery)
   return (
-    <AppFrame header={<PageTitle back={{ to: '/collections', label: t.backToCollections }}>{t.tags}</PageTitle>}>
+    <AppFrame
+      title={t.tags}
+      header={<PageTitle back={{ to: '/collections', label: t.backToCollections }}>{t.tags}</PageTitle>}
+    >
       <div className={classes.page}>
         {tags.isError && <LoadError error={tags.error} onRetry={() => void tags.refetch()} />}
         {tags.data?.length === 0 && (

@@ -17,12 +17,17 @@ export function ScanPage() {
     getInitialValueInEffect: false,
   })
   const { status } = artworks
-  if (!status) return <AppFrame header={<PageTitle>{t.scan}</PageTitle>}>{null}</AppFrame>
+  if (!status)
+    return (
+      <AppFrame title={t.scan} header={<PageTitle>{t.scan}</PageTitle>}>
+        {null}
+      </AppFrame>
+    )
 
   const isReady = !status.needsCardData && (status.percent >= ENOUGH_PERCENT || (startsEarly && status.hashed > 0))
   if (isReady) return <Scanning artworks={status} />
   return (
-    <AppFrame header={<PageTitle>{t.scan}</PageTitle>}>
+    <AppFrame title={t.scan} header={<PageTitle>{t.scan}</PageTitle>}>
       <ScanSetup status={status} onStart={artworks.start} onScanNow={() => setStartsEarly(true)} />
     </AppFrame>
   )

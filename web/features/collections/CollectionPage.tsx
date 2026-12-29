@@ -78,6 +78,7 @@ export function CollectionPage() {
 
   return (
     <AppFrame
+      title={collections.data && !isMissing ? collectionName(collection) : undefined}
       header={
         <>
           <QueryInput

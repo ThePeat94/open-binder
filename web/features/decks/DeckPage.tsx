@@ -1,4 +1,4 @@
-import { ActionIcon, Menu, SegmentedControl } from '@mantine/core'
+import { ActionIcon, Menu, SegmentedControl, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconArrowLeft, IconClipboardText } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -76,6 +76,7 @@ export function DeckPage() {
 
   return (
     <AppFrame
+      title={deck.name}
       header={
         <>
           {(isWide || !isSearching) && (
@@ -123,6 +124,7 @@ export function DeckPage() {
     >
       {isSearching ? (
         <div className={classes.results}>
+          <VisuallyHidden component="h1">{deck.name}</VisuallyHidden>
           <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} />
         </div>
       ) : (

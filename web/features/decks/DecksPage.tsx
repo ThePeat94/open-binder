@@ -65,6 +65,7 @@ export function DecksPage() {
   )
   return (
     <AppFrame
+      title={archive ? t.archive : t.decks}
       header={
         archive ? (
           <PageTitle back={{ to: '/decks', label: t.backToDecks }}>{t.archive}</PageTitle>

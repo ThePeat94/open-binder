@@ -63,6 +63,7 @@ export function CollectionsPage() {
 
   return (
     <AppFrame
+      title={t.collections}
       header={
         <>
           <PageTitle>{t.collections}</PageTitle>

@@ -48,7 +48,7 @@ export function SetPage() {
   }
   const error = sets.error ?? results.error
   return (
-    <AppFrame aside={panel}>
+    <AppFrame title={set?.name} aside={panel}>
       <div className={classes.page}>
         {set && <SetHeading set={set} />}
         {error ? (

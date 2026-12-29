@@ -1,3 +1,4 @@
+import { createCollection } from '../server/collections.ts'
 import { expect, goTo, inMain, panel, test } from './fixtures.ts'
 
 test('leads to the first cards and then shows what is there', async ({ page }) => {
@@ -38,4 +39,15 @@ test('offers a way out when a page breaks', async ({ page }) => {
   await page.unroute('**/api/decks')
   await page.getByRole('button', { name: 'Load again' }).click()
   await expect(page.getByRole('heading', { name: 'Your first deck' })).toBeVisible()
+})
+
+test('names the open page in the title of the window', async ({ page, db }) => {
+  const { id } = createCollection(db, 'Binder')
+  await page.goto(`/collections/${id}`)
+  await expect(page).toHaveTitle('Binder – Deck Tracker')
+  await goTo(page, 'Cards')
+  await expect(page).toHaveTitle('Cards – Deck Tracker')
+  await expect(page.getByRole('heading', { name: 'Cards', level: 1 })).toBeAttached()
+  await goTo(page, 'Home')
+  await expect(page).toHaveTitle('Deck Tracker')
 })
