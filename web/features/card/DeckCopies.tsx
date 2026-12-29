@@ -1,4 +1,4 @@
-import { Button, Group, Menu, Select, Title } from '@mantine/core'
+import { Button, Menu, Select, Title } from '@mantine/core'
 import { IconChevronDown, IconPlus, IconReplace } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -171,8 +171,13 @@ type AddButtonProps = {
 
 function AddButton({ variant, label, onAdd, menuLabel, children }: AddButtonProps) {
   return (
-    <Group gap={2} wrap="nowrap">
-      <Button className={copyClasses.add} variant={variant} leftSection={<IconPlus size={16} />} onClick={onAdd}>
+    <div className={copyClasses.addTo}>
+      <Button
+        classNames={{ root: copyClasses.add, label: copyClasses.addLabel }}
+        variant={variant}
+        leftSection={<IconPlus size={16} />}
+        onClick={onAdd}
+      >
         {label}
       </Button>
       <Menu position="bottom-end" width={240}>
@@ -183,7 +188,7 @@ function AddButton({ variant, label, onAdd, menuLabel, children }: AddButtonProp
         </Menu.Target>
         <Menu.Dropdown className={classes.menu}>{children}</Menu.Dropdown>
       </Menu>
-    </Group>
+    </div>
   )
 }
 

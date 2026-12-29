@@ -1,4 +1,4 @@
-import { Button, Group, Text, Title } from '@mantine/core'
+import { Button, Text, Title } from '@mantine/core'
 import { IconChevronDown, IconPlus } from '@tabler/icons-react'
 import type { CardDetail } from '../../../shared/api.ts'
 import { type CollectionColor, type Entry, UNSORTED } from '../../../shared/collections.ts'
@@ -22,9 +22,9 @@ export function OwnedCopies({ card, variant }: Props) {
   const copies = card.entries.reduce((sum, entry) => sum + entry.quantity, 0)
   return (
     <section>
-      <Group gap={2} wrap="nowrap" align="stretch">
+      <div className={classes.addTo}>
         <Button
-          classNames={{ root: classes.add, label: classes.target }}
+          classNames={{ root: classes.add, label: classes.addLabel }}
           variant={variant}
           leftSection={<IconPlus size={18} />}
           onClick={() => add(card)}
@@ -38,7 +38,7 @@ export function OwnedCopies({ card, variant }: Props) {
             </Button>
           )}
         </AddOptions>
-      </Group>
+      </div>
       <Text size="sm" c="dimmed" mt={6}>
         {describeCopy({ ...defaults, finish: pickFinish(card.finishes, defaults.finish) })}
       </Text>
