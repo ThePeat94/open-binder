@@ -1,6 +1,7 @@
 import { type Finish, LANGUAGES, type Language } from '../../shared/collections.ts'
 import type { ScanPrinting } from '../../shared/scan/api.ts'
 import { type CopyKind, pickFinish } from '../card/useAddDefaults.ts'
+import { newId } from './newId.ts'
 import type { FoundCard } from './scanner.ts'
 
 /** Only what the list shows, because every row is stored on the device. */
@@ -40,12 +41,6 @@ export type SessionRow = CopyKind & {
   quantity: number
   /** What the scanner calls the copies that it found, the latest last. */
   scans?: number[]
-}
-
-let lastId = Date.now()
-const newId = () => {
-  lastId = Math.max(lastId + 1, Date.now())
-  return lastId
 }
 
 type Copies = Pick<SessionRow, 'quantity' | 'scans'>

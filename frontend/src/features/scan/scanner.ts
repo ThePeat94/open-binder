@@ -2,6 +2,7 @@ import type { Finish, Language } from '../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../shared/scan/api.ts'
 import { contains, type Point, type Quad } from '../../shared/scan/geometry.ts'
 import type { Pixels } from '../../shared/scan/hash.ts'
+import { newId } from './newId.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
 import { canBothBeCards, placeOf } from './vision/place.ts'
 import { choosePrinting, guessPrinting, type PrintingChoice } from './vision/printing.ts'
@@ -69,12 +70,6 @@ type Reading = { id: number; card: TrackedCard<Counted>; attempts: number; isBus
 type Doubt = Recognition & { isAsked?: boolean; question?: Question }
 
 export const createCardTracker = () => createTracker<Counted>()
-
-let lastId = 0
-const newId = () => {
-  lastId = Math.max(lastId + 1, Date.now())
-  return lastId
-}
 
 /** Pass the same tracker again after a break, so a card that still lies there is not reported twice. */
 export function createScanner(senses: Senses, events: ScannerEvents, tracker = createCardTracker()) {
