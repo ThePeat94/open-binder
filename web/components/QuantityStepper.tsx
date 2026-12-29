@@ -5,16 +5,24 @@ import { t } from './messages.ts'
 import { QuantityInput } from './QuantityInput.tsx'
 import classes from './QuantityStepper.module.css'
 
-type Props = { value: number; label: string; onChange: (value: number) => void }
+type Props = {
+  value: number
+  label: string
+  /** For choosing a number from 1 to this, where nothing can be removed. */
+  max?: number
+  onChange: (value: number) => void
+}
 
-export function QuantityStepper({ value, label, onChange }: Props) {
+export function QuantityStepper({ value, label, max, onChange }: Props) {
   const [isTyping, setTyping] = useState(false)
-  const MinusIcon = value === 1 ? IconTrash : IconMinus
+  const isRemoving = value === 1 && max === undefined
+  const MinusIcon = isRemoving ? IconTrash : IconMinus
   return (
     <span className={classes.stepper}>
       <ActionIcon
         size="md"
-        aria-label={value === 1 ? t.remove(label) : t.oneLess(label)}
+        aria-label={isRemoving ? t.remove(label) : t.oneLess(label)}
+        disabled={value === 1 && !isRemoving}
         onClick={() => onChange(value - 1)}
       >
         <MinusIcon size={14} />
@@ -26,7 +34,8 @@ export function QuantityStepper({ value, label, onChange }: Props) {
           value={value}
           onDone={(next) => {
             setTyping(false)
-            if (next !== value) onChange(next)
+            const wanted = max === undefined ? next : Math.min(Math.max(next, 1), max)
+            if (wanted !== value) onChange(wanted)
           }}
         />
       ) : (
@@ -38,7 +47,7 @@ export function QuantityStepper({ value, label, onChange }: Props) {
           {value}
         </UnstyledButton>
       )}
-      <ActionIcon size="md" aria-label={t.oneMore(label)} onClick={() => onChange(value + 1)}>
+      <ActionIcon size="md" aria-label={t.oneMore(label)} disabled={value === max} onClick={() => onChange(value + 1)}>
         <IconPlus size={14} />
       </ActionIcon>
     </span>

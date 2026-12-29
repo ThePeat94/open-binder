@@ -176,6 +176,23 @@ describe('entries', () => {
     expect(() => updateEntry(db, plain.id, { quantity: 1 })).toThrow('no longer in your collection')
   })
 
+  it('changes only some of the copies', () => {
+    const box = createCollection(db, 'Box')
+    const { id } = add('bolt', { quantity: 4, collectionId: UNSORTED })
+    db.exec("UPDATE entries SET added_at = '2020-01-01'")
+    expect(updateEntry(db, id, { collectionId: box.id, copies: 1 })).toMatchObject({ id, quantity: 3 })
+    updateEntry(db, id, { collectionId: box.id, copies: 1 })
+    updateEntry(db, id, { finish: 'foil', copies: 1 })
+    expect(() => updateEntry(db, id, { collectionId: 99, copies: 1 })).toThrow('no longer exists')
+    const kept = { added_at: '2020-01-01', language: 'en' }
+    expect(allEntries()).toMatchObject([
+      { ...kept, collection_id: UNSORTED, finish: 'foil', quantity: 1 },
+      { ...kept, collection_id: UNSORTED, finish: 'nonfoil', quantity: 1 },
+      { ...kept, collection_id: box.id, finish: 'nonfoil', quantity: 2 },
+    ])
+    expect(updateEntry(db, id, { collectionId: box.id, copies: 1 })).toMatchObject({ quantity: 3 })
+  })
+
   it('removes an entry when its quantity becomes zero', () => {
     const entry = add('bolt')
     expect(updateEntry(db, entry.id, { quantity: 0 })).toBeNull()

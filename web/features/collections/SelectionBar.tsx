@@ -7,6 +7,7 @@ import type { Copy, CopySearch } from '../../../shared/collections.ts'
 import { countCards, useFindCopies, useMoveCopies, useRemoveCopies } from '../../api/collections.ts'
 import { useCopyToDeck } from '../../api/decks.ts'
 import { collectionsQuery } from '../../api/queries.ts'
+import { HowMany } from '../../components/HowMany.tsx'
 import { formatCards } from '../../format.ts'
 import { ChooseDeck } from '../decks/ChooseDeck.tsx'
 import { TagCards } from '../tags/TagCards.tsx'
@@ -24,6 +25,7 @@ type Props = { copies: Copy[]; search: CopySearch; selection: Selection }
 export function SelectionBar({ copies, search, selection }: Props) {
   const { add, start, stop } = selection
   const [dialog, setDialog] = useState<'move' | 'copy' | 'tag' | 'remove'>()
+  const [quantity, setQuantity] = useState<number>()
   const collections = useQuery(collectionsQuery).data ?? []
   const findAll = useFindCopies(add)
   const move = useMoveCopies(stop)
@@ -32,6 +34,10 @@ export function SelectionBar({ copies, search, selection }: Props) {
   const cards = countCards(copies)
   const cannotAct = cards === 0 || move.isPending || copy.isPending || remove.isPending
   const close = () => setDialog(undefined)
+
+  const [first] = copies
+  const several = first && copies.length === 1 && first.quantity > 1 ? first : undefined
+  const moved = several ? [{ ...several, quantity: quantity ?? several.quantity }] : copies
 
   useBlocker({
     enableBeforeUnload: false,
@@ -71,7 +77,10 @@ export function SelectionBar({ copies, search, selection }: Props) {
             variant="default"
             leftSection={<IconFolderShare size={18} />}
             disabled={cannotAct}
-            onClick={() => setDialog('move')}
+            onClick={() => {
+              setQuantity(undefined)
+              setDialog('move')
+            }}
           >
             {t.move}
           </Button>
@@ -106,11 +115,22 @@ export function SelectionBar({ copies, search, selection }: Props) {
       <ChooseCollection
         opened={dialog === 'move'}
         onClose={close}
-        title={t.moveCards(formatCards(cards))}
+        title={t.moveCards(formatCards(countCards(moved)))}
         createLabel={t.createAndMove}
         collections={collections.filter(({ id }) => copies.some(({ collectionId }) => collectionId !== id))}
-        onChoose={(to) => move.mutate({ to, copies })}
-      />
+        onChoose={(to) => move.mutate({ to, copies: moved })}
+      >
+        {several && (
+          <div className={classes.howMany}>
+            <HowMany
+              label={t.howMany}
+              value={quantity ?? several.quantity}
+              max={several.quantity}
+              onChange={setQuantity}
+            />
+          </div>
+        )}
+      </ChooseCollection>
       <ChooseDeck
         opened={dialog === 'copy'}
         onClose={close}

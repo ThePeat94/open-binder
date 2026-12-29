@@ -239,6 +239,47 @@ test('moves cards to another collection and back', async ({ page, db }) => {
   await expect.poll(() => withoutId(allEntries(db))).toEqual(withoutId(before))
 })
 
+test('moves only some copies of a card, and changes only some of them', async ({ page, db }) => {
+  createCollection(db, 'Binder')
+  add(db, 'Sol Ring', { quantity: 4, collectionId: UNSORTED })
+  const copies = () =>
+    db
+      .prepare('SELECT collection_id AS id, condition, quantity FROM entries ORDER BY collection_id, condition')
+      .all()
+      .map(({ id, condition, quantity }) => `${quantity} ${id === UNSORTED ? 'unsorted' : 'binder'} ${condition}`)
+
+  await page.goto('/collections/all')
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await mark(page, /Sol Ring/).click()
+  await bar(page).getByRole('button', { name: 'Move', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /^Move \d cards?$/ })
+  await expect(dialog.getByRole('button', { name: 'Cards: one more' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cards: 4, enter a quantity' }).click()
+  await dialog.getByRole('textbox', { name: 'Cards: quantity' }).fill('1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Move 1 card' })).toBeVisible()
+  await dialog.getByRole('button', { name: /Binder/ }).click()
+  await expect(page.getByText('Moved 1 card to “Binder”')).toBeVisible()
+  await expect(bar(page)).toBeHidden()
+  expect(copies()).toEqual(['3 unsorted near_mint', '1 binder near_mint'])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(copies).toEqual(['4 unsorted near_mint'])
+
+  await card(page, /4× Sol Ring/).click()
+  const change = async (field: string, value: string) => {
+    await panel(page).getByRole('button', { name: 'Edit entry' }).last().click()
+    await page.getByRole('button', { name: 'Cards: one less' }).click()
+    await page.getByRole('combobox', { name: field }).click()
+    await page.getByRole('option', { name: value, exact: true }).click()
+    await expect(page.getByRole('combobox', { name: field })).toBeHidden()
+  }
+  await change('Condition', 'Played')
+  expect(copies()).toEqual(['1 unsorted near_mint', '3 unsorted played'])
+  await expect(panel(page).getByRole('button', { name: 'Edit entry' })).toHaveCount(2)
+  await change('Collection', 'Binder')
+  expect(copies()).toEqual(['1 unsorted near_mint', '1 unsorted played', '2 binder played'])
+})
+
 test('tags many cards at once and takes that back', async ({ page, db }) => {
   const { cardId } = add(db, 'Sol Ring', { quantity: 3 })
   add(db, 'Lightning Bolt')

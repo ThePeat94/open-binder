@@ -111,6 +111,8 @@ export const entryPatchSchema = z
     condition: z.enum(CONDITIONS),
     /** Zero removes the entry. */
     quantity: quantity.or(z.literal(0)),
+    /** How many of the copies change. Without it all of them do. */
+    copies: quantity,
   })
   .partial()
 export type EntryPatch = z.infer<typeof entryPatchSchema>

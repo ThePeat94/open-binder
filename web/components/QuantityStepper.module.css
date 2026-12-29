@@ -4,6 +4,10 @@
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 7px;
+
+  > :disabled {
+    background: none;
+  }
 }
 
 .value {

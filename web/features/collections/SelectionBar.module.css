@@ -33,6 +33,10 @@
   margin-left: 12px;
 }
 
+.howMany {
+  margin-bottom: 16px;
+}
+
 @container (max-width: 999px) {
   .long {
     display: none;

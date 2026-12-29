@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Group, Popover, Text, Title } from '@mantine/core'
-import { IconChevronDown, IconPencil, IconPlus } from '@tabler/icons-react'
+import { Button, Group, Text, Title } from '@mantine/core'
+import { IconChevronDown, IconPlus } from '@tabler/icons-react'
 import type { CardDetail } from '../../../shared/api.ts'
 import { type CollectionColor, type Entry, UNSORTED } from '../../../shared/collections.ts'
 import { useRemoveCopies, useUpdateEntry } from '../../api/collections.ts'
@@ -8,7 +8,7 @@ import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatCount } from '../../format.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { AddOptions } from './AddOptions.tsx'
-import { EntryFields } from './EntryFields.tsx'
+import { EditCopies } from './EditCopies.tsx'
 import { t } from './messages.ts'
 import classes from './OwnedCopies.module.css'
 import { useAddCard } from './useAddCard.ts'
@@ -81,20 +81,7 @@ function EntryRow({ entry, card, color }: RowProps) {
         label={card.name}
         onChange={(quantity) => (quantity === 0 ? remove.mutate([entry]) : update.mutate({ id: entry.id, quantity }))}
       />
-      <Popover width={300} position="bottom-end" trapFocus shadow="md">
-        <Popover.Target>
-          <ActionIcon aria-label={t.editEntry}>
-            <IconPencil size={16} />
-          </ActionIcon>
-        </Popover.Target>
-        <Popover.Dropdown>
-          <EntryFields
-            values={entry}
-            finishes={printing?.finishes ?? [entry.finish]}
-            onChange={(patch) => update.mutate({ id: entry.id, ...patch })}
-          />
-        </Popover.Dropdown>
-      </Popover>
+      <EditCopies entry={entry} finishes={printing?.finishes ?? []} />
     </li>
   )
 }

@@ -43,6 +43,7 @@ export const t = defineMessages({
     oneLess: (card: string) => `${card}: one less`,
     oneMore: (card: string) => `${card}: one more`,
     quantity: (card: string) => `${card}: quantity`,
+    ofCopies: (copies: number) => `of ${copies}`,
     enterQuantity: (card: string, quantity: number) => `${card}: ${quantity}, enter a quantity`,
   },
   de: {
@@ -87,6 +88,7 @@ export const t = defineMessages({
     oneLess: (card) => `${card}: eine weniger`,
     oneMore: (card) => `${card}: eine mehr`,
     quantity: (card) => `${card}: Anzahl`,
+    ofCopies: (copies) => `von ${copies}`,
     enterQuantity: (card, quantity) => `${card}: ${quantity}, Anzahl eingeben`,
   },
 })

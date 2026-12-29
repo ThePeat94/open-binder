@@ -310,7 +310,7 @@ function firstCollection(db: DatabaseSync): number {
   return (first as { id: number }).id
 }
 
-/** Merges into an existing entry when the change makes both equal. */
+/** Merges into an existing entry when the change makes both equal. Answers the entry with the copies that are left. */
 export function updateEntry(db: DatabaseSync, id: number, patch: EntryPatch): Entry | null {
   return transaction(db, () => {
     const current = getEntry(db, id)
@@ -318,7 +318,14 @@ export function updateEntry(db: DatabaseSync, id: number, patch: EntryPatch): En
       deleteEntry(db, id)
       return null
     }
-    const next = { ...current, ...patch }
+    const { copies = current.quantity, ...changes } = patch
+    const next = { ...current, ...changes }
+    assertExists(db, next.collectionId)
+    if (copies < current.quantity) {
+      const taken = takeCopies(db, { ...current, quantity: copies })
+      if (taken) putCopies(db, { ...next, ...taken })
+      return getEntry(db, id)
+    }
     const twin = db
       .prepare(
         `SELECT id, quantity FROM entries
@@ -328,7 +335,6 @@ export function updateEntry(db: DatabaseSync, id: number, patch: EntryPatch): En
       | { id: number; quantity: number }
       | undefined
     if (twin) deleteEntry(db, twin.id)
-    assertExists(db, next.collectionId)
     db.prepare(
       'UPDATE entries SET collection_id = ?, finish = ?, language = ?, condition = ?, quantity = ? WHERE id = ?',
     ).run(next.collectionId, next.finish, next.language, next.condition, next.quantity + (twin?.quantity ?? 0), id)
