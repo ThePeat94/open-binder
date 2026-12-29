@@ -67,6 +67,7 @@ jobs:
       - run: npm run e2e
         env:
           E2E_DATABASE_URL: *address
+          NGINX_PATH: /usr/sbin/nginx
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

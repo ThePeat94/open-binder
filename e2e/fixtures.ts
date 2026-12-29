@@ -30,7 +30,11 @@ type Fixtures = {
 }
 
 const startPhoneInterface = async (program: string, dataDir: string) =>
-  startInterface(program, JSON.parse(await readFile(join(dataDir, 'phone', 'certificate.json'), 'utf8')))
+  startInterface(
+    program,
+    join(dataDir, 'phones'),
+    JSON.parse(await readFile(join(dataDir, 'phone', 'certificate.json'), 'utf8')),
+  )
 
 /** Every test gets its own program, interface and database. */
 export const test = base.extend<Options & Fixtures>({
@@ -63,7 +67,7 @@ export const test = base.extend<Options & Fixtures>({
     })
     const program = await startProgram({ database, dataDir, args, upstream: upstream.url })
     const certificate = args.includes('--hosted') ? createCertificate(dataDir) : undefined
-    const home = await startInterface(program.address, certificate)
+    const home = await startInterface(program.address, join(dataDir, 'home'), certificate)
     const phone = program.phoneAddress ? await startPhoneInterface(program.phoneAddress, dataDir) : null
     const stop = async () => {
       await Promise.all([home.stop(), phone?.stop(), program.stop()])
