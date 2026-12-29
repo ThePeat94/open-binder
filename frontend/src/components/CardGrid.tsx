@@ -1,5 +1,4 @@
-import { type MouseEvent, memo, type ReactNode } from 'react'
-import type { Selection } from '../features/collections/useSelection.ts'
+import { type HTMLAttributes, type MouseEvent, memo, type ReactNode } from 'react'
 import type { CardSummary } from '../shared/api.ts'
 import { useStable } from '../useStable.ts'
 import classes from './CardGrid.module.css'
@@ -24,7 +23,13 @@ type Props = {
   selectedId: string
   onSelect: (id: string) => void
   /** For lists where cards can be selected to do something with all of them. */
-  selection?: Selection
+  selection?: {
+    /** The selected cards by their `key`, or null while cards open their details. */
+    copies: ReadonlyMap<string, unknown> | null
+    toggle: (key: string, isRange?: boolean) => void
+    /** For the whole list, so that holding a card selects it. */
+    hold: HTMLAttributes<HTMLElement>
+  }
 }
 
 export function CardGrid({ items, selectedId, onSelect, selection }: Props) {

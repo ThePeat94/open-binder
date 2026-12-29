@@ -5,7 +5,7 @@ import classes from './Shelf.module.css'
 
 type Props = { title: string; more?: Pick<LinkProps, 'to' | 'params'> & { label: string }; children: ReactNode }
 
-/** One part of the start page, with a link to everything of its kind. */
+/** One part of a page, with a link to everything of its kind. */
 export function Shelf({ title, more, children }: Props) {
   const id = useId()
   return (
