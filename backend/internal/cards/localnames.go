@@ -15,6 +15,7 @@ import (
 	"github.com/ThePeat94/open-binder/internal/download"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/singleflight"
 )
 
 const localNameTimeout = 10 * time.Second
@@ -24,9 +25,8 @@ const localNameTimeout = 10 * time.Second
 type LocalNames struct {
 	db       *pgxpool.Pool
 	scryfall download.Service
-
-	mu      sync.Mutex
-	running map[localNameKey]*localNameSearch
+	// running joins the searches for the same name.
+	running singleflight.Group
 
 	// turn lets only one request at a time go to Scryfall, and not before next.
 	turn sync.Mutex
@@ -35,19 +35,10 @@ type LocalNames struct {
 	pauseAfterCard, pauseAfterSearch time.Duration
 }
 
-type localNameKey struct{ cardID, language string }
-
-type localNameSearch struct {
-	ended chan struct{}
-	name  *string
-	err   error
-}
-
 func NewLocalNames(db *pgxpool.Pool, client *http.Client) *LocalNames {
 	scryfall := download.Service{Name: "Scryfall", Client: client}
 	return &LocalNames{
-		db: db, scryfall: scryfall, running: map[localNameKey]*localNameSearch{},
-		pauseAfterCard: 100 * time.Millisecond, pauseAfterSearch: 500 * time.Millisecond,
+		db: db, scryfall: scryfall, pauseAfterCard: 100 * time.Millisecond, pauseAfterSearch: 500 * time.Millisecond,
 	}
 }
 
@@ -56,50 +47,34 @@ func (l *LocalNames) Find(ctx context.Context, cardID, language string) (*string
 	if language == "en" {
 		return nil, nil
 	}
-	search := l.search(ctx, localNameKey{cardID, language})
+	search := l.running.DoChan(cardID+" "+language, func() (any, error) {
+		// This goes on when the person who asked first has left, because others may wait for the same name.
+		return l.readOrLoad(context.WithoutCancel(ctx), cardID, language)
+	})
 	select {
-	case <-search.ended:
-		return search.name, search.err
+	case found := <-search:
+		return found.Val.(*string), found.Err
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
-// search goes on when the person who asked first has left, because others may wait for the same name.
-func (l *LocalNames) search(ctx context.Context, key localNameKey) *localNameSearch {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if search := l.running[key]; search != nil {
-		return search
-	}
-	search := &localNameSearch{ended: make(chan struct{})}
-	l.running[key] = search
-	go func() {
-		search.name, search.err = l.readOrLoad(context.WithoutCancel(ctx), key)
-		l.mu.Lock()
-		delete(l.running, key)
-		l.mu.Unlock()
-		close(search.ended)
-	}()
-	return search
-}
-
-func (l *LocalNames) readOrLoad(ctx context.Context, key localNameKey) (*string, error) {
+func (l *LocalNames) readOrLoad(ctx context.Context, cardID, language string) (*string, error) {
 	var known *string
 	// Scryfall may add a missing name later.
 	err := l.db.QueryRow(ctx, `
 		SELECT name FROM local_names
 		WHERE card_id = $1 AND language = $2 AND (name IS NOT NULL OR checked_at > now() - interval '30 days')`,
-		key.cardID, key.language).Scan(&known)
+		cardID, language).Scan(&known)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return l.loadAndKeep(ctx, key)
+		return l.loadAndKeep(ctx, cardID, language)
 	}
 	return known, err
 }
 
-func (l *LocalNames) loadAndKeep(ctx context.Context, key localNameKey) (*string, error) {
+func (l *LocalNames) loadAndKeep(ctx context.Context, cardID, language string) (*string, error) {
 	var oracleID, setCode, number string
-	err := l.db.QueryRow(ctx, "SELECT oracle_id, set_code, collector_number FROM cards WHERE id = $1", key.cardID).
+	err := l.db.QueryRow(ctx, "SELECT oracle_id, set_code, collector_number FROM cards WHERE id = $1", cardID).
 		Scan(&oracleID, &setCode, &number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, apperr.NotFound("unknownCard")
@@ -107,14 +82,14 @@ func (l *LocalNames) loadAndKeep(ctx context.Context, key localNameKey) (*string
 	if err != nil {
 		return nil, err
 	}
-	name, err := l.load(ctx, oracleID, setCode, number, key.language)
+	name, err := l.load(ctx, oracleID, setCode, number, language)
 	if err != nil {
 		return nil, &apperr.Error{Message: *l.scryfall.Describe(err), Status: http.StatusBadGateway}
 	}
 	_, err = l.db.Exec(ctx, `
 		INSERT INTO local_names (card_id, language, name, checked_at) VALUES ($1, $2, $3, now())
 		ON CONFLICT (card_id, language) DO UPDATE SET name = excluded.name, checked_at = excluded.checked_at`,
-		key.cardID, key.language, name)
+		cardID, language, name)
 	return name, err
 }
 
