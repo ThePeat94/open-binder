@@ -1,0 +1,408 @@
+{
+  "decks": [
+    {
+      "name": "no cards",
+      "cards": [],
+      "stats": {
+        "curve": [0, 0, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": null,
+        "symbols": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 0,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 0,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 0
+      }
+    },
+    {
+      "name": "main deck and commander, but the price with the sideboard",
+      "cards": [
+        {
+          "name": "Omnath",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elemental",
+          "manaValue": 4,
+          "price": 10
+        },
+        { "name": "Bolt", "quantity": 3, "typeLine": "Instant", "manaValue": 1, "price": 0.5 },
+        { "name": "Ulamog", "typeLine": "Legendary Creature — Eldrazi", "manaValue": 11 },
+        { "name": "Mountain", "quantity": 2, "typeLine": "Basic Land — Mountain", "manaValue": 0, "price": 0.1 },
+        { "name": "Duress", "section": "side", "quantity": 2, "typeLine": "Sorcery", "price": 1 },
+        { "name": "Opt", "section": "maybe", "typeLine": "Instant", "price": 99 }
+      ],
+      "stats": {
+        "curve": [0, 3, 0, 0, 1, 0, 0, 1],
+        "averageManaValue": 3.6,
+        "symbols": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 2,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 3,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 2,
+          "other": 0
+        },
+        "price": 13.7,
+        "withoutPrice": 1
+      }
+    },
+    {
+      "name": "half a mana",
+      "cards": [
+        { "name": "Little Girl", "typeLine": "Creature — Human Child", "manaValue": 0.5 },
+        { "name": "Opt", "quantity": 2, "typeLine": "Instant", "manaValue": 1 }
+      ],
+      "stats": {
+        "curve": [1, 2, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 0.8333333333333334,
+        "symbols": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 1,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 2,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 0,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 3
+      }
+    },
+    {
+      "name": "hybrid symbols count for both colors",
+      "cards": [
+        { "name": "A", "quantity": 2, "manaCost": "{2}{R}{R/W}" },
+        { "name": "B", "manaCost": "{X}{U/P}{2/B}{C} // {G}" }
+      ],
+      "stats": {
+        "curve": [0, 3, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 2, "U": 1, "B": 1, "R": 4, "G": 1, "C": 1 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 0,
+          "sorcery": 0,
+          "artifact": 3,
+          "enchantment": 0,
+          "land": 0,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 3
+      }
+    },
+    {
+      "name": "a basic land with its mana in brackets",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        { "name": "X", "typeLine": "Basic Land — Forest", "oracleText": "({T}: Add {G}.)" }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 1, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a land with several abilities",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        {
+          "name": "X",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you."
+        }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 1, "others": 0 },
+          "U": { "lands": 1, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 1, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a land that fetches two basic land types",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        {
+          "name": "X",
+          "typeLine": "Land",
+          "oracleText": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it …"
+        }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 1, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 1, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a land that fetches any basic land",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        {
+          "name": "X",
+          "typeLine": "Land",
+          "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it …"
+        }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 1, "others": 0 },
+          "R": { "lands": 1, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a land with any color",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        { "name": "X", "typeLine": "Land", "oracleText": "{T}: Add one mana of any color." }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 1, "others": 0 },
+          "R": { "lands": 1, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a land that fetches a creature",
+      "cards": [
+        { "name": "Spell", "typeLine": "Instant", "manaCost": "{R}{B}" },
+        {
+          "name": "X",
+          "typeLine": "Land",
+          "oracleText": "{7}, {T}: Search your library for a colorless creature card, reveal it …"
+        }
+      ],
+      "stats": {
+        "curve": [0, 1, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 1, "G": 0, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 0 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 0,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 1,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 2
+      }
+    },
+    {
+      "name": "a creature makes mana, but no rituals and Treasures",
+      "cards": [
+        {
+          "name": "Elf",
+          "typeLine": "Creature — Elf",
+          "oracleText": "{T}: Add {G}.",
+          "manaCost": "{G}",
+          "quantity": 4
+        },
+        { "name": "Ritual", "typeLine": "Instant", "oracleText": "Add {B}{B}{B}.", "manaCost": "{B}" },
+        {
+          "name": "Thief",
+          "typeLine": "Creature — Human",
+          "oracleText": "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")"
+        }
+      ],
+      "stats": {
+        "curve": [0, 6, 0, 0, 0, 0, 0, 0],
+        "averageManaValue": 1,
+        "symbols": { "W": 0, "U": 0, "B": 1, "R": 0, "G": 4, "C": 0 },
+        "sources": {
+          "W": { "lands": 0, "others": 0 },
+          "U": { "lands": 0, "others": 0 },
+          "B": { "lands": 0, "others": 0 },
+          "R": { "lands": 0, "others": 0 },
+          "G": { "lands": 0, "others": 4 },
+          "C": { "lands": 0, "others": 0 }
+        },
+        "types": {
+          "creature": 5,
+          "planeswalker": 0,
+          "battle": 0,
+          "instant": 1,
+          "sorcery": 0,
+          "artifact": 0,
+          "enchantment": 0,
+          "land": 0,
+          "other": 0
+        },
+        "price": 0,
+        "withoutPrice": 6
+      }
+    }
+  ],
+  "mainTypes": {
+    "Artifact Creature — Golem": "creature",
+    "Land Creature — Forest Dryad": "land",
+    "Enchantment — Aura": "enchantment",
+    "Sorcery // Land": "sorcery",
+    "Conspiracy": "other"
+  }
+}

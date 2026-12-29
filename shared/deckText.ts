@@ -79,7 +79,7 @@ export function parseDeckText(text: string): { name: string | null; lines: DeckL
 
     const [, sideboardMark, entry = ''] = content.match(/^(SB:\s*)?(.*)$/i) ?? []
     if (sideboardMark) hasHeadings = true
-    const { ownSection, ...card } = readEntry(entry)
+    const { ownSection, ...card } = readEntry(entry.replace(/\s/g, ' '))
     const isCompanion = section === 'companion' && !sideboardMark && !ownSection
     const line: DeckLine = {
       ...card,

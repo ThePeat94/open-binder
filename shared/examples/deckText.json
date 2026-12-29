@@ -1,0 +1,442 @@
+[
+  {
+    "name": "a card without a quantity",
+    "text": ["Sol Ring"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 1, "name": "Sol Ring" }]
+  },
+  {
+    "name": "quantity and name",
+    "text": ["4 Lightning Bolt"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 4, "name": "Lightning Bolt" }]
+  },
+  {
+    "name": "quantity with an x",
+    "text": ["4 x Opt"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 4, "name": "Opt" }]
+  },
+  {
+    "name": "set and number",
+    "text": ["4x Lightning Bolt (CLU) 141"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 4,
+        "name": "Lightning Bolt",
+        "setCode": "clu",
+        "collectorNumber": "141",
+        "fullName": "Lightning Bolt (CLU) 141"
+      }
+    ]
+  },
+  {
+    "name": "set without a number",
+    "text": ["2 Lightning Bolt (LEA)"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 2,
+        "name": "Lightning Bolt",
+        "setCode": "lea",
+        "fullName": "Lightning Bolt (LEA)"
+      }
+    ]
+  },
+  {
+    "name": "Moxfield with foil and tags",
+    "text": ["1 Sol Ring (PLST) C21-263 *F* #ramp #staple"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 1,
+        "name": "Sol Ring",
+        "setCode": "plst",
+        "collectorNumber": "C21-263",
+        "fullName": "Sol Ring (PLST) C21-263"
+      }
+    ]
+  },
+  {
+    "name": "Archidekt with category and color",
+    "text": ["1x Sol Ring (cmm) 396 *F* [Ramp] ^Have,#37d67a^"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 1,
+        "name": "Sol Ring",
+        "setCode": "cmm",
+        "collectorNumber": "396",
+        "fullName": "Sol Ring (cmm) 396 [Ramp]"
+      }
+    ]
+  },
+  {
+    "name": "Archidekt commander",
+    "text": ["1x Atraxa (2x2) 190 [Commander{top}]"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "commander",
+        "quantity": 1,
+        "name": "Atraxa",
+        "setCode": "2x2",
+        "collectorNumber": "190",
+        "fullName": "Atraxa (2x2) 190 [Commander{top}]"
+      }
+    ]
+  },
+  {
+    "name": "Archidekt maybeboard",
+    "text": ["1x Opt (dom) 60 [Maybeboard{noDeck}{noPrice},Draw]"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "maybe",
+        "quantity": 1,
+        "name": "Opt",
+        "setCode": "dom",
+        "collectorNumber": "60",
+        "fullName": "Opt (dom) 60 [Maybeboard{noDeck}{noPrice},Draw]"
+      }
+    ]
+  },
+  {
+    "name": "Archidekt sideboard",
+    "text": ["1x Opt (dom) 60 [Sideboard]"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "side",
+        "quantity": 1,
+        "name": "Opt",
+        "setCode": "dom",
+        "collectorNumber": "60",
+        "fullName": "Opt (dom) 60 [Sideboard]"
+      }
+    ]
+  },
+  {
+    "name": "Moxfield commander",
+    "text": ["1x Atraxa (C16) *CMDR*"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "commander",
+        "quantity": 1,
+        "name": "Atraxa",
+        "setCode": "c16",
+        "fullName": "Atraxa (C16)"
+      }
+    ]
+  },
+  {
+    "name": "Deckstats commander",
+    "text": ["1 [C21#263] Sol Ring # !Commander"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "commander",
+        "quantity": 1,
+        "name": "Sol Ring",
+        "setCode": "c21",
+        "collectorNumber": "263",
+        "fullName": "[C21#263] Sol Ring"
+      }
+    ]
+  },
+  {
+    "name": "Deckstats set",
+    "text": ["4 [M10] Lightning Bolt"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 4,
+        "name": "Lightning Bolt",
+        "setCode": "m10",
+        "fullName": "[M10] Lightning Bolt"
+      }
+    ]
+  },
+  {
+    "name": "MTGGoldfish",
+    "text": ["4 Lightning Bolt <146> [M10] (F)"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 4,
+        "name": "Lightning Bolt",
+        "setCode": "m10",
+        "collectorNumber": "146",
+        "fullName": "Lightning Bolt <146> [M10] (F)"
+      }
+    ]
+  },
+  {
+    "name": "MTGO sideboard",
+    "text": ["SB: 3 Smash to Smithereens"],
+    "cards": [{ "line": 1, "section": "side", "quantity": 3, "name": "Smash to Smithereens" }]
+  },
+  {
+    "name": "a split card",
+    "text": ["1 Fire // Ice"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 1, "name": "Fire // Ice" }]
+  },
+  {
+    "name": "a card called X",
+    "text": ["1 X"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 1, "name": "X" }]
+  },
+  {
+    "name": "a card called X with its printing",
+    "text": ["1 X (UST) 137"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 1,
+        "name": "X",
+        "setCode": "ust",
+        "collectorNumber": "137",
+        "fullName": "X (UST) 137"
+      }
+    ]
+  },
+  {
+    "name": "a name that starts with an X",
+    "text": ["1 X-23, Deadly Weapon"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 1, "name": "X-23, Deadly Weapon" }]
+  },
+  {
+    "name": "a name that starts with a year",
+    "text": ["1996 World Champion"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 1, "name": "1996 World Champion" }]
+  },
+  {
+    "name": "a name that ends in brackets",
+    "text": ["1 Hazmat Suit (Used)"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 1,
+        "name": "Hazmat Suit",
+        "setCode": "used",
+        "fullName": "Hazmat Suit (Used)"
+      }
+    ]
+  },
+  {
+    "name": "a quantity of zero",
+    "text": ["0 Sol Ring"],
+    "cards": [{ "line": 1, "section": "main", "quantity": 0, "name": "Sol Ring" }]
+  },
+  {
+    "name": "spaces from a web page",
+    "text": ["\ufeff4\u00a0Lightning Bolt\u00a0(CLU)\u2003141\u00a0"],
+    "cards": [
+      {
+        "line": 1,
+        "section": "main",
+        "quantity": 4,
+        "name": "Lightning Bolt",
+        "setCode": "clu",
+        "collectorNumber": "141",
+        "fullName": "Lightning Bolt (CLU) 141"
+      }
+    ]
+  },
+  {
+    "name": "line ends from Windows",
+    "text": ["Deck\r", "4 Opt\r", "\r", "Sideboard\r", "2 Duress (M19) 94\r"],
+    "cards": [
+      { "line": 2, "section": "main", "quantity": 4, "name": "Opt" },
+      {
+        "line": 5,
+        "section": "side",
+        "quantity": 2,
+        "name": "Duress",
+        "setCode": "m19",
+        "collectorNumber": "94",
+        "fullName": "Duress (M19) 94"
+      }
+    ]
+  },
+  {
+    "name": "Arena with name, commander and companion",
+    "text": [
+      "About",
+      "Name Izzet Phoenix",
+      "",
+      "Commander",
+      "1 Omnath (ZNR) 232",
+      "",
+      "Companion",
+      "1 Lurrus of the Dream-Den (IKO) 226",
+      "",
+      "Deck",
+      "4 Opt (DOM) 60",
+      "",
+      "Sideboard",
+      "1 Lurrus of the Dream-Den (IKO) 226",
+      "2 Duress (M19) 94"
+    ],
+    "deckName": "Izzet Phoenix",
+    "cards": [
+      {
+        "line": 5,
+        "section": "commander",
+        "quantity": 1,
+        "name": "Omnath",
+        "setCode": "znr",
+        "collectorNumber": "232",
+        "fullName": "Omnath (ZNR) 232"
+      },
+      {
+        "line": 11,
+        "section": "main",
+        "quantity": 4,
+        "name": "Opt",
+        "setCode": "dom",
+        "collectorNumber": "60",
+        "fullName": "Opt (DOM) 60"
+      },
+      {
+        "line": 14,
+        "section": "side",
+        "quantity": 1,
+        "name": "Lurrus of the Dream-Den",
+        "setCode": "iko",
+        "collectorNumber": "226",
+        "fullName": "Lurrus of the Dream-Den (IKO) 226"
+      },
+      {
+        "line": 15,
+        "section": "side",
+        "quantity": 2,
+        "name": "Duress",
+        "setCode": "m19",
+        "collectorNumber": "94",
+        "fullName": "Duress (M19) 94"
+      }
+    ]
+  },
+  {
+    "name": "a companion that is not in the sideboard",
+    "text": ["Companion", "1 Lurrus", "", "Deck", "4 Opt"],
+    "cards": [
+      { "line": 2, "section": "side", "quantity": 1, "name": "Lurrus" },
+      { "line": 5, "section": "main", "quantity": 4, "name": "Opt" }
+    ]
+  },
+  {
+    "name": "a commander without a heading for the deck",
+    "text": ["Commander", "", "1 Omnath", "", "4 Opt"],
+    "cards": [
+      { "line": 3, "section": "commander", "quantity": 1, "name": "Omnath" },
+      { "line": 5, "section": "main", "quantity": 4, "name": "Opt" }
+    ]
+  },
+  {
+    "name": "headings with counts, comments and card types",
+    "text": [
+      "// My deck",
+      "  Commander (1)",
+      "  1 Omnath",
+      "",
+      "  Creatures (2):",
+      "  2 Llanowar Elves",
+      "  Lands: 1",
+      "  1 Forest",
+      "  SIDEBOARD:",
+      "  1 Duress",
+      "  //Maybeboard",
+      "  1 Opt"
+    ],
+    "cards": [
+      { "line": 3, "section": "commander", "quantity": 1, "name": "Omnath" },
+      { "line": 6, "section": "main", "quantity": 2, "name": "Llanowar Elves" },
+      { "line": 8, "section": "main", "quantity": 1, "name": "Forest" },
+      { "line": 10, "section": "side", "quantity": 1, "name": "Duress" },
+      { "line": 12, "section": "maybe", "quantity": 1, "name": "Opt" }
+    ]
+  },
+  {
+    "name": "German headings",
+    "text": ["Kommandeur", "1 Omnath", "", "Länder (2 Karten)", "2 Forest", "", "Vielleicht", "1 Opt"],
+    "cards": [
+      { "line": 2, "section": "commander", "quantity": 1, "name": "Omnath" },
+      { "line": 5, "section": "main", "quantity": 2, "name": "Forest" },
+      { "line": 8, "section": "maybe", "quantity": 1, "name": "Opt" }
+    ]
+  },
+  {
+    "name": "a sideboard behind a blank line",
+    "text": ["56 Island", "4 Opt", "", "3 Duress"],
+    "cards": [
+      { "line": 1, "section": "main", "quantity": 56, "name": "Island" },
+      { "line": 2, "section": "main", "quantity": 4, "name": "Opt" },
+      { "line": 4, "section": "side", "quantity": 3, "name": "Duress" }
+    ]
+  },
+  {
+    "name": "a commander behind a blank line",
+    "text": ["99 Island", "", "1 Omnath"],
+    "cards": [
+      { "line": 1, "section": "main", "quantity": 99, "name": "Island" },
+      { "line": 3, "section": "commander", "quantity": 1, "name": "Omnath" }
+    ]
+  },
+  {
+    "name": "a deck too small for a sideboard behind a blank line",
+    "text": ["20 Island", "", "3 Duress"],
+    "cards": [
+      { "line": 1, "section": "main", "quantity": 20, "name": "Island" },
+      { "line": 3, "section": "main", "quantity": 3, "name": "Duress" }
+    ]
+  },
+  {
+    "name": "a second part too large for a sideboard",
+    "text": ["60 Island", "", "16 Duress"],
+    "cards": [
+      { "line": 1, "section": "main", "quantity": 60, "name": "Island" },
+      { "line": 3, "section": "main", "quantity": 16, "name": "Duress" }
+    ]
+  },
+  {
+    "name": "more than one blank line",
+    "text": ["60 Island", "", "4 Opt", "", "3 Duress"],
+    "cards": [
+      { "line": 1, "section": "main", "quantity": 60, "name": "Island" },
+      { "line": 3, "section": "main", "quantity": 4, "name": "Opt" },
+      { "line": 5, "section": "main", "quantity": 3, "name": "Duress" }
+    ]
+  },
+  {
+    "name": "a blank line in a list with headings",
+    "text": ["Creatures", "60 Llanowar Elves", "", "3 Duress"],
+    "cards": [
+      { "line": 2, "section": "main", "quantity": 60, "name": "Llanowar Elves" },
+      { "line": 4, "section": "main", "quantity": 3, "name": "Duress" }
+    ]
+  },
+  {
+    "name": "an MTGO .dek file",
+    "text": [
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
+      "<Deck xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">",
+      "  <NetDeckID>0</NetDeckID>",
+      "  <Cards CatID=\"1\" Quantity=\"4\" Sideboard=\"false\" Name=\"Urza&apos;s Tower\" Annotation=\"0\" />",
+      "  <Cards CatID=\"2\" Quantity=\"2\" Sideboard=\"true\" Name=\"Minsc &amp; Boo, Timeless Heroes\" Annotation=\"0\" />",
+      "</Deck>"
+    ],
+    "cards": [
+      { "line": 4, "section": "main", "quantity": 4, "name": "Urza's Tower" },
+      { "line": 5, "section": "side", "quantity": 2, "name": "Minsc & Boo, Timeless Heroes" }
+    ]
+  }
+]

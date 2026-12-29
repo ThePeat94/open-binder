@@ -1,0 +1,892 @@
+{
+  "checks": [
+    {
+      "name": "more than 60 cards and a sideboard",
+      "format": "modern",
+      "cards": [
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 61 },
+        { "name": "Bolt", "section": "side", "quantity": 4 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "missing cards, a large sideboard and a commander",
+      "format": "modern",
+      "cards": [
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 58 },
+        { "name": "Side 0", "section": "side", "quantity": 4 },
+        { "name": "Side 1", "section": "side", "quantity": 4 },
+        { "name": "Side 2", "section": "side", "quantity": 4 },
+        { "name": "Side 3", "section": "side", "quantity": 4 },
+        { "name": "Omnath", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true }
+      ],
+      "problems": [
+        { "kind": "size", "message": { "id": "deckTooSmall", "missing": 1 }, "oracleId": null },
+        { "kind": "sideboard", "message": { "id": "sideboardTooLarge", "cards": 16, "limit": 15 }, "oracleId": null },
+        {
+          "kind": "commander",
+          "message": { "id": "cannotLeadInFormat", "card": "Omnath", "format": "modern" },
+          "oracleId": "oracle-Omnath"
+        }
+      ]
+    },
+    {
+      "name": "copies count over all printings in main deck and sideboard, but not under maybe",
+      "format": "modern",
+      "cards": [
+        { "name": "Bolt", "quantity": 3 },
+        { "name": "Bolt", "id": "other", "quantity": 1 },
+        { "name": "Bolt", "section": "side" },
+        { "name": "Bolt", "section": "maybe", "quantity": 4 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 56 }
+      ],
+      "problems": [
+        {
+          "kind": "copies",
+          "message": { "id": "tooManyCopies", "card": "Bolt", "copies": 5, "limit": 4, "isRestricted": false },
+          "oracleId": "oracle-Bolt"
+        }
+      ]
+    },
+    {
+      "name": "any number of copies",
+      "format": "modern",
+      "cards": [
+        { "name": "Rat Colony", "quantity": 30, "oracleText": "A deck can have any number of cards named Rat Colony." },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 30 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "up to seven copies",
+      "format": "modern",
+      "cards": [
+        {
+          "name": "Seven Dwarves",
+          "quantity": 7,
+          "oracleText": "A deck can have up to seven cards named Seven Dwarves."
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 53 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "more than nine copies",
+      "format": "modern",
+      "cards": [
+        { "name": "Nazgûl", "quantity": 10, "oracleText": "A deck can have up to nine cards named Nazgûl." },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 50 }
+      ],
+      "problems": [
+        {
+          "kind": "copies",
+          "message": { "id": "tooManyCopies", "card": "Nazgûl", "copies": 10, "limit": 9, "isRestricted": false },
+          "oracleId": "oracle-Nazgûl"
+        }
+      ]
+    },
+    {
+      "name": "restricted, banned and not legal cards",
+      "format": "vintage",
+      "cards": [
+        { "name": "Black Lotus", "quantity": 2, "legality": "restricted" },
+        { "name": "Ancestral Recall", "legality": "restricted" },
+        { "name": "Shahrazad", "legality": "banned" },
+        { "name": "Shahrazad", "section": "side", "legality": "banned" },
+        { "name": "Delver of Secrets // Insectile Aberration", "legality": "not_legal" },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 55 }
+      ],
+      "problems": [
+        {
+          "kind": "copies",
+          "message": { "id": "tooManyCopies", "card": "Black Lotus", "copies": 2, "limit": 1, "isRestricted": true },
+          "oracleId": "oracle-Black Lotus"
+        },
+        {
+          "kind": "legality",
+          "message": { "id": "banned", "card": "Shahrazad", "format": "vintage" },
+          "oracleId": "oracle-Shahrazad"
+        },
+        {
+          "kind": "legality",
+          "message": { "id": "notLegal", "card": "Delver of Secrets", "format": "vintage" },
+          "oracleId": "oracle-Delver of Secrets // Insectile Aberration"
+        }
+      ]
+    },
+    {
+      "name": "a card that is legal in another printing",
+      "format": "oldschool",
+      "cards": [
+        { "name": "Bolt", "legality": "not_legal", "legalInOtherPrinting": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 59 }
+      ],
+      "problems": [
+        {
+          "kind": "legality",
+          "message": { "id": "legalInOtherPrinting", "card": "Bolt", "format": "oldschool" },
+          "oracleId": "oracle-Bolt"
+        }
+      ]
+    },
+    {
+      "name": "nothing is checked without a format",
+      "format": null,
+      "cards": [{ "name": "Bolt", "quantity": 9 }],
+      "problems": []
+    },
+    {
+      "name": "no commander and missing cards",
+      "format": "commander",
+      "cards": [{ "name": "Wastes", "typeLine": "Basic Land", "quantity": 97 }],
+      "problems": [
+        { "kind": "commander", "message": { "id": "noCommander" }, "oracleId": null },
+        { "kind": "size", "message": { "id": "deckTooSmall", "missing": 3 }, "oracleId": null }
+      ]
+    },
+    {
+      "name": "one card too many",
+      "format": "commander",
+      "cards": [
+        { "name": "Omnath", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 100 }
+      ],
+      "problems": [{ "kind": "size", "message": { "id": "deckTooLarge", "extra": 1 }, "oracleId": null }]
+    },
+    {
+      "name": "two copies next to a commander",
+      "format": "commander",
+      "cards": [
+        { "name": "Omnath", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Sol Ring", "quantity": 2 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 97 }
+      ],
+      "problems": [
+        {
+          "kind": "copies",
+          "message": { "id": "tooManyCopies", "card": "Sol Ring", "copies": 2, "limit": 1, "isRestricted": false },
+          "oracleId": "oracle-Sol Ring"
+        }
+      ]
+    },
+    {
+      "name": "three commanders",
+      "format": "commander",
+      "cards": [
+        { "name": "A", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "B", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "C", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 97 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "tooManyCommanders" }, "oracleId": null }]
+    },
+    {
+      "name": "led by a legendary creature",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "led by a legendary Vehicle",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Legendary Artifact — Vehicle", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "led by a legendary Spacecraft",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Legendary Artifact — Spacecraft", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "led by a legendary Spacecraft without power",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "X",
+          "section": "commander",
+          "typeLine": "Legendary Artifact — Spacecraft",
+          "hasPower": false,
+          "oracleText": "Station"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "X" }, "oracleId": "oracle-X" }]
+    },
+    {
+      "name": "led by a planeswalker that can be the commander",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "X",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Teferi",
+          "hasPower": false,
+          "oracleText": "Teferi, Temporal Archmage can be your commander."
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "led by a planeswalker",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Legendary Planeswalker — Jace", "hasPower": false },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "X" }, "oracleId": "oracle-X" }]
+    },
+    {
+      "name": "led by a planeswalker that is a creature elsewhere",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "X",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Grist",
+          "hasPower": false,
+          "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "led by a Background alone",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Legendary Enchantment — Background", "hasPower": false },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "X" }, "oracleId": "oracle-X" }]
+    },
+    {
+      "name": "led by a creature only on the back",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Land // Legendary Creature — Demon", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "X" }, "oracleId": "oracle-X" }]
+    },
+    {
+      "name": "led by a creature that is not legendary",
+      "format": "commander",
+      "cards": [
+        { "name": "X", "section": "commander", "typeLine": "Creature — Elf", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "X" }, "oracleId": "oracle-X" }]
+    },
+    {
+      "name": "two partners",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Flying\nPartner (You can have two commanders if both have partner.)"
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner (You can have two commanders if both have partner.)"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "two friends",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner—Friends forever (You can have two commanders if both have this ability.)"
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner—Friends forever (You can have two commanders if both have this ability.)"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "partners by name",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner with B (When this creature enters, …)"
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner with A"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a commander with a Background",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Choose a Background (You can have a Background as a second commander.)"
+        },
+        { "name": "B", "section": "commander", "typeLine": "Legendary Enchantment — Background", "hasPower": false },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a doctor with a companion",
+      "format": "commander",
+      "cards": [
+        { "name": "A", "section": "commander", "typeLine": "Legendary Creature — Time Lord Doctor", "hasPower": true },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Doctor's companion (You can have two commanders if the other is the Doctor.)"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "different kinds of partners",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner (You can have two commanders if both have partner.)"
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner—Friends forever (You can have two commanders if both have this ability.)"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "cannotPair", "first": "A", "second": "B" }, "oracleId": "oracle-B" }
+      ]
+    },
+    {
+      "name": "partners of others",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner with C"
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner with D"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "cannotPair", "first": "A", "second": "B" }, "oracleId": "oracle-B" }
+      ]
+    },
+    {
+      "name": "a companion of somebody who is no doctor",
+      "format": "commander",
+      "cards": [
+        { "name": "A", "section": "commander", "typeLine": "Legendary Creature — Time Lord Rogue", "hasPower": true },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Doctor's companion"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "cannotPair", "first": "A", "second": "B" }, "oracleId": "oracle-B" }
+      ]
+    },
+    {
+      "name": "a partner with a Background",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner (You can have two commanders if both have partner.)"
+        },
+        { "name": "B", "section": "commander", "typeLine": "Legendary Enchantment — Background", "hasPower": false },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "cannotPair", "first": "A", "second": "B" }, "oracleId": "oracle-B" }
+      ]
+    },
+    {
+      "name": "the colors of both commanders",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner (You can have two commanders if both have partner.)",
+          "colorIdentity": ["W"]
+        },
+        {
+          "name": "B",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Partner (You can have two commanders if both have partner.)",
+          "colorIdentity": ["R"]
+        },
+        { "name": "Helix", "colorIdentity": ["W", "R"] },
+        { "name": "Charm", "colorIdentity": ["U", "B", "R"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 96 }
+      ],
+      "problems": [
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "Charm", "leader": "Commander", "colors": ["U", "B"] },
+          "oracleId": "oracle-Charm"
+        }
+      ]
+    },
+    {
+      "name": "a companion in the sideboard",
+      "format": "commander",
+      "cards": [
+        { "name": "A", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Lurrus", "section": "side", "oracleText": "Companion — Each permanent card …\nLifelink" },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "another card in the sideboard",
+      "format": "commander",
+      "cards": [
+        { "name": "A", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Bolt", "section": "side" },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "sideboard", "message": { "id": "onlyCompanion" }, "oracleId": null }]
+    },
+    {
+      "name": "a large creature where creature cards with mana value 7 or greater may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Creature — Wurm", "manaValue": 7, "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a creature that is not large enough where creature cards with mana value 7 or greater may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Creature — Wurm", "manaValue": 6, "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": [
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "X", "leader": "Commander", "colors": ["G"] },
+          "oracleId": "oracle-X"
+        }
+      ]
+    },
+    {
+      "name": "an Equipment where artifact creature and Equipment cards may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Artifact — Equipment", "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "an artifact creature where artifact creature and Equipment cards may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Artifact Creature — Golem", "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a creature that is no artifact where artifact creature and Equipment cards may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Creature — Golem", "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": [
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "X", "leader": "Commander", "colors": ["G"] },
+          "oracleId": "oracle-X"
+        }
+      ]
+    },
+    {
+      "name": "an Angel where Angel cards may have any color",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have Angel cards of any color identity and any basic land cards.\nFlying"
+        },
+        { "name": "X", "typeLine": "Creature — Angel", "colorIdentity": ["G"] },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 9 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 89 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "any land",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander can have any land cards.\nFlying"
+        },
+        { "name": "Dual", "typeLine": "Land — Island Swamp", "colorIdentity": ["U", "B"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 98 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "one more color for instants and sorceries",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — the color identity of instant and sorcery cards in your deck can include one color of your choice\nFlying"
+        },
+        { "name": "Opt", "typeLine": "Instant", "colorIdentity": ["U"] },
+        { "name": "Ponder", "typeLine": "Instant", "colorIdentity": ["U"] },
+        { "name": "Duress", "typeLine": "Instant", "colorIdentity": ["B"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 96 }
+      ],
+      "problems": [
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "Duress", "leader": "Commander", "colors": ["B"] },
+          "oracleId": "oracle-Duress"
+        }
+      ]
+    },
+    {
+      "name": "no maximum deck size",
+      "format": "commander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Legendary Creature — Elf",
+          "hasPower": true,
+          "oracleText": "Rulebreaker — A deck with this commander has no maximum deck size."
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 250 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a creature printed as uncommon in Pauper Commander",
+      "format": "paupercommander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Creature — Elf",
+          "hasPower": true,
+          "legality": "not_legal",
+          "printedAsUncommon": true
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "a creature never printed as uncommon in Pauper Commander",
+      "format": "paupercommander",
+      "cards": [
+        {
+          "name": "A",
+          "section": "commander",
+          "typeLine": "Creature — Elf",
+          "hasPower": true,
+          "legality": "not_legal"
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 99 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "cannotLead", "card": "A" }, "oracleId": "oracle-A" }]
+    },
+    {
+      "name": "a colorless planeswalker in Brawl with a single basic land type",
+      "format": "brawl",
+      "cards": [
+        { "name": "Karn", "section": "commander", "typeLine": "Legendary Planeswalker — Karn", "hasPower": false },
+        { "name": "Forest", "typeLine": "Basic Land — Forest", "colorIdentity": ["G"], "quantity": 30 },
+        { "name": "Island", "typeLine": "Basic Land — Island", "colorIdentity": ["U"], "quantity": 2 },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 67 }
+      ],
+      "problems": [
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "Island", "leader": "Commander", "colors": ["U"] },
+          "oracleId": "oracle-Island"
+        }
+      ]
+    },
+    {
+      "name": "an Oathbreaker with a signature spell",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 58 }
+      ],
+      "problems": []
+    },
+    {
+      "name": "an Oathbreaker without a signature spell",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 59 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "noSignatureSpell" }, "oracleId": null }]
+    },
+    {
+      "name": "a signature spell without an Oathbreaker",
+      "format": "oathbreaker",
+      "cards": [
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 59 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "noOathbreaker" }, "oracleId": null }]
+    },
+    {
+      "name": "a creature next to the Oathbreaker",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Elf", "section": "commander", "typeLine": "Legendary Creature — Elf", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 57 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "cannotBeOathbreaker", "card": "Elf" }, "oracleId": "oracle-Elf" }
+      ]
+    },
+    {
+      "name": "two signature spells for one Oathbreaker",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Shock", "section": "commander", "typeLine": "Instant", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 57 }
+      ],
+      "problems": [{ "kind": "commander", "message": { "id": "tooManySignatureSpells" }, "oracleId": null }]
+    },
+    {
+      "name": "two Oathbreakers that are no partners",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Karn", "section": "commander", "typeLine": "Legendary Planeswalker — Karn", "hasPower": true },
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Shock", "section": "commander", "typeLine": "Instant", "hasPower": true },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 56 }
+      ],
+      "problems": [
+        {
+          "kind": "commander",
+          "message": { "id": "cannotPair", "first": "Chandra", "second": "Karn" },
+          "oracleId": "oracle-Karn"
+        }
+      ]
+    },
+    {
+      "name": "three Oathbreakers and a card outside of their colors",
+      "format": "oathbreaker",
+      "cards": [
+        {
+          "name": "Chandra",
+          "section": "commander",
+          "typeLine": "Legendary Planeswalker — Chandra",
+          "hasPower": true,
+          "colorIdentity": ["R"]
+        },
+        { "name": "Karn", "section": "commander", "typeLine": "Legendary Planeswalker — Karn", "hasPower": true },
+        { "name": "Jace", "section": "commander", "typeLine": "Legendary Planeswalker — Jace", "hasPower": true },
+        { "name": "Bolt", "section": "commander", "typeLine": "Instant", "hasPower": true, "colorIdentity": ["R"] },
+        { "name": "Llanowar Elves", "colorIdentity": ["G"] },
+        { "name": "Wastes", "typeLine": "Basic Land", "quantity": 55 }
+      ],
+      "problems": [
+        { "kind": "commander", "message": { "id": "tooManyOathbreakers" }, "oracleId": null },
+        { "kind": "commander", "message": { "id": "noSignatureSpell" }, "oracleId": null },
+        {
+          "kind": "identity",
+          "message": { "id": "outsideIdentity", "card": "Llanowar Elves", "leader": "Oathbreaker", "colors": ["G"] },
+          "oracleId": "oracle-Llanowar Elves"
+        }
+      ]
+    }
+  ],
+  "copyLimits": [
+    { "name": "a card in a format with 60 cards", "format": "modern", "printings": [{ "name": "Bolt" }], "limit": 4 },
+    { "name": "a card next to a commander", "format": "commander", "printings": [{ "name": "Bolt" }], "limit": 1 },
+    {
+      "name": "a basic land",
+      "format": "commander",
+      "printings": [{ "name": "Island", "typeLine": "Basic Land — Island" }],
+      "limit": null
+    },
+    {
+      "name": "a card with a restricted printing",
+      "format": "oldschool",
+      "printings": [{ "name": "Bolt" }, { "name": "Bolt", "legality": "restricted" }],
+      "limit": 1
+    },
+    {
+      "name": "a restricted card without a format",
+      "format": null,
+      "printings": [{ "name": "Bolt", "legality": "restricted" }],
+      "limit": null
+    }
+  ]
+}

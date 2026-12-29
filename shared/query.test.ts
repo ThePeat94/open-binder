@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { findTerms, parseColors, parseQuery, setTerms } from './query.ts'
+import examples from './examples/queries.json' with { type: 'json' }
+import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, setTerms } from './query.ts'
 
 const brief = (query: string) =>
   parseQuery(query).map(({ kind, operator, value, negated }) => `${negated ? '-' : ''}${kind}${operator}${value}`)
 
 describe('parseQuery', () => {
-  it('splits words, fields and quoted phrases', () => {
-    expect(brief('bolt t:instant o:"any target" mv<=2 -c:g')).toEqual([
-      'name:bolt',
-      'type:instant',
-      'text:any target',
-      'mv<=2',
-      '-color:g',
-    ])
+  it.each(examples.queries)('reads $query', ({ query, terms, problem }) => {
+    expect(brief(query)).toEqual(terms)
+    expect(parseQuery(query).find((term) => term.problem)?.problem).toEqual(problem)
   })
 
   it('keeps positions that point into the typed text', () => {
@@ -22,34 +18,19 @@ describe('parseQuery', () => {
     expect(query.slice(text?.start, text?.end)).toBe('o:"any target"')
     expect(query.slice(text?.valueStart, text?.end)).toBe('"any target"')
   })
-
-  it('accepts an unfinished quote while typing', () => {
-    expect(brief('o:"draw a')).toEqual(['text:draw a'])
-  })
-
-  it('reads a field without a value as a name', () => {
-    expect(brief('Protection: Red')).toEqual(['name:Protection:', 'name:Red'])
-  })
-
-  it.each([
-    ['colour:red', { id: 'unknownField', key: 'colour' }],
-    ['c:pink', { id: 'notAColor', value: 'pink' }],
-    ['mv>x', { id: 'notAManaValue', value: 'x' }],
-    ['r:scarce', { id: 'notARarity', value: 'scarce' }],
-    ['f:extended', { id: 'notAFormat', value: 'extended' }],
-  ])('explains what is wrong with %s', (query, problem) => {
-    expect(parseQuery(query)[0]?.problem).toEqual(problem)
-  })
 })
 
-describe('parseColors', () => {
-  it.each([
-    ['gr', 'RG'],
-    ['Izzet', 'UR'],
-    ['c', ''],
-    ['x', null],
-  ])('reads %s', (value, expected) => {
-    expect(parseColors(value)).toBe(expected)
+describe('values', () => {
+  it.each(examples.colors)('reads the colors $value', ({ value, letters }) => {
+    expect(parseColors(value)).toBe(letters)
+  })
+
+  it.each(examples.rarities)('reads the rarities $value', ({ value, rarities }) => {
+    expect(parseRarities(value)).toEqual(rarities)
+  })
+
+  it.each(examples.formats)('reads the format $value', ({ value, format }) => {
+    expect(parseFormat(value)).toBe(format)
   })
 })
 

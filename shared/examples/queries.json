@@ -1,0 +1,61 @@
+{
+  "queries": [
+    { "query": "", "terms": [] },
+    {
+      "query": "bolt t:instant o:\"any target\" mv<=2 -c:g",
+      "terms": ["name:bolt", "type:instant", "text:any target", "mv<=2", "-color:g"]
+    },
+    { "query": "o:\"draw a", "terms": ["text:draw a"] },
+    { "query": "Protection: Red", "terms": ["name:Protection:", "name:Red"] },
+    {
+      "query": "N:bolt T:elf CMC=3 ci<=wu e=lea",
+      "terms": ["name:bolt", "type:elf", "mv=3", "identity<=wu", "set=lea"]
+    },
+    {
+      "query": "is:owned owned>=4 include:extras in:Trade",
+      "terms": ["is:owned", "owned>=4", "include:extras", "collection:Trade"]
+    },
+    {
+      "query": "tag:\"the \\\"good\\\" box\" tag:\"back\\\\slash\"",
+      "terms": ["tag:the \"good\" box", "tag:back\\slash"]
+    },
+    {
+      "query": "bolt\u00a0elf\u3000-ring\n\"sol ring\"",
+      "terms": ["name:bolt", "name:elf", "-name:ring", "name:sol ring"]
+    },
+    { "query": "- -- -\"a b\"", "terms": ["name:-", "-name:-", "-name:a b"] },
+    { "query": "o:\"", "terms": ["text:"] },
+    { "query": "mv>=.5 mv:1e1 mv=\"\" mv>-1", "terms": ["mv>=.5", "mv:1e1", "mv=", "mv>-1"] },
+    { "query": "r:C,mythic f:EDH f:Modern", "terms": ["rarity:C,mythic", "format:EDH", "format:Modern"] },
+    { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
+    { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
+    { "query": "id:\"\"", "terms": ["identity:"], "problem": { "id": "notAColor", "value": "" } },
+    { "query": "mv>x", "terms": ["mv>x"], "problem": { "id": "notAManaValue", "value": "x" } },
+    { "query": "r:scarce", "terms": ["rarity:scarce"], "problem": { "id": "notARarity", "value": "scarce" } },
+    { "query": "r:c,", "terms": ["rarity:c,"], "problem": { "id": "notARarity", "value": "c," } },
+    { "query": "f:extended", "terms": ["format:extended"], "problem": { "id": "notAFormat", "value": "extended" } },
+    { "query": "owned:many", "terms": ["owned:many"], "problem": { "id": "notAQuantity", "value": "many" } },
+    { "query": "is:foil", "terms": ["is:foil"], "problem": { "id": "onlyIsOwned" } },
+    { "query": "include:tokens", "terms": ["include:tokens"], "problem": { "id": "onlyIncludeExtras" } }
+  ],
+  "colors": [
+    { "value": "gr", "letters": "RG" },
+    { "value": "Izzet", "letters": "UR" },
+    { "value": "c", "letters": "" },
+    { "value": "GRUBW", "letters": "WUBRG" },
+    { "value": "rr", "letters": "R" },
+    { "value": "x", "letters": null },
+    { "value": "", "letters": null }
+  ],
+  "rarities": [
+    { "value": "m", "rarities": ["mythic"] },
+    { "value": "C,Uncommon,r", "rarities": ["common", "uncommon", "rare"] },
+    { "value": "special,bonus", "rarities": ["special", "bonus"] },
+    { "value": "common,", "rarities": null }
+  ],
+  "formats": [
+    { "value": "EDH", "format": "commander" },
+    { "value": "Pauper", "format": "pauper" },
+    { "value": "extended", "format": null }
+  ]
+}
