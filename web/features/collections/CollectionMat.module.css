@@ -146,7 +146,7 @@
   }
 }
 
-@container (max-width: 300px) {
+@container (max-width: 330px) {
   .actions [data-position="left"] {
     display: none;
   }
