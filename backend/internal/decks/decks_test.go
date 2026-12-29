@@ -6,6 +6,7 @@ import (
 	"math"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/cards"
@@ -14,6 +15,8 @@ import (
 	"github.com/ThePeat94/open-binder/internal/store/storetest"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+var longAgo = time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 // app is a database with the sample cards.
 type app struct {
@@ -142,7 +145,7 @@ func TestListShowsTheLastChangedDeckFirst(t *testing.T) {
 	a := newApp(t)
 	burn := a.deck("Burn")
 	a.deck("Leer")
-	a.exec("UPDATE decks SET updated_at = '2020-01-01'")
+	a.exec("UPDATE decks SET updated_at = $1", longAgo)
 	a.add(burn, a.bolt, 4, decks.Main)
 	a.add(burn, a.elf, 2, decks.Commander)
 	a.add(burn, a.delver, 4, decks.Side)
@@ -156,7 +159,7 @@ func TestListShowsTheLastChangedDeckFirst(t *testing.T) {
 		[]any{"Burn", decks.Optional("modern"), 6, []string{"R", "G"}, []string{"Bloodbraid Elf"}})
 	assertEqual(t, []any{second.Name, second.Cards, second.Colors, second.Commanders, second.Cover},
 		[]any{"Leer", 0, []string{}, []string{}, (*cards.Cover)(nil)})
-	assertEqual(t, second.UpdatedAt, "2020-01-01T00:00:00.000Z")
+	assertEqual(t, second.UpdatedAt.Equal(longAgo), true)
 }
 
 func TestUpdateChangesOnlyWhatIsSet(t *testing.T) {
@@ -315,11 +318,11 @@ func TestAddCopiesKeepsToTheLimitOfTheFormat(t *testing.T) {
 			a := newApp(t)
 			a.exec("UPDATE cards SET type_line = 'Basic Land — Island' WHERE id = $1", a.delver)
 			id := a.create("Burn", test.format, test.text).ID
-			a.exec("UPDATE decks SET updated_at = '2020-01-01'")
+			a.exec("UPDATE decks SET updated_at = $1", longAgo)
 			result, err := decks.AddCopies(t.Context(), a.db, id, test.copies(a))
 			a.must(err)
 			assertEqual(t, []int{result.Added, result.LeftOut}, []int{test.added, test.leftOut})
-			assertEqual(t, a.get(id).UpdatedAt == "2020-01-01T00:00:00.000Z", test.added == 0)
+			assertEqual(t, a.get(id).UpdatedAt.Equal(longAgo), test.added == 0)
 			if result.Changes == nil {
 				t.Error("the interface needs an empty list of changes")
 			}

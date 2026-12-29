@@ -49,7 +49,7 @@ type Deck struct {
 	// CoverCardID is empty when the commander or the most valuable card is the cover.
 	CoverCardID Optional `json:"coverCardId"`
 	// UpdatedAt is when the cards, the name or the description changed.
-	UpdatedAt string `json:"updatedAt"`
+	UpdatedAt store.Time `json:"updatedAt"`
 }
 
 type Card struct {
@@ -144,8 +144,7 @@ func one(decks []Deck, err error) (Deck, error) {
 func errGone() error { return apperr.NotFound("deckGone") }
 
 const columns = `decks.id, decks.name, coalesce(decks.format, ''), decks.built, decks.note, decks.labels, decks.pinned,
-	decks.archived, coalesce(decks.cover_card_id, ''),
-	to_char(decks.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+	decks.archived, coalesce(decks.cover_card_id, ''), decks.updated_at`
 
 func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Deck, error) {
 	return query(ctx, db, "SELECT "+columns+" FROM decks "+condition, args...)
