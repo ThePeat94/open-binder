@@ -102,7 +102,7 @@ compile() {
 setup() {
   [ $# = 2 ] || usage
   host=$1 domain=$2
-  [[ $domain =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || fail "“${domain}” is not a domain. Example: cards.example.com"
+  [[ $domain =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || fail "This is not a domain: $domain. Example: cards.example.com"
   check_commit
   check_packages
   check_go
