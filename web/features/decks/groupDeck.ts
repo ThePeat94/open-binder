@@ -1,6 +1,5 @@
 import { COLORS } from '../../../shared/api.ts'
-import { mainType } from '../../../shared/deckStats.ts'
-import { CARD_TYPES, type DeckCard, SECTIONS, type Section } from '../../../shared/decks.ts'
+import { CARD_TYPES, type DeckCard, mainType, SECTIONS, type Section } from '../../../shared/decks.ts'
 
 export const GROUPINGS = ['type', 'manaValue', 'color'] as const
 export type Grouping = (typeof GROUPINGS)[number]

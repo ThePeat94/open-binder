@@ -83,6 +83,7 @@ export type DeckProblem = {
 export const MANA = [...COLORS, 'C'] as const
 export type Mana = (typeof MANA)[number]
 
+/** A card with several types is listed under the first of these, but every land under the lands. */
 export const CARD_TYPES = [
   'creature',
   'planeswalker',
@@ -95,6 +96,13 @@ export const CARD_TYPES = [
   'other',
 ] as const
 export type CardType = (typeof CARD_TYPES)[number]
+
+/** The type a card is listed under, taken from its front face. */
+export function mainType(typeLine: string): CardType {
+  const words = (typeLine.split(' // ')[0] ?? '').toLowerCase().split(' ')
+  if (words.includes('land')) return 'land'
+  return CARD_TYPES.find((type) => words.includes(type)) ?? 'other'
+}
 
 /** Counts the commander and the main deck. Only the price includes the sideboard. */
 export type DeckStats = {
