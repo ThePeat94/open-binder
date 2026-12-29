@@ -1,11 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { type ParsedLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
-import { cardQuery } from '../../api/cards.ts'
 import type { DeckDetail } from '../../shared/decks.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { AddHere } from './AddHere.tsx'
 import { CardPanel } from './CardPanel.tsx'
+import { usePreload } from './usePreload.ts'
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -30,7 +29,6 @@ export function useCardPanel(ids: string[], { deck, collectionId, onClose }: Opt
   const { card: selectedId = '' } = useSearch({ strict: false })
   const navigate = useNavigate()
   const router = useRouter()
-  const client = useQueryClient()
   const lastCard = useRef<Element>(undefined)
   const showLastCard = () => void lastCard.current?.scrollIntoView({ block: 'nearest' })
   const open = (card: string) => {
@@ -53,19 +51,7 @@ export function useCardPanel(ids: string[], { deck, collectionId, onClose }: Opt
   const order = [...new Set(ids)]
   const index = order.indexOf(selectedId)
   const [previousId, nextId] = index < 0 ? [] : [order[index - 1], order[index + 1]]
-
-  // Going through the cards should not have to wait for the next one.
-  useEffect(() => {
-    for (const id of [previousId, nextId]) {
-      if (!id) continue
-      void client.ensureQueryData(cardQuery(id)).then(
-        ({ images: [front] }) => {
-          if (front) new Image().src = front
-        },
-        () => {},
-      )
-    }
-  }, [client, previousId, nextId])
+  usePreload(previousId, nextId)
 
   // The panel takes room from the cards, which can move the card to another row.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the panel opens, changes or closes
