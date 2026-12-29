@@ -1,7 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { z } from 'zod'
 import {
-  COLLECTION_COLORS,
   type Collection,
   type CollectionColor,
   type CollectionPatch,
@@ -15,6 +14,7 @@ import {
   type newEntrySchema,
   type printingSwitchSchema,
   type RemovedCopy,
+  suggestColor,
   UNSORTED,
 } from '../shared/collections.ts'
 import { toCondition } from './conditions.ts'
@@ -62,20 +62,15 @@ function readMostValuableCards(db: DatabaseSync): Map<number, string> {
   return new Map(rows.map(({ id, cardId }) => [id, cardId]))
 }
 
-export function createCollection(db: DatabaseSync, name: string): Collection {
+export function createCollection(db: DatabaseSync, name: string, color = unusedColor(db)): Collection {
   assertNameIsFree(db, name)
-  const { lastInsertRowid } = db
-    .prepare('INSERT INTO collections (name, color) VALUES (?, ?)')
-    .run(name, leastUsedColor(db))
+  const { lastInsertRowid } = db.prepare('INSERT INTO collections (name, color) VALUES (?, ?)').run(name, color)
   return listCollections(db).find(({ id }) => id === Number(lastInsertRowid)) as Collection
 }
 
-function leastUsedColor(db: DatabaseSync): CollectionColor {
+function unusedColor(db: DatabaseSync): CollectionColor {
   const rows = db.prepare('SELECT color FROM collections').all() as { color: CollectionColor }[]
-  const uses = (color: CollectionColor) => rows.filter((row) => row.color === color).length
-  return COLLECTION_COLORS.filter((color) => color !== 'gray').reduce((best, color) =>
-    uses(color) < uses(best) ? color : best,
-  )
+  return suggestColor(rows.map(({ color }) => color))
 }
 
 export function updateCollection(db: DatabaseSync, id: number, patch: CollectionPatch): void {

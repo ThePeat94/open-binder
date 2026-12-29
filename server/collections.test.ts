@@ -87,6 +87,7 @@ describe('collections', () => {
     expect([first?.color, second?.color]).toEqual(['teal', 'amber'])
     updateCollection(db, first?.id ?? 0, { color: 'blue' })
     expect(createCollection(db, 'Case').color).toBe('teal')
+    expect(createCollection(db, 'Tin', 'pink').color).toBe('pink')
   })
 
   it('shows the most valuable card as the cover until one is chosen', () => {

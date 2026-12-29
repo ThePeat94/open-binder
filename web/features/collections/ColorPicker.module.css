@@ -1,0 +1,27 @@
+.colors {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.color {
+  width: 40px;
+  min-width: 0;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 4px solid var(--mantine-color-body);
+  border-radius: 50%;
+  background: var(--tint);
+  outline: 2px solid transparent;
+  cursor: pointer;
+  appearance: none;
+
+  &:checked {
+    outline-color: var(--tint);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}

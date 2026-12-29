@@ -55,7 +55,7 @@ export function collectionRoutes(app: FastifyInstance, db: DatabaseSync): void {
     '/api/collections',
     { schema: { body: collectionInputSchema } },
     (request, reply) => {
-      reply.code(201).send(createCollection(db, request.body.name))
+      reply.code(201).send(createCollection(db, request.body.name, request.body.color))
     },
   )
   app.patch<WithId & { Body: CollectionPatch }>(

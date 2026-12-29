@@ -1,7 +1,7 @@
 import { Button, TextInput } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
-import type { Collection } from '../../../shared/collections.ts'
+import { type Collection, MAX_COLLECTION_NAME } from '../../../shared/collections.ts'
 import { useCreateCollection } from '../../api/collections.ts'
 import { t } from './messages.tsx'
 import classes from './NewCollection.module.css'
@@ -16,13 +16,13 @@ export function NewCollection({ label, variant, onCreated }: Props) {
       className={classes.form}
       onSubmit={(event) => {
         event.preventDefault()
-        if (name.trim()) create.mutate(name.trim())
+        if (name.trim()) create.mutate({ name: name.trim() })
       }}
     >
       <TextInput
         aria-label={t.newCollectionName}
         placeholder={t.newCollectionExample}
-        maxLength={80}
+        maxLength={MAX_COLLECTION_NAME}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
       />

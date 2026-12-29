@@ -1,119 +1,34 @@
-import { ActionIcon, Button, Group, Menu, Modal, Text, TextInput } from '@mantine/core'
+import { Button, Group } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconDots, IconFileExport, IconFileImport, IconPencil, IconTrash } from '@tabler/icons-react'
+import { IconFileImport } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { type Collection, UNSORTED } from '../../../shared/collections.ts'
-import { useDeleteCollection, useUpdateCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { collectionName, formatCards } from '../../format.ts'
+import { collectionName } from '../../format.ts'
+import { CollectionMenu } from './CollectionMenu.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
 
-/** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
-export function CollectionHeading({
-  collection,
-  children,
-}: {
-  collection: Collection | undefined
-  children: ReactNode
-}) {
-  const [renaming, renameActions] = useDisclosure(false)
-  const [deleting, deleteActions] = useDisclosure(false)
+type Props = { collection: Collection | undefined; children: ReactNode }
+
+/** Without a collection the page shows all cards. */
+export function CollectionHeading({ collection, children }: Props) {
+  const navigate = useNavigate()
   const [importing, importActions] = useDisclosure(false)
-  const own = collection?.id === UNSORTED ? undefined : collection
   return (
     <Group mb="md" wrap="nowrap">
       <PageTitle back={{ to: '/collections', label: t.backToCollections }}>{collectionName(collection)}</PageTitle>
       {children}
-      <Menu position="bottom-end" width={220}>
-        <Menu.Target>
-          <ActionIcon aria-label={t.editCollection}>
-            <IconDots size={20} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          {own && (
-            <Menu.Item leftSection={<IconFileImport size={16} />} onClick={importActions.open}>
-              {t.importCards}
-            </Menu.Item>
-          )}
-          <Menu.Item
-            component="a"
-            href={`/api/export${collection ? `?collection=${collection.id}` : ''}`}
-            download={`${collectionName(collection)}.csv`}
-            leftSection={<IconFileExport size={16} />}
-          >
-            {t.exportCsv}
-          </Menu.Item>
-          {own && (
-            <>
-              <Menu.Divider />
-              <Menu.Item leftSection={<IconPencil size={16} />} onClick={renameActions.open}>
-                {t.rename}
-              </Menu.Item>
-              <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={deleteActions.open}>
-                {t.delete}
-              </Menu.Item>
-            </>
-          )}
-        </Menu.Dropdown>
-      </Menu>
-      {own && (
+      {collection && collection.id !== UNSORTED && (
         <>
-          <ImportDialog opened={importing} onClose={importActions.close} collection={own} />
-          <Modal opened={renaming} onClose={renameActions.close} title={t.renameCollection}>
-            <RenameForm collection={own} onDone={renameActions.close} />
-          </Modal>
-          <Modal opened={deleting} onClose={deleteActions.close} title={t.deleteQuestion(own.name)}>
-            <DeleteForm collection={own} onCancel={deleteActions.close} />
-          </Modal>
+          <Button variant="default" leftSection={<IconFileImport size={18} />} onClick={importActions.open}>
+            {t.importCards}
+          </Button>
+          <ImportDialog opened={importing} onClose={importActions.close} collection={collection} />
         </>
       )}
+      <CollectionMenu collection={collection} onDeleted={() => void navigate({ to: '/collections' })} />
     </Group>
-  )
-}
-
-function RenameForm({ collection, onDone }: { collection: Collection; onDone: () => void }) {
-  const [name, setName] = useState(collection.name)
-  const rename = useUpdateCollection(collection.id, onDone)
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        rename.mutate({ name: name.trim() })
-      }}
-    >
-      <TextInput
-        label={t.name}
-        data-autofocus
-        maxLength={80}
-        value={name}
-        onChange={(event) => setName(event.currentTarget.value)}
-      />
-      <Group justify="flex-end" mt="md">
-        <Button type="submit" disabled={!name.trim()} loading={rename.isPending}>
-          {t.rename}
-        </Button>
-      </Group>
-    </form>
-  )
-}
-
-function DeleteForm({ collection, onCancel }: { collection: Collection; onCancel: () => void }) {
-  const navigate = useNavigate()
-  const remove = useDeleteCollection(() => void navigate({ to: '/collections' }))
-  return (
-    <>
-      <Text>{collection.cards > 0 ? t.deleteWarning(formatCards(collection.cards)) : t.collectionIsEmpty}</Text>
-      <Group justify="flex-end" mt="lg">
-        <Button variant="default" data-autofocus onClick={onCancel}>
-          {t.cancel}
-        </Button>
-        <Button color="red" loading={remove.isPending} onClick={() => remove.mutate(collection.id)}>
-          {t.deleteCollection}
-        </Button>
-      </Group>
-    </>
   )
 }

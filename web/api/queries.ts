@@ -49,6 +49,15 @@ export const latestEntriesQuery = queryOptions({
   queryFn: () => request<EntryPage>(`/api/entries?${toParams({ sort: 'added', limit: LATEST })}`),
 })
 
+const MOST_VALUABLE = 24
+
+export const mostValuableQuery = (collection: number) =>
+  queryOptions({
+    queryKey: ['entries', 'most valuable', collection],
+    queryFn: () =>
+      request<EntryPage>(`/api/entries?${toParams({ collection, sort: 'price', desc: true, limit: MOST_VALUABLE })}`),
+  })
+
 function nextOffset(offset: number, received: number, total: number): number | undefined {
   return received > 0 && offset + received < total ? offset + received : undefined
 }

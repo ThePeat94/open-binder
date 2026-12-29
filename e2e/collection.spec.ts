@@ -120,18 +120,42 @@ test('adds all unsorted cards to a new collection and takes that back', async ({
   await expect(page.getByRole('link', { name: /Unsorted/ })).toBeHidden()
 })
 
-test('creates, renames and deletes a collection', async ({ page }) => {
+test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   await page.goto('/collections')
   await page.getByRole('textbox', { name: 'Name of the new collection' }).fill('Binder')
   await page.getByRole('button', { name: 'Create collection' }).click()
   await expect(page.getByRole('heading', { name: 'Binder' })).toBeVisible()
-  await page.getByRole('button', { name: 'Edit collection' }).click()
-  await page.getByRole('menuitem', { name: 'Rename' }).click()
-  await page.getByRole('textbox', { name: 'Name' }).fill('Red binder')
-  await page.getByRole('button', { name: 'Rename' }).click()
+  const chosen = (name: string) => {
+    const card = db.prepare('SELECT id FROM cards WHERE name = ?').get(name) as { id: string }
+    addEntry(db, newEntrySchema.parse({ cardId: card.id }))
+    return card.id
+  }
+  chosen('Sol Ring')
+  const elf = chosen('Bloodbraid Elf')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Options for “Binder”' }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit collection' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Red binder')
+  await dialog.getByRole('radio', { name: 'Red', exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: 'The most valuable card' })).toBeChecked()
+  await dialog.getByRole('radio', { name: 'Bloodbraid Elf' }).click()
+  await dialog.getByRole('textbox', { name: 'Note' }).fill('On the shelf')
+  await dialog.getByRole('switch', { name: 'Pinned' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Red binder' })).toBeVisible()
-  await page.getByRole('button', { name: 'Edit collection' }).click()
+  expect(
+    db.prepare('SELECT name, color, note, pinned, cover_card_id AS cover FROM collections WHERE id > 0').get(),
+  ).toEqual({ name: 'Red binder', color: 'red', note: 'On the shelf', pinned: 1, cover: elf })
+
+  await page.getByRole('button', { name: 'Options for “Red binder”' }).click()
+  await page.getByRole('menuitem', { name: 'Unpin' }).click()
+  await expect.poll(() => db.prepare('SELECT pinned FROM collections WHERE id > 0').get()).toEqual({ pinned: 0 })
+  await page.getByRole('button', { name: 'Options for “Red binder”' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(page.getByRole('dialog', { name: 'Delete “Red binder”?' })).toContainText('the entries for 2 cards')
   await page.getByRole('button', { name: 'Delete collection' }).click()
   await expect(page.getByText('create a collection')).toBeVisible()
 })
@@ -231,8 +255,7 @@ test('imports into an open collection and exports it', async ({ page }) => {
   await page.goto('/collections')
   await page.getByRole('textbox', { name: 'Name of the new collection' }).fill('Binder')
   await page.getByRole('button', { name: 'Create collection' }).click()
-  await page.getByRole('button', { name: 'Edit collection' }).click()
-  await page.getByRole('menuitem', { name: 'Import cards' }).click()
+  await page.getByRole('button', { name: 'Import cards' }).click()
   const dialog = page.getByRole('dialog', { name: 'Import into “Binder”' })
   await dialog.locator('input[type=file]').setInputFiles({
     name: 'cards.xlsx',
@@ -247,7 +270,7 @@ test('imports into an open collection and exports it', async ({ page }) => {
   })
   await dialog.getByRole('button', { name: 'Import 4 cards' }).click()
   await expect(inMain(page, '4 cards, €4.40')).toBeVisible()
-  await page.getByRole('button', { name: 'Edit collection' }).click()
+  await page.getByRole('button', { name: 'Options for “Binder”' }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('menuitem', { name: 'Export as CSV' }).click()
   expect((await download).suggestedFilename()).toContain('.csv')

@@ -3,7 +3,7 @@ import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { IconFileImport } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { type Collection, UNSORTED, UNSORTED_NAME } from '../../../shared/collections.ts'
+import { type Collection, MAX_COLLECTION_NAME, UNSORTED, UNSORTED_NAME } from '../../../shared/collections.ts'
 import type { ListFolder, ListInput, ListPreview, ListProblem } from '../../../shared/listImport.ts'
 import { type CardList, listPreviewQuery, useImportList } from '../../api/listImport.ts'
 import { collectionsQuery } from '../../api/queries.ts'
@@ -235,7 +235,7 @@ function Target({ hasFolders, value, onChange, name, onNameChange }: TargetProps
         <TextInput
           label={t.newCollectionName}
           autoFocus
-          maxLength={80}
+          maxLength={MAX_COLLECTION_NAME}
           value={name}
           onChange={(event) => onNameChange(event.currentTarget.value)}
         />
