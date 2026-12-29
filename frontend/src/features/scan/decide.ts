@@ -2,6 +2,8 @@ import type { Finish, Language } from '../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting } from '../../shared/scan/api.ts'
 import { type FoundPrinting, findPrinting, guessPrinting } from './vision/printing.ts'
 
+type Choice = FoundPrinting<ScanPrinting>
+
 export type FoundCard = {
   printing: ScanPrinting
   /** Every printing with this picture, the most likely ones first. */
@@ -11,17 +13,6 @@ export type FoundCard = {
   /** Only when it was read from the card. */
   language: Language | null
 }
-
-/** Number and set were read, or the same number twice. */
-export const isIdentified = ({ printings }: ScanCandidate, texts: string[]): boolean => {
-  const choices = texts.flatMap((text) => findPrinting(printings, text) ?? [])
-  return choices.some(({ isCertain }) => isCertain) || countOf(choices, choices[0]) > 1
-}
-
-const countOf = (choices: Choice[], choice: Choice | undefined) =>
-  choices.filter(({ printing }) => printing === choice?.printing).length
-
-type Choice = FoundPrinting<ScanPrinting>
 
 /** The printing that the small print names, otherwise the most likely one. */
 export function decide({ printings }: ScanCandidate, texts: string[]): FoundCard {
@@ -39,6 +30,12 @@ export function decide({ printings }: ScanCandidate, texts: string[]): FoundCard
   }
 }
 
+/** Number and set were read, or the same number twice. */
+export const isIdentified = ({ printings }: ScanCandidate, texts: string[]): boolean => {
+  const choices = texts.flatMap((text) => findPrinting(printings, text) ?? [])
+  return choices.some(({ isCertain }) => isCertain) || countOf(choices, choices[0]) > 1
+}
+
 /** The same card earlier in this session and the wanted finish tell more than the release date. */
 export function improveGuess(found: FoundCard, scannedIds: string[], finish: Finish): FoundCard {
   if (found.isCertain) return found
@@ -49,3 +46,6 @@ export function improveGuess(found: FoundCard, scannedIds: string[], finish: Fin
     found.printing
   return { ...found, printing, printings: [printing, ...found.printings.filter((other) => other !== printing)] }
 }
+
+const countOf = (choices: Choice[], choice: Choice | undefined) =>
+  choices.filter(({ printing }) => printing === choice?.printing).length
