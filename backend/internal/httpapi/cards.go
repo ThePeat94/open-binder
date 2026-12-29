@@ -16,8 +16,8 @@ func (s *server) cardRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/cards/{id}", s.handle(s.getCard))
 	mux.Handle("GET /api/cards/{id}/names/{language}", s.handle(s.getLocalName))
 	mux.Handle("GET /api/sets", s.handle(s.listSets))
-	mux.Handle("GET /api/import", s.handle(s.getImport))
-	mux.Handle("POST /api/import", s.handle(s.startImport))
+	mux.Handle("GET /api/import", s.handle(showStatus(s.Importer)))
+	mux.Handle("POST /api/import", s.handle(startJob(s.Importer)))
 }
 
 func (s *server) searchCards(w http.ResponseWriter, r *http.Request) error {
@@ -88,21 +88,4 @@ func (s *server) listSets(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusOK, sets)
-}
-
-func (s *server) getImport(w http.ResponseWriter, r *http.Request) error {
-	status, err := s.Importer.Status(r.Context())
-	if err != nil {
-		return err
-	}
-	return send(w, http.StatusOK, status)
-}
-
-func (s *server) startImport(w http.ResponseWriter, r *http.Request) error {
-	s.Importer.Start()
-	status, err := s.Importer.Status(r.Context())
-	if err != nil {
-		return err
-	}
-	return send(w, http.StatusAccepted, status)
 }

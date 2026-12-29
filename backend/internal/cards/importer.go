@@ -61,16 +61,16 @@ type ImportStatus struct {
 	DataFrom *string         `json:"dataFrom"`
 }
 
-func (i *Importer) Status(ctx context.Context) (any, error) {
+func (i *Importer) Status(ctx context.Context) (ImportStatus, error) {
 	// Read first, so that an import that ends right now does not count as finished with the cards from before.
 	state, failed := i.runner.State()
 	count, err := countCards(ctx, i.db)
 	if err != nil {
-		return nil, err
+		return ImportStatus{}, err
 	}
 	updatedAt, err := store.GetMeta(ctx, i.db, updatedAtKey)
 	if err != nil {
-		return nil, err
+		return ImportStatus{}, err
 	}
 	status := ImportStatus{State: state, Percent: i.percent.Load(), Error: failed, Cards: count}
 	if updatedAt != "" {

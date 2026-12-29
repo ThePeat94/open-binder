@@ -60,7 +60,7 @@ func NewArtworks(lifetime context.Context, db *pgxpool.Pool, client *http.Client
 	}
 }
 
-func (a *Artworks) Status(ctx context.Context) (any, error) {
+func (a *Artworks) Status(ctx context.Context) (Status, error) {
 	state, failed := a.runner.State()
 	a.mu.Lock()
 	running, skipped := a.running, a.skipped
@@ -75,7 +75,7 @@ func (a *Artworks) Status(ctx context.Context) (any, error) {
 		current, err = a.count(ctx)
 	}
 	if err != nil {
-		return nil, err
+		return Status{}, err
 	}
 	status := Status{
 		State: state, Error: failed, Artworks: current.artworks, Hashed: current.hashed, Skipped: skipped,

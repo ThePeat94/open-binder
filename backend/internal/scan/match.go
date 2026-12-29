@@ -70,18 +70,18 @@ type ownedCard struct {
 }
 
 // Match finds the cards for hashes of the same photo with slightly different corners.
-func (a *Artworks) Match(ctx context.Context, hashes []string) (any, error) {
+func (a *Artworks) Match(ctx context.Context, hashes []string) (Result, error) {
 	parsed := make([]Hash, len(hashes))
 	for number, text := range hashes {
 		hash, err := ParseHash(text)
 		if err != nil {
-			return nil, apperr.InvalidInput()
+			return Result{}, apperr.InvalidInput()
 		}
 		parsed[number] = hash
 	}
 	index, err := a.loadIndex(ctx)
 	if err != nil {
-		return nil, err
+		return Result{}, err
 	}
 	return findCards(ctx, a.db, index.nearest(parsed, maxDistance, nearestArtworks))
 }

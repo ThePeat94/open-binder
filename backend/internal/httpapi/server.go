@@ -7,33 +7,30 @@ import (
 	"net/http"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/scan"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-// Job is work in the background that a person can start and watch.
-type Job interface {
-	Status(ctx context.Context) (any, error)
-	// Start does nothing while the job is running. Afterwards the status says that it runs.
-	Start()
-}
 
 type LocalNames interface {
 	// Find answers nil when the card has no name in this language.
 	Find(ctx context.Context, cardID, language string) (*string, error)
 }
 
-type Scanner interface {
-	Match(ctx context.Context, hashes []string) (any, error)
+// Artworks reads the card pictures and finds cards with them.
+type Artworks interface {
+	Job[scan.Status]
+	Match(ctx context.Context, hashes []string) (scan.Result, error)
 }
 
 type Dependencies struct {
 	Log        *slog.Logger
 	DB         *pgxpool.Pool
-	Importer   Job
-	Backfill   Job
-	Artworks   Job
+	Importer   Job[cards.ImportStatus]
+	Backfill   Job[prices.BackfillStatus]
+	Artworks   Artworks
 	LocalNames LocalNames
-	Scanner    Scanner
 	// AccessKey is empty when only this computer can reach the app.
 	AccessKey string
 	// IsHosted means that the app runs on a server on the internet instead of the user's own computer.

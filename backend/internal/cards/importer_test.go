@@ -94,7 +94,7 @@ func statusOf(t *testing.T, importer *cards.Importer) cards.ImportStatus {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return status.(cards.ImportStatus)
+	return status
 }
 
 // run answers the status after the import has ended.

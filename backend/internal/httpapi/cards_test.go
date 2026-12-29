@@ -14,6 +14,7 @@ import (
 	"github.com/ThePeat94/open-binder/internal/cards"
 	"github.com/ThePeat94/open-binder/internal/cardtest"
 	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/job"
 	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
@@ -21,8 +22,8 @@ type fakeImporter struct{ starts int }
 
 func (f *fakeImporter) Start() { f.starts++ }
 
-func (f *fakeImporter) Status(context.Context) (any, error) {
-	return map[string]any{"state": "idle", "cards": 7}, nil
+func (f *fakeImporter) Status(context.Context) (cards.ImportStatus, error) {
+	return cards.ImportStatus{State: job.Idle, Cards: 7}, nil
 }
 
 type fakeLocalNames map[string]string

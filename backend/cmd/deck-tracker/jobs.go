@@ -27,7 +27,6 @@ func addJobs(ctx context.Context, cfg config.Config, dependencies *httpapi.Depen
 	dependencies.Importer = importer
 	dependencies.Backfill = prices.NewBackfill(ctx, db, client)
 	dependencies.Artworks = artworks
-	dependencies.Scanner = artworks
 	dependencies.LocalNames = cards.NewLocalNames(db, client)
 	return func() error {
 		keepUpToDate(ctx, dependencies.Log, importer, artworks)

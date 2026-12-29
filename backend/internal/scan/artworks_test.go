@@ -28,7 +28,7 @@ func statusOf(t *testing.T, artworks *Artworks) Status {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return status.(Status)
+	return status
 }
 
 func assertStatus(t *testing.T, artworks *Artworks, want Status) {

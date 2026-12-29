@@ -45,9 +45,12 @@ func TestArtworksNeedCardDataFirst(t *testing.T) {
 	}
 }
 
-type fakeScanner struct{ hashes []string }
+type fakeScanner struct {
+	Artworks
+	hashes []string
+}
 
-func (f *fakeScanner) Match(_ context.Context, hashes []string) (any, error) {
+func (f *fakeScanner) Match(_ context.Context, hashes []string) (scan.Result, error) {
 	f.hashes = hashes
 	return scan.Result{Confidence: scan.None, Candidates: []*scan.Candidate{}}, nil
 }
@@ -60,7 +63,7 @@ func TestScanOnlyAcceptsHashes(t *testing.T) {
 		many[index] = hash
 	}
 	scanner := &fakeScanner{}
-	handler := New(Dependencies{Scanner: scanner})
+	handler := New(Dependencies{Artworks: scanner})
 
 	for _, body := range []string{list(hash), list(many[1:]...)} {
 		answer := post(handler, "/api/scan", body)

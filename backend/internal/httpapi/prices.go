@@ -13,8 +13,8 @@ func (s *server) priceRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/prices/cards/{id}", s.handle(s.readPriceHistory))
 	mux.Handle("GET /api/prices/value", s.handle(s.readValue))
 	mux.Handle("GET /api/prices/movers", s.handle(s.readMovers))
-	mux.Handle("GET /api/prices/backfill", s.handle(s.backfillStatus))
-	mux.Handle("POST /api/prices/backfill", s.handle(s.startBackfill))
+	mux.Handle("GET /api/prices/backfill", s.handle(showStatus(s.Backfill)))
+	mux.Handle("POST /api/prices/backfill", s.handle(startJob(s.Backfill)))
 }
 
 func (s *server) readPriceHistory(w http.ResponseWriter, r *http.Request) error {
@@ -56,21 +56,4 @@ func (s *server) readMovers(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusOK, movers)
-}
-
-func (s *server) backfillStatus(w http.ResponseWriter, r *http.Request) error {
-	status, err := s.Backfill.Status(r.Context())
-	if err != nil {
-		return err
-	}
-	return send(w, http.StatusOK, status)
-}
-
-func (s *server) startBackfill(w http.ResponseWriter, r *http.Request) error {
-	s.Backfill.Start()
-	status, err := s.Backfill.Status(r.Context())
-	if err != nil {
-		return err
-	}
-	return send(w, http.StatusAccepted, status)
 }

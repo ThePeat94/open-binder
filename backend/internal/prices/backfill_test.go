@@ -107,7 +107,7 @@ func (f backfillFixture) statusOf(backfill *prices.Backfill) prices.BackfillStat
 	if err != nil {
 		f.Fatal(err)
 	}
-	return status.(prices.BackfillStatus)
+	return status
 }
 
 // run answers the status after the backfill has ended.

@@ -24,7 +24,7 @@ func scanPhoto(t *testing.T, db *pgxpool.Pool, seed int, added ...cards.Scryfall
 	if err != nil {
 		t.Fatal(err)
 	}
-	return result.(Result)
+	return result
 }
 
 func namesOf(result Result) []string {

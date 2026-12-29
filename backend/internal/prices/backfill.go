@@ -41,12 +41,12 @@ type BackfillStatus struct {
 	MissingDays int `json:"missingDays"`
 }
 
-func (b *Backfill) Status(ctx context.Context) (any, error) {
+func (b *Backfill) Status(ctx context.Context) (BackfillStatus, error) {
 	// Read first, so that a job that ends right now does not count as finished with the days from before.
 	state, failed := b.runner.State()
 	recorded, err := readRecordedDays(ctx, b.db)
 	if err != nil {
-		return nil, err
+		return BackfillStatus{}, err
 	}
 	status := BackfillStatus{State: state, Percent: b.percent.Load(), Error: failed}
 	if len(recorded.own) > 0 {
