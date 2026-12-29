@@ -59,10 +59,10 @@ bar edit the same text, and the server turns it into SQL with the same parser (`
 
 All card data and personal data is in one file, `data/cards.db`, opened with `node:sqlite`.
 
-| Kind             | Tables                                                               |
-| ---------------- | -------------------------------------------------------------------- |
-| Common card data | `cards`, `price_days`, `price_history`, `artwork_hashes`, `meta`     |
-| Personal data    | `collections`, `entries`, `tags`, `card_tags`, `decks`, `deck_cards` |
+| Kind             | Tables                                                                   |
+| ---------------- | ------------------------------------------------------------------------ |
+| Common card data | `cards`, `sets`, `price_days`, `price_history`, `artwork_hashes`, `meta` |
+| Personal data    | `collections`, `entries`, `tags`, `card_tags`, `decks`, `deck_cards`     |
 
 - **Migrations** are a list of SQL texts in `server/db.ts` and run when the server starts. New ones are appended and
   existing ones are never edited, because `user_version` in the file only counts how many have run.
@@ -91,8 +91,9 @@ never the photo. [Decision 0003](decisions/0003-card-scanner.md) has the thresho
 
 ## Outside sources
 
-- **Scryfall:** one file with all cards and their current prices, loaded once a day, and the small card pictures that
-  the server reads for the scanner. The browser loads the pictures it shows directly from Scryfall.
+- **Scryfall:** one file with all cards and their current prices, loaded once a day, the list of sets that says which ones
+  belong together (`server/releases.ts`), and the small card pictures that the server reads for the scanner. The browser
+  loads the pictures it shows directly from Scryfall.
 - **MTGJSON:** Cardmarket prices of the last 90 days, only on request. Days that the app has recorded itself stay as
   they are.
 
