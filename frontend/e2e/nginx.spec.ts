@@ -45,8 +45,8 @@ test('nginx delivers every file as browsers need it', async ({ request }) => {
     ['/ocr/worker.min.js', 200, SCRIPT, A_WEEK],
     ['/ocr/eng.traineddata.gz', 200, 'application/gzip', A_WEEK],
     ['/ocr/gone.js', 404, HTML, undefined],
-    ['/api/collections', 200, JSON_TEXT, undefined],
-    ['/api/unknown', 404, JSON_TEXT, undefined],
+    ['/api/collections', 200, JSON_TEXT, 'no-store'],
+    ['/api/unknown', 404, JSON_TEXT, 'no-store'],
   ]
   for (const [path, status, type, caching] of files) {
     const answer = await request.get(path)

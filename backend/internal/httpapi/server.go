@@ -59,7 +59,15 @@ func New(dependencies Dependencies) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/connection", s.handle(s.connect))
 	mux.Handle("/api/", s.requireAccessKey(data))
-	return s.refuseOtherSites(mux)
+	return keepOutOfCaches(s.refuseOtherSites(mux))
+}
+
+// keepOutOfCaches is for computers that several people use: the answers are personal and stay in no browser.
+func keepOutOfCaches(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
 }
 
 type handler func(w http.ResponseWriter, r *http.Request) error

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 )
 
@@ -17,6 +18,19 @@ func TestOnlyAnswersRequestsForData(t *testing.T) {
 	unknown := visit(New(Dependencies{}), "/api/unknown")
 	if want := `{"error":{"id":"notFound"}}`; unknown.Code != http.StatusNotFound || unknown.Body.String() != want {
 		t.Errorf("got %d %s", unknown.Code, unknown.Body)
+	}
+}
+
+func TestNoAnswerStaysInACache(t *testing.T) {
+	atHome := New(Dependencies{Authority: []byte("certificate")})
+	for name, answer := range map[string]*httptest.ResponseRecorder{
+		"unknown": visit(atHome, "/api/unknown"), "certificate": visit(atHome, "/api/open-binder.crt"),
+		"without key": visit(New(Dependencies{AccessKey: testKey}), "/api/cards"),
+		"wrong key":   offerKey(New(Dependencies{AccessKey: testKey}), `{"key":"WRONG"}`),
+	} {
+		if got := answer.Header().Values("Cache-Control"); !slices.Equal(got, []string{"no-store"}) {
+			t.Errorf("got %q for %s", got, name)
+		}
 	}
 }
 
