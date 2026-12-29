@@ -11,7 +11,8 @@ import classes from './CardPanel.module.css'
 import { CardPicture, type Side } from './CardPicture.tsx'
 import { CardTags } from './CardTags.tsx'
 import { CardText } from './CardText.tsx'
-import { DeckCopies } from './DeckCopies.tsx'
+import { CopiesHere } from './CopiesHere.tsx'
+import { CopiesInDecks } from './CopiesInDecks.tsx'
 import { t } from './messages.ts'
 import { OwnedCopies } from './OwnedCopies.tsx'
 import { Printings } from './Printings.tsx'
@@ -73,9 +74,9 @@ export function CardPanel({ id, deck, onClose, onSelect, onPrevious, onNext }: P
             />
             <CardFacts card={card} />
           </div>
-          {deck && <DeckCopies card={card} deck={deck} />}
+          {deck && <CopiesHere card={card} deck={deck} />}
           <OwnedCopies card={card} variant={deck ? 'default' : 'filled'} />
-          {!deck && <DeckCopies card={card} deck={undefined} />}
+          {!deck && <CopiesInDecks card={card} />}
           <CardTags card={card} />
           <CardPriceHistory card={card} />
           <Printings card={card} onSelect={onSelect} />

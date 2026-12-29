@@ -33,19 +33,3 @@
     color: var(--muted);
   }
 }
-
-.printing {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.section {
-  flex: 1;
-  max-width: 150px;
-  margin-left: auto;
-}
-
-.menu {
-  max-height: 320px;
-  overflow-y: auto;
-}

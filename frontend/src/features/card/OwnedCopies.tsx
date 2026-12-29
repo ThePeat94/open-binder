@@ -8,6 +8,7 @@ import { type CollectionColor, type Entry, UNSORTED } from '../../shared/collect
 import { useShortcuts } from '../../useShortcuts.ts'
 import { AddOptions } from './AddOptions.tsx'
 import { EditCopies } from './EditCopies.tsx'
+import entryList from './entryList.module.css'
 import { t } from './messages.ts'
 import classes from './OwnedCopies.module.css'
 import { MoreButton, SplitButton } from './SplitButton.tsx'
@@ -39,7 +40,7 @@ export function OwnedCopies({ card, variant }: Props) {
         {copies === 0 ? t.notOwned : t.owned(formatCount(copies))}
       </Title>
       {card.entries.length > 0 && (
-        <ul className={classes.entries}>
+        <ul className={entryList.entries}>
           {card.entries.map((entry) => (
             <EntryRow
               key={entry.id}

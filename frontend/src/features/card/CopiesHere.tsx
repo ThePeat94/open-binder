@@ -1,36 +1,25 @@
 import { Button, Menu, Select, Title } from '@mantine/core'
 import { IconPlus, IconReplace } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { decksQuery, useEditDeck } from '../../api/decks.ts'
-import { ManaDots } from '../../components/ManaDots.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { fullName, printingCode, SECTION_LABEL } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
-import {
-  type Deck,
-  type DeckCard,
-  type DeckDetail,
-  type DeckSummary,
-  SECTIONS,
-  type Section,
-} from '../../shared/decks.ts'
+import { type Deck, type DeckCard, type DeckDetail, SECTIONS, type Section } from '../../shared/decks.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { describeEdit } from '../decks/describe.ts'
 import { t as deckTexts } from '../decks/messages.ts'
 import { COMMANDER_FOUND, useDeckUrl } from '../decks/useDeckSearch.ts'
-import classes from './DeckCopies.module.css'
+import classes from './CopiesHere.module.css'
+import { DeckLinks } from './DeckLinks.tsx'
+import entryList from './entryList.module.css'
 import { t } from './messages.ts'
-import copyClasses from './OwnedCopies.module.css'
 import { MoreButton, SplitButton } from './SplitButton.tsx'
 
 const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECTION_LABEL[section] }))
 
-/** On the page of a deck its copies can be changed and moved. Elsewhere the card goes to the last changed deck. */
-export const DeckCopies = ({ card, deck }: { card: CardDetail; deck: DeckDetail | undefined }) =>
-  deck ? <CopiesHere card={card} deck={deck} /> : <CopiesInDecks card={card} />
-
-function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
+/** The copies in the deck whose page is open, to change and to move them. */
+export function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
   const decks = useQuery(decksQuery).data ?? []
   const { to, update }: { to: Section; update: (patch: object) => void } = useDeckUrl()
   const edit = useEditDeck(deck.id)
@@ -61,7 +50,7 @@ function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
       </Title>
       {entries.length > 0 ? (
         <>
-          <ul className={copyClasses.entries}>
+          <ul className={entryList.entries}>
             {entries.map((entry) => (
               <EntryRow key={`${entry.section} ${entry.card.id}`} deck={deck} entry={entry} card={card} />
             ))}
@@ -100,75 +89,6 @@ function CopiesHere({ card, deck }: { card: CardDetail; deck: DeckDetail }) {
       )}
     </section>
   )
-}
-
-function CopiesInDecks({ card }: { card: CardDetail }) {
-  const decks = (useQuery(decksQuery).data ?? []).filter(({ archived }) => !archived)
-  const [target] = decks
-  return (
-    <section>
-      <Title order={3} size="h5" mb="xs">
-        {t.inDecks(new Set(card.decks.map(({ id }) => id)).size)}
-      </Title>
-      <DeckLinks links={card.decks} decks={decks} />
-      {target ? (
-        <AddToDeck card={card} target={target} decks={decks} />
-      ) : (
-        <Button component={Link} to="/decks" variant="default" leftSection={<IconPlus size={16} />}>
-          {t.createDeck}
-        </Button>
-      )}
-    </section>
-  )
-}
-
-function DeckLinks({ links, decks }: { links: CardDetail['decks']; decks: DeckSummary[] }) {
-  if (!links.length) return null
-  return (
-    <ul className={classes.links}>
-      {links.map(({ id, name, built, section, quantity }) => (
-        <li key={`${id} ${section}`}>
-          <ManaDots colors={decks.find((deck) => deck.id === id)?.colors ?? []} />
-          <Link to="/decks/$deckId" params={{ deckId: String(id) }}>
-            {name}
-          </Link>
-          <span>{t.inSection(quantity, SECTION_LABEL[section], !built)}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function useAddToMain(card: CardDetail, deck: Deck) {
-  const edit = useEditDeck(deck.id)
-  return () =>
-    edit.mutate({
-      changes: [{ cardId: card.id, section: 'main', quantity: 1 }],
-      message: describeEdit(fullName(card), 1, deck.name),
-    })
-}
-
-function AddToDeck({ card, target, decks }: { card: CardDetail; target: Deck; decks: Deck[] }) {
-  const add = useAddToMain(card, target)
-  useShortcuts({ d: add })
-  return (
-    <SplitButton label={t.addTo(target.name)} variant="default" onClick={add}>
-      <Menu position="bottom-end" width={240}>
-        <Menu.Target>
-          <MoreButton aria-label={t.chooseDeck} variant="default" />
-        </Menu.Target>
-        <Menu.Dropdown className={classes.menu}>
-          {decks.map((deck) => (
-            <DeckItem key={deck.id} deck={deck} card={card} />
-          ))}
-        </Menu.Dropdown>
-      </Menu>
-    </SplitButton>
-  )
-}
-
-function DeckItem({ deck, card }: { deck: Deck; card: CardDetail }) {
-  return <Menu.Item onClick={useAddToMain(card, deck)}>{deck.name}</Menu.Item>
 }
 
 function EntryRow({ deck, entry, card }: { deck: Deck; entry: DeckCard; card: CardDetail }) {
