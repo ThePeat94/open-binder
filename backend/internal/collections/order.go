@@ -13,13 +13,6 @@ var (
 	// EntrySorts are the orders for lists of entries.
 	EntrySorts = slices.Sorted(maps.Keys(entryOrders))
 
-	// typePriority decides about cards with several types, and typeOrder about the order of the groups.
-	typePriority = []string{
-		"land", "creature", "planeswalker", "battle", "instant", "sorcery", "artifact", "enchantment",
-	}
-	typeOrder = []string{
-		"creature", "planeswalker", "battle", "instant", "sorcery", "artifact", "enchantment", "land", "other",
-	}
 	// colorOrder is the one of collectors. Lands with a color belong to the color.
 	colorOrder  = append(slices.Clone(cards.Colors), "multi", "colorless", "land")
 	rarityOrder = []string{"bonus", "special", "common", "uncommon", "rare", "mythic"}
@@ -38,7 +31,7 @@ var entryOrders = map[string]entryOrder{
 	"quantity": {"entries.quantity", "NULL"},
 	"released": {"cards.released_at", "NULL"},
 	"color":    {placeIn(colorOrder, colorGroup()), colorGroup()},
-	"type":     {placeIn(typeOrder, typeGroup()), typeGroup()},
+	"type":     {placeIn(cards.Types, typeGroup()), typeGroup()},
 	"cmc":      {"cards.cmc", manaValueGroup},
 	"rarity":   {placeIn(rarityOrder, "cards.rarity"), "cards.rarity"},
 	"set":      {"cards.set_day", "cards.set_code"},
@@ -72,11 +65,11 @@ func colorGroup() string {
 		ELSE 'multi' END`, &single, typeGroup())
 }
 
-// typeGroup only looks at the front of a card.
+// typeGroup is cards.MainType in SQL.
 func typeGroup() string {
 	const front = "' ' || lower(split_part(cards.type_line, ' // ', 1)) || ' '"
 	var types strings.Builder
-	for _, name := range typePriority {
+	for _, name := range cards.TypePriority {
 		fmt.Fprintf(&types, "WHEN %s LIKE '%% %s %%' THEN '%s' ", front, name, name)
 	}
 	return "CASE " + types.String() + "ELSE 'other' END"

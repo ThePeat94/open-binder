@@ -5,19 +5,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/ThePeat94/open-binder/internal/cards"
 )
 
 const curveEnd = 7
 
 var (
-	mana      = []string{"W", "U", "B", "R", "G", "C"}
-	cardTypes = []string{
-		"creature", "planeswalker", "battle", "instant", "sorcery", "artifact", "enchantment", "land", "other",
-	}
-	// TypePriority decides about a card with several types, which is listed under the first of these.
-	TypePriority = []string{
-		"land", "creature", "planeswalker", "battle", "instant", "sorcery", "artifact", "enchantment",
-	}
+	mana       = []string{"W", "U", "B", "R", "G", "C"}
 	basicLands = []struct{ name, mana string }{
 		{"Plains", "W"}, {"Island", "U"}, {"Swamp", "B"}, {"Mountain", "R"}, {"Forest", "G"},
 	}
@@ -56,14 +51,14 @@ func NewStats(list []Card) Stats {
 	for _, each := range mana {
 		stats.Symbols[each], stats.Sources[each] = 0, Sources{}
 	}
-	for _, name := range cardTypes {
+	for _, name := range cards.Types {
 		stats.Types[name] = 0
 	}
 
 	played := filter(list, isPlayed)
 	spells, manaValues := 0, 0.0
 	for _, card := range played {
-		if MainType(card.Card.TypeLine) == "land" {
+		if cards.MainType(card.Card.TypeLine) == "land" {
 			continue
 		}
 		stats.Curve[min(int(card.ManaValue), curveEnd)] += card.Quantity
@@ -86,7 +81,7 @@ func NewStats(list []Card) Stats {
 		return each == "C" || stats.Symbols[each] == 0
 	})
 	for _, card := range played {
-		mainType := MainType(card.Card.TypeLine)
+		mainType := cards.MainType(card.Card.TypeLine)
 		stats.Types[mainType] += card.Quantity
 		for _, each := range producedMana(card, deckColors) {
 			sources := stats.Sources[each]
@@ -117,18 +112,6 @@ func multiply(value float64, quantity int) float64 { return float64(value * floa
 
 func isPlayed(card Card) bool { return card.Section == Commander || card.Section == Main }
 
-// MainType is the type a card is listed under, taken from its front face.
-func MainType(typeLine string) string {
-	front, _, _ := strings.Cut(typeLine, " // ")
-	words := strings.Split(strings.ToLower(front), " ")
-	for _, name := range TypePriority {
-		if slices.Contains(words, name) {
-			return name
-		}
-	}
-	return "other"
-}
-
 var (
 	landType    = regexp.MustCompile(`\bLand\b`)
 	explanation = regexp.MustCompile(`\([^)]*\)`)
@@ -141,7 +124,7 @@ var (
 // producedMana is the mana a permanent makes with its own abilities. "Any color" means the colors the deck needs.
 func producedMana(card Card, deckColors []string) []string {
 	isLand := landType.MatchString(card.Card.TypeLine)
-	if mainType := MainType(card.Card.TypeLine); !isLand && (mainType == "instant" || mainType == "sorcery") {
+	if mainType := cards.MainType(card.Card.TypeLine); !isLand && (mainType == "instant" || mainType == "sorcery") {
 		return nil
 	}
 	found := map[string]bool{}

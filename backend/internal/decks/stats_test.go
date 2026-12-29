@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/ThePeat94/open-binder/internal/cards"
 	"github.com/ThePeat94/open-binder/internal/decks"
 )
 
@@ -23,7 +24,7 @@ func TestStats(t *testing.T) {
 		})
 	}
 	for typeLine, want := range examples.MainTypes {
-		if got := decks.MainType(typeLine); got != want {
+		if got := cards.MainType(typeLine); got != want {
 			t.Errorf("%s: got %s, want %s", typeLine, got, want)
 		}
 	}
