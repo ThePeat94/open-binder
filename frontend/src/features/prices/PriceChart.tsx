@@ -1,10 +1,11 @@
 import { useElementSize } from '@mantine/hooks'
-import { type KeyboardEvent, type PointerEvent, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { FORMAT_LOCALE, formatCards, formatCount, formatPrice } from '../../format.ts'
 import { locale } from '../../i18n.ts'
 import { type ChartSeries, layoutChart } from './chartScale.ts'
 import { t } from './messages.ts'
 import classes from './PriceChart.module.css'
+import { useActiveDay } from './useActiveDay.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -77,10 +78,6 @@ export function PriceChart({ label, days, series, unit = 'euros', height = 200 }
 type PlotProps = Required<Omit<Props, 'days'>> & { days: number[]; width: number }
 
 function Plot({ label, days, series, unit, width, height }: PlotProps) {
-  const [active, setActive] = useState<number | null>(null)
-  const last = days.length - 1
-
-  const { format } = UNITS[unit]
   const { left, right, top, bottom, dayPositions, valueLabels, dayLabels, lines } = layoutChart({
     days,
     series,
@@ -88,39 +85,19 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
     width,
     height,
   })
+  const { active, handlers } = useActiveDay(dayPositions)
 
+  const last = days.length - 1
   const [firstDay = 0, lastDay = 1] = [days[0], days[last]]
   const formatDayTick = lastDay - firstDay > 300 ? formatMonth : formatDay
 
-  const activeX = dayPositions[active ?? last] ?? right
-  const readout = (index: number) =>
-    series.map(({ label, color, values }) => {
-      const value = values[index] ?? null
-      return { label, color, value: value === null ? t.noPrice : format(value) }
-    })
-
-  function activateNearest(event: PointerEvent) {
-    const x = event.clientX - event.currentTarget.getBoundingClientRect().left
-    const distances = dayPositions.map((position) => Math.abs(position - x))
-    setActive(distances.indexOf(Math.min(...distances)))
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    const current = active ?? last
-    const target = {
-      ArrowLeft: current - 1,
-      ArrowDown: current - 1,
-      ArrowRight: current + 1,
-      ArrowUp: current + 1,
-      PageDown: current - 7,
-      PageUp: current + 7,
-      Home: 0,
-      End: last,
-    }[event.key]
-    if (target === undefined) return
-    event.preventDefault()
-    setActive(Math.max(0, Math.min(last, target)))
-  }
+  const shown = active ?? last
+  const date = formatFullDate(days[shown] ?? lastDay)
+  const x = dayPositions[shown] ?? right
+  const shownValues = series.map(({ label, color, values }) => {
+    const value = values[shown] ?? null
+    return { label, color, value: value === null ? t.noPrice : UNITS[unit].format(value) }
+  })
 
   return (
     <div
@@ -130,19 +107,9 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={last}
-      aria-valuenow={active ?? last}
-      aria-valuetext={[
-        formatFullDate(days[active ?? last] ?? lastDay),
-        ...readout(active ?? last).map(({ label, value }) => `${label} ${value}`),
-      ].join(', ')}
-      onFocus={() => setActive((index) => index ?? last)}
-      onBlur={() => setActive(null)}
-      onKeyDown={onKeyDown}
-      onPointerDown={activateNearest}
-      onPointerMove={activateNearest}
-      onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') setActive(null)
-      }}
+      aria-valuenow={shown}
+      aria-valuetext={[date, ...shownValues.map(({ label, value }) => `${label} ${value}`)].join(', ')}
+      {...handlers}
     >
       <svg width={width} height={height} aria-hidden="true">
         {valueLabels.map(({ label, y }) => (
@@ -164,7 +131,7 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
             {formatDayTick(day)}
           </text>
         ))}
-        {active !== null && <line className={classes.crosshair} x1={activeX} x2={activeX} y1={top} y2={bottom} />}
+        {active !== null && <line className={classes.crosshair} x1={x} x2={x} y1={top} y2={bottom} />}
         {lines.map(({ label, color, points, line, gaps, dots }) => {
           const marked = active === null ? points.findLast((point) => point !== null) : points[active]
           return (
@@ -180,20 +147,34 @@ function Plot({ label, days, series, unit, width, height }: PlotProps) {
         })}
       </svg>
       {active !== null && (
-        <div
-          className={classes.tooltip}
-          style={activeX > (left + right) / 2 ? { right: width - activeX + 14 } : { left: activeX + 14 }}
-        >
-          <div className={classes.date}>{formatFullDate(days[active] ?? firstDay)}</div>
-          {readout(active).map(({ label, color, value }) => (
-            <div key={label} className={classes.row}>
-              <span className={classes.key} style={{ background: color }} />
-              <strong className="numbers">{value}</strong>
-              {series.length > 1 && <span className={classes.name}>{label}</span>}
-            </div>
-          ))}
-        </div>
+        <Readout
+          date={date}
+          values={shownValues}
+          style={x > (left + right) / 2 ? { right: width - x + 14 } : { left: x + 14 }}
+        />
       )}
+    </div>
+  )
+}
+
+type ReadoutProps = {
+  date: string
+  values: { label: string; color: string; value: string }[]
+  /** Beside the chosen day, on the side with more room. */
+  style: CSSProperties
+}
+
+function Readout({ date, values, style }: ReadoutProps) {
+  return (
+    <div className={classes.tooltip} style={style}>
+      <div className={classes.date}>{date}</div>
+      {values.map(({ label, color, value }) => (
+        <div key={label} className={classes.row}>
+          <span className={classes.key} style={{ background: color }} />
+          <strong className="numbers">{value}</strong>
+          {values.length > 1 && <span className={classes.name}>{label}</span>}
+        </div>
+      ))}
     </div>
   )
 }
