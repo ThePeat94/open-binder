@@ -1,6 +1,7 @@
 import { notifications } from '@mantine/notifications'
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Message } from '../../shared/messages.ts'
+import { setConnected } from '../connection.ts'
 import { textOf } from '../i18n.ts'
 import { isHosted } from '../isHosted.ts'
 import { t } from '../messages.ts'
@@ -9,6 +10,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: Message } | null
+    if (body?.error?.id === 'notConnected') setConnected(false)
     throw new Error(body?.error?.id ? textOf(body.error) : t.serverStatus(response.status))
   }
   return (response.status === 204 ? undefined : await response.json()) as T
