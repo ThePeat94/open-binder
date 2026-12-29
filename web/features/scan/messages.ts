@@ -12,11 +12,6 @@ export const t = defineMessages({
     tips: 'Tips for scanning',
     hint: 'Put a card anywhere in front of the camera.',
 
-    zoom: 'Zoom',
-    zoomIn: 'Zoom in',
-    zoomOut: 'Zoom out',
-    resetZoom: (zoom: string) => `Zoom ${zoom}, back to 1×`,
-
     scannedCards: 'Scanned cards',
     showList: (cards: string) => `${cards} scanned. Show the list`,
     closeList: 'Close list',
@@ -93,11 +88,6 @@ export const t = defineMessages({
     finish: 'Ausführung',
     tips: 'Tipps zum Scannen',
     hint: 'Leg eine Karte irgendwo vor die Kamera.',
-
-    zoom: 'Zoom',
-    zoomIn: 'Größer',
-    zoomOut: 'Kleiner',
-    resetZoom: (zoom) => `Zoom ${zoom}, zurück auf 1×`,
 
     scannedCards: 'Gescannte Karten',
     showList: (cards) => `${cards} gescannt. Liste anzeigen`,

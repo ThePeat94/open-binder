@@ -11,7 +11,7 @@
   left: 50%;
   translate: -50% -50%;
   max-width: none;
-  width: calc(var(--zoom) * max(100cqw, 100cqh * var(--ratio)));
+  width: max(100cqw, 100cqh * var(--ratio));
   aspect-ratio: var(--ratio);
 }
 

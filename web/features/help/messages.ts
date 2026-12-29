@@ -55,10 +55,7 @@ export const t = defineMessages({
         'Distance',
         'The larger the card is in the image, the easier the small print is to read. If it gets blurry, move a bit further away.',
       ],
-      [
-        'Phone stand',
-        'Other cards in the image count too. Zoom in until you no longer see them. The app remembers the zoom.',
-      ],
+      ['Phone stand', 'Other cards in the image count too. Put your piles where the camera does not see them.'],
       ['Light', 'Bright and without reflections. For foils and sleeves it helps to tilt the card a little.'],
       ['Background', 'A single color, ideally much lighter or darker than the border of the card.'],
       [
@@ -140,10 +137,7 @@ export const t = defineMessages({
         'Abstand',
         'Je größer die Karte im Bild ist, desto besser lässt sich das Kleingedruckte lesen. Wird es unscharf, geh etwas weiter weg.',
       ],
-      [
-        'Halterung',
-        'Andere Karten im Bild zählen mit. Stell den Zoom höher, bis du sie nicht mehr siehst. Die App merkt sich den Zoom.',
-      ],
+      ['Halterung', 'Andere Karten im Bild zählen mit. Leg deine Stapel dorthin, wo die Kamera sie nicht sieht.'],
       ['Licht', 'Hell und ohne Spiegelung. Bei Foils und Hüllen hilft es, die Karte leicht zu kippen.'],
       ['Untergrund', 'Einfarbig, am besten deutlich heller oder dunkler als der Kartenrand.'],
       [

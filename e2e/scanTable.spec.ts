@@ -54,6 +54,4 @@ test('counts every card once, wherever it lies and as long as it can be seen', a
     })
   }
   expect(await isAround(LAST)).toBe(true)
-  await page.getByRole('button', { name: 'Zoom in' }).click()
-  await expect.poll(() => isAround(LAST)).toBe(true)
 })

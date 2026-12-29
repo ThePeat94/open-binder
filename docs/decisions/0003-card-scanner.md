@@ -24,8 +24,8 @@ for letters. Everything runs in the browser and on your own server, and photos n
 - Cards can lie anywhere on the screen, rotated by up to about 7 degrees. The largest card that fits on the screen is
   the measure: a card may have a third of its width or more.
 - A card counts when its middle is on the screen. The camera often sees more than the screen shows, but nobody expects
-  the app to add a card that is not visible. This way, you can also zoom in to keep other cards out. A card that sticks
-  out a little is still recognized, because the search includes a strip around the screen.
+  the app to add a card that is not visible. A card that sticks out a little is still recognized, because the search
+  includes a strip around the screen.
 - One image is enough for a very clear card: at most 30 bits differ and the edges fit well. Otherwise two images in a row
   have to show the same card. The second one may be less sure, because it only confirms the first.
 - The images take turns with slightly different crops and sizes. That finds more cards without taking longer per image,
@@ -46,10 +46,8 @@ for letters. Everything runs in the browser and on your own server, and photos n
   this list, otherwise the newest regular printing in the chosen finish. The list then shows “Printing?” beside the card.
 - The scanner does not recognize foils. You switch to foil yourself.
 - There is no frame to hold the card in. Instead, every card that was found gets an outline.
-- The camera image is shown without magnification. The zoom can be set from 0.5× to 4× with two fingers or −/+, and
-  every device remembers its value. At first, the app zoomed in by itself until the card was about 800 pixels wide, so
-  that you did not have to go closer than many phones can focus. That did not work for phones in a fixed holder. For
-  reading the small print, a card is still scaled down to about 800 pixels at most.
+- The camera image fills the screen and has no zoom. It could only enlarge the image and not move the lens, so it did not
+  make the small print any clearer. For reading the small print, a card is scaled down to about 800 pixels at most.
 
 ## Measurements
 

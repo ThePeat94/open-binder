@@ -7,7 +7,6 @@ import { partOnScreen, takeImage } from './viewfinder.ts'
 import { startVision } from './vision/vision.ts'
 
 type Options = Pick<ScannerEvents, 'onCard' | 'onRead' | 'onQuestion'> & {
-  zoom: number
   isPaused: boolean
 }
 
@@ -19,12 +18,12 @@ const RETRY_AFTER = 2000
 const tracker = createCardTracker()
 
 /** Looks for cards in everything that the camera shows on the screen. */
-export function useCardScanner({ video, state }: Camera, { zoom, isPaused, ...events }: Options) {
+export function useCardScanner({ video, state }: Camera, { isPaused, ...events }: Options) {
   /** Corners of the cards that are in view, in pixels of the camera image. */
   const [cards, setCards] = useState<Quad[]>([])
   const [error, setError] = useState<string | null>(null)
-  const latest = useRef({ ...events, zoom })
-  latest.current = { ...events, zoom }
+  const latest = useRef(events)
+  latest.current = events
   const isScanning = state === 'running' && !isPaused
 
   useEffect(() => {
@@ -39,7 +38,7 @@ export function useCardScanner({ video, state }: Camera, { zoom, isPaused, ...ev
           if (!camera?.parentElement) return null
           const image = await takeImage(camera)
           const screen = camera.parentElement.getBoundingClientRect()
-          return vision.look(image, partOnScreen(image, screen, latest.current.zoom), wanted)
+          return vision.look(image, partOnScreen(image, screen), wanted)
         },
       },
       {

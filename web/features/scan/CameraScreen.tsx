@@ -21,8 +21,6 @@ import { useCardScanner } from './useCardScanner.ts'
 import type { ScanResults } from './useScanResults.ts'
 import { useWholeScreen } from './useWholeScreen.ts'
 import { Viewfinder } from './Viewfinder.tsx'
-import { ZoomControl } from './ZoomControl.tsx'
-import { useZoom } from './zoom.ts'
 
 type Props = {
   camera: Camera
@@ -40,12 +38,10 @@ const HINT_VISIBLE_FOR = 4000
 /** The camera fills the screen, everything else floats above it. */
 export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOpen, onCloseSheet, onLeave }: Props) {
   const isWide = useIsWide()
-  const zoom = useZoom()
   useWholeScreen(camera.state === 'running')
 
   const isListOpen = sheet === 'cards'
   const { cards, error } = useCardScanner(camera, {
-    zoom: zoom.value,
     /** Beside the camera the list does not hide anything. */
     isPaused: sheet !== null && !(isListOpen && isWide),
     onCard: results.onCard,
@@ -79,9 +75,9 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
   return (
     <AppFrame title={t.scan} isFullScreen aside={isWide && isListOpen ? list : undefined}>
-      <section className={classes.screen} aria-label={t.camera} {...zoom.pinch}>
+      <section className={classes.screen} aria-label={t.camera}>
         <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
-        <Viewfinder video={camera.video} zoom={zoom.value} cards={cards} />
+        <Viewfinder video={camera.video} cards={cards} />
 
         <div className={classes.top}>
           <UnstyledButton className={classes.close} aria-label={t.closeScanner} data-leaves-scanner onClick={onLeave}>
@@ -92,10 +88,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
 
         <div className={classes.bottom}>
           {notice && <p className={classes.notice}>{notice}</p>}
-          <div className={classes.controls}>
-            <FinishSwitch className={classes.finish} value={kind.finish} onChange={results.changeKind} />
-            <ZoomControl zoom={zoom} />
-          </div>
+          <FinishSwitch className={classes.finish} value={kind.finish} onChange={results.changeKind} />
           <div
             className={classes.result}
             data-question={question !== undefined || undefined}

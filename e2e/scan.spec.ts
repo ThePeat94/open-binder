@@ -119,29 +119,6 @@ test('fills the screen and closes one thing after another when going back', asyn
   await expect.poll(isWithoutBars).toBe(false)
 })
 
-test('enlarges the camera image by hand and remembers how much', async ({ page, db, isMobile }) => {
-  insertCards(db, [madeUpCard(UNSEEN)])
-  await createArtworkIndex(db, madeUpPictures).run()
-  await page.goto('/scan')
-  const width = async () => (await page.locator('video').boundingBox())?.width ?? 0
-  const zoom = page.getByRole('group', { name: 'Zoom' })
-  await expect(zoom).toContainText('1×')
-  const camera = isMobile ? 1080 / 1920 : 1280 / 720
-  const view = await page.getByRole('region', { name: 'Camera' }).boundingBox()
-  const normal = Math.max(view?.width ?? 0, (view?.height ?? 0) * camera)
-  await expect.poll(width).toBeCloseTo(normal, 0)
-
-  await zoom.getByRole('button', { name: 'Zoom in' }).click()
-  await zoom.getByRole('button', { name: 'Zoom in' }).click()
-  await expect(zoom).toContainText('1.2×')
-  await expect.poll(width).toBeCloseTo(normal * 1.2, 0)
-  await page.reload()
-  await expect(zoom).toContainText('1.2×')
-  await zoom.getByRole('button', { name: 'back to 1×' }).click()
-  await zoom.getByRole('button', { name: 'Zoom out' }).click()
-  await expect.poll(width).toBeCloseTo(normal * 0.9, 0)
-})
-
 test('closes to the collection when the scanner was the first page', async ({ page, db }) => {
   insertCards(db, [madeUpCard(UNSEEN)])
   await createArtworkIndex(db, madeUpPictures).run()
