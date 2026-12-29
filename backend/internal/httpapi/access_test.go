@@ -86,6 +86,57 @@ func TestAccessKeyCannotBeGuessed(t *testing.T) {
 	}
 }
 
+func offerKey(handler http.Handler, body string) *httptest.ResponseRecorder {
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/api/connection", strings.NewReader(body)))
+	return recorder
+}
+
+func TestConnectsADeviceThatKnowsTheKey(t *testing.T) {
+	handler := New(Dependencies{AccessKey: testKey})
+	for _, typed := range []string{testKey, " abcd-efgh 2345 "} {
+		answer := offerKey(handler, `{"key":"`+typed+`"}`)
+		if answer.Code != http.StatusNoContent {
+			t.Fatalf("got %d %s for %q", answer.Code, answer.Body, typed)
+		}
+		want := "deck_tracker_key=" + testKey + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"
+		if got := answer.Header().Get("Set-Cookie"); got != want {
+			t.Errorf("got the cookie %q, want %q", got, want)
+		}
+		if got := visit(handler, "/api/unknown", answer.Result().Cookies()...).Code; got != http.StatusNotFound {
+			t.Errorf("got %d with the cookie", got)
+		}
+	}
+}
+
+func TestDoesNotConnectADeviceWithoutTheKey(t *testing.T) {
+	handler := New(Dependencies{AccessKey: testKey})
+	for body, want := range map[string]string{
+		`{"key":"WRONG"}`: `403 {"error":{"id":"wrongKey"}}`,
+		`{"key":" - "}`:   `400 {"error":{"id":"invalidInput"}}`,
+		`{}`:              `400 {"error":{"id":"invalidInput"}}`,
+	} {
+		answer := offerKey(handler, body)
+		if got := fmt.Sprint(answer.Code, " ", answer.Body); got != want || answer.Header().Get("Set-Cookie") != "" {
+			t.Errorf("got %s for %s, want %s", got, body, want)
+		}
+	}
+}
+
+func TestStopsLookingAtKeysAfterTooManyWrongOnes(t *testing.T) {
+	handler := New(Dependencies{AccessKey: testKey})
+	for range maxFailures {
+		offerKey(handler, `{"key":"WRONG"}`)
+	}
+	answer := offerKey(handler, `{"key":"`+testKey+`"}`)
+	if want := `{"error":{"id":"tooManyKeys"}}`; answer.Code != http.StatusTooManyRequests || answer.Body.String() != want {
+		t.Errorf("got %d %s", answer.Code, answer.Body)
+	}
+	if got := visit(handler, "/api/unknown", &http.Cookie{Name: accessCookie, Value: testKey}).Code; got != http.StatusNotFound {
+		t.Errorf("got %d on a connected device", got)
+	}
+}
+
 func TestSomeFilesArePublic(t *testing.T) {
 	authority := []byte("certificate")
 	handler := New(Dependencies{AccessKey: testKey, Authority: authority, WebRoot: webRoot(t)})

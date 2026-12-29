@@ -20,6 +20,7 @@ const (
 	maxFailures   = 20
 	failureWindow = time.Minute
 	oneYear       = 60 * 60 * 24 * 365
+	maxKey        = 100
 )
 
 var (
@@ -34,20 +35,17 @@ func (s *server) requireAccessKey(next http.Handler) http.Handler {
 	if s.AccessKey == "" {
 		return next
 	}
-	var keys guard
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(accessCookie)
-		if publicFiles.MatchString(r.URL.Path) || err == nil && s.isAccessKey(cookie.Value) {
+		isPublic := publicFiles.MatchString(r.URL.Path) || r.Method == http.MethodPost && r.URL.Path == "/api/connection"
+		if isPublic || err == nil && s.isAccessKey(cookie.Value) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		parameters := r.URL.Query()
 		offered := typedKey(parameters.Get("key"))
-		if offered != "" && keys.accepts(func() bool { return s.isAccessKey(offered) }) {
-			http.SetCookie(w, &http.Cookie{
-				Name: accessCookie, Value: s.AccessKey, Path: "/", MaxAge: oneYear,
-				HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
-			})
+		if offered != "" && s.keys.check(s.isAccessKey(offered)) == nil {
+			s.setAccessCookie(w)
 			w.Header().Set("Location", "/")
 			w.WriteHeader(http.StatusFound)
 			return
@@ -59,6 +57,35 @@ func (s *server) requireAccessKey(next http.Handler) http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, strings.Replace(connectPage, "{hint}", s.whereToFindKey(parameters.Has("key")), 1))
+	})
+}
+
+type keyInput struct {
+	Key string `json:"key"`
+}
+
+func (input *keyInput) IsValid() bool {
+	input.Key = typedKey(input.Key)
+	return input.Key != "" && len(input.Key) <= maxKey
+}
+
+// connect keeps the device connected for a year when it knows the key.
+func (s *server) connect(w http.ResponseWriter, r *http.Request) error {
+	var input keyInput
+	if err := read(r, maxBody, &input); err != nil {
+		return err
+	}
+	if err := s.keys.check(s.isAccessKey(input.Key)); err != nil {
+		return err
+	}
+	s.setAccessCookie(w)
+	return sendNothing(w)
+}
+
+func (s *server) setAccessCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name: accessCookie, Value: s.AccessKey, Path: "/", MaxAge: oneYear,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	})
 }
 
@@ -85,18 +112,18 @@ type guard struct {
 	failures []time.Time
 }
 
-func (g *guard) accepts(isRight func() bool) bool {
+func (g *guard) check(isRight bool) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.failures = slices.DeleteFunc(g.failures, func(failure time.Time) bool { return time.Since(failure) >= failureWindow })
 	if len(g.failures) >= maxFailures {
-		return false
+		return apperr.New(http.StatusTooManyRequests, "tooManyKeys", nil)
 	}
-	if isRight() {
-		return true
+	if !isRight {
+		g.failures = append(g.failures, time.Now())
+		return apperr.New(http.StatusForbidden, "wrongKey", nil)
 	}
-	g.failures = append(g.failures, time.Now())
-	return false
+	return nil
 }
 
 // typedKey also accepts a key with small letters, spaces and dashes.

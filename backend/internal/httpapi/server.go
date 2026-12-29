@@ -43,10 +43,13 @@ type Dependencies struct {
 	Authority []byte
 }
 
-type server struct{ Dependencies }
+type server struct {
+	Dependencies
+	keys guard
+}
 
 func New(dependencies Dependencies) http.Handler {
-	s := &server{dependencies}
+	s := &server{Dependencies: dependencies}
 	mux := http.NewServeMux()
 	s.cardRoutes(mux)
 	s.collectionRoutes(mux)
@@ -55,6 +58,7 @@ func New(dependencies Dependencies) http.Handler {
 	s.priceRoutes(mux)
 	s.scanRoutes(mux)
 	s.authorityRoute(mux)
+	mux.Handle("POST /api/connection", s.handle(s.connect))
 	mux.Handle("/api/", s.handle(func(http.ResponseWriter, *http.Request) error { return apperr.NotFound("notFound") }))
 	mux.Handle("/", s.handle(s.serveInterface))
 	return s.requireAccessKey(s.refuseOtherSites(mux))
