@@ -18,11 +18,9 @@
 }
 
 .type {
-  /* Reserves the height of a row, so the heading never ends a column on its own. */
-  margin-bottom: -40px;
-  padding-bottom: 44px;
+  margin-bottom: 4px;
   color: var(--muted);
-  break-inside: avoid;
+  break-after: avoid;
 }
 
 .count {

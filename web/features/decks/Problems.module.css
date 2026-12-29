@@ -5,19 +5,21 @@
 
   li {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    align-items: center;
+    gap: 10px;
     padding: 2px 0;
   }
 
   svg {
     flex: none;
+    margin-top: 4px;
     color: var(--problem);
   }
+}
 
-  span {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  min-width: 0;
 }

@@ -17,8 +17,9 @@
   display: grid;
   flex: 1;
   grid-template:
-    "art title cards" auto
-    "art details price" auto / 64px minmax(0, 1fr) auto;
+    "art title title" auto
+    "art details details" auto
+    "art cards price" auto / 64px auto minmax(0, 1fr);
   gap: 0 14px;
   align-items: center;
   min-width: 0;
@@ -33,10 +34,10 @@
   }
 
   @media (min-width: 62em) {
-    grid-template: "art title details labels cards price" 44px / 64px minmax(160px, 1.4fr) minmax(260px, 1fr) minmax(
-        140px,
+    grid-template: "art title details labels cards price" minmax(44px, auto) / 64px minmax(160px, 1.4fr) minmax(
+        260px,
         1fr
-      ) 96px 96px;
+      ) minmax(170px, 1fr) 96px 96px;
   }
 }
 
@@ -109,7 +110,10 @@
 .cards,
 .price {
   font-size: 14.5px;
-  text-align: right;
+
+  @media (min-width: 62em) {
+    text-align: right;
+  }
 }
 
 .cards {

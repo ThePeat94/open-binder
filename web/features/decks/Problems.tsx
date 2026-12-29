@@ -28,12 +28,14 @@ export function Problems({ deck, withCards }: Props) {
       {problems.slice(0, isOpen ? undefined : SHORT).map(({ kind, message, oracleId }) => (
         <li key={`${message.id} ${oracleId}`}>
           <IconAlertTriangle size={17} aria-hidden />
-          <span>{textOf(message)}</span>
-          {kind === 'commander' && lacksCommander && (
-            <Button variant="default" size="compact-md" onClick={() => update(COMMANDER_SEARCH)}>
-              {t.findCommander}
-            </Button>
-          )}
+          <div className={classes.text}>
+            {textOf(message)}
+            {kind === 'commander' && lacksCommander && (
+              <Button variant="default" size="compact-md" onClick={() => update(COMMANDER_SEARCH)}>
+                {t.findCommander}
+              </Button>
+            )}
+          </div>
         </li>
       ))}
       {problems.length > SHORT && (
