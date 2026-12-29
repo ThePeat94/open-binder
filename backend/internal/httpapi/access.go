@@ -2,10 +2,7 @@ package httpapi
 
 import (
 	"crypto/subtle"
-	_ "embed"
-	"io"
 	"net/http"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -23,40 +20,17 @@ const (
 	maxKey        = 100
 )
 
-var (
-	//go:embed connect.html
-	connectPage string
-
-	publicFiles = regexp.MustCompile(`^/(manifest\.webmanifest|icon[\w-]*\.(svg|png))$`)
-)
-
-// requireAccessKey lets only devices in that opened the link with the key once.
+// requireAccessKey only lets devices in that have connected with the key once.
 func (s *server) requireAccessKey(next http.Handler) http.Handler {
 	if s.AccessKey == "" {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie(accessCookie)
-		isPublic := publicFiles.MatchString(r.URL.Path) || r.Method == http.MethodPost && r.URL.Path == "/api/connection"
-		if isPublic || err == nil && s.isAccessKey(cookie.Value) {
-			next.ServeHTTP(w, r)
-			return
-		}
-		parameters := r.URL.Query()
-		offered := typedKey(parameters.Get("key"))
-		if offered != "" && s.keys.check(s.isAccessKey(offered)) == nil {
-			s.setAccessCookie(w)
-			w.Header().Set("Location", "/")
-			w.WriteHeader(http.StatusFound)
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if cookie, err := r.Cookie(accessCookie); err != nil || !s.isAccessKey(cookie.Value) {
 			_ = send(w, http.StatusUnauthorized, map[string]any{"error": apperr.NewMessage("notConnected", nil)})
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = io.WriteString(w, strings.Replace(connectPage, "{hint}", s.whereToFindKey(parameters.Has("key")), 1))
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -78,32 +52,15 @@ func (s *server) connect(w http.ResponseWriter, r *http.Request) error {
 	if err := s.keys.check(s.isAccessKey(input.Key)); err != nil {
 		return err
 	}
-	s.setAccessCookie(w)
-	return sendNothing(w)
-}
-
-func (s *server) setAccessCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name: accessCookie, Value: s.AccessKey, Path: "/", MaxAge: oneYear,
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	})
+	return sendNothing(w)
 }
 
 func (s *server) isAccessKey(offered string) bool {
 	return subtle.ConstantTimeCompare([]byte(offered), []byte(s.AccessKey)) == 1
-}
-
-func (s *server) whereToFindKey(isWrong bool) string {
-	switch {
-	case s.IsHosted && isWrong:
-		return "This key is not correct."
-	case s.IsHosted:
-		return "Enter the key that you were given."
-	case isWrong:
-		return "This key is not correct. Check it in the terminal on your computer."
-	default:
-		return "Scan the QR code in the terminal on your computer, or enter the key below it."
-	}
 }
 
 // guard stops looking at keys for a while after too many wrong ones, so that nobody can guess the right one.

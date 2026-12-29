@@ -94,7 +94,8 @@ func TestIsOnlyReachableFromTheNetworkWhenItAsksForTheKey(t *testing.T) {
 		t.Errorf("got %d from the network without a key", got)
 	}
 	hosted := start(t, "serve", "--hosted").waitFor(t, "address")
-	if got, err := statusAt("http://" + addresses[0] + portOf(hosted)); err != nil || got != http.StatusUnauthorized {
+	fromNetwork := "http://" + addresses[0] + portOf(hosted) + "/api/unknown"
+	if got, err := statusAt(fromNetwork); err != nil || got != http.StatusUnauthorized {
 		t.Errorf("got %d, %v from the network with a key", got, err)
 	}
 }

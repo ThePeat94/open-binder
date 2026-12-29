@@ -34,7 +34,6 @@ type Dependencies struct {
 	Artworks   Job
 	LocalNames LocalNames
 	Scanner    Scanner
-	WebRoot    string
 	// AccessKey is empty when only this computer can reach the app.
 	AccessKey string
 	// IsHosted means that the app runs on a server on the internet instead of the user's own computer.
@@ -50,18 +49,20 @@ type server struct {
 
 func New(dependencies Dependencies) http.Handler {
 	s := &server{Dependencies: dependencies}
+	data := http.NewServeMux()
+	s.cardRoutes(data)
+	s.collectionRoutes(data)
+	s.tagRoutes(data)
+	s.deckRoutes(data)
+	s.priceRoutes(data)
+	s.scanRoutes(data)
+	s.authorityRoute(data)
+	data.Handle("/", s.handle(func(http.ResponseWriter, *http.Request) error { return apperr.NotFound("notFound") }))
+
 	mux := http.NewServeMux()
-	s.cardRoutes(mux)
-	s.collectionRoutes(mux)
-	s.tagRoutes(mux)
-	s.deckRoutes(mux)
-	s.priceRoutes(mux)
-	s.scanRoutes(mux)
-	s.authorityRoute(mux)
 	mux.Handle("POST /api/connection", s.handle(s.connect))
-	mux.Handle("/api/", s.handle(func(http.ResponseWriter, *http.Request) error { return apperr.NotFound("notFound") }))
-	mux.Handle("/", s.handle(s.serveInterface))
-	return s.requireAccessKey(s.refuseOtherSites(mux))
+	mux.Handle("/api/", s.requireAccessKey(data))
+	return s.refuseOtherSites(mux)
 }
 
 type handler func(w http.ResponseWriter, r *http.Request) error

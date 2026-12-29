@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -23,66 +22,18 @@ func visit(handler http.Handler, path string, cookies ...*http.Cookie) *httptest
 }
 
 func TestAccessKeyBlocksDevicesWithoutIt(t *testing.T) {
-	handler := New(Dependencies{AccessKey: testKey})
-	api := visit(handler, "/api/cards")
-	if want := `{"error":{"id":"notConnected"}}`; api.Code != http.StatusUnauthorized || api.Body.String() != want {
-		t.Errorf("got %d %s", api.Code, api.Body)
-	}
-	page := visit(handler, "/cards")
-	if page.Code != http.StatusUnauthorized || !strings.Contains(page.Body.String(), "Connect this device") {
-		t.Errorf("got %d %s", page.Code, page.Body)
+	handler := New(Dependencies{AccessKey: testKey, Authority: []byte("certificate")})
+	for _, path := range []string{
+		"/api/", "/api/cards", "/api/collections?key=" + testKey, "/api/connection", "/api/deck-tracker.crt", "/api/unknown",
+		"/%61pi/cards",
+	} {
+		answer := visit(handler, path)
+		if want := `{"error":{"id":"notConnected"}}`; answer.Code != http.StatusUnauthorized || answer.Body.String() != want {
+			t.Errorf("got %d %s for %s", answer.Code, answer.Body, path)
+		}
 	}
 	if visit(handler, "/api/cards", &http.Cookie{Name: accessCookie, Value: "WRONG"}).Code != http.StatusUnauthorized {
 		t.Error("accepted a wrong cookie")
-	}
-}
-
-func TestAccessKeyConnectsADeviceOnce(t *testing.T) {
-	handler := New(Dependencies{AccessKey: testKey})
-	for _, typed := range []string{testKey, "abcd-efgh%202345"} {
-		answer := visit(handler, "/?key="+typed)
-		if answer.Code != http.StatusFound || answer.Header().Get("Location") != "/" {
-			t.Fatalf("got %d to %q for %s", answer.Code, answer.Header().Get("Location"), typed)
-		}
-		want := "deck_tracker_key=ABCDEFGH2345; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"
-		if got := answer.Header().Get("Set-Cookie"); got != want {
-			t.Errorf("got the cookie %q, want %q", got, want)
-		}
-		if got := visit(handler, "/api/unknown", answer.Result().Cookies()...).Code; got != http.StatusNotFound {
-			t.Errorf("got %d with the cookie", got)
-		}
-	}
-}
-
-func TestConnectPageTellsWhereToFindTheKey(t *testing.T) {
-	for _, test := range []struct {
-		isHosted bool
-		path     string
-		want     string
-	}{
-		{false, "/", "Scan the QR code in the terminal on your computer, or enter the key below it."},
-		{false, "/?key=WRONG", "This key is not correct. Check it in the terminal on your computer."},
-		{true, "/", "Enter the key that you were given."},
-		{true, "/?key=WRONG", "This key is not correct."},
-		{true, "/?key=", "This key is not correct."},
-	} {
-		page := visit(New(Dependencies{AccessKey: testKey, IsHosted: test.isHosted}), test.path).Body.String()
-		if hint := regexp.MustCompile(`<p>(.*)</p>`).FindStringSubmatch(page); hint == nil || hint[1] != test.want {
-			t.Errorf("got %q for %s, want %q", hint, test.path, test.want)
-		}
-	}
-}
-
-func TestAccessKeyCannotBeGuessed(t *testing.T) {
-	handler := New(Dependencies{AccessKey: testKey})
-	for attempt := range maxFailures {
-		visit(handler, fmt.Sprintf("/?key=WRONG%d", attempt))
-	}
-	if got := visit(handler, "/?key="+testKey).Code; got != http.StatusUnauthorized {
-		t.Errorf("got %d after too many wrong keys", got)
-	}
-	if got := visit(handler, "/api/unknown", &http.Cookie{Name: accessCookie, Value: testKey}).Code; got != http.StatusNotFound {
-		t.Errorf("got %d on a connected device", got)
 	}
 }
 
@@ -134,21 +85,6 @@ func TestStopsLookingAtKeysAfterTooManyWrongOnes(t *testing.T) {
 	}
 	if got := visit(handler, "/api/unknown", &http.Cookie{Name: accessCookie, Value: testKey}).Code; got != http.StatusNotFound {
 		t.Errorf("got %d on a connected device", got)
-	}
-}
-
-func TestSomeFilesArePublic(t *testing.T) {
-	handler := New(Dependencies{AccessKey: testKey, WebRoot: webRoot(t)})
-	for path, want := range map[string]int{
-		"/manifest.webmanifest":   http.StatusOK,
-		"/manifest.webmanifest/x": http.StatusUnauthorized,
-		"/assets/index-abc.js":    http.StatusUnauthorized,
-		"/ocr/worker.js":          http.StatusUnauthorized,
-		"/x/../icon.svg":          http.StatusUnauthorized,
-	} {
-		if got := visit(handler, path).Code; got != want {
-			t.Errorf("got %d for %s, want %d", got, path, want)
-		}
 	}
 }
 

@@ -1,4 +1,4 @@
-// Command deck-tracker runs the app: the API, the interface and the jobs that load cards and prices.
+// Command deck-tracker answers the requests of the interface and loads cards and prices in the background.
 package main
 
 import (
@@ -71,7 +71,7 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	}
 	defer db.Close()
 
-	dependencies := httpapi.Dependencies{Log: log, DB: db, WebRoot: cfg.WebRoot, IsHosted: *isHosted}
+	dependencies := httpapi.Dependencies{Log: log, DB: db, IsHosted: *isHosted}
 	host := "127.0.0.1"
 	if *isHosted {
 		host = cfg.ListenAddress

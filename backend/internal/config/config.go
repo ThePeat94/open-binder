@@ -18,8 +18,6 @@ type Config struct {
 	ListenAddress string
 	// DataDir holds the access key and the certificates for phones.
 	DataDir string
-	// WebRoot is the folder with the built interface.
-	WebRoot string
 	// UpstreamURL answers instead of Scryfall and MTGJSON in tests.
 	UpstreamURL string
 }
@@ -50,7 +48,6 @@ func Load(getenv func(string) string) (Config, error) {
 		PhonePort:     port("PHONE_PORT", 4603),
 		ListenAddress: text("LISTEN_ADDRESS", "127.0.0.1"),
 		DataDir:       text("DATA_DIR", "data"),
-		WebRoot:       text("WEB_ROOT", "dist"),
 		UpstreamURL:   text("UPSTREAM_URL", ""),
 	}
 	if cfg.DatabaseURL == "" {
