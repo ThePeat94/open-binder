@@ -46,7 +46,13 @@ const newId = () => {
   return lastId
 }
 
-const scansOf = (...rows: (SessionRow | undefined)[]) => rows.flatMap((row) => row?.scans ?? [])
+type Copies = Pick<SessionRow, 'quantity' | 'scans'>
+
+/** What is the same whenever equal copies come together. Who gives the ID and the certainty depends on the reason. */
+const join = (earlier: Copies | undefined, later: Copies | undefined): Copies => ({
+  quantity: (earlier?.quantity ?? 0) + (later?.quantity ?? 0),
+  scans: [...(earlier?.scans ?? []), ...(later?.scans ?? [])],
+})
 
 const isEqual = (a: SessionRow, b: SessionRow) =>
   !a.isReading &&
@@ -111,8 +117,7 @@ export function toRow(
 export function addScan(rows: SessionRow[], row: SessionRow): SessionRow[] {
   const equal = rows.find((other) => isEqual(other, row))
   if (!equal) return [row, ...rows]
-  const together = { ...row, id: equal.id, quantity: equal.quantity + row.quantity, scans: scansOf(equal, row) }
-  return [together, ...rows.filter((other) => other !== equal)]
+  return [{ ...row, id: equal.id, ...join(equal, row) }, ...rows.filter((other) => other !== equal)]
 }
 
 /** The small print of the row with the same number was read. Without such a row the person has taken it out by now. */
@@ -120,12 +125,7 @@ export function finishReading(rows: SessionRow[], read: SessionRow): SessionRow[
   const row = rows.find(({ id, isReading }) => isReading && id === read.id)
   if (!row) return rows
   const equal = rows.find((other) => isEqual(other, read))
-  const together = {
-    ...read,
-    isCertain: read.isCertain && (equal?.isCertain ?? true),
-    quantity: row.quantity + (equal?.quantity ?? 0),
-    scans: scansOf(equal, row),
-  }
+  const together = { ...read, isCertain: read.isCertain && (equal?.isCertain ?? true), ...join(equal, row) }
   const place = rows.findIndex((other) => other === row || other === equal)
   return rows.flatMap((other, index) =>
     index === place ? [together] : other === row || other === equal ? [] : [other],
@@ -138,7 +138,7 @@ export const stopReading = (rows: SessionRow[]): SessionRow[] =>
 
 export const setQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
   rows
-    .map((row) => (row.id === id ? { ...row, quantity, scans: scansOf(row).slice(0, quantity) } : row))
+    .map((row) => (row.id === id ? { ...row, quantity, scans: row.scans?.slice(0, quantity) } : row))
     .filter((row) => row.quantity > 0)
 
 /** The copy that the scanner found under this number goes, wherever it is by now. */
@@ -153,14 +153,13 @@ export const forgetScan = (rows: SessionRow[], scan: number): SessionRow[] =>
 export const removeRows = (rows: SessionRow[], gone: SessionRow[]): SessionRow[] =>
   rows.flatMap((row) => {
     const quantity = row.quantity - (gone.find(({ id }) => id === row.id)?.quantity ?? 0)
-    return quantity > 0 ? [{ ...row, quantity, scans: scansOf(row).slice(-quantity) }] : []
+    return quantity > 0 ? [{ ...row, quantity, scans: row.scans?.slice(-quantity) }] : []
   })
 
 export function putBackRows(rows: SessionRow[], returned: SessionRow[]): SessionRow[] {
   const together = returned.map((row) => {
     const scannedSince = rows.find((other) => isEqual(other, row))
-    if (!scannedSince) return row
-    return { ...row, quantity: row.quantity + scannedSince.quantity, scans: scansOf(row, scannedSince) }
+    return { ...row, ...join(row, scannedSince) }
   })
   return [...rows.filter((row) => !returned.some((other) => isEqual(other, row))), ...together]
 }
@@ -199,13 +198,12 @@ function changeCopies(
   if (isEqual(changed, row)) return rows.map((other) => (other === row ? changed : other))
   const equal = rows.find((other) => isEqual(other, changed))
   const left = row.isReading ? 0 : Math.max(0, row.quantity - count)
-  const scans = scansOf(row)
+  const { scans = [] } = row
   const firstChanged = Math.max(0, scans.length - (row.quantity - left))
   const together = {
     ...changed,
     isCertain: change.isCertain ?? (row.isCertain && (equal?.isCertain ?? true)),
-    quantity: row.quantity - left + (equal?.quantity ?? 0),
-    scans: [...scansOf(equal), ...scans.slice(firstChanged)],
+    ...join(equal, { quantity: row.quantity - left, scans: scans.slice(firstChanged) }),
   }
   return rows.flatMap((other) => {
     if (other === equal) return []
