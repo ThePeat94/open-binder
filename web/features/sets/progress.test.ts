@@ -6,6 +6,7 @@ const set = (code: string, owned: number, cards: number): SetInfo => ({
   code,
   name: `Set ${code}`,
   releasedAt: '2024-08-02',
+  release: { code, name: `Set ${code}`, releasedAt: '2024-08-02' },
   cards,
   owned,
   cover: null,

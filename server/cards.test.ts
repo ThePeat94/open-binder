@@ -4,6 +4,7 @@ import { newEntrySchema } from '../shared/collections.ts'
 import { getCard, listSets, searchCards } from './cards.ts'
 import { addEntry } from './collections.ts'
 import { openDb } from './db.ts'
+import { saveSets } from './releases.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
 let db: ReturnType<typeof openDb>
@@ -187,10 +188,35 @@ describe('listSets', () => {
       code: 'blc',
       name: 'Bloomburrow Commander',
       releasedAt: '2024-08-02',
+      release: { code: 'blc', name: 'Bloomburrow Commander', releasedAt: '2024-08-02' },
       cards: 1,
       owned: 0,
       cover: null,
     })
+  })
+
+  it('keeps the sets of a release together, the main set first and then the largest', () => {
+    db.exec('DELETE FROM cards')
+    const insert = (set: string, released_at: string, cards: number) =>
+      insertCards(
+        db,
+        Array.from({ length: cards }, () => scryfallCard({ set, set_name: set.toUpperCase(), released_at })),
+      )
+    insert('tfra', '2026-10-02', 2)
+    insert('frc', '2026-10-02', 3)
+    insert('fra', '2026-10-02', 1)
+    insert('new', '2026-11-01', 1)
+    insert('pfra', '2027-01-01', 1)
+    saveSets(db, [
+      { code: 'fra', name: 'Reality Fracture', released_at: '2026-10-02' },
+      ...['frc', 'pfra', 'tfra'].map((code) => ({ code, name: code, parent_set_code: 'fra' })),
+    ])
+    const codes = () => listSets(db).map(({ code, release }) => `${release.code} ${code}`)
+    expect(codes()).toEqual(['new new', 'fra fra', 'fra frc', 'fra tfra', 'fra pfra'])
+
+    db.exec("DELETE FROM cards WHERE set_code = 'fra'")
+    expect(codes()).toEqual(['new new', 'fra frc', 'fra tfra', 'fra pfra'])
+    expect(listSets(db)[1]?.release).toEqual({ code: 'fra', name: 'Reality Fracture', releasedAt: '2026-10-02' })
   })
 
   it('shows the most valuable card that is owned as the cover', () => {

@@ -119,6 +119,7 @@ function toPrinting(row: CardRow, owned: number): Printing {
   }
 }
 
+/** Sets of the same release stand together, the main set first and then the largest. */
 export function listSets(db: DatabaseSync): SetInfo[] {
   const covers = db
     .prepare(
@@ -132,11 +133,22 @@ export function listSets(db: DatabaseSync): SetInfo[] {
   const readCover = coverReader(db)
   const sets = db
     .prepare(
-      `SELECT set_code AS code, set_name AS name, min(released_at) AS releasedAt, count(*) AS cards,
-              count(owned_prints.card_id) AS owned
-       FROM cards LEFT JOIN owned_prints ON owned_prints.card_id = cards.id
-       GROUP BY set_code ORDER BY releasedAt DESC, name`,
+      `WITH printed AS (
+         SELECT set_code AS code, set_name AS name, min(released_at) AS releasedAt, count(*) AS cards,
+                count(owned_prints.card_id) AS owned
+         FROM cards LEFT JOIN owned_prints ON owned_prints.card_id = cards.id
+         GROUP BY set_code
+       )
+       SELECT printed.*, coalesce(releases.code, printed.code) AS releaseCode,
+              coalesce(releases.name, printed.name) AS releaseName,
+              coalesce(releases.released_at, printed.releasedAt) AS releaseDay
+       FROM printed LEFT JOIN sets USING (code) LEFT JOIN sets AS releases ON releases.code = sets.release_code
+       ORDER BY releaseDay DESC, releaseName, releaseCode, printed.code != releaseCode, cards DESC, printed.code`,
     )
-    .all() as Omit<SetInfo, 'cover'>[]
-  return sets.map((set) => ({ ...set, cover: readCover(coverIds.get(set.code)) }))
+    .all() as (Omit<SetInfo, 'cover' | 'release'> & { releaseCode: string; releaseName: string; releaseDay: string })[]
+  return sets.map(({ releaseCode, releaseName, releaseDay, ...set }) => ({
+    ...set,
+    release: { code: releaseCode, name: releaseName, releasedAt: releaseDay },
+    cover: readCover(coverIds.get(set.code)),
+  }))
 }

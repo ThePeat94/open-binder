@@ -121,6 +121,8 @@ export type SetInfo = {
   code: string
   name: string
   releasedAt: string
+  /** The main set that came out together with this one. It can be this set itself or one without printed cards. */
+  release: { code: string; name: string; releasedAt: string }
   cards: number
   owned: number
   /** The most valuable card that is owned from this set. */
