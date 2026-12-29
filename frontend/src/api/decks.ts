@@ -29,11 +29,16 @@ const isDeckOrCard = ([area, kind]: QueryKey) => area === 'decks' || (area === '
 const isDeckData = (key: QueryKey) =>
   isDeckOrCard(key) || (key[1] === 'search' && (key[2] as { deck?: number }).deck !== undefined)
 
+const useDeckChange = <Input, Result>(
+  change: (input: Input) => Promise<Result>,
+  onDone?: (result: Result, input: Input) => void,
+) => useChange(change, onDone, isDeckData)
+
 export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void) =>
-  useChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated, isDeckData)
+  useDeckChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated)
 
 export const useUpdateDeck = (id: number, onDone?: () => void) =>
-  useChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone, isDeckData)
+  useDeckChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone)
 
 /** The message offers to undo the changes. What undoes them has none. */
 type Edit = { changes: DeckChange[]; message?: string }
@@ -54,12 +59,10 @@ export function useEditDeck(id: number, isFromSearch = false) {
 
 /** Copies cards from the collection. When the format allows none of them, nothing happens except for a message. */
 export function useCopyToDeck() {
-  const undo = useChange(
-    ({ id, changes }: { id: number; changes: DeckChange[] }) => send('POST', `/api/decks/${id}/cards`, { changes }),
-    undefined,
-    isDeckData,
+  const undo = useDeckChange(({ id, changes }: { id: number; changes: DeckChange[] }) =>
+    send('POST', `/api/decks/${id}/cards`, { changes }),
   )
-  return useChange(
+  return useDeckChange(
     ({ deck, copies }: { deck: Deck; copies: Copy[] }) =>
       send<AddedCopies>('POST', `/api/decks/${deck.id}/copies`, {
         copies: copies.map(({ cardId, quantity }) => ({ cardId, quantity })),
@@ -71,13 +74,12 @@ export function useCopyToDeck() {
       const reason = leftOut ? `. ${t.leftOut(formatCards(leftOut), formatName)}` : ''
       showUndo(message + reason, () => undo.mutate({ id, changes: negate(changes) }), LONG_VISIBLE_MS)
     },
-    isDeckData,
   )
 }
 
 export function useImportDeckText(id: number, onDone: (result: DeckImportResult) => void) {
   const edit = useEditDeck(id)
-  return useChange(
+  return useDeckChange(
     (input: DeckImport) => send<DeckImportResult>('POST', `/api/decks/${id}/import`, input),
     (result) => {
       if (result.changes.length) {
@@ -85,35 +87,32 @@ export function useImportDeckText(id: number, onDone: (result: DeckImportResult)
       }
       onDone(result)
     },
-    isDeckData,
   )
 }
 
 export const useCopyDeck = (id: number, onCopied: (copy: Deck) => void) =>
-  useChange((copy: DeckCopy) => send<Deck>('POST', `/api/decks/${id}/copy`, copy), onCopied, isDeckData)
+  useDeckChange((copy: DeckCopy) => send<Deck>('POST', `/api/decks/${id}/copy`, copy), onCopied)
 
 export function useArchiveDeck({ id, name }: Deck) {
   const undo = useUpdateDeck(id)
-  return useChange(
+  return useDeckChange(
     (archived: boolean) => send<Deck>('PATCH', `/api/decks/${id}`, { archived }),
     (_, archived) => {
       const message = archived ? t.deckArchived(name) : t.deckUnarchived(name)
       showUndo(message, () => undo.mutate({ archived: !archived }))
     },
-    isDeckData,
   )
 }
 
 export function useDeleteDeck(onDeleted?: () => void) {
   const restore = useCreateDeck(() => {})
-  return useChange(
+  return useDeckChange(
     ({ id }: DeckDetail) => send('DELETE', `/api/decks/${id}`),
     (_, { name, format, built, note, labels, pinned, archived, coverCardId, list }) => {
       const fields = { name, format, built, note, labels, pinned, archived, coverCardId }
       showUndo(t.deckDeleted(name), () => restore.mutate({ ...fields, text: formatDeckText(list) }))
       onDeleted?.()
     },
-    isDeckData,
   )
 }
 
