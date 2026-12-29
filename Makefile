@@ -33,8 +33,8 @@ restore: ## Bring back a backup: make restore file=data/backups/….db.gz
 	@test -n "$(file)" || { echo "Which backup? make restore file=data/backups/….db.gz"; exit 1; }
 	@npm run -s server upload "$(file)"
 
-setup: ## Set up once: make setup host=hetzner domain=cards.example.com
-	@test -n "$(host)" -a -n "$(domain)" || { echo "Usage: make setup host=hetzner domain=cards.example.com"; exit 1; }
+setup: ## Set up once: make setup host=name@server domain=cards.example.com
+	@test -n "$(host)" -a -n "$(domain)" || { echo "Usage: make setup host=name@server domain=cards.example.com"; exit 1; }
 	@npm run -s server setup "$(host)" "$(domain)"
 
 ##@ Development
