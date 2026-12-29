@@ -7,15 +7,16 @@ import buttons from '../../components/matButtons.module.css'
 import { FORMAT_LABEL, formatCards, formatPrice } from '../../format.ts'
 import classes from './DeckMat.module.css'
 import { Labels } from './Labels.tsx'
-import { matColor } from './matColor.ts'
+import { matColors } from './matColors.ts'
 import { t } from './messages.ts'
 import { useDeckUrl } from './useDeckSearch.ts'
 
 export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void }) {
   const { update } = useDeckUrl()
   const { name, format, built, cards, price, colors, labels, note, archived, cover } = deck
+  const [color, ...others] = matColors(colors)
   return (
-    <Mat color={matColor(colors)} cover={cover}>
+    <Mat color={color} others={others} cover={cover}>
       <h1 className={classes.name}>{name}</h1>
       <div className={classes.facts}>
         {colors.length > 0 && (
