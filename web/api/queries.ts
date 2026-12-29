@@ -42,6 +42,13 @@ export function entriesQuery(search: { collection?: number; q: string; sort: Ent
   })
 }
 
+const LATEST = 12
+
+export const latestEntriesQuery = queryOptions({
+  queryKey: ['entries', 'latest'],
+  queryFn: () => request<EntryPage>(`/api/entries?${toParams({ sort: 'added', limit: LATEST })}`),
+})
+
 function nextOffset(offset: number, received: number, total: number): number | undefined {
   return received > 0 && offset + received < total ? offset + received : undefined
 }

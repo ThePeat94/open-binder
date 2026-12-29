@@ -1,0 +1,53 @@
+.tabs {
+  display: flex;
+  height: 100%;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 28px;
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 7px;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &[data-status="active"] {
+    color: var(--ink);
+
+    .icon {
+      color: var(--accent);
+    }
+  }
+
+  /* Scanning is what the phone is for, so its button stands out above the bar. */
+  &[data-main] {
+    color: var(--ink);
+
+    .icon {
+      width: 52px;
+      height: 52px;
+      margin-bottom: 1px;
+      border: 4px solid var(--raised);
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--mantine-primary-color-contrast);
+    }
+  }
+}

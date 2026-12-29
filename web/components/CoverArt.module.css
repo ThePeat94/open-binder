@@ -1,0 +1,25 @@
+.art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+
+  /* The art is 85 % as wide as a card, starts below the name and ends above the type. Its middle is at 33 % of the height. */
+  img {
+    --width: max(118cqw, 166cqh);
+
+    position: absolute;
+    top: calc(50cqh - 0.45 * var(--width));
+    left: calc(50cqw - var(--width) / 2);
+    width: var(--width);
+    max-width: none;
+    aspect-ratio: 488 / 680;
+    transform: scale(var(--zoom, 1));
+    transition: transform 240ms ease-out;
+  }
+
+  &[data-plain] {
+    background: linear-gradient(120deg, var(--from), var(--to));
+    opacity: 0.45;
+  }
+}

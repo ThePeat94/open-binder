@@ -1,0 +1,26 @@
+import { Link } from '@tanstack/react-router'
+import { t } from './messages.ts'
+import { TABS } from './navigation.ts'
+import classes from './Tabs.module.css'
+
+/** The navigation on phones. */
+export function Tabs() {
+  return (
+    <nav aria-label={t.areas} className={classes.tabs}>
+      {TABS.map(({ to, label, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          className={classes.tab}
+          data-main={to === '/scan' || undefined}
+          activeOptions={{ exact: to === '/', includeSearch: false }}
+        >
+          <span className={classes.icon}>
+            <Icon size={to === '/scan' ? 25 : 22} stroke={1.8} aria-hidden />
+          </span>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}

@@ -1,0 +1,26 @@
+.shelf {
+  margin-top: 36px;
+}
+
+.heading {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.more {
+  flex: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @media (pointer: coarse) {
+    padding: 8px 0;
+  }
+}

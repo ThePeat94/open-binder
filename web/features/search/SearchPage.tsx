@@ -5,6 +5,7 @@ import type { Sort } from '../../../shared/api.ts'
 import { parseQuery } from '../../../shared/query.ts'
 import { cardsQuery, useImport } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
+import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { LoadMore } from '../../components/LoadMore.tsx'
 import { ResultToolbar } from '../../components/ResultToolbar.tsx'
@@ -65,6 +66,7 @@ export function SearchPage() {
         <LoadError error={results.error} onRetry={() => void results.refetch()} />
       ) : (
         <>
+          <CardsTabs value="/cards" />
           <ResultToolbar
             summary={formatCards(total)}
             sort={sort}

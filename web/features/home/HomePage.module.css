@@ -1,0 +1,42 @@
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: env(safe-area-inset-top) 0 12px 4px;
+  font-weight: 750;
+  font-size: 20px;
+  font-family: var(--heading-font);
+
+  > a {
+    margin-left: auto;
+  }
+}
+
+/* One row that moves sideways. */
+.latest > ul {
+  display: flex;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+
+  > li {
+    flex: none;
+    width: 164px;
+
+    @media (max-width: 48em) {
+      width: 136px;
+    }
+  }
+
+  @media (max-width: 48em) {
+    margin: 0 calc(-1 * var(--mantine-spacing-md));
+    padding: 0 var(--mantine-spacing-md) 6px;
+    scrollbar-width: none;
+  }
+}

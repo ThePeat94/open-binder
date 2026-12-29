@@ -76,7 +76,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   )
 
   return (
-    <AppFrame aside={isWide && isListOpen ? list : undefined}>
+    <AppFrame isFullScreen aside={isWide && isListOpen ? list : undefined}>
       <section className={classes.screen} aria-label={t.camera} {...zoom.pinch}>
         <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
         <video

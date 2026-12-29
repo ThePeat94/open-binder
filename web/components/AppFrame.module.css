@@ -2,74 +2,30 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: env(safe-area-inset-top) 12px 0;
-  border-color: var(--line);
+  padding: env(safe-area-inset-top) var(--mantine-spacing-md) 0;
   /* iPhones write the time in white over this part. */
-  background: linear-gradient(#101213 env(safe-area-inset-top), var(--raised) 0);
+  background: linear-gradient(#101213 env(safe-area-inset-top), var(--page) 0);
+
+  @media (min-width: 62em) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+}
+
+.behindClock {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: #101213;
 }
 
 .navbar {
   flex-direction: row;
-  border-color: var(--line);
-  background: var(--raised);
-}
-
-.rail {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  width: 80px;
-  padding: 10px 6px;
   background: var(--side);
 }
 
-.links {
-  display: contents;
-}
-
-.link {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: center;
-  padding: 9px 2px 7px;
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 11.5px;
-  text-decoration: none;
-
-  &:hover {
-    color: var(--ink);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
-    outline-offset: -2px;
-  }
-
-  &[data-status="active"] {
-    background: var(--raised);
-    color: var(--accent);
-    font-weight: 700;
-  }
-}
-
-.rail .link {
-  margin-bottom: 4px;
-}
-
-.railEnd {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  margin-top: auto;
-}
-
-.locale {
-  font-size: 13px;
-  font-weight: 700;
+.main {
+  background: var(--page);
 }
 
 .panel {
@@ -79,8 +35,8 @@
   min-width: 0;
   overflow-y: auto;
   padding: 16px;
-  border-color: var(--line);
   background: var(--raised);
+  scrollbar-width: thin;
 
   > * {
     flex-shrink: 0;
@@ -95,33 +51,9 @@
   box-shadow: 0 4px 0 12px var(--raised);
 }
 
-.mobileInfo {
-  margin-top: 24px;
-
-  > button,
-  > a {
-    margin: 0 8px 8px 0;
-  }
-}
-
 .footer {
-  border-color: var(--line);
+  /* The button for scanning is higher than the bar. */
+  overflow: visible;
+  border-top: 1px solid var(--line);
   background: var(--raised);
-}
-
-.tabs {
-  display: flex;
-  height: 100%;
-
-  .link {
-    flex: 1;
-    justify-content: center;
-    border-radius: 0;
-    padding: 0;
-
-    &[data-status="active"] {
-      background: none;
-      box-shadow: inset 0 2px 0 var(--mantine-primary-color-filled);
-    }
-  }
 }

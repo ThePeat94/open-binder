@@ -11,7 +11,7 @@ import { SORTS } from '../shared/api.ts'
 import { ENTRY_SORTS } from '../shared/collections.ts'
 import { SECTIONS } from '../shared/decks.ts'
 import { MOVER_PERIODS } from '../shared/prices.ts'
-import { SearchPage } from './features/search/SearchPage.tsx'
+import { HomePage } from './features/home/HomePage.tsx'
 
 /** A wrong value in the URL falls back to the default instead of breaking the page. */
 const withDefault = <T,>(schema: z.ZodType<T>, value: T) => schema.default(value as never).catch(value as never)
@@ -25,9 +25,13 @@ const rootRoute = createRootRoute()
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  beforeLoad: () => {
-    throw redirect({ to: '/cards' })
-  },
+  validateSearch: z.object({
+    days: withDefault(z.literal(MOVER_PERIODS), 7),
+    by: withDefault(z.enum(['percent', 'amount']), 'percent'),
+    card,
+  }),
+  search: { middlewares: [stripSearchParams({ days: 7, by: 'percent', card: '' })] },
+  component: HomePage,
 })
 
 const cardsRoute = createRoute({
@@ -44,7 +48,7 @@ const cardsRoute = createRoute({
   search: {
     middlewares: [stripSearchParams({ q: '', sort: 'released', desc: true, prints: false, view: 'grid', card: '' })],
   },
-  component: SearchPage,
+  component: lazyRouteComponent(() => import('./features/search/SearchPage.tsx'), 'SearchPage'),
 })
 
 const scanRoute = createRoute({
@@ -58,12 +62,6 @@ const scanRoute = createRoute({
 const collectionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections',
-  validateSearch: z.object({
-    days: withDefault(z.literal(MOVER_PERIODS), 7),
-    by: withDefault(z.enum(['percent', 'amount']), 'percent'),
-    card,
-  }),
-  search: { middlewares: [stripSearchParams({ days: 7, by: 'percent', card: '' })] },
   component: lazyRouteComponent(() => import('./features/collections/CollectionsPage.tsx'), 'CollectionsPage'),
 })
 
@@ -125,6 +123,12 @@ const setRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/sets/SetPage.tsx'), 'SetPage'),
 })
 
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: lazyRouteComponent(() => import('./features/settings/SettingsPage.tsx'), 'SettingsPage'),
+})
+
 const installRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/install',
@@ -136,7 +140,7 @@ const unknownRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$',
   beforeLoad: () => {
-    throw redirect({ to: '/cards' })
+    throw redirect({ to: '/' })
   },
 })
 
@@ -151,6 +155,7 @@ export const router = createRouter({
     deckRoute,
     setsRoute,
     setRoute,
+    settingsRoute,
     installRoute,
     unknownRoute,
   ]),

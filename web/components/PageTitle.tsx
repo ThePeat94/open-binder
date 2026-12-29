@@ -14,7 +14,7 @@ export function PageTitle({ children, back }: Props) {
           <IconArrowLeft size={20} />
         </ActionIcon>
       )}
-      <Title order={1} size="h4" lineClamp={1}>
+      <Title order={1} size="h3" lineClamp={1}>
         {children}
       </Title>
     </div>

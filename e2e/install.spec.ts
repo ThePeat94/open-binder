@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildApp } from '../server/app.ts'
 import { loadPhoneSetup } from '../server/phone.ts'
-import { expect, search, test } from './fixtures.ts'
+import { expect, test } from './fixtures.ts'
 
 const webRoot = join(import.meta.dirname, '..', 'dist')
 
@@ -18,7 +18,7 @@ test('explains the installation and says what to do when the computer is off', a
   await expect(page.getByText('Download certificate')).toBeHidden()
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await page.goto(address)
-  await expect(search(page)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
 
   await app.close()
   await page.goto(`${address}/collections`)
@@ -26,7 +26,7 @@ test('explains the installation and says what to do when the computer is off', a
 })
 
 test('phones point to the installation until the hint is closed', async ({ page, isMobile }) => {
-  await page.goto('/collections')
+  await page.goto('/')
   const hint = page.getByRole('complementary', { name: 'Installation' })
   await expect(hint).toBeVisible({ visible: isMobile })
   if (!isMobile) return
@@ -36,7 +36,7 @@ test('phones point to the installation until the hint is closed', async ({ page,
   await page.goBack()
   await hint.getByRole('button', { name: 'Close hint' }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Collections' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
   await expect(hint).toBeHidden()
 })
 

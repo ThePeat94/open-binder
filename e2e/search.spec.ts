@@ -4,7 +4,7 @@ import type { ImportStatus } from '../shared/api.ts'
 import { expect, inMain, panel, search, test } from './fixtures.ts'
 
 test('finds cards with the search syntax and keeps the search in the link', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/cards')
   await search(page).fill('c:r mv<=2')
   await expect(inMain(page, '1 card')).toBeVisible()
   await expect(page.getByRole('button', { name: /Lightning Bolt/ })).toBeVisible()
@@ -14,13 +14,13 @@ test('finds cards with the search syntax and keeps the search in the link', asyn
 })
 
 test('explains a wrong search field', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/cards')
   await search(page).fill('colour:red')
   await expect(page.getByText('“colour” is not a search field.')).toBeVisible()
 })
 
 test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
-  await page.goto('/')
+  await page.goto('/cards')
   if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
   const filters = page.getByRole('region', { name: 'Filters' })
   await filters.getByRole('button', { name: 'Red' }).click()
@@ -110,7 +110,7 @@ test.describe('first start', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Load all cards' }).click()
     await expect(page.getByText('Loading cards: 40%')).toBeVisible()
-    await expect(inMain(page, '5 cards')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
   })
 })
 
@@ -137,8 +137,7 @@ test.describe('keyboard', () => {
   })
 })
 
-test('an unknown address leads to the cards', async ({ page }) => {
+test('an unknown address leads to the start page', async ({ page }) => {
   await page.goto('/unknown/3')
-  await expect(page).toHaveURL(/\/cards$/)
-  await expect(search(page)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
 })

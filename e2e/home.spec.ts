@@ -1,0 +1,32 @@
+import { expect, goTo, inMain, panel, test } from './fixtures.ts'
+
+test('leads to the first cards and then shows what is there', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Create a collection' })).toBeVisible()
+  await page.getByRole('link', { name: 'Find a card' }).click()
+  await page.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await panel(page).getByRole('button', { name: 'Add to your collection' }).click()
+  await expect(panel(page).getByText('1× in your collection')).toBeVisible()
+
+  await page.goto('/')
+  await expect(inMain(page, '1 card').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Collections' }).getByRole('link', { name: /Unsorted/ })).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Recently added' })
+    .getByRole('button', { name: /Lightning Bolt/ })
+    .click()
+  await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
+})
+
+test('shows what is pinned beside the pages', async ({ page, isMobile, request, baseURL }) => {
+  test.skip(isMobile, 'phones have no room for it')
+  const { id } = await (await request.post(`${baseURL}/api/collections`, { data: { name: 'Binder' } })).json()
+  await request.patch(`${baseURL}/api/collections/${id}`, { data: { pinned: true } })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/decks')
+  await page.getByRole('navigation', { name: 'Pinned' }).getByRole('link', { name: 'Binder' }).click()
+  await expect(page).toHaveURL(`/collections/${id}`)
+  await goTo(page, 'Home')
+  await expect(page.getByRole('region', { name: 'Collections' }).getByRole('link', { name: /Binder/ })).toBeVisible()
+})

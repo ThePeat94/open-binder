@@ -6,6 +6,7 @@ import { useDeferredValue } from 'react'
 import type { SetInfo } from '../../../shared/api.ts'
 import { setsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
+import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { t } from './messages.ts'
@@ -28,6 +29,7 @@ export function SetsPage() {
 
   return (
     <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
+      <CardsTabs value="/sets" />
       <div className={classes.page}>
         <div className={classes.toolbar}>
           <TextInput
@@ -69,7 +71,7 @@ function SetRow({ set }: { set: SetInfo }) {
     <li className={classes.item}>
       <Link className={classes.row} to="/sets/$code" params={{ code: set.code }}>
         <span className={classes.name}>{set.name}</span>
-        <span className={`${classes.meta} mono`}>
+        <span className={`${classes.meta} numbers`}>
           {set.code.toUpperCase()} {set.releasedAt.slice(0, 4)}
         </span>
         <SetProgress set={set} />

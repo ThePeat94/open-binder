@@ -2,14 +2,11 @@ import { Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { UNSORTED } from '../../../shared/collections.ts'
-import { moversQuery } from '../../api/prices.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
-import { useCardPanel } from '../card/useCardPanel.tsx'
-import { PriceMovers } from '../prices/PriceMovers.tsx'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
 import { CollectionList } from './CollectionList.tsx'
 import classes from './CollectionsPage.module.css'
@@ -18,10 +15,8 @@ import { t } from './messages.tsx'
 import { NewCollection } from './NewCollection.tsx'
 
 const route = getRouteApi('/collections')
-const MOVERS_PER_LIST = 8
 
 export function CollectionsPage() {
-  const { days, by } = route.useSearch()
   const navigate = route.useNavigate()
   const collections = useQuery(collectionsQuery)
 
@@ -29,13 +24,8 @@ export function CollectionsPage() {
   const cards = list.reduce((sum, collection) => sum + collection.cards, 0)
   const value = list.reduce((sum, collection) => sum + collection.value, 0)
 
-  const { data: movers } = useQuery({ ...moversQuery({ days, by, limit: MOVERS_PER_LIST }), enabled: cards > 0 })
-  const { selectedId, open, panel } = useCardPanel(
-    movers ? [...movers.gains, ...movers.losses].map(({ card }) => card.id) : [],
-  )
-
   return (
-    <AppFrame header={<PageTitle>{t.collections}</PageTitle>} aside={panel}>
+    <AppFrame header={<PageTitle>{t.collections}</PageTitle>}>
       <div className={classes.page}>
         {collections.isError && <LoadError error={collections.error} onRetry={() => void collections.refetch()} />}
         {collections.isSuccess && (
@@ -56,22 +46,6 @@ export function CollectionsPage() {
               }
             />
             <ImportCards />
-            {cards > 0 && movers && (
-              <PriceMovers
-                movers={movers}
-                days={days}
-                by={by}
-                onChange={(patch) =>
-                  void navigate({
-                    search: (previous) => ({ ...previous, ...patch }),
-                    replace: true,
-                    resetScroll: false,
-                  })
-                }
-                selectedId={selectedId}
-                onSelect={open}
-              />
-            )}
           </>
         )}
       </div>

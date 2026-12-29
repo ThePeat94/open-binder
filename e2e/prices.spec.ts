@@ -3,7 +3,7 @@ import { addEntry, createCollection } from '../server/collections.ts'
 import { IDENTIFIERS_URL } from '../server/mtgjson.ts'
 import { recordDay } from '../server/testing/prices.ts'
 import { newEntrySchema } from '../shared/collections.ts'
-import { expect, panel, test } from './fixtures.ts'
+import { expect, goTo, panel, test } from './fixtures.ts'
 
 const OFFER = 'Load prices of the last 90 days'
 
@@ -54,6 +54,8 @@ test('shows the value over time and the biggest price changes', async ({ page, d
   await value.press('Home')
   await expect(value).toHaveAttribute('aria-valuetext', /^23 Nov 2026, Value €34\.00$/)
 
+  await goTo(page, 'Home')
+  await expect(page.getByText('32.4% less than 30 days ago')).toBeVisible()
   const movers = page.getByRole('region', { name: 'Biggest price changes' })
   await expect(movers.getByText('Price per card on 16 Dec 2026 and on 23 Dec 2026')).toBeVisible()
   await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('+50.0%')
@@ -61,7 +63,7 @@ test('shows the value over time and the biggest price changes', async ({ page, d
 
   await movers.getByText('30 days').click()
   await movers.getByText('Euros', { exact: true }).click()
-  await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
+  await expect(page).toHaveURL(/\/\?days=30&by=amount$/)
   await page.reload()
   await expect(movers.getByText('Price per card on 23 Nov 2026 and on 23 Dec 2026')).toBeVisible()
   await expect(movers.getByRole('button', { name: /Lightning Bolt/ })).toContainText('-€0.50')
@@ -69,7 +71,7 @@ test('shows the value over time and the biggest price changes', async ({ page, d
   await expect(panel(page).getByRole('slider', { name: 'Price history of Sol Ring' })).toBeVisible()
   await page.goBack()
   await expect(panel(page)).toBeHidden()
-  await expect(page).toHaveURL(/\/collections\?days=30&by=amount$/)
+  await expect(page).toHaveURL(/\/\?days=30&by=amount$/)
 })
 
 test('unfolds the value over time of one collection and keeps it open', async ({ page, db }) => {

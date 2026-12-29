@@ -3,7 +3,7 @@ import { addEntry } from '../server/collections.ts'
 import { importList } from '../server/listImport.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
-import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
+import { expect, goTo, goToSets, inMain, panel, search, test } from './fixtures.ts'
 
 test('collects cards from the search to the collection page', async ({ page }) => {
   await page.goto('/cards?q=bolt')
@@ -242,7 +242,7 @@ test('tags a card and finds it by its tag', async ({ page }) => {
   await expect(inMain(page, '1 card')).toBeVisible()
 })
 
-test('fills a set and shows what is missing', async ({ page }) => {
+test('fills a set and shows what is missing', async ({ page, isMobile }) => {
   await page.goto('/sets')
   await page.getByRole('textbox', { name: 'Search sets' }).fill('innistrad')
   await page.getByRole('link', { name: /Innistrad/ }).click()
@@ -251,6 +251,6 @@ test('fills a set and shows what is missing', async ({ page }) => {
   await expect(inMain(page, '1 of 1')).toBeVisible()
   await page.getByText('Missing').click()
   await expect(page.getByText('You have every card in this set.')).toBeVisible()
-  await goTo(page, 'Sets')
+  await goToSets(page, isMobile)
   await expect(page.getByRole('main').getByRole('link', { name: / of / })).toHaveCount(1)
 })

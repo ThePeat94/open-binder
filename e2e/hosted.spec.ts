@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildApp } from '../server/app.ts'
 import { loadPhoneSetup } from '../server/phone.ts'
-import { expect, search, test } from './fixtures.ts'
+import { expect, test } from './fixtures.ts'
 
 const DOMAIN = 'cards.example.com'
 
@@ -26,7 +26,7 @@ test('a server on the internet asks for the key and never mentions the computer 
     await expect(page.getByText('Enter the key that you were given.')).toBeVisible()
     await page.getByRole('textbox', { name: 'Key' }).fill(accessKey)
     await page.getByRole('button', { name: 'Connect' }).click()
-    await expect(search(page)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Scan cards' })).toBeVisible()
     await page.goto(`https://${DOMAIN}:${port}/install`)
     await expect(page.getByText('Your cards are on the server.')).toBeVisible()
     await expect(page.getByRole('main')).not.toContainText(/computer|Wi-Fi|certificate|npm run/i)

@@ -3,30 +3,25 @@ import { defineMessages } from '../i18n.ts'
 export const t = defineMessages({
   en: {
     areas: 'Areas',
+    home: 'Home',
     cards: 'Cards',
     scan: 'Scan',
     collections: 'Collections',
     decks: 'Decks',
     sets: 'Sets',
+    allCards: 'All cards',
+    pinned: 'Pinned',
+    settings: 'Settings',
 
     filters: 'Filters',
-    lightDesign: 'Light design',
-    darkDesign: 'Dark design',
     help: 'Help',
-    installAsApp: 'Install as an app',
 
     installation: 'Installation',
     asApp: 'Deck Tracker as an app',
     install: 'Install',
     closeHint: 'Close hint',
 
-    printings: (count: string) => `${count} printings`,
-    pricesFrom: (day: string) => `Prices from ${day}`,
-    updating: (percent: string) => `Updating: ${percent}`,
-    update: 'Update',
-    source: 'Data: Scryfall',
-    legal:
-      'Card data and pictures: Scryfall. Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.',
+    updating: (percent: string) => `Card data: ${percent}`,
 
     undo: 'Undo',
     tryAgain: 'Try again',
@@ -44,30 +39,25 @@ export const t = defineMessages({
   },
   de: {
     areas: 'Bereiche',
+    home: 'Start',
     cards: 'Karten',
     scan: 'Scannen',
-    collections: 'Sammlung',
+    collections: 'Kollektionen',
     decks: 'Decks',
     sets: 'Sets',
+    allCards: 'Alle Karten',
+    pinned: 'Angepinnt',
+    settings: 'Einstellungen',
 
     filters: 'Filter',
-    lightDesign: 'Helles Design',
-    darkDesign: 'Dunkles Design',
     help: 'Hilfe',
-    installAsApp: 'Als App installieren',
 
     installation: 'Installation',
     asApp: 'Deck Tracker als App',
     install: 'Installieren',
     closeHint: 'Hinweis schließen',
 
-    printings: (count) => `${count} Drucke`,
-    pricesFrom: (day) => `Preise vom ${day}`,
-    updating: (percent) => `Wird aktualisiert: ${percent}`,
-    update: 'Aktualisieren',
-    source: 'Daten: Scryfall',
-    legal:
-      'Kartendaten und Bilder: Scryfall. Inoffizieller Fan-Inhalt nach der Fan Content Policy, nicht von Wizards of the Coast genehmigt oder unterstützt. Teile der Materialien sind Eigentum von Wizards of the Coast. © Wizards of the Coast LLC.',
+    updating: (percent) => `Kartendaten: ${percent}`,
 
     undo: 'Rückgängig',
     tryAgain: 'Noch einmal versuchen',
