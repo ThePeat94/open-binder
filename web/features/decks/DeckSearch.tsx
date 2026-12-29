@@ -22,7 +22,7 @@ type Props = { deck: DeckDetail; selectedId: string; onSelect: (id: string) => v
 export function DeckSearch({ deck, selectedId, onSelect }: Props) {
   const { q, sort, desc, all, to, update } = useDeckUrl()
   const { fit, results, cards, total } = useDeckSearch(deck)
-  const edit = useEditDeck(deck.id)
+  const edit = useEditDeck(deck.id, true)
   const add = (card: CardSummary) => {
     edit.mutate({ changes: [{ cardId: card.id, section: to, quantity: 1 }], message: describeEdit(card.name, 1) })
     if (to === 'commander') update(COMMANDER_FOUND)

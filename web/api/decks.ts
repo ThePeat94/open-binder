@@ -24,8 +24,10 @@ export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => req
 export const deckQuery = (id: number) =>
   queryOptions({ queryKey: ['decks', id], queryFn: () => request<DeckDetail>(`/api/decks/${id}`) })
 
-/** Search results do not depend on decks, and loading them again would slow down adding many cards. */
-const isDeckData = ([area, kind]: QueryKey) => area === 'decks' || (area === 'cards' && kind === 'detail')
+const isDeckOrCard = ([area, kind]: QueryKey) => area === 'decks' || (area === 'cards' && kind === 'detail')
+/** The search in a deck shows the printings that the deck has. */
+const isDeckData = (key: QueryKey) =>
+  isDeckOrCard(key) || (key[1] === 'search' && (key[2] as { deck?: number }).deck !== undefined)
 
 export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void) =>
   useChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated, isDeckData)
@@ -36,7 +38,8 @@ export const useUpdateDeck = (id: number, onDone?: () => void) =>
 /** Without a message the change itself is an undo, which ends the offer to undo. */
 type Edit = { changes: DeckChange[]; message?: string }
 
-export function useEditDeck(id: number) {
+/** `isFromSearch` keeps the results as they are, because loading them again would slow down adding many cards. */
+export function useEditDeck(id: number, isFromSearch = false) {
   const client = useQueryClient()
   const edit = useChange(
     ({ changes }: Edit) => send<DeckDetail>('POST', `/api/decks/${id}/cards`, { changes }),
@@ -45,7 +48,7 @@ export function useEditDeck(id: number) {
       if (message) showUndo(message, () => edit.mutate({ changes: negate(changes) }))
       else hideUndo()
     },
-    isDeckData,
+    isFromSearch ? isDeckOrCard : isDeckData,
   )
   return edit
 }

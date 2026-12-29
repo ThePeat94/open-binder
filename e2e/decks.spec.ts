@@ -311,6 +311,23 @@ test('looks for other cards once a pasted list has brought the commander', async
   await expect(search(page)).toHaveValue('')
 })
 
+test('the search adds the printing that the deck has by now', async ({ page, db }) => {
+  const id = addDeck(db, 'Burn', '4 Lightning Bolt')
+  await page.goto(`/decks/${id}?tab=search&q=bolt`)
+  await page.getByRole('button', { name: /Lightning Bolt .*€0\.89/ }).click()
+  await panel(page)
+    .getByRole('button', { name: /^Limited Edition Alpha/ })
+    .click()
+  await panel(page).getByRole('button', { name: 'Use this printing in the deck' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Use this printing in the deck' })).toBeHidden()
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: /Lightning Bolt .*€412\.50/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Add Lightning Bolt' }).click()
+  await expect
+    .poll(() => getDeck(db, id).list.map(({ quantity, card }) => `${quantity} ${card.setCode}`))
+    .toEqual(['5 lea'])
+})
+
 test('shows statistics and copies the missing cards for a shop', async ({ page, db, isMobile }) => {
   const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Delver of Secrets')
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
