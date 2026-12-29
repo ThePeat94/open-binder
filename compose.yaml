@@ -71,6 +71,7 @@ services:
       - caddy:/data
     depends_on: [web]
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
 
 networks:
   # Not connected to the internet.
