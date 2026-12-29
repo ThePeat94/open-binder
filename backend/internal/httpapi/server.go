@@ -52,6 +52,8 @@ func New(dependencies Dependencies) http.Handler {
 	data := http.NewServeMux()
 	s.cardRoutes(data)
 	s.collectionRoutes(data)
+	s.entryRoutes(data)
+	s.listImportRoutes(data)
 	s.tagRoutes(data)
 	s.deckRoutes(data)
 	s.priceRoutes(data)
