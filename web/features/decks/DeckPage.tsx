@@ -49,9 +49,6 @@ export function DeckPage() {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>
   }
 
-  const search = (
-    <QueryInput value={q} onChange={(next) => update({ q: next, tab: 'search' })} placeholder={t.searchForDeck} />
-  )
   const view = (
     <DeckView deck={deck} beside={isSearching} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
   )
@@ -74,8 +71,17 @@ export function DeckPage() {
               <IconArrowLeft size={20} />
             </ActionIcon>
           )}
-          {isWide && search}
+          {(isWide || isSearching) && (
+            <div className={classes.search} data-below={isSearching || undefined}>
+              <QueryInput
+                value={q}
+                onChange={(next) => update({ q: next, tab: 'search' })}
+                placeholder={t.searchForDeck}
+              />
+            </div>
+          )}
           <SegmentedControl
+            className={classes.tabs}
             aria-label={t.view}
             fullWidth={!isWide}
             flex={isWide ? undefined : 1}
@@ -104,10 +110,9 @@ export function DeckPage() {
       aside={panel ?? (isWide ? beside : null)}
     >
       {isSearching ? (
-        <>
-          {!isWide && <div className={classes.search}>{search}</div>}
+        <div className={classes.results}>
           <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} />
-        </>
+        </div>
       ) : (
         <>
           <div className={classes.mat}>
