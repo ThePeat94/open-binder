@@ -41,6 +41,11 @@
   max-width: 46ch;
   margin-top: 10px;
   white-space: pre-line;
+
+  /* The button that shows the rest hangs below. */
+  &:has(.more) {
+    margin-bottom: 32px;
+  }
 }
 
 .more {

@@ -201,7 +201,7 @@ export const t = defineMessages({
     searchForDeck: 'Karten für das Deck suchen',
     showCards: (cards) => `${cards} zeigen`,
     emptyDeck: 'Noch keine Karten in diesem Deck.',
-    emptyDeckHint: 'Noch keine Karten in diesem Deck. Füge welche hinzu oder eine fertige Liste ein.',
+    emptyDeckHint: 'Noch keine Karten in diesem Deck. Such welche heraus oder füge eine fertige Liste ein.',
     inArchive: 'Im Archiv',
     art: (artist) => `Bild: ${artist}`,
     showMore: 'Mehr zeigen',

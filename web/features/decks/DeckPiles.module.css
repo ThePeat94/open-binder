@@ -75,6 +75,11 @@
   text-align: left;
   cursor: pointer;
 
+  /* Without a picture the name moves up into the visible strip. */
+  > span {
+    padding-top: 5px;
+  }
+
   &:hover {
     filter: brightness(1.12);
   }
