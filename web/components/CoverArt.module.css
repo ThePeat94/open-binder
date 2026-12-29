@@ -19,7 +19,15 @@
   }
 
   &[data-plain] {
+    display: grid;
+    place-items: center;
     background: linear-gradient(120deg, var(--from), var(--to));
     opacity: 0.45;
+  }
+
+  svg {
+    height: min(64cqh, 72px);
+    color: var(--ink);
+    opacity: 0.55;
   }
 }
