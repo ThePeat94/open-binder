@@ -51,7 +51,7 @@ export function useEditDeck(id: number) {
 }
 
 /** Copies cards from the collection. When the format allows none of them, nothing happens except for a message. */
-export function useCopyToDeck(onCopied: () => void) {
+export function useCopyToDeck() {
   const undo = useChange(
     ({ id, changes }: { id: number; changes: DeckChange[] }) => send('POST', `/api/decks/${id}/cards`, { changes }),
     undefined,
@@ -65,7 +65,6 @@ export function useCopyToDeck(onCopied: () => void) {
     ({ added, leftOut, changes }, { deck: { id, name, format } }) => {
       const formatName = format ? FORMAT_LABEL[format] : ''
       if (!added) return void notifications.show({ message: t.deckIsFull(name, formatName) })
-      onCopied()
       const message = t.copiedToDeck(formatCards(added), name)
       const reason = leftOut ? `. ${t.leftOut(formatCards(leftOut), formatName)}` : ''
       showUndo(message + reason, () => undo.mutate({ id, changes: negate(changes) }), LONG_VISIBLE_MS)

@@ -260,7 +260,8 @@ test('tags many cards at once and takes that back', async ({ page, db }) => {
   await dialog.getByRole('checkbox', { name: 'Lent to Anna' }).click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Changed the tags of 4 cards')).toBeVisible()
-  await expect(bar(page)).toBeHidden()
+  await expect(dialog).toBeHidden()
+  await isSelected(page, '4 cards')
   expect(tags()).toEqual(['For sale: 4'])
 
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -276,18 +277,15 @@ test('copies into a deck only what its format allows', async ({ page, db }) => {
   const inDeck = () => db.prepare('SELECT section, quantity FROM deck_cards ORDER BY section, quantity').all()
 
   await page.goto('/collections/all')
-  const copyAllToDeck = async () => {
-    await page.getByRole('button', { name: 'Select cards' }).click()
-    await bar(page).getByRole('button', { name: 'Select all' }).click()
-    await isSelected(page, '8 cards')
-    await bar(page).getByRole('button', { name: 'Copy to deck' }).click()
-  }
-  await copyAllToDeck()
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await bar(page).getByRole('button', { name: 'Select all' }).click()
+  await isSelected(page, '8 cards')
+  await bar(page).getByRole('button', { name: 'Copy to deck' }).click()
   const dialog = page.getByRole('dialog', { name: 'Copy 8 cards to a deck' })
   await dialog.getByRole('button', { name: /Burn/ }).click()
   const message = 'Copied 5 cards to “Burn”. Left out 3 cards, because Modern allows no more copies.'
   await expect(page.getByText(message)).toBeVisible()
-  await expect(bar(page)).toBeHidden()
+  await isSelected(page, '8 cards')
   expect(inDeck()).toEqual([
     { section: 'main', quantity: 2 },
     { section: 'main', quantity: 3 },
@@ -296,7 +294,7 @@ test('copies into a deck only what its format allows', async ({ page, db }) => {
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(inDeck).toEqual([{ section: 'side', quantity: 1 }])
 
-  await copyAllToDeck()
+  await bar(page).getByRole('button', { name: 'Copy to deck' }).click()
   await dialog.getByRole('textbox', { name: 'Name of the new deck' }).fill('Everything')
   await dialog.getByRole('button', { name: 'Create and copy' }).click()
   await expect(page.getByText('Copied 8 cards to “Everything”')).toBeVisible()

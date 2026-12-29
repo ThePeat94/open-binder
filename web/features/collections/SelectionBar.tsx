@@ -27,7 +27,7 @@ export function SelectionBar({ copies, search, selection }: Props) {
   const collections = useQuery(collectionsQuery).data ?? []
   const findAll = useFindCopies(add)
   const move = useMoveCopies(stop)
-  const copy = useCopyToDeck(stop)
+  const copy = useCopyToDeck()
   const remove = useRemoveCopies(stop)
   const cards = countCards(copies)
   const cannotAct = cards === 0 || move.isPending || copy.isPending || remove.isPending
@@ -117,7 +117,7 @@ export function SelectionBar({ copies, search, selection }: Props) {
         title={t.copyCards(formatCards(cards))}
         onChoose={(deck) => copy.mutate({ deck, copies })}
       />
-      <TagCards opened={dialog === 'tag'} onClose={close} copies={copies} onDone={stop} />
+      <TagCards opened={dialog === 'tag'} onClose={close} copies={copies} onDone={close} />
       <Modal opened={dialog === 'remove'} onClose={close} title={t.removeQuestion(formatCards(cards))}>
         <Text>{t.removeWarning}</Text>
         <Group justify="flex-end" mt="lg">
