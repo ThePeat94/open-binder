@@ -21,21 +21,32 @@ func load(t *testing.T, dir string, addresses ...string) Setup {
 	return setup
 }
 
+// served is the certificate that the interface shows to phones.
+func served(t *testing.T, dir string) *x509.Certificate {
+	t.Helper()
+	saved, err := readCertificate(filepath.Join(dir, "certificate.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parsed(t, saved)
+}
+
 func TestLoadKeepsEverythingUntilTheAddressChanges(t *testing.T) {
 	dir := t.TempDir()
 	first := load(t, dir, "192.168.1.5")
+	certificate := served(t, dir)
 	again := load(t, dir, "192.168.1.5")
-	if again.AccessKey != first.AccessKey || !again.Certificate.Leaf.Equal(first.Certificate.Leaf) {
+	if again.AccessKey != first.AccessKey || !served(t, dir).Equal(certificate) {
 		t.Error("the second start changed something")
 	}
 	moved := load(t, dir, "10.0.0.7", "93.184.216.34")
 	if moved.AccessKey != first.AccessKey || !bytes.Equal(moved.Authority, first.Authority) {
 		t.Error("phones have to connect again after the address has changed")
 	}
-	if err := moved.Certificate.Leaf.VerifyHostname("10.0.0.7"); err != nil {
+	if err := served(t, dir).VerifyHostname("10.0.0.7"); err != nil {
 		t.Error(err)
 	}
-	if moved.Certificate.Leaf.VerifyHostname("93.184.216.34") == nil {
+	if served(t, dir).VerifyHostname("93.184.216.34") == nil {
 		t.Error("the certificate covers an address outside the network at home")
 	}
 	for _, name := range []string{"access-key.txt", "authority.json", "certificate.json"} {
@@ -65,7 +76,7 @@ func TestLoadReplacesTheSelfSignedCertificateOfEarlierVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := setup.Certificate.Leaf.CheckSignatureFrom(authority); err != nil {
+	if err := served(t, dir).CheckSignatureFrom(authority); err != nil {
 		t.Error(err)
 	}
 }

@@ -62,7 +62,7 @@ function TrustSteps({ device }: { device: Device }) {
       <Text>{t.whyCertificate}</Text>
       <ol className={classes.steps}>
         <li>
-          <Button component="a" href="/deck-tracker.crt" download>
+          <Button component="a" href="/api/deck-tracker.crt" download>
             {t.downloadCertificate}
           </Button>
         </li>

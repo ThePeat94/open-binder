@@ -2,7 +2,6 @@
 package phone
 
 import (
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -19,13 +18,13 @@ import (
 const renewBefore = 30 * day
 
 type Setup struct {
-	AccessKey   string
-	Certificate tls.Certificate
+	AccessKey string
 	// Authority is the certificate in DER format that a phone has to trust before it installs the app.
 	Authority []byte
 }
 
-// Load reads the key and the certificates from the folder and creates what is missing or no longer fits.
+// Load reads the key and the certificates from the folder and creates what is missing or no longer fits. The interface
+// for phones uses certificate.json.
 func Load(dir string, addresses []string) (Setup, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return Setup{}, err
@@ -40,12 +39,7 @@ func Load(dir string, addresses []string) (Setup, error) {
 			names = append(names, address)
 		}
 	}
-	saved, err := loadCertificate(filepath.Join(dir, "certificate.json"), authority, names)
-	if err != nil {
-		return Setup{}, err
-	}
-	served, err := saved.parse()
-	if err != nil {
+	if err := updateCertificate(filepath.Join(dir, "certificate.json"), authority, names); err != nil {
 		return Setup{}, err
 	}
 	trusted, err := authority.parse()
@@ -53,7 +47,7 @@ func Load(dir string, addresses []string) (Setup, error) {
 		return Setup{}, err
 	}
 	key, err := access.LoadKey(filepath.Join(dir, "access-key.txt"))
-	return Setup{AccessKey: key, Certificate: served, Authority: trusted.Certificate[0]}, err
+	return Setup{AccessKey: key, Authority: trusted.Certificate[0]}, err
 }
 
 // loadAuthority keeps the authority as long as possible, because every phone has to trust a new one by hand.
@@ -69,20 +63,20 @@ func loadAuthority(file string) (certificate, error) {
 	return authority, writeCertificate(file, authority)
 }
 
-func loadCertificate(file string, authority certificate, names []string) (certificate, error) {
+func updateCertificate(file string, authority certificate, names []string) error {
 	saved, err := readCertificate(file)
 	if err != nil {
-		return certificate{}, err
+		return err
 	}
 	isMissing := func(name string) bool { return !slices.Contains(saved.Names, name) }
 	if saved.isFresh() && strings.HasSuffix(saved.Cert, authority.Cert) && !slices.ContainsFunc(names, isMissing) {
-		return saved, nil
+		return nil
 	}
 	created, err := createServerCertificate(authority, names)
 	if err != nil {
-		return certificate{}, err
+		return err
 	}
-	return created, writeCertificate(file, created)
+	return writeCertificate(file, created)
 }
 
 // readCertificate answers an expired certificate when there is no file.

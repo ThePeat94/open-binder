@@ -314,14 +314,14 @@ test('points to the phone mode when the connection is not secure', async ({ page
 test.describe('in phone mode', () => {
   test.use({ ignoreHTTPSErrors: true, args: ['--phone'] })
 
-  test('reads the small print although every request needs the access key', async ({ page, app, show, dataDir }) => {
+  test('reads the small print when the phone has the key', async ({ page, app, show, dataDir }) => {
     await app.addCards([
       madeUpCard(CARD),
       madeUpCard(CARD, { set: 'abc', collector_number: '12', released_at: '2024-01-01' }),
     ])
     await app.readPictures()
     const accessKey = await readFile(join(dataDir, 'phone', 'access-key.txt'), 'utf8')
-    expect((await page.request.get(`${app.phoneAddress}/ocr/worker.min.js`)).status()).toBe(401)
+    expect((await page.request.get(`${app.phoneAddress}/api/collections`)).status()).toBe(401)
     await page.goto(`${app.phoneAddress}/?key=${accessKey.trim()}`)
     await goTo(page, 'Scan')
     await show(CARD)

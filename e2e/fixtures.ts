@@ -1,9 +1,11 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test as base, type Page } from '@playwright/test'
 import { type App, createApp } from './app.ts'
 import { SAMPLE_CARDS } from './cards.ts'
+import { createCertificate } from './certificate.ts'
+import { startInterface } from './interface.ts'
 import { createDatabase, dropDatabases, startProgram } from './program.ts'
 import { createScryfall } from './scryfall.ts'
 import { offline, startUpstream } from './upstream.ts'
@@ -27,7 +29,10 @@ type Fixtures = {
   app: App
 }
 
-/** Every test gets its own program and database. */
+const startPhoneInterface = async (program: string, dataDir: string) =>
+  startInterface(program, JSON.parse(await readFile(join(dataDir, 'phone', 'certificate.json'), 'utf8')))
+
+/** Every test gets its own program, interface and database. */
 export const test = base.extend<Options & Fixtures>({
   hasCards: [true, { option: true }],
   args: [[], { option: true }],
@@ -57,8 +62,15 @@ export const test = base.extend<Options & Fixtures>({
       return pathname.startsWith('/cards/') ? names(url, options) : scryfall.answer(url, options)
     })
     const program = await startProgram({ database, dataDir, args, upstream: upstream.url })
-    await use(createApp(program, scryfall))
-    await program.stop()
+    const certificate = args.includes('--hosted') ? createCertificate(dataDir) : undefined
+    const home = await startInterface(program.address, certificate)
+    const phone = program.phoneAddress ? await startPhoneInterface(program.phoneAddress, dataDir) : null
+    const stop = async () => {
+      await Promise.all([home.stop(), phone?.stop(), program.stop()])
+    }
+    const app = createApp(program, scryfall)
+    await use({ ...app, address: home.address, phoneAddress: phone?.address ?? '', stop })
+    await stop()
     await upstream.stop()
   },
   baseURL: async ({ app }, use) => use(app.address),

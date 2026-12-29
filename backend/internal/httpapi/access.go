@@ -27,7 +27,7 @@ var (
 	//go:embed connect.html
 	connectPage string
 
-	publicFiles = regexp.MustCompile(`^/(manifest\.webmanifest|icon[\w-]*\.(svg|png)|deck-tracker\.crt)$`)
+	publicFiles = regexp.MustCompile(`^/(manifest\.webmanifest|icon[\w-]*\.(svg|png))$`)
 )
 
 // requireAccessKey lets only devices in that opened the link with the key once.
@@ -141,7 +141,7 @@ func (s *server) authorityRoute(mux *http.ServeMux) {
 	if s.Authority == nil {
 		return
 	}
-	mux.HandleFunc("GET /deck-tracker.crt", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/deck-tracker.crt", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
 		w.Header().Set("Content-Disposition", `attachment; filename="deck-tracker.crt"`)
 		_, _ = w.Write(s.Authority)

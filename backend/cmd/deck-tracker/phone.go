@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"net"
@@ -15,40 +14,51 @@ import (
 	"github.com/ThePeat94/mtg-deck-tracker/internal/phone"
 )
 
-// servePhone opens the app for phones in the network at home, which need the key and have to trust the certificate.
+// phonePort is where the interface waits for phones, see vite.phone.config.ts.
+const phonePort = 4643
+
+// servePhone answers phones in the network at home. It only listens on this computer, because the interface passes the
+// requests on.
 func servePhone(ctx context.Context, log *slog.Logger, cfg config.Config, dependencies httpapi.Dependencies) error {
+	setup, _, err := loadPhone(cfg)
+	if err != nil {
+		return err
+	}
+	dependencies.AccessKey, dependencies.Authority = setup.AccessKey, setup.Authority
+	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.PhonePort))
+	return listen(ctx, log, "phoneAddress", address, httpapi.New(dependencies))
+}
+
+func loadPhone(cfg config.Config) (phone.Setup, []string, error) {
 	addresses, err := phone.LocalAddresses()
 	if err != nil {
-		return err
+		return phone.Setup{}, nil, err
 	}
 	setup, err := phone.Load(filepath.Join(cfg.DataDir, "phone"), addresses)
+	return setup, addresses, err
+}
+
+// showPhoneGuide creates the certificate that the interface needs for phones, and shows how to connect one.
+func showPhoneGuide(_ context.Context, cfg config.Config, _ []string) error {
+	setup, addresses, err := loadPhone(cfg)
 	if err != nil {
 		return err
 	}
-	listener, err := net.Listen("tcp", net.JoinHostPort("0.0.0.0", strconv.Itoa(cfg.PhonePort)))
+	guide, err := phoneGuide(append(addresses, phone.LocalNames()...), setup.AccessKey)
 	if err != nil {
-		return err
-	}
-	port := listener.Addr().(*net.TCPAddr).Port
-	guide, err := phoneGuide(append(addresses, phone.LocalNames()...), port, setup.AccessKey)
-	if err != nil {
-		listener.Close()
 		return err
 	}
 	fmt.Println(guide)
-	log.Info("Phones can connect", "phoneAddress", fmt.Sprintf("https://127.0.0.1:%d", port))
-	dependencies.AccessKey, dependencies.Authority = setup.AccessKey, setup.Authority
-	encrypted := &tls.Config{Certificates: []tls.Certificate{setup.Certificate}}
-	return serveOn(ctx, log, listener, encrypted, httpapi.New(dependencies))
+	return nil
 }
 
-func phoneGuide(names []string, port int, key string) (string, error) {
+func phoneGuide(names []string, key string) (string, error) {
 	if len(names) == 0 {
 		return "No network connection found. Connect the computer to the Wi-Fi and start again.", nil
 	}
 	links := make([]string, len(names))
 	for index, name := range names {
-		links[index] = fmt.Sprintf("https://%s:%d", name, port)
+		links[index] = fmt.Sprintf("https://%s:%d", name, phonePort)
 	}
 	code, err := qrCode(links[0] + "/?key=" + key)
 	if err != nil {

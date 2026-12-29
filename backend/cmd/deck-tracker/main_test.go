@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"crypto/tls"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -114,10 +115,15 @@ func TestLoadsPricesWhenThePersonAsksForThem(t *testing.T) {
 	}
 }
 
-func statusAt(address string) (int, error) {
-	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
-	defer client.CloseIdleConnections()
-	response, err := client.Get(address)
+func statusAt(address string, cookies ...*http.Cookie) (int, error) {
+	request, err := http.NewRequest(http.MethodGet, address, nil)
+	if err != nil {
+		return 0, err
+	}
+	for _, cookie := range cookies {
+		request.AddCookie(cookie)
+	}
+	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		return 0, err
 	}
@@ -131,22 +137,44 @@ func TestPhonesConnectWithTheirOwnKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := &http.Client{
-		Transport:     &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	certificate := address + "/api/deck-tracker.crt"
+	if got, err := statusAt(certificate); err != nil || got != http.StatusUnauthorized {
+		t.Errorf("got %d, %v without the key", got, err)
 	}
-	for path, want := range map[string]int{
-		"/": http.StatusUnauthorized, "/deck-tracker.crt": http.StatusOK,
-		"/?key=" + strings.TrimSpace(string(key)): http.StatusFound,
-	} {
-		response, err := client.Get(address + path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		response.Body.Close()
-		if response.StatusCode != want {
-			t.Errorf("got %d for %s, want %d", response.StatusCode, path, want)
-		}
+	body := strings.NewReader(`{"key":"` + strings.TrimSpace(string(key)) + `"}`)
+	answer, err := http.Post(address+"/api/connection", "application/json", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer.Body.Close()
+	if got, err := statusAt(certificate, answer.Cookies()...); err != nil || got != http.StatusOK {
+		t.Errorf("got %d, %v with the key", got, err)
+	}
+}
+
+func TestPhoneCreatesTheCertificateForTheInterface(t *testing.T) {
+	app := prepare(t, "phone")
+	output, err := app.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := os.ReadFile(filepath.Join(app.dataDir, "phone", "access-key.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(output), "Key: "+string(key)) {
+		t.Errorf("the key is missing in\n%s", output)
+	}
+	content, err := os.ReadFile(filepath.Join(app.dataDir, "phone", "certificate.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var certificate struct{ Key, Cert string }
+	if err := json.Unmarshal(content, &certificate); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tls.X509KeyPair([]byte(certificate.Cert), []byte(certificate.Key)); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -218,7 +246,7 @@ func TestPhoneGuide(t *testing.T) {
 			},
 		},
 	} {
-		guide, err := phoneGuide(test.names, 4643, "ABCDEFGH2345")
+		guide, err := phoneGuide(test.names, "ABCDEFGH2345")
 		if err != nil {
 			t.Fatal(err)
 		}

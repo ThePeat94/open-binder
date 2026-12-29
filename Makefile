@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help install start phone move db setup deploy backup restore link dev dev-server dev-web check check-server check-web e2e format
+.PHONY: help install start phone api api-phone web web-phone move db setup deploy backup restore link \
+	dev web-dev check check-server check-web e2e format
 
 DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
-APP := cd backend && DATABASE_URL="$(DEV_DB)" DATA_DIR=../data WEB_ROOT=../dist go run ./cmd/deck-tracker
+APP := cd backend && DATABASE_URL="$(DEV_DB)" DATA_DIR=../data go run ./cmd/deck-tracker
 
 help: ## Show this overview
 	@awk -F ':.*## ' '/^##@/ { printf "\n%s\n", substr($$0, 5) } /^[a-z0-9-]+:.*## / { printf "  make %-9s %s\n", $$1, $$2 }' Makefile
@@ -14,11 +15,24 @@ install: ## Install the packages
 
 start: db ## Start the app: http://localhost:4600
 	npx vite build
-	$(APP) serve
+	@$(MAKE) -j2 api web
 
 phone: db ## Start the app and open it for the phone on your Wi-Fi
 	npx vite build
+	@$(APP) phone
+	@$(MAKE) -j3 api-phone web web-phone
+
+api:
+	$(APP) serve
+
+api-phone:
 	$(APP) serve --phone
+
+web:
+	npx vite preview
+
+web-phone:
+	npx vite preview --config vite.phone.config.ts
 
 move: db ## Take over the cards from before PostgreSQL: make move file=data/cards.db
 	@test -n "$(file)" || { echo "Which file? make move file=data/cards.db"; exit 1; }
@@ -49,12 +63,9 @@ setup: ## Set up once: make setup host=name@server domain=cards.example.com
 ##@ Development
 
 dev: db ## Start with live reload: http://localhost:4601
-	@$(MAKE) -j2 dev-server dev-web
+	@$(MAKE) -j2 api web-dev
 
-dev-server:
-	$(APP) serve
-
-dev-web:
+web-dev:
 	npm run dev
 
 check: check-server check-web ## Check style, types and unit tests

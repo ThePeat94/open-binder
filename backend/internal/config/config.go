@@ -12,7 +12,8 @@ import (
 type Config struct {
 	DatabaseURL string
 	Port        int
-	PhonePort   int
+	// PhonePort answers the requests of phones, which need the key. The interface passes them on.
+	PhonePort int
 	// ListenAddress only counts with an access key. Without one, only this computer may reach the app.
 	ListenAddress string
 	// DataDir holds the access key and the certificates for phones.
@@ -45,8 +46,8 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg := Config{
 		DatabaseURL:   text("DATABASE_URL", ""),
-		Port:          port("PORT", 4600),
-		PhonePort:     port("PHONE_PORT", 4643),
+		Port:          port("PORT", 4602),
+		PhonePort:     port("PHONE_PORT", 4603),
 		ListenAddress: text("LISTEN_ADDRESS", "127.0.0.1"),
 		DataDir:       text("DATA_DIR", "data"),
 		WebRoot:       text("WEB_ROOT", "dist"),

@@ -138,25 +138,32 @@ func TestStopsLookingAtKeysAfterTooManyWrongOnes(t *testing.T) {
 }
 
 func TestSomeFilesArePublic(t *testing.T) {
+	handler := New(Dependencies{AccessKey: testKey, WebRoot: webRoot(t)})
+	for path, want := range map[string]int{
+		"/manifest.webmanifest":   http.StatusOK,
+		"/manifest.webmanifest/x": http.StatusUnauthorized,
+		"/assets/index-abc.js":    http.StatusUnauthorized,
+		"/ocr/worker.js":          http.StatusUnauthorized,
+		"/x/../icon.svg":          http.StatusUnauthorized,
+	} {
+		if got := visit(handler, path).Code; got != want {
+			t.Errorf("got %d for %s, want %d", got, path, want)
+		}
+	}
+}
+
+func TestConnectedPhonesGetTheCertificate(t *testing.T) {
 	authority := []byte("certificate")
-	handler := New(Dependencies{AccessKey: testKey, Authority: authority, WebRoot: webRoot(t)})
-	file := visit(handler, "/deck-tracker.crt")
+	handler := New(Dependencies{AccessKey: testKey, Authority: authority})
+	const path = "/api/deck-tracker.crt"
+	if got := visit(handler, path).Code; got != http.StatusUnauthorized {
+		t.Errorf("got %d without the key", got)
+	}
+	file := visit(handler, path, &http.Cookie{Name: accessCookie, Value: testKey})
 	if file.Code != http.StatusOK || !bytes.Equal(file.Body.Bytes(), authority) {
 		t.Errorf("got %d %s", file.Code, file.Body)
 	}
 	if got := file.Header().Get("Content-Type"); got != "application/x-x509-ca-cert" {
 		t.Errorf("got the type %q", got)
-	}
-	for path, want := range map[string]int{
-		"/manifest.webmanifest":     http.StatusOK,
-		"/manifest.webmanifest/x":   http.StatusUnauthorized,
-		"/assets/index-abc.js":      http.StatusUnauthorized,
-		"/ocr/worker.js":            http.StatusUnauthorized,
-		"/x/../icon.svg":            http.StatusUnauthorized,
-		"/deck-tracker.crt%2F..%2F": http.StatusUnauthorized,
-	} {
-		if got := visit(handler, path).Code; got != want {
-			t.Errorf("got %d for %s, want %d", got, path, want)
-		}
 	}
 }

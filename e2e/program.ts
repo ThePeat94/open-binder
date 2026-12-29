@@ -23,7 +23,7 @@ export const dropDatabases = (...databases: string[]) => testdb('drop', ...datab
 
 export type Program = {
   address: string
-  /** Only with `--phone`. */
+  /** Only with `--phone`, for the interface that phones open. */
   phoneAddress: string
   stop: () => Promise<void>
 }
@@ -39,7 +39,6 @@ export async function startProgram({ database, upstream = '', dataDir = '', args
       DATA_DIR: dataDir,
       PORT: '0',
       PHONE_PORT: '0',
-      WEB_ROOT: join(root, 'dist'),
       UPSTREAM_URL: upstream,
     },
     stdio: ['ignore', 'pipe', 'inherit'],

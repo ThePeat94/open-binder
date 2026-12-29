@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["shared", "web", "bench", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["shared", "web", "bench", "e2e", "vite.config.ts", "vite.phone.config.ts", "playwright.config.ts"]
 }

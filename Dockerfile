@@ -26,7 +26,7 @@ COPY LICENSE /
 COPY --from=program --chown=1000:1000 /volumes/ /
 VOLUME /data
 USER 1000:1000
-ENV DATA_DIR=/data WEB_ROOT=/dist LISTEN_ADDRESS=0.0.0.0
+ENV DATA_DIR=/data WEB_ROOT=/dist LISTEN_ADDRESS=0.0.0.0 PORT=4600
 EXPOSE 4600
 HEALTHCHECK --start-period=60s --timeout=5s CMD ["/deck-tracker", "healthcheck"]
 ENTRYPOINT ["/deck-tracker"]

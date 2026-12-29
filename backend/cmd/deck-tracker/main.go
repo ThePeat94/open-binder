@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -30,6 +29,7 @@ var version = "local"
 
 var commands = map[string]func(ctx context.Context, cfg config.Config, args []string) error{
 	"serve":       serve,
+	"phone":       showPhoneGuide,
 	"link":        link,
 	"move":        move,
 	"healthcheck": healthcheck,
@@ -60,7 +60,7 @@ func main() {
 func serve(ctx context.Context, cfg config.Config, args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	isHosted := flags.Bool("hosted", false, "ask for the access key and listen on LISTEN_ADDRESS")
-	withPhone := flags.Bool("phone", false, "open the app for phones on the same Wi-Fi")
+	withPhone := flags.Bool("phone", false, "also answer phones on PHONE_PORT, which need the key")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -86,7 +86,7 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	}
 	servers.Go(keepUpToDate)
 	servers.Go(func() error {
-		return listen(ctx, log, net.JoinHostPort(host, strconv.Itoa(cfg.Port)), httpapi.New(dependencies))
+		return listen(ctx, log, "address", net.JoinHostPort(host, strconv.Itoa(cfg.Port)), httpapi.New(dependencies))
 	})
 	if *withPhone {
 		servers.Go(func() error { return servePhone(ctx, log, cfg, dependencies) })
@@ -94,31 +94,19 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	return servers.Wait()
 }
 
-func listen(ctx context.Context, log *slog.Logger, address string, handler http.Handler) error {
+// listen writes its address into the log under the given name.
+func listen(ctx context.Context, log *slog.Logger, name, address string, handler http.Handler) error {
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return err
 	}
-	log.Info("Deck Tracker is running", "version", version, "address", "http://"+listener.Addr().String())
-	return serveOn(ctx, log, listener, nil, handler)
-}
-
-// serveOn encrypts connections when there is a configuration for it.
-func serveOn(
-	ctx context.Context, log *slog.Logger, listener net.Listener, encrypted *tls.Config, handler http.Handler,
-) error {
+	log.Info("Deck Tracker is running", "version", version, name, "http://"+listener.Addr().String())
 	server := &http.Server{
-		Handler: handler, ReadHeaderTimeout: 10 * time.Second, TLSConfig: encrypted,
+		Handler: handler, ReadHeaderTimeout: 10 * time.Second,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelDebug),
 	}
 	failed := make(chan error, 1)
-	go func() {
-		if encrypted != nil {
-			failed <- server.ServeTLS(listener, "", "")
-		} else {
-			failed <- server.Serve(listener)
-		}
-	}()
+	go func() { failed <- server.Serve(listener) }()
 
 	select {
 	case err := <-failed:
