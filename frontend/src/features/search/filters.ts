@@ -14,7 +14,7 @@ export const MV_MAX = 10
 
 export type ColorMode = 'includes' | 'exactly' | 'commander'
 
-export type ColorFilter = { colors: Color[]; colorless: boolean; mode: ColorMode }
+type ColorFilter = { colors: Color[]; colorless: boolean; mode: ColorMode }
 
 export function readColors(query: string): ColorFilter {
   const identity = findTerms(query, 'identity')[0]
@@ -73,9 +73,9 @@ export const MAIN_TYPES = [
   'planeswalker',
   'battle',
 ] as const satisfies CardType[]
-export type MainType = (typeof MAIN_TYPES)[number]
+type MainType = (typeof MAIN_TYPES)[number]
 
-export type TypeFilter = {
+type TypeFilter = {
   /** The card has one of these. */
   main: MainType[]
   /** And all of these, for example "Goblin" and "Legendary". */

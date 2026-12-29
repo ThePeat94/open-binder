@@ -81,7 +81,7 @@ const LAYOUTS = [
   ],
 ]
 
-export type FoundCard = { corners: Quad; score: number }
+type FoundCard = { corners: Quad; score: number }
 
 type Edges = {
   /** For finding the outline exactly. */

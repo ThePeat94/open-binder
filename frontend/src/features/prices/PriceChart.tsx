@@ -35,7 +35,7 @@ const UNITS = {
   cards: { parts: 1, format: formatCards, formatTicks: (ticks: number[]) => ticks.map(formatCount) },
 }
 
-export type ChartSeries = {
+type ChartSeries = {
   label: string
   color: string
   /** One per day, `null` when there was none. */

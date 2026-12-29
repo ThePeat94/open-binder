@@ -5,7 +5,7 @@ import { type Operator, parseColors, parseFormat, parseRarities, type Term } fro
 import { MAIN_TYPES } from './filters.ts'
 import { t } from './messages.ts'
 
-export type FilterLabel = {
+type FilterLabel = {
   text: string
   /** Shown as mana symbols behind the text. */
   mana: Mana[]

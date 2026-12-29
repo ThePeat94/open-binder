@@ -41,7 +41,7 @@ export type SessionRow = CopyKind & {
   scans?: number[]
 }
 
-export type Session = {
+type Session = {
   /** The latest card first. */
   rows: SessionRow[]
   questions: Question[]

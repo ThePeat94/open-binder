@@ -42,8 +42,6 @@ type Entry<Seen extends Sighting> = TrackedCard<Seen> & {
 }
 type Unconfirmed<Seen> = { seen: Seen; images: number }
 
-export type Tracker<Seen extends Sighting = Sighting> = ReturnType<typeof createTracker<Seen>>
-
 /**
  * Counts every card once as long as it can be seen, also when there are several. When a card turns up in another place,
  * it was moved, unless a copy still lies in the old place. In the place that it just left, it is the next copy.

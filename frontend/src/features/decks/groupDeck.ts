@@ -5,8 +5,8 @@ export const GROUPINGS = ['type', 'manaValue', 'color'] as const
 export type Grouping = (typeof GROUPINGS)[number]
 
 /** `key` is null for a section that is not split. */
-export type DeckGroup = { key: string | null; quantity: number; cards: DeckCard[] }
-export type DeckSection = { section: Section; quantity: number; groups: DeckGroup[] }
+type DeckGroup = { key: string | null; quantity: number; cards: DeckCard[] }
+type DeckSection = { section: Section; quantity: number; groups: DeckGroup[] }
 
 const HIGH_MANA_VALUE = 7
 

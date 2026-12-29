@@ -62,7 +62,7 @@ const READABLE_AGAIN = 1000
 const [GOOD_SCORE, CLOSE_DISTANCE] = [0.82, 30]
 
 /** What the server says about one place in the image, the most similar card first. */
-export type Recognition = Sighting & { confidence: ScanResult['confidence']; candidates: ScanCandidate[] }
+type Recognition = Sighting & { confidence: ScanResult['confidence']; candidates: ScanCandidate[] }
 /** `id` is what the events call the card. */
 type Counted = Recognition & { id?: number }
 type Reading = { id: number; card: TrackedCard<Counted>; attempts: number; isBusy: boolean; texts: string[] }
@@ -241,7 +241,7 @@ export async function recognize(found: View[][], match: Senses['match']): Promis
   return cards
 }
 
-export const bestOf = ({ candidates }: Recognition) => candidates[0] as ScanCandidate
+const bestOf = ({ candidates }: Recognition) => candidates[0] as ScanCandidate
 
 function stylesOf(candidates: ScanCandidate[]): LineStyle[] {
   const printings = candidates.flatMap((candidate) => candidate.printings)

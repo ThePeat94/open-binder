@@ -2,7 +2,7 @@ import { useDocumentVisibility } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 
 export type CameraProblem = 'insecure' | 'denied' | 'missing' | 'failed'
-export type CameraState = 'starting' | 'running' | CameraProblem
+type CameraState = 'starting' | 'running' | CameraProblem
 export type Camera = ReturnType<typeof useCamera>
 
 /** Much detail lets the person keep some distance, where most phones focus better, and still read the small print. */

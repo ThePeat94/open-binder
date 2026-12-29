@@ -6,7 +6,7 @@ const PLACES_PER_IMAGE = 2
 const SIZES = [1, 1.05, 0.95]
 
 /** `share` is the part of all places that is searched with this image, without those that are only second thoughts. */
-export type Plan = { places: Place[]; share: number }
+type Plan = { places: Place[]; share: number }
 
 /** Spreads the search over several images, so that every place gets its turn. */
 export function createPlan() {
