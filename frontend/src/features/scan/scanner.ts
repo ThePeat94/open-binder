@@ -2,9 +2,9 @@ import type { ScanCandidate } from '../../shared/scan/api.ts'
 import { contains, type Point, type Quad } from '../../shared/scan/geometry.ts'
 import { decide, type FoundCard, isIdentified } from './decide.ts'
 import { newId } from './newId.ts'
+import { createReadingQueue } from './readingQueue.ts'
 import type { Senses } from './senses.ts'
 import { bestOf, type Recognition, recognize } from './sightings.ts'
-import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
 import { createTracker, type TrackedCard } from './vision/tracker.ts'
 
 export type Question = { id: number; candidates: ScanCandidate[]; texts: string[] }
@@ -46,13 +46,12 @@ export const createCardTracker = () => createTracker<Counted>()
 /** Pass the same tracker again after a break, so a card that still lies there is not reported twice. */
 export function createScanner(senses: Senses, events: ScannerEvents, tracker = createCardTracker()) {
   const doubts = createTracker<Doubt>(DOUBTFUL_IMAGES)
+  const smallPrint = createReadingQueue(senses)
   let readings: Reading[] = []
   let shown: Quad[] = []
   let skipped = 0
   /** How often every place was searched since the image has changed. */
   let searched = 0
-  let lines = 0
-  let lastLine: Promise<unknown> = Promise.resolve()
   let isStopped = false
   let lastStep = Number.POSITIVE_INFINITY
   let tapped: { at: Point | null } | null = null
@@ -67,19 +66,6 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
     shown = visible
   }
 
-  /** Cuts the small print out at once, because the card may be gone soon, and reads it when its turn comes. */
-  const read = async (candidates: ScanCandidate[], corners: Quad): Promise<{ texts: Promise<string[]> }> => {
-    const texts: Promise<string>[] = []
-    for (const style of stylesOf(candidates)) {
-      const line = await senses.cut(corners, style)
-      const text = lastLine.then(() => senses.read(line))
-      lines++
-      lastLine = text.finally(() => lines--)
-      texts.push(text)
-    }
-    return { texts: Promise.all(texts) }
-  }
-
   const finish = (reading: Reading) => {
     readings = readings.filter((other) => other !== reading)
     events.onRead(reading.id, decide(bestOf(reading.card), reading.texts))
@@ -89,10 +75,9 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
     reading.attempts++
     reading.isBusy = true
     const best = bestOf(reading.card)
-    const { texts } = await read([best], reading.card.corners)
-    void texts.then((found) => {
+    await smallPrint.add([best], reading.card.corners, (texts) => {
       reading.isBusy = false
-      reading.texts.push(...found)
+      reading.texts.push(...texts)
       const maxAttempts = best.printings.length > 1 ? READING_ATTEMPTS : LANGUAGE_ATTEMPTS
       if (isStopped || reading.attempts >= maxAttempts || isIdentified(best, reading.texts)) finish(reading)
     })
@@ -125,17 +110,16 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
       if (hiddenFor > READABLE_AGAIN || (hiddenFor > 0 && isNextCardHere)) finish(reading)
     }
     const [next] = idle.filter(({ card }) => card.lastSeen === time).sort((a, b) => a.attempts - b.attempts)
-    if (next && lines === 0) await tryReading(next)
+    if (next && smallPrint.isEmpty()) await tryReading(next)
   }
 
   const ask = async (doubt: TrackedCard<Doubt>) => {
     if (doubts.cards.some(({ isAsked, candidates }) => isAsked && names(candidates, doubt.card))) return
     doubt.isAsked = true
     const { candidates, corners } = doubt
-    const { texts } = await read(candidates, corners)
-    void texts.then((found) => {
+    await smallPrint.add(candidates, corners, (texts) => {
       if (!doubt.isAsked) return
-      doubt.question = { id: newId(), candidates, texts: found }
+      doubt.question = { id: newId(), candidates, texts }
       events.onQuestion(doubt.question)
     })
   }
@@ -188,9 +172,3 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
 }
 
 const names = (candidates: ScanCandidate[], card: string) => candidates.some(({ oracleId }) => oracleId === card)
-
-function stylesOf(candidates: ScanCandidate[]): LineStyle[] {
-  const printings = candidates.flatMap((candidate) => candidate.printings)
-  const alike = printings.filter(({ sameLook }) => sameLook)
-  return lineStylesOf((alike.length ? alike : printings).map(({ releasedAt }) => releasedAt))
-}
