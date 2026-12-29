@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/apperr"
 )
 
 // maxSilence is how long a service may send nothing until the connection counts as lost.

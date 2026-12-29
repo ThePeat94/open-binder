@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/download"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

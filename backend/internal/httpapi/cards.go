@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/decks"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/decks"
 )
 
 const (

@@ -3,8 +3,8 @@ package cards_test
 import (
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
 func TestSaveSetsFindsTheTopmostParent(t *testing.T) {

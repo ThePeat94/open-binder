@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/httpapi"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/phone"
+	"github.com/ThePeat94/open-binder/internal/config"
+	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/phone"
 )
 
 // phonePort is where the interface waits for phones, see vite.phone.config.ts.

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/apperr"
 )
 
 const (

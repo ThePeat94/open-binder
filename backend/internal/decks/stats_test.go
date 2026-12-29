@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/decks"
+	"github.com/ThePeat94/open-binder/internal/decks"
 )
 
 func TestStats(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/collections"
 )
 
 const unsorted = collections.Unsorted

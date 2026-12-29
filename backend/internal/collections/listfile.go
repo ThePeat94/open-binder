@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/decktext"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/decktext"
 )
 
 const maxQuantity = 9999

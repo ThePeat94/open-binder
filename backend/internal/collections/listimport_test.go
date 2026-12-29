@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/collections"
 )
 
 const manaBoxHeader = "Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Rarity,Quantity," +

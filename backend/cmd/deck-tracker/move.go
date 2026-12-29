@@ -6,9 +6,9 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/sqlitemove"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/open-binder/internal/config"
+	"github.com/ThePeat94/open-binder/internal/sqlitemove"
+	"github.com/ThePeat94/open-binder/internal/store"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )

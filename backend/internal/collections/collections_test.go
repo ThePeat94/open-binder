@@ -3,8 +3,8 @@ package collections_test
 import (
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/collections"
 )
 
 func names(all []collections.Collection) []string {

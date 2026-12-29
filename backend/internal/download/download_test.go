@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/download"
 )
 
 const content = "one line\nanother line\n"

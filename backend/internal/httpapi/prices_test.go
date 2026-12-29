@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/httpapi"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/prices"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/download"
+	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
 func TestPriceRoutes(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/scan"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/scan"
 )
 
 const maxHashes = 64

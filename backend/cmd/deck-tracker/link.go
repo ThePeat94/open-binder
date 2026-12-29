@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/access"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
+	"github.com/ThePeat94/open-binder/internal/access"
+	"github.com/ThePeat94/open-binder/internal/config"
 )
 
 // link shows the address that connects a device with the app on a server.

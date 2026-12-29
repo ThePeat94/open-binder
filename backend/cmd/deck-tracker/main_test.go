@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/phone"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/phone"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
 // TestMain runs the program itself instead of the tests when a test has started it.

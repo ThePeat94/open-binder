@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
+	"github.com/ThePeat94/open-binder/internal/config"
 )
 
 func TestHealthcheckFailsWhenTheAppDoes(t *testing.T) {

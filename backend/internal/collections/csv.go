@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
 )
 

@@ -7,9 +7,9 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/job"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/download"
+	"github.com/ThePeat94/open-binder/internal/job"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

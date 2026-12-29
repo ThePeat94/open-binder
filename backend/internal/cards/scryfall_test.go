@@ -3,8 +3,8 @@ package cards_test
 import (
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
 )
 
 func fromScryfall(t *testing.T, change func(card *cards.ScryfallCard)) cards.Card {

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/collections"
 )
 
 const (

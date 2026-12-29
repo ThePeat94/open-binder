@@ -11,10 +11,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/job"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/download"
+	"github.com/ThePeat94/open-binder/internal/job"
+	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

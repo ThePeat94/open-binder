@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/access"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/httpapi"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/open-binder/internal/access"
+	"github.com/ThePeat94/open-binder/internal/config"
+	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/store"
 	"golang.org/x/sync/errgroup"
 )
 

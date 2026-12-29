@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/job"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/job"
 )
 
 func TestRunner(t *testing.T) {

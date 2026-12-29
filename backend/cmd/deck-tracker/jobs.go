@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/download"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/httpapi"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/prices"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/scan"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/config"
+	"github.com/ThePeat94/open-binder/internal/download"
+	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/scan"
 )
 
 const pictureRetryDelay = time.Second

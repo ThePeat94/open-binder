@@ -16,8 +16,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
 )
 
 // paint draws a made-up picture. Light is the share of its brightness that is left, as on a photo in a dark room.

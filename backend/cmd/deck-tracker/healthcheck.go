@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/config"
+	"github.com/ThePeat94/open-binder/internal/config"
 )
 
 // healthcheck asks the program in the same container, because the image has no other program for it.

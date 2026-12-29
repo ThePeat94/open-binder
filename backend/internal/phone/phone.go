@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/access"
+	"github.com/ThePeat94/open-binder/internal/access"
 )
 
 const renewBefore = 30 * day

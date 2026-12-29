@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/scan"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/scan"
+	"github.com/ThePeat94/open-binder/internal/store"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
 func post(handler http.Handler, path, body string) *httptest.ResponseRecorder {

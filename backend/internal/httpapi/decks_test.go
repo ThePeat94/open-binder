@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/httpapi"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 )
 
 // deckClient sends requests to an app with the sample cards.

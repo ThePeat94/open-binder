@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/prices"
 )
 
 var moverPeriods = []int{7, 30, 90}

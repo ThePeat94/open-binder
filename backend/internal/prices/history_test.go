@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cardtest"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/prices"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store/storetest"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/prices"
+	"github.com/ThePeat94/open-binder/internal/store"
+	"github.com/ThePeat94/open-binder/internal/store/storetest"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/decktext"
+	"github.com/ThePeat94/open-binder/internal/decktext"
 )
 
 func TestParse(t *testing.T) {

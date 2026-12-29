@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/decktext"
-	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/decktext"
+	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
 )
 

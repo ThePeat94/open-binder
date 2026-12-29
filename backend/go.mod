@@ -1,4 +1,4 @@
-module github.com/ThePeat94/mtg-deck-tracker
+module github.com/ThePeat94/open-binder
 
 go 1.26.0
 

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThePeat94/mtg-deck-tracker/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/collections"
 )
 
 // growth names the days on which the number of cards changed, for example "10 days ago 3, today 5".
