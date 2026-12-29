@@ -121,7 +121,8 @@ when you add cards to a deck. Search and filters appear once you have five decks
 
 A deck can contain cards that you do not own, and the app says nothing about it. To see which cards you own, which are
 missing and which are in another deck, open a deck and turn on **Compare with collection** in the menu at the top right.
-The settings have the same switch. It applies to all decks on this device.
+The settings have the same switch. It applies to all decks on this device. A built deck keeps its cards, also in the
+archive. If you take it apart, change it to an idea.
 
 ## Find the cards missing from a set
 
