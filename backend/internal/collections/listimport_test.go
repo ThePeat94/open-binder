@@ -271,7 +271,9 @@ func TestImportAgain(t *testing.T) {
 	added := b.importList(onlyMissing(text)).Copies
 	equal(t, []int{len(added), added[0].Quantity, added[1].Quantity}, []int{2, 1, 1})
 	equal(t, b.sizes(), map[string]int{"Binder": 4, "Unsorted": 0})
-	equal(t, *b.importList(onlyMissing(text)), collections.ListResult{Copies: []collections.Copy{}, Created: []int{}})
+	equal(t, *b.importList(onlyMissing(text)), collections.ListResult{
+		Copies: []collections.DatedCopy{}, Redated: []collections.Redated{}, Created: []int{},
+	})
 	b.importList(collections.ListInput{Text: text})
 	equal(t, b.sizes(), map[string]int{"Binder": 8, "Unsorted": 0})
 }

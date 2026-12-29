@@ -4,10 +4,10 @@ import {
   type Collection,
   type CollectionPatch,
   type Copy,
+  type DatedCopy,
   type Entry,
   type EntryPage,
   type NewEntry,
-  type RemovedCopy,
   type Tag,
   type TagChange,
   UNSORTED,
@@ -106,7 +106,7 @@ export function createApp({ address, phoneAddress, stop }: Program, scryfall: Re
     /** Only this tells when the cards were added. */
     async removeAll() {
       const copies = await send<Copy[]>('GET', '/api/entries/copies')
-      return sorted(await send<RemovedCopy[]>('POST', '/api/entries/remove', { copies }))
+      return sorted(await send<DatedCopy[]>('POST', '/api/entries/remove', { copies }))
     },
     /** Adds the cards as if that had happened on different days long ago, in this order. */
     async addLongAgo(cards: [name: string, input?: Partial<NewEntry>][]) {

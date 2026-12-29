@@ -6,12 +6,12 @@ import {
   type CollectionPatch,
   type Copy,
   type CopySearch,
+  type DatedCopy,
   type DeletedCollection,
   type Entry,
   type EntryPatch,
   type Move,
   type NewEntry,
-  type RemovedCopy,
   UNSORTED,
 } from '../../shared/collections.ts'
 import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
@@ -49,8 +49,7 @@ export function useDeleteCollection(collection: Collection, onDeleted: () => voi
     onRestored,
   )
   return useChange(
-    (keepCards: boolean) =>
-      send<RemovedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
+    (keepCards: boolean) => send<DatedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
     (copies, keepCards) => {
       onDeleted()
       const bringBack = () => void restore.mutateAsync({ collection, copies, keepCards }).catch(offerUndo)
@@ -77,9 +76,9 @@ export const countCards = (copies: Pick<Copy, 'quantity'>[]) => copies.reduce((s
 const showEntryGone = () => void notifications.show({ message: textOf({ id: 'entryGone' }) })
 
 export function useRemoveCopies(onRemoved: () => void) {
-  const restore = useChange((copies: RemovedCopy[]) => send('POST', '/api/entries/restore', { copies }))
+  const restore = useChange((copies: DatedCopy[]) => send('POST', '/api/entries/restore', { copies }))
   return useChange(
-    (copies: Copy[]) => send<RemovedCopy[]>('POST', '/api/entries/remove', { copies }),
+    (copies: Copy[]) => send<DatedCopy[]>('POST', '/api/entries/remove', { copies }),
     (removed) => {
       onRemoved()
       const message = t.removed(formatCards(countCards(removed)))

@@ -135,9 +135,10 @@ function Preview({
   }
   if (!preview.data) return <Text>{t.searching}</Text>
 
-  const { source, cards, present, problems } = preview.data
+  const { source, cards, present, redated, problems } = preview.data
   const chosen = folders ?? preview.data.folders.filter(({ isChosen }) => isChosen).map(({ id }) => id)
   const count = onlyMissing ? cards - present : cards
+  const takesDates = onlyMissing && redated > 0
   const isNameMissing = target === NEW && !newName
   return (
     <Stack gap="lg">
@@ -169,7 +170,12 @@ function Preview({
       {present > 0 && (
         <Checkbox
           label={t.onlyMissing}
-          description={(source ? t.presentInFile : t.presentInList)(formatCards(present), present)}
+          description={[
+            (source ? t.presentInFile : t.presentInList)(formatCards(present), present),
+            takesDates && t.earlierDates(formatCards(redated)),
+          ]
+            .filter(Boolean)
+            .join(' ')}
           checked={onlyMissing}
           onChange={(event) => setOnlyMissing(event.currentTarget.checked)}
         />
@@ -178,11 +184,11 @@ function Preview({
       <DialogActions>
         <Button
           size="md"
-          disabled={count === 0 || isNameMissing || preview.isPlaceholderData}
+          disabled={(count === 0 && !takesDates) || isNameMissing || preview.isPlaceholderData}
           loading={isPending}
           onClick={() => onImport({ text: list.text, to: toCollection(newName), folders: chosen, onlyMissing })}
         >
-          {count === 0 && cards > 0 ? t.allPresent : t.importCount(formatCards(count))}
+          {count > 0 || cards === 0 ? t.importCount(formatCards(count)) : takesDates ? t.takeDates : t.allPresent}
         </Button>
       </DialogActions>
     </Stack>

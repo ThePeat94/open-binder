@@ -3,6 +3,7 @@ import type { ListInput, ListPreview, ListResult } from '../../shared/listImport
 import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
 import { t } from '../messages.ts'
+import { countCards } from './collections.ts'
 import { send, useChange } from './request.ts'
 
 /** The `id` stands for the text in the cache, because a file can be large. */
@@ -22,8 +23,9 @@ export function useImportList(onImported: () => void) {
     (input: ListInput) => send<ListResult>('POST', '/api/entries/import', input),
     (result) => {
       onImported()
-      const cards = result.copies.reduce((sum, { quantity }) => sum + quantity, 0)
-      showUndo(t.imported(formatCards(cards)), () => undo.mutate(result), LONG_VISIBLE_MS)
+      const [added, redated] = [countCards(result.copies), countCards(result.redated)]
+      const message = added === 0 && redated > 0 ? t.datesTaken(formatCards(redated)) : t.imported(formatCards(added))
+      showUndo(message, () => undo.mutate(result), LONG_VISIBLE_MS)
     },
   )
 }

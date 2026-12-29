@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
 	"github.com/jackc/pgx/v5"
@@ -17,11 +18,13 @@ type stock struct {
 	entries map[Copy]*entryChange
 	added   []*entryChange
 	removed []int
+	// dated are the changes that count on the day of their date instead of today.
+	dated []DatedCopy
 }
 
 type entryChange struct {
 	id     int
-	before int
+	before DatedCopy
 	now    DatedCopy
 }
 
@@ -53,7 +56,7 @@ func readStock(ctx context.Context, db store.DB, touched []Copy) (*stock, error)
 			&now.Quantity, &now.AddedAt); err != nil {
 			return nil, err
 		}
-		entry.before = now.Quantity
+		entry.before = *now
 		s.entries[kindOf(now.Copy)] = entry
 	}
 	return s, rows.Err()
@@ -71,13 +74,6 @@ func readKnown[ID comparable](ctx context.Context, db store.DB, query string, ar
 		return nil
 	})
 	return isKnown, err
-}
-
-func (s *stock) quantityOf(copy Copy) int {
-	if entry := s.entries[kindOf(copy)]; entry != nil {
-		return entry.now.Quantity
-	}
-	return 0
 }
 
 // put lets copies that join equal ones get their date.
@@ -111,6 +107,31 @@ func (s *stock) take(copy Copy) (DatedCopy, bool) {
 	return taken, true
 }
 
+// putBack, takeBack and redate change the past, as if the copies had been there since their date, never, or since
+// another day.
+func (s *stock) putBack(copy DatedCopy) {
+	s.put(copy)
+	s.dated = append(s.dated, copy)
+}
+
+func (s *stock) takeBack(copy DatedCopy) {
+	taken, _ := s.take(copy.Copy)
+	copy.Quantity = -taken.Quantity
+	s.dated = append(s.dated, copy)
+}
+
+func (s *stock) redate(copy Copy, from, to Time) {
+	entry := s.entries[kindOf(copy)]
+	if entry == nil {
+		return
+	}
+	entry.now.AddedAt = to
+	copy.Quantity = min(copy.Quantity, entry.now.Quantity)
+	after := DatedCopy{copy, to}
+	copy.Quantity = -copy.Quantity
+	s.dated = append(s.dated, DatedCopy{copy, from}, after)
+}
+
 func (s *stock) write(ctx context.Context, tx pgx.Tx) error {
 	if len(s.removed) > 0 {
 		if _, err := tx.Exec(ctx, "DELETE FROM entries WHERE id = ANY ($1)", s.removed); err != nil {
@@ -118,16 +139,19 @@ func (s *stock) write(ctx context.Context, tx pgx.Tx) error {
 		}
 	}
 	var ids, quantities []int
+	var dates []time.Time
 	for _, entry := range s.entries {
-		if entry.id != 0 && entry.now.Quantity != entry.before {
+		if entry.id != 0 && entry.now != entry.before {
 			ids, quantities = append(ids, entry.id), append(quantities, entry.now.Quantity)
+			dates = append(dates, entry.now.AddedAt.Time)
 		}
 	}
 	if len(ids) > 0 {
 		if _, err := tx.Exec(ctx, `
-			UPDATE entries SET quantity = changed.quantity
-			FROM unnest($1::integer[], $2::integer[]) AS changed (id, quantity) WHERE entries.id = changed.id`,
-			ids, quantities); err != nil {
+			UPDATE entries SET quantity = changed.quantity, added_at = changed.added_at
+			FROM unnest($1::integer[], $2::integer[], $3::timestamptz[]) AS changed (id, quantity, added_at)
+			WHERE entries.id = changed.id`,
+			ids, quantities, dates); err != nil {
 			return err
 		}
 	}
@@ -138,10 +162,14 @@ func (s *stock) write(ctx context.Context, tx pgx.Tx) error {
 				[]any{c.CollectionID, c.CardID, c.Finish, c.Language, c.Condition, c.Quantity, c.AddedAt.Time})
 		}
 	}
-	if len(added) == 0 {
+	if len(added) > 0 {
+		columns := []string{"collection_id", "card_id", "finish", "language", "condition", "quantity", "added_at"}
+		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"entries"}, columns, pgx.CopyFromRows(added)); err != nil {
+			return err
+		}
+	}
+	if len(s.dated) == 0 {
 		return nil
 	}
-	columns := []string{"collection_id", "card_id", "finish", "language", "condition", "quantity", "added_at"}
-	_, err := tx.CopyFrom(ctx, pgx.Identifier{"entries"}, columns, pgx.CopyFromRows(added))
-	return err
+	return backdate(ctx, tx, s.dated)
 }

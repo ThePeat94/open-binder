@@ -5,6 +5,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf16"
 
 	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
@@ -42,8 +43,10 @@ type ListPreview struct {
 	// Folders is empty when the file does not sort its cards into folders.
 	Folders []ListFolder `json:"folders"`
 	// Cards are the copies in the chosen folders, and Present how many of them are already where they would go.
-	Cards    int           `json:"cards"`
-	Present  int           `json:"present"`
+	Cards   int `json:"cards"`
+	Present int `json:"present"`
+	// Redated are those of the present copies that get an earlier date from the file.
+	Redated  int           `json:"redated"`
 	Problems []ListProblem `json:"problems"`
 }
 
@@ -62,10 +65,17 @@ type ListProblem struct {
 	Added   bool           `json:"added"`
 }
 
-// ListResult is what an import has added, which is all it takes to undo it.
+// ListResult is what an import has changed, which is all it takes to undo it.
 type ListResult struct {
-	Copies  []Copy `json:"copies"`
-	Created []int  `json:"created"`
+	Copies  []DatedCopy `json:"copies"`
+	Redated []Redated   `json:"redated"`
+	Created []int       `json:"created"`
+}
+
+// Redated copies were already there and got the date from the file.
+type Redated struct {
+	DatedCopy
+	Before Time `json:"before"`
 }
 
 func PreviewList(ctx context.Context, db store.DB, input ListInput) (*ListPreview, error) {
@@ -73,53 +83,95 @@ func PreviewList(ctx context.Context, db store.DB, input ListInput) (*ListPrevie
 	if err != nil {
 		return nil, err
 	}
+	missing, redated := plan.compare()
 	for _, copy := range plan.copies {
 		plan.preview.Cards += copy.Quantity
-		plan.preview.Present += min(copy.Quantity, plan.stock.quantityOf(copy))
+	}
+	plan.preview.Present = plan.preview.Cards
+	for _, copy := range missing {
+		plan.preview.Present -= copy.Quantity
+	}
+	for _, copy := range redated {
+		plan.preview.Redated += copy.Quantity
 	}
 	return &plan.preview, nil
 }
 
 func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult, error) {
-	result := &ListResult{Copies: []Copy{}, Created: []int{}}
+	result := &ListResult{Copies: []DatedCopy{}, Redated: []Redated{}, Created: []int{}}
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		plan, err := planImport(ctx, tx, input)
 		if err != nil {
 			return err
 		}
+		if input.OnlyMissing {
+			result.Copies, result.Redated = plan.compare()
+		} else {
+			result.Copies = append(result.Copies, plan.copies...)
+		}
 		created := map[int]int{}
-		for _, copy := range plan.copies {
-			if input.OnlyMissing {
-				copy.Quantity -= plan.stock.quantityOf(copy)
-			}
-			if copy.Quantity <= 0 {
+		for index, copy := range result.Copies {
+			name, isNew := plan.newNames[copy.CollectionID]
+			if !isNew {
 				continue
 			}
-			if name, isNew := plan.newNames[copy.CollectionID]; isNew {
-				id, exists := created[copy.CollectionID]
-				if !exists {
-					if id, err = create(ctx, tx, name, ""); err != nil {
-						return err
-					}
-					created[copy.CollectionID] = id
-					result.Created = append(result.Created, id)
+			id, exists := created[copy.CollectionID]
+			if !exists {
+				if id, err = create(ctx, tx, name, ""); err != nil {
+					return err
 				}
-				copy.CollectionID = id
+				created[copy.CollectionID] = id
+				result.Created = append(result.Created, id)
 			}
-			result.Copies = append(result.Copies, copy)
+			result.Copies[index].CollectionID = id
 		}
-		return addCopies(ctx, tx, result.Copies)
+		stock, err := readStock(ctx, tx, result.touched())
+		if err != nil {
+			return err
+		}
+		// The first one comes last, because the entry gets its date.
+		for _, copy := range slices.Backward(result.Redated) {
+			stock.redate(copy.Copy, copy.Before, copy.AddedAt)
+		}
+		for _, copy := range result.Copies {
+			if !stock.isCollection[copy.CollectionID] {
+				return errCollectionGone
+			}
+			stock.putBack(copy)
+		}
+		return stock.write(ctx, tx)
 	})
 	return result, err
+}
+
+func (r *ListResult) touched() []Copy {
+	var touched []Copy
+	for _, copy := range r.Copies {
+		touched = append(touched, copy.Copy)
+	}
+	for _, copy := range r.Redated {
+		touched = append(touched, copy.Copy)
+	}
+	return touched
 }
 
 // UndoImport keeps collections that the import has created when there are other cards in them by now.
 func UndoImport(ctx context.Context, db store.DB, result ListResult) error {
 	return store.Change(ctx, db, func(tx pgx.Tx) error {
-		if _, err := removeCopies(ctx, tx, result.Copies); err != nil {
+		stock, err := readStock(ctx, tx, result.touched())
+		if err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `
+		for _, copy := range result.Copies {
+			stock.takeBack(copy)
+		}
+		for _, copy := range result.Redated {
+			stock.redate(copy.Copy, copy.AddedAt, copy.Before)
+		}
+		if err := stock.write(ctx, tx); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
 			DELETE FROM collections WHERE id = ANY ($1) AND id <> $2 AND id NOT IN (SELECT collection_id FROM entries)`,
 			result.Created, Unsorted)
 		return err
@@ -128,8 +180,8 @@ func UndoImport(ctx context.Context, db store.DB, result ListResult) error {
 
 type importPlan struct {
 	preview ListPreview
-	// copies are added up when they are equal and go to the same place.
-	copies []Copy
+	// copies start with the ones that were added first. Those without a date count as added now.
+	copies []DatedCopy
 	// newNames are those of collections that do not exist yet. Until then they have negative IDs.
 	newNames map[int]string
 	stock    *stock
@@ -260,8 +312,9 @@ func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to 
 		return ids[key]
 	}
 
-	places := map[Copy]int{}
-	for _, row := range rows {
+	now := time.Now().Truncate(time.Millisecond)
+	touched := make([]Copy, len(rows))
+	for index, row := range rows {
 		copy := row.copy
 		switch {
 		case to == nil:
@@ -271,16 +324,33 @@ func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to 
 		default:
 			copy.CollectionID = to.ID
 		}
-		kind := kindOf(copy)
-		if place, exists := places[kind]; exists {
-			p.copies[place].Quantity += copy.Quantity
-			continue
+		if row.addedAt.IsZero() {
+			row.addedAt = now
 		}
-		places[kind] = len(p.copies)
-		p.copies = append(p.copies, copy)
+		touched[index] = copy
+		p.copies = append(p.copies, DatedCopy{copy, Time{row.addedAt}})
 	}
-	p.stock, err = readStock(ctx, db, p.copies)
+	slices.SortStableFunc(p.copies, func(a, b DatedCopy) int { return a.AddedAt.Compare(b.AddedAt.Time) })
+	p.stock, err = readStock(ctx, db, touched)
 	return err
+}
+
+// compare answers the copies that are not where they would go yet, and those that are there with a later date. If only
+// some copies of a card are there, they are the ones that were added first. It can only be used once.
+func (p *importPlan) compare() ([]DatedCopy, []Redated) {
+	missing, redated := []DatedCopy{}, []Redated{}
+	for _, copy := range p.copies {
+		present, _ := p.stock.take(copy.Copy)
+		if present.Quantity > 0 && copy.AddedAt.Before(present.AddedAt.Time) {
+			earlier := copy
+			earlier.Quantity = present.Quantity
+			redated = append(redated, Redated{earlier, present.AddedAt})
+		}
+		if copy.Quantity -= present.Quantity; copy.Quantity > 0 {
+			missing = append(missing, copy)
+		}
+	}
+	return missing, redated
 }
 
 // shorten counts like JavaScript does.

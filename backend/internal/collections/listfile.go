@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
 	"github.com/ThePeat94/mtg-deck-tracker/internal/decktext"
@@ -25,6 +26,8 @@ type listRow struct {
 	// kind is what the app calls the folder: binder, list, deck …
 	kind    string
 	isProxy bool
+	// addedAt is zero when the file does not say it.
+	addedAt time.Time
 }
 
 type column int
@@ -42,6 +45,7 @@ const (
 	folderColumn
 	kindColumn
 	proxyColumn
+	addedColumn
 )
 
 // columnNames are those of the apps in sources and of our own export, in lower case and with blanks for underscores.
@@ -58,6 +62,7 @@ var columnNames = map[column][]string{
 	folderColumn:     {"binder name", "folder name", "list name", "binder", "folder", "ordner"},
 	kindColumn:       {"binder type", "list type"},
 	proxyColumn:      {"proxy"},
+	addedColumn:      {"added", "date added"},
 }
 
 // sources are known by columns that only this app writes. The first match counts.
@@ -173,6 +178,7 @@ func readRow(record csvRow, columns map[column]int) listRow {
 		folder:  value(folderColumn),
 		kind:    strings.ToLower(value(kindColumn)),
 		isProxy: isYes(value(proxyColumn)),
+		addedAt: readDate(value(addedColumn)),
 	}
 }
 
@@ -214,6 +220,27 @@ func readQuantity(value string) int {
 		return -1
 	}
 	return int(quantity)
+}
+
+// dateLayouts are the usual ways to write ISO 8601. Go reads fractions of a second with all of them.
+var dateLayouts = []string{
+	time.RFC3339, "2006-01-02T15:04:05Z0700", "2006-01-02T15:04:05Z07", "2006-01-02T15:04:05", "2006-01-02T15:04Z07:00",
+	"2006-01-02T15:04", time.DateOnly,
+}
+
+// firstCards is when the first cards of Magic were sold. An earlier date is a placeholder.
+var firstCards = time.Date(1993, time.August, 5, 0, 0, 0, 0, time.UTC)
+
+// readDate answers zero for a date that cannot be right. Without a time zone it is in UTC.
+func readDate(value string) time.Time {
+	value = strings.Replace(value, " ", "T", 1)
+	for _, layout := range dateLayouts {
+		date, err := time.Parse(layout, value)
+		if err == nil && !date.Before(firstCards) && !date.After(time.Now()) {
+			return date.UTC().Truncate(time.Millisecond)
+		}
+	}
+	return time.Time{}
 }
 
 // readFinish knows that foils have many names, like "Surge Foil", but only one price.

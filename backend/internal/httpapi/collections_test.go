@@ -166,16 +166,20 @@ func TestEntryRoutesRefuseInvalidInput(t *testing.T) {
 			s.refuses("POST", "/api/entries/"+name, `{"copies": [`+copy+`]}`)
 		}
 		s.refuses("POST", "/api/entries/move", `{"moves": [`+copy+`]}`)
-		s.refuses("POST", "/api/entries/import/undo", `{"copies": [`+copy+`], "created": []}`)
+		s.refuses("POST", "/api/entries/import/undo", `{"copies": [`+copy+`], "redated": [], "created": []}`)
 	}
 	s.refuses("POST", "/api/entries", `{}`, `{"cardId": 1}`)
 	for _, name := range []string{"add", "remove", "restore", "import/undo"} {
-		s.refuses("POST", "/api/entries/"+name, `{}`, `{"copies": null, "created": []}`, `{"copies": [null], "created": []}`,
-			`{"copies": [{"cardId": "BOLT"}], "created": []}`)
+		s.refuses("POST", "/api/entries/"+name, `{}`, `{"copies": null, "redated": [], "created": []}`,
+			`{"copies": [null], "redated": [], "created": []}`,
+			`{"copies": [{"cardId": "BOLT"}], "redated": [], "created": []}`)
 	}
 	s.refuses("POST", "/api/entries/restore", `{"copies": [{"collectionId": 0, "cardId": "BOLT"}]}`)
 	s.refuses("POST", "/api/entries/move", `{}`, `{"moves": [{"collectionId": 0, "cardId": "BOLT"}]}`)
-	s.refuses("POST", "/api/entries/import/undo", `{"copies": []}`, `{"copies": [], "created": [null]}`)
+	s.refuses("POST", "/api/entries/import/undo", `{"copies": [], "redated": []}`, `{"copies": [], "created": []}`,
+		`{"copies": [], "redated": [], "created": [null]}`, `{"copies": [], "redated": [null], "created": []}`,
+		`{"copies": [], "created": [], "redated": [`+
+			`{"collectionId": 0, "cardId": "BOLT", "addedAt": "2020-01-01T00:00:00Z"}]}`)
 	s.refuses("PATCH", "/api/entries/1", `{"quantity": -1}`, `{"quantity": null}`, `{"copies": 0}`, `{"language": "xx"}`)
 	for _, address := range []string{
 		"?limit=0", "?limit=201", "?offset=-1", "?sort=nope", "?desc=maybe", "?collection=x",
@@ -192,11 +196,12 @@ func TestListRoutes(t *testing.T) {
 	s := newShelf(t)
 	list := `{"text": "2 Sol Ring\n1 Foo", "to": " Box ", "folders": null, "onlyMissing": true}`
 	s.expect("POST", "/api/entries/import/preview", list, 200, `{"source":null,"folders":[],"cards":2,"present":0,`+
-		`"problems":[{"line":2,"text":"1 Foo","message":{"id":"unknownCard"},"added":false}]}`)
+		`"redated":0,"problems":[{"line":2,"text":"1 Foo","message":{"id":"unknownCard"},"added":false}]}`)
 	result := `{"copies":[{"collectionId":1,"cardId":"RING","finish":"nonfoil","language":"en","condition":"near_mint",` +
-		`"quantity":2}],"created":[1]}`
+		`"quantity":2,"addedAt":"now"}],"redated":[],"created":[1]}`
 	s.expect("POST", "/api/entries/import", list, 200, result)
-	s.expect("POST", "/api/entries/import", strings.Replace(list, `" Box "`, "1", 1), 200, `{"copies":[],"created":[]}`)
+	s.expect("POST", "/api/entries/import", strings.Replace(list, `" Box "`, "1", 1), 200,
+		`{"copies":[],"redated":[],"created":[]}`)
 
 	export := s.send("GET", "/api/export?collection=1", "")
 	if header := export.Header(); header.Get("Content-Type") != "text/csv; charset=utf-8" ||
@@ -205,7 +210,19 @@ func TestListRoutes(t *testing.T) {
 		t.Errorf("got the export %v %s", header, export.Body)
 	}
 
-	s.expect("POST", "/api/entries/import/undo", result, 204, "")
+	redated := strings.NewReplacer(
+		`{"text": "2 Sol Ring\n1 Foo"`, `{"text": "Name,Added\nSol Ring,2020-01-02"`, `" Box "`, "1",
+	).Replace(list)
+	s.expect("POST", "/api/entries/import/preview", redated, 200,
+		`{"source":null,"folders":[],"cards":1,"present":1,"redated":1,"problems":[]}`)
+	undo := s.send("POST", "/api/entries/import", redated).Body.String()
+	if !strings.HasPrefix(undo, `{"copies":[],"redated":[{"collectionId":1,`) ||
+		!strings.Contains(undo, `"quantity":1,"addedAt":"2020-01-02T00:00:00.000Z","before":"20`) {
+		t.Errorf("got the import %s", undo)
+	}
+	s.expect("POST", "/api/entries/import/undo", undo, 204, "")
+
+	s.expect("POST", "/api/entries/import/undo", strings.Replace(result, "now", "2020-01-02T00:00:00.000Z", 1), 204, "")
 	s.expect("GET", "/api/entries/copies", "", 200, "[]")
 	s.expect("DELETE", "/api/collections/1?keepCards=true", "", 404, `{"error":{"id":"collectionGone"}}`)
 
@@ -222,7 +239,7 @@ func TestListsMayBeLong(t *testing.T) {
 	s := newShelf(t)
 	list := `{"text": "1 Sol Ring", "to": null, "folders": null, "onlyMissing": true}`
 	s.expect("POST", "/api/entries/import/preview", list+strings.Repeat(" ", 19<<20), 200,
-		`{"source":null,"folders":[],"cards":1,"present":0,"problems":[]}`)
+		`{"source":null,"folders":[],"cards":1,"present":0,"redated":0,"problems":[]}`)
 	s.expect("POST", "/api/entries/import/preview", list+strings.Repeat(" ", 20<<20), 413, invalidInput)
 	s.expect("POST", "/api/collections", `{"name": "Box"}`+strings.Repeat(" ", 1<<20), 413, invalidInput)
 }

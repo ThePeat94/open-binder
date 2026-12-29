@@ -1,4 +1,4 @@
-import type { Copy } from './collections.ts'
+import type { DatedCopy } from './collections.ts'
 import type { Message } from './messages.ts'
 
 export type ListInput = {
@@ -27,8 +27,15 @@ export type ListPreview = {
   /** Copies in the chosen folders, and how many of them are already in the collection where they would go. */
   cards: number
   present: number
+  /** How many of the present copies get an earlier date from the file. */
+  redated: number
   problems: ListProblem[]
 }
 
-/** What an import has added, which is all it takes to undo it. */
-export type ListResult = { copies: Copy[]; created: number[] }
+/** What an import has changed, which is all it takes to undo it. */
+export type ListResult = {
+  copies: DatedCopy[]
+  /** These were already there and got the date from the file. */
+  redated: (DatedCopy & { before: string })[]
+  created: number[]
+}

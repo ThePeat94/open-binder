@@ -245,12 +245,23 @@ func (s *server) importList(w http.ResponseWriter, r *http.Request) error {
 	return send(w, http.StatusOK, result)
 }
 
+type redatedInput struct {
+	datedCopyInput
+	Before field[collections.Time] `json:"before"`
+}
+
+func (i *redatedInput) IsValid() bool { return i.datedCopyInput.IsValid() && i.Before.isSet }
+
 type listResult struct {
-	copiesInput
+	datedCopiesInput
+	Redated field[[]redatedInput] `json:"redated"`
 	Created field[[]field[int32]] `json:"created"`
 }
 
-func (i *listResult) IsValid() bool { return i.copiesInput.IsValid() && i.Created.isSet }
+func (i *listResult) IsValid() bool {
+	return i.datedCopiesInput.IsValid() && i.Redated.isSet && i.Created.isSet &&
+		!slices.ContainsFunc(i.Redated.value, func(copy redatedInput) bool { return !copy.IsValid() })
+}
 
 func (s *server) undoImport(w http.ResponseWriter, r *http.Request) error {
 	var body listResult
@@ -258,6 +269,9 @@ func (s *server) undoImport(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	result := collections.ListResult{Copies: body.copies()}
+	for _, copy := range body.Redated.value {
+		result.Redated = append(result.Redated, collections.Redated{DatedCopy: copy.copy(), Before: copy.Before.value})
+	}
 	for _, id := range valuesOf(body.Created.value) {
 		result.Created = append(result.Created, int(id))
 	}
@@ -420,19 +434,25 @@ type datedCopyInput struct {
 	AddedAt field[collections.Time] `json:"addedAt"`
 }
 
+func (i *datedCopyInput) IsValid() bool { return i.isPlaced() && i.AddedAt.isSet }
+
+func (i *datedCopyInput) copy() collections.DatedCopy {
+	return collections.DatedCopy{Copy: i.copyInput.copy(), AddedAt: i.AddedAt.value}
+}
+
 type datedCopiesInput struct {
 	Copies field[[]datedCopyInput] `json:"copies"`
 }
 
 func (i *datedCopiesInput) IsValid() bool {
-	isWrong := func(copy datedCopyInput) bool { return !copy.isPlaced() || !copy.AddedAt.isSet }
+	isWrong := func(copy datedCopyInput) bool { return !copy.IsValid() }
 	return i.Copies.isSet && !slices.ContainsFunc(i.Copies.value, isWrong)
 }
 
 func (i *datedCopiesInput) copies() []collections.DatedCopy {
 	copies := make([]collections.DatedCopy, len(i.Copies.value))
 	for index, copy := range i.Copies.value {
-		copies[index] = collections.DatedCopy{Copy: copy.copy(), AddedAt: copy.AddedAt.value}
+		copies[index] = copy.copy()
 	}
 	return copies
 }

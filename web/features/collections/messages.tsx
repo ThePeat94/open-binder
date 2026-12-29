@@ -148,7 +148,9 @@ export const t = defineMessages({
       `${cards} from the file ${count === 1 ? 'is' : 'are'} already there.`,
     presentInList: (cards: string, count: number) =>
       `${cards} from the list ${count === 1 ? 'is' : 'are'} already there.`,
+    earlierDates: (cards: string) => `The earlier date from the file counts for ${cards}.`,
     allPresent: 'All cards are already there',
+    takeDates: 'Take over the dates',
     importCount: (cards: string) => `Import ${cards}`,
 
     whereTo: 'Where should the cards go?',
@@ -311,7 +313,9 @@ export const t = defineMessages({
     onlyMissing: 'Vorhandene Karten nicht doppelt zählen',
     presentInFile: (cards, count) => `${cards} aus der Datei ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
     presentInList: (cards, count) => `${cards} aus der Liste ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
+    earlierDates: (cards) => `Für ${cards} gilt das frühere Datum aus der Datei.`,
     allPresent: 'Alle Karten sind schon da',
+    takeDates: 'Datum übernehmen',
     importCount: (cards) => `${cards} importieren`,
 
     whereTo: 'Wohin damit?',

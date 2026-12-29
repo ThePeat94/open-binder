@@ -70,12 +70,12 @@ export type Copy = {
   condition: Condition
   quantity: number
 }
-export type RemovedCopy = Copy & { addedAt: string }
+export type DatedCopy = Copy & { addedAt: string }
 
 /** `keepCards` says that the cards are now unsorted. */
 export type DeletedCollection = {
   collection: Required<CollectionPatch> & { id: number }
-  copies: RemovedCopy[]
+  copies: DatedCopy[]
   keepCards: boolean
 }
 
