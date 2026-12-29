@@ -1,0 +1,6 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-bottom: 14px;
+}

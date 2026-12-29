@@ -13,6 +13,7 @@ import { useCardPanel } from '../card/useCardPanel.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { hasFilters } from '../search/filters.ts'
 import { QueryInput } from '../search/QueryInput.tsx'
+import { DeckBesideSearch } from './DeckBesideSearch.tsx'
 import { DeckMat } from './DeckMat.tsx'
 import { DeckMenu } from './DeckMenu.tsx'
 import classes from './DeckPage.module.css'
@@ -61,11 +62,8 @@ export function DeckPage() {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>
   }
 
-  const view = (
-    <DeckView deck={deck} beside={isSearching} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
-  )
   const beside = isSearching ? (
-    <section aria-label={t.deck}>{view}</section>
+    <DeckBesideSearch deck={deck} selectedId={selectedId} onSelect={open} />
   ) : (
     deck.cards > 0 && (
       <section aria-label={t.statistics}>
@@ -132,7 +130,11 @@ export function DeckPage() {
           <div className={classes.mat}>
             <DeckMat deck={deck} onEdit={editActions.open} />
           </div>
-          {tab === 'stats' && !isWide ? <DeckStats deck={deck} /> : view}
+          {tab === 'stats' && !isWide ? (
+            <DeckStats deck={deck} />
+          ) : (
+            <DeckView deck={deck} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
+          )}
         </>
       )}
       <ImportListModal deck={deck} opened={isImporting} onClose={importActions.close} />
