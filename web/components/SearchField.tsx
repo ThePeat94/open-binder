@@ -12,7 +12,7 @@ type Props = {
 
 /** Finds something in a list by its name. */
 export function SearchField({ label, placeholder = label, value, onChange, className }: Props) {
-  const { draft, type } = useDraft(value, onChange)
+  const { draft, type, leave } = useDraft(value, onChange)
   return (
     <TextInput
       className={className}
@@ -22,6 +22,7 @@ export function SearchField({ label, placeholder = label, value, onChange, class
       leftSection={<IconSearch size={17} />}
       value={draft}
       onChange={(event) => type(event.currentTarget.value)}
+      onBlur={leave}
     />
   )
 }

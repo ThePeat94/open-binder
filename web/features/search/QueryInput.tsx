@@ -12,7 +12,7 @@ type Props = { value: string; onChange: (value: string) => void; placeholder?: s
 
 export function QueryInput({ value, onChange, placeholder = t.searchExample }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const { draft, type, set } = useDraft(value, onChange)
+  const { draft, type, leave, set } = useDraft(value, onChange)
   const highlightRef = useRef<HTMLDivElement>(null)
 
   useShortcuts({ '/': () => inputRef.current?.focus() })
@@ -44,6 +44,7 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
           spellCheck={false}
           value={draft}
           onChange={(event) => type(event.target.value)}
+          onBlur={leave}
           onScroll={syncScroll}
           onSelect={syncScroll}
           onKeyDown={(event) => {

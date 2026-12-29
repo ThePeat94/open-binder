@@ -47,6 +47,16 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
   }
 })
 
+test('a filter clicked right after typing keeps the typed text', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the filters cover the search')
+  await page.goto('/cards')
+  const filters = page.getByRole('region', { name: 'Filters' })
+  await search(page).fill('bolt')
+  await filters.getByRole('button', { name: 'Red' }).click()
+  await expect(search(page)).toHaveValue('bolt c:r')
+  await expect(page).toHaveURL(/q=bolt\+c%3Ar/)
+})
+
 test('shows the active filters above the results and removes them', async ({ page, db }) => {
   createCollection(db, 'Binder')
   await page.goto('/cards')

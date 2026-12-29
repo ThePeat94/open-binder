@@ -6,17 +6,18 @@ export function useDraft(value: string, onChange: (value: string) => void) {
   const [draft, setDraft] = useState(value)
   const lastSent = useRef(value)
 
-  useEffect(() => {
-    if (value === lastSent.current) return
-    lastSent.current = value
-    setDraft(value)
-  }, [value])
-
   const send = (next: string) => {
     lastSent.current = next
     onChange(next)
   }
   const sendLater = useDebouncedCallback(send, 200)
+
+  useEffect(() => {
+    if (value === lastSent.current) return
+    lastSent.current = value
+    sendLater.cancel()
+    setDraft(value)
+  }, [value, sendLater])
 
   return {
     draft,
@@ -24,6 +25,8 @@ export function useDraft(value: string, onChange: (value: string) => void) {
       setDraft(next)
       sendLater(next)
     },
+    /** When the person leaves the field, so that what they do next already knows the text. */
+    leave: () => sendLater.flush(),
     /** Without waiting for more. */
     set(next: string) {
       sendLater.cancel()
