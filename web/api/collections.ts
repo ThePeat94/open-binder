@@ -43,13 +43,16 @@ export const useCreateCollection = (onCreated: (collection: Collection) => void)
 export const useUpdateCollection = (id: number, onDone?: () => void) =>
   useChange((patch: CollectionPatch) => send('PATCH', `/api/collections/${id}`, patch), onDone)
 
-export function useDeleteCollection(collection: Collection, onDone: () => void) {
-  const restore = useChange((deleted: DeletedCollection) => send('POST', '/api/collections/restore', deleted))
+export function useDeleteCollection(collection: Collection, onDeleted: () => void, onRestored: () => void) {
+  const restore = useChange(
+    (deleted: DeletedCollection) => send('POST', '/api/collections/restore', deleted),
+    onRestored,
+  )
   return useChange(
     (keepCards: boolean) =>
       send<RemovedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
     (copies, keepCards) => {
-      onDone()
+      onDeleted()
       const bringBack = () => void restore.mutateAsync({ collection, copies, keepCards }).catch(offerUndo)
       const offerUndo = () => showUndo(t.collectionDeleted(collection.name), bringBack, LONG_VISIBLE_MS)
       offerUndo()

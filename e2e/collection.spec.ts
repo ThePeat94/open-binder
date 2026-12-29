@@ -227,6 +227,17 @@ test('shows the note and the cover of a collection and adds the cards found from
   await page.goto(`/collections/${id}?q=bolt`)
   await page.getByRole('link', { name: 'Search in every card there is' }).click()
   await expect(page.getByRole('button', { name: /^Lightning Bolt/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Adds to Binder' })).toBeVisible()
+
+  await goTo(page, 'Collections')
+  await page.getByRole('button', { name: 'Actions for “Binder”' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete collection' }).click()
+  await expect(page.getByText('Deleted “Binder”')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(tile(page, 'Binder')).toBeVisible()
+  await goTo(page, 'Cards')
+  await expect(page.getByRole('button', { name: 'Adds to Binder' })).toBeVisible()
 })
 
 const MANABOX = `Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Quantity,ManaBox ID,Condition,Language

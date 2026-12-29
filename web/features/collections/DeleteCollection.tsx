@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Collection } from '../../../shared/collections.ts'
 import { useDeleteCollection } from '../../api/collections.ts'
 import { formatCards } from '../../format.ts'
-import { useAddDefaults } from '../card/useAddDefaults.ts'
+import { readAddDefaults, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.tsx'
 
 type FormProps = { collection: Collection; onClose: () => void; onDeleted: () => void }
@@ -20,10 +20,18 @@ function Form({ collection, onClose, onDeleted }: FormProps) {
   const { cards } = collection
   const [keepCards, setKeepCards] = useState(true)
   const [{ collectionId, ...kind }, setDefaults] = useAddDefaults()
-  const remove = useDeleteCollection(collection, () => {
-    if (collectionId === collection.id) setDefaults(kind)
-    onDeleted()
-  })
+  const [wasChosen] = useState(collectionId === collection.id)
+  const remove = useDeleteCollection(
+    collection,
+    () => {
+      if (wasChosen) setDefaults(kind)
+      onDeleted()
+    },
+    () => {
+      const current = readAddDefaults()
+      if (wasChosen && current.collectionId === undefined) setDefaults({ ...current, collectionId: collection.id })
+    },
+  )
   return (
     <>
       {cards > 0 && (
