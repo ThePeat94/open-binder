@@ -21,7 +21,6 @@ func (s *server) entryRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/entries/restore", s.handle(s.restoreCopies))
 	mux.Handle("POST /api/entries/move", s.handle(s.moveCopies))
 	mux.Handle("PATCH /api/entries/{id}", s.handle(s.updateEntry))
-	mux.Handle("DELETE /api/entries/{id}", s.handle(s.deleteEntry))
 }
 
 func (s *server) searchEntries(w http.ResponseWriter, r *http.Request) error {
@@ -263,15 +262,4 @@ func (s *server) updateEntry(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return send(w, http.StatusOK, entry)
-}
-
-func (s *server) deleteEntry(w http.ResponseWriter, r *http.Request) error {
-	id, err := pathID(r)
-	if err != nil {
-		return err
-	}
-	if err := collections.DeleteEntry(r.Context(), s.DB, id); err != nil {
-		return err
-	}
-	return sendNothing(w)
 }

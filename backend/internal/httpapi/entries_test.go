@@ -17,8 +17,10 @@ func TestEntryRoutes(t *testing.T) {
 	s.expect("PATCH", "/api/entries/2", `{"collectionId": 0, "copies": 1}`, 200, `{"id":2,"collectionId":1,`+
 		`"cardId":"BOLT","finish":"foil","language":"de","condition":"mint","quantity":2,"collectionName":"Box","price":1.4}`)
 	s.expect("PATCH", "/api/entries/3", `{"quantity": 0}`, 200, "null")
-	s.expect("DELETE", "/api/entries/1", "", 204, "")
-	s.expect("DELETE", "/api/entries/1", "", 404, `{"error":{"id":"entryGone"}}`)
+	s.expect("POST", "/api/entries/remove", `{"copies": [{"collectionId": 0, "cardId": "BOLT"}]}`, 200,
+		`[{"collectionId":0,"cardId":"BOLT","finish":"nonfoil","language":"en","condition":"near_mint","quantity":1,`+
+			`"addedAt":"now"}]`)
+	s.expect("PATCH", "/api/entries/1", `{"quantity": 0}`, 404, `{"error":{"id":"entryGone"}}`)
 
 	copies := `[{"collectionId":1,"cardId":"BOLT","finish":"foil","language":"de","condition":"mint","quantity":2}]`
 	dated := strings.Replace(copies, "}]", `,"addedAt":"now"}]`, 1)
