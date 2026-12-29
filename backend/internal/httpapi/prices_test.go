@@ -38,6 +38,7 @@ func TestPriceRoutes(t *testing.T) {
 		{"GET", "movers?by=name", http.StatusBadRequest, invalid},
 		{"GET", "movers?min=-1", http.StatusBadRequest, invalid},
 		{"GET", "movers?min=NaN", http.StatusBadRequest, invalid},
+		{"GET", "movers?min=1&min=2", http.StatusBadRequest, invalid},
 		{"GET", "movers?limit=0", http.StatusBadRequest, invalid},
 		{"GET", "movers?limit=51", http.StatusBadRequest, invalid},
 		{"GET", "value", http.StatusOK, noValue},

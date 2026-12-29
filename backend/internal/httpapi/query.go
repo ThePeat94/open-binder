@@ -97,7 +97,7 @@ func (q *query) optionalNumber(key string) *int {
 
 // decimal reads a number that is not negative. An empty one counts as 0.
 func (q *query) decimal(key string, fallback float64) float64 {
-	if !q.values.Has(key) {
+	if !q.has(key) {
 		return fallback
 	}
 	text := strings.TrimSpace(q.values.Get(key))
