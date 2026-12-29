@@ -1,12 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help install start phone api api-phone web web-phone move db setup deploy backup restore link \
+.PHONY: help install start phone api api-phone web web-phone move db setup deploy deploy-api deploy-web backup restore link \
 	dev web-dev check check-server check-web e2e format
 
 DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
 APP := cd backend && DATABASE_URL="$(DEV_DB)" DATA_DIR=../data go run ./cmd/deck-tracker
 
 help: ## Show this overview
-	@awk -F ':.*## ' '/^##@/ { printf "\n%s\n", substr($$0, 5) } /^[a-z0-9-]+:.*## / { printf "  make %-9s %s\n", $$1, $$2 }' Makefile
+	@awk -F ':.*## ' '/^##@/ { printf "\n%s\n", substr($$0, 5) } /^[a-z0-9-]+:.*## / { printf "  make %-10s %s\n", $$1, $$2 }' Makefile
 
 ##@ On this computer
 
@@ -45,6 +45,12 @@ db:
 
 deploy: ## Save the collection, then bring the current version to the server
 	@bash deploy/server.sh deploy
+
+deploy-api: ## The same, but only the program
+	@bash deploy/server.sh deploy-api
+
+deploy-web: ## Bring only the interface to the server, without a restart
+	@bash deploy/server.sh deploy-web
 
 backup: ## Save the collection from the server to data/backups/
 	@bash deploy/server.sh backup

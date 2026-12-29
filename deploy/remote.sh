@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs on the server as root, started by server.sh. Everything it creates is in these places:
-#   /opt/deck-tracker                       the app and the version before
+#   /opt/deck-tracker                       the program and the interface, each with the version before
 #   /var/lib/deck-tracker                   access key and backups
-#   /etc/systemd/system/deck-tracker*       the app and the backup every night
+#   /etc/systemd/system/deck-tracker*       the program and the backup every night
 #   /etc/nginx/conf.d/deck-tracker.conf
 #   PostgreSQL                              the database and the user deck-tracker
 set -euo pipefail
@@ -15,9 +15,6 @@ UNIT=$UNITS/deck-tracker.service
 SITE=/etc/nginx/conf.d/deck-tracker.conf
 PORT=4600
 MIN_POSTGRES=15
-# Before PostgreSQL, the app was written for Node and kept everything in this file.
-OLD_FILE=$DATA/cards.db
-OLD_NODE=$BASE/node/bin/node
 
 here=$(cd "$(dirname "$0")" && pwd)
 upload=$(dirname "$here")
@@ -26,7 +23,7 @@ export LC_ALL=C.UTF-8
 # The other users must be able to read the current folder.
 cd /
 
-db_port='' release='' previous='' saved='' schema=''
+db_port='' release='' previous='' saved='' schema='' is_replacing='' is_site_new=''
 
 fail() {
   echo "$*" >&2
@@ -34,8 +31,6 @@ fail() {
 }
 
 check_nginx() { nginx -t 2> "$upload/nginx.log" || fail "$1"$'\n'"$(cat "$upload/nginx.log")"; }
-
-runs_node() { grep -qs '^ExecStart=.*/node ' "$UNIT"; }
 
 setup() {
   local domain=$1 version=$2
@@ -63,26 +58,34 @@ serves() {
 }
 
 update() {
+  update_api "$1"
+  update_web "$1"
+}
+
+update_api() {
   local version=$1
   id "$SERVICE" > /dev/null 2>&1 || fail "The server is not set up yet."
   rm -rf /var/lib/deck-tracker/move-*
-  check_space
   prepare_postgres
-  install_release "$version"
+  install_program "$version"
   replace_version "$version"
   systemctl enable --quiet "$SERVICE"
   systemctl enable --quiet --now "$SERVICE-backup.timer"
-  remove_old_versions
-  echo "Version $version is running."
+  remove_others releases "$release" "$previous"
+  # Left over from the time when the app was written for Node.
+  rm -rf /opt/deck-tracker/node /opt/deck-tracker/node.service
+  echo "The program $version is running."
 }
 
-# The move needs room for a copy of the file, for the database and for its log.
-check_space() {
-  local needed free
-  { runs_node && [ -f "$OLD_FILE" ]; } || return 0
-  needed=$(($(stat -c %s "$OLD_FILE") / 1048576 * 3 + 700))
-  free=$(df -Pm "$DATA" /var/lib | awk 'NR > 1 && (!least || $4 < least) { least = $4 } END { print least }')
-  [ "$free" -ge "$needed" ] || fail "The server has only $free MB of free space, and the update needs about $needed MB. Nothing has changed."
+update_web() {
+  local version=$1
+  if diff -rq "$upload/dist" "$BASE/web/" > /dev/null 2>&1; then
+    echo "The interface has not changed."
+    return
+  fi
+  install_interface "$upload/dist" "$(date +%Y%m%d-%H%M%S)-$version"
+  remove_others web-releases "$(target web)" "$(target web-before)"
+  echo "The interface $version is in use."
 }
 
 install_package() {
@@ -142,30 +145,41 @@ create_database() {
   as_admin "CREATE DATABASE \"$1\" OWNER \"$SERVICE\" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"
 }
 
-install_release() {
+install_program() {
   release=$(date +%Y%m%d-%H%M%S)-$1
   local folder=$BASE/releases/$release
   install -d -m 755 "$BASE" "$BASE/releases" "$folder"
-  cp -R "$upload/dist" "$upload/deck-tracker" "$here/backup.sh" "$folder"
+  install -m 755 "$upload/deck-tracker" "$here/backup.sh" "$folder"
+}
+
+# The link changes at once. Behind the second one, nginx finds the files that open apps still ask for.
+install_interface() {
+  local folder=$BASE/web-releases/$2 before
+  install -d -m 755 "$BASE" "$BASE/web-releases"
+  rm -rf "/opt/deck-tracker/web-releases/${2:?}"
+  cp -R "$1" "$folder"
   chown -R root:root "$folder"
   chmod -R u=rwX,go=rX "$folder"
-  chmod 755 "$folder/deck-tracker" "$folder/backup.sh"
+  before=$(readlink "$BASE/web" || true)
+  [ -z "$before" ] || ln -sfn "$before" "$BASE/web-before"
+  ln -sfn "$folder" "$BASE/web"
 }
+
+target() { basename "$(readlink "$BASE/$1" || true)"; }
 
 # Whatever goes wrong in here, also a lost connection, brings back what was running before.
 replace_version() {
   local version=$1
-  previous=$(basename "$(readlink "$BASE/app" || true)")
+  previous=$(target app)
   rm -f /opt/deck-tracker/previous.service
   [ ! -f "$UNIT" ] || cp "$UNIT" "$BASE/previous.service"
   trap go_back EXIT
+  # Up to December 2026, the program brought the interface along and delivered it.
+  [ ! -d "$BASE/app/dist" ] || install_interface "$BASE/app/dist" "$previous"
+  update_site
+  is_replacing=yes
   [ ! -f "$UNIT" ] || systemctl stop "$SERVICE"
   save_database "$version"
-  if runs_node; then
-    # With this file, the version for Node also starts later, see docs/server.md.
-    sed "s#$BASE/app#$BASE/releases/$previous#" "$UNIT" > "$BASE/node.service"
-    [ ! -f "$OLD_FILE" ] || move_old_file
-  fi
   write_units
   ln -sfn "$BASE/releases/$release" "$BASE/app"
   systemctl restart "$SERVICE"
@@ -173,12 +187,8 @@ replace_version() {
     journalctl -u "$SERVICE" -n 30 --no-pager >&2 || true
     fail "Version $version does not start, see the messages above."
   fi
+  [ -z "$is_site_new" ] || is_online || fail "nginx does not deliver the interface."
   trap - EXIT
-}
-
-move_old_file() {
-  echo "Moving your cards into PostgreSQL. The old file stays as it is …"
-  as_app "$BASE/releases/$release/deck-tracker" move --replace "$OLD_FILE"
 }
 
 write_units() {
@@ -193,6 +203,8 @@ go_back() {
   trap - EXIT
   trap '' HUP INT TERM
   set +e
+  restore_site
+  [ -n "$is_replacing" ] || { echo "The version before keeps running." >&2; exit 1; }
   systemctl stop "$SERVICE"
   if [ ! -f "$BASE/previous.service" ]; then
     rm -f /etc/systemd/system/deck-tracker.service /etc/systemd/system/deck-tracker-backup.* /opt/deck-tracker/app
@@ -204,7 +216,7 @@ go_back() {
   cp "$BASE/previous.service" "$UNIT"
   [ -z "$previous" ] || ln -sfn "$BASE/releases/$previous" "$BASE/app"
   systemctl daemon-reload
-  if ! runs_node && [ -n "$saved" ] && [ "$(schema_version)" != "$schema" ]; then
+  if [ -n "$saved" ] && [ "$(schema_version)" != "$schema" ]; then
     load_dump "$saved" || echo "The database could not be brought back. It is saved in $saved" >&2
   fi
   systemctl start "$SERVICE"
@@ -217,25 +229,32 @@ go_back() {
   exit 1
 }
 
-# The version for Node stays two weeks, in case somebody wants to go back to it.
-remove_old_versions() {
+# Keeps the version in use and the one before.
+remove_others() {
   local folder name
-  if [ -n "$(find "$BASE" -maxdepth 1 -name node.service -mtime +14)" ]; then
-    rm -rf /opt/deck-tracker/node /opt/deck-tracker/node.service
-  fi
-  for folder in "$BASE"/releases/*; do
+  for folder in "$BASE/$1"/*; do
     name=${folder##*/}
-    [ "$name" = "$release" ] || [ "$name" = "$previous" ] || grep -qs "$name" "$BASE/node.service" ||
-      rm -rf "/opt/deck-tracker/releases/$name"
+    [ "$name" = "$2" ] || [ "$name" = "$3" ] || rm -rf "/opt/deck-tracker/$1/$name"
   done
 }
 
+# The program is well when it answers and refuses to give data to somebody without the key.
 is_healthy() {
+  local status
   for _ in {1..60}; do
-    curl -fs --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/manifest.webmanifest" && return
+    status=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/collections" || true)
+    [ "$status" != 401 ] || return 0
     sleep 1
   done
   return 1
+}
+
+# Asks nginx for the interface, as a browser would.
+is_online() {
+  local domain
+  domain=$(site_domain)
+  curl -fsk --max-time 5 --retry 3 --retry-all-errors --resolve "$domain:443:127.0.0.1" -o /dev/null \
+    "https://$domain/manifest.webmanifest"
 }
 
 publish() {
@@ -250,19 +269,39 @@ publish() {
   write_site "$domain" "$here/nginx-http.conf" "$here/nginx-https.conf"
 }
 
+site_domain() { sed -n 's/^ *server_name \(.*\);$/\1/p' "$SITE" 2> /dev/null | head -n 1; }
+
+# Brings changes of the files for nginx to a server that is already set up.
+update_site() {
+  local domain
+  domain=$(site_domain || true)
+  [ ! -f "/etc/letsencrypt/live/$domain/fullchain.pem" ] ||
+    write_site "$domain" "$here/nginx-http.conf" "$here/nginx-https.conf"
+}
+
 # The other sites on this server must keep running, so nginx only reloads after it has accepted the change.
 write_site() {
-  local domain=$1 backup=$upload/previous-site.conf
+  local domain=$1 new=$upload/site.conf
   shift
-  rm -f "$backup"
-  [ ! -f "$SITE" ] || cp "$SITE" "$backup"
-  sed "s/__DOMAIN__/$domain/g" "$@" > "$SITE"
+  sed "s/__DOMAIN__/$domain/g" "$@" | sed -e "/include nginx-app.conf;/{r $here/nginx-app.conf" -e 'd}' > "$new"
+  ! cmp -s "$new" "$SITE" || return 0
+  rm -f /opt/deck-tracker/previous-site.conf
+  [ ! -f "$SITE" ] || cp "$SITE" "$BASE/previous-site.conf"
+  is_site_new=yes
+  cp "$new" "$SITE"
   if ! nginx -t 2> "$upload/nginx.log"; then
-    if [ -f "$backup" ]; then cp "$backup" "$SITE"; else rm "$SITE"; fi
+    restore_site
     fail "nginx rejects the settings. They are removed again, your other sites keep running:"$'\n'"$(cat "$upload/nginx.log")"
   fi
-  serves "$domain" || { rm "$SITE"; fail "nginx does not read the folder $(dirname "$SITE")."; }
+  serves "$domain" || { restore_site; fail "nginx does not read the folder $(dirname "$SITE")."; }
   systemctl reload nginx
+}
+
+restore_site() {
+  [ -n "$is_site_new" ] || return 0
+  is_site_new=''
+  if [ -f "$BASE/previous-site.conf" ]; then cp "$BASE/previous-site.conf" "$SITE"; else rm -f "$SITE"; fi
+  ! nginx -t 2> /dev/null || systemctl reload nginx
 }
 
 schema_version() { ask "SELECT max(version_id) FROM goose_db_version"; }
@@ -303,27 +342,9 @@ use_postgres() {
 }
 
 backup() {
-  if runs_node; then
-    save_old_file
-  else
-    use_postgres
-    dump "$upload/backup.dump"
-  fi
-  chown "${SUDO_USER:-root}" "$upload"/backup.*
-}
-
-save_old_file() {
-  local copy=$DATA/backup.db
-  rm -f /var/lib/deck-tracker/backup.db
-  # This copies the file safely while the app is using it.
-  sudo -u "$SERVICE" "$OLD_NODE" --input-type=module -e "
-    import { DatabaseSync } from 'node:sqlite'
-    const db = new DatabaseSync('$OLD_FILE', { readOnly: true })
-    db.exec('PRAGMA busy_timeout = 10000')
-    db.prepare('VACUUM INTO ?').run('$copy')
-  "
-  (umask 077 && gzip -1 -c "$copy" > "$upload/backup.db.gz")
-  rm -f /var/lib/deck-tracker/backup.db
+  use_postgres
+  dump "$upload/backup.dump"
+  chown "${SUDO_USER:-root}" "$upload/backup.dump"
 }
 
 count_cards() { ask "SELECT coalesce(sum(quantity), 0) FROM entries"; }
@@ -331,7 +352,6 @@ count_cards() { ask "SELECT coalesce(sum(quantity), 0) FROM entries"; }
 # Takes a backup of the database or a packed SQLite file from an earlier version.
 restore() {
   local file=$upload/$1 cards answer
-  ! runs_node || fail "The server still runs the version before PostgreSQL. Run make deploy first."
   use_postgres
   if [[ $file = *.dump ]] && ! as_app pg_restore --list < "$file" | grep 'TABLE DATA public entries' > /dev/null; then
     fail "This file is damaged or not a backup of Deck Tracker. Nothing has changed."
@@ -363,15 +383,7 @@ load_file() {
   esac
 }
 
-link() {
-  local domain
-  domain=$(sed -n 's/^ *server_name \(.*\);$/\1/p' "$SITE" | head -1)
-  if [ -x "$BASE/app/deck-tracker" ]; then
-    as_app "$BASE/app/deck-tracker" link "$domain"
-  else
-    DB_PATH=$OLD_FILE "$OLD_NODE" "$BASE/app/server/link.ts" "$domain"
-  fi
-}
+link() { as_app "$BASE/app/deck-tracker" link "$(site_domain)"; }
 
 exec 9> /run/lock/deck-tracker.lock
 flock -w 120 9 || fail "Another command is still working on the server. Try again in a few minutes."

@@ -11,6 +11,8 @@ usage() {
   cat <<'TEXT'
 make setup host=<name@server> domain=<domain>   Set up the server once and start the app
 make deploy                                     Save the collection, then bring the current version to the server
+make deploy-api                                 The same, but only the program
+make deploy-web                                 Bring only the interface to the server
 make backup                                     Save the collection from the server to this computer
 make restore file=<file>                        Bring a backup to the server
 make link                                       Show the link that connects a device
@@ -50,30 +52,40 @@ as_root() { ssh -t "${ssh_options[@]}" "$host" "sudo bash $UPLOAD/deploy/remote.
 
 send() { COPYFILE_DISABLE=1 tar czf - "$@" | on_server "tar xzf - -C $UPLOAD"; }
 
-# Finds what is missing before anything happens on the server.
-check_computer() {
+# These find what is missing before anything happens on the server.
+check_commit() {
   [ -z "$(git status --porcelain)" ] || fail "There are uncommitted changes. The server only gets committed versions."
-  [ -d node_modules ] || fail "The packages are missing. Install them first: make install"
+  version=$(git rev-parse --short HEAD)
+}
+
+check_packages() { [ -d node_modules ] || fail "The packages are missing. Install them first: make install"; }
+
+check_go() {
   command -v go > /dev/null || docker info > /dev/null 2>&1 ||
     fail "Building the app needs Go. Install it with: brew install go (or start Docker)"
 }
 
-build() {
+# Up to December 2026, the program brought the interface along.
+is_in_one_piece() { on_server "[ -d /opt/deck-tracker/app/dist ]"; }
+
+build_interface() {
+  echo "Building the interface …"
+  npx vite build --logLevel error || fail "The interface could not be built. If a package is missing: make install"
+}
+
+build_program() {
   local machine architecture
-  version=$(git rev-parse --short HEAD)
   machine=$(on_server uname -m)
   case $machine in
     x86_64) architecture=amd64 ;;
     aarch64 | arm64) architecture=arm64 ;;
     *) fail "The app cannot be built for this kind of server: $machine" ;;
   esac
-  echo "Building the interface …"
-  npx vite build --logLevel error || fail "The interface could not be built. If a package is missing: make install"
   echo "Building the program. The first time, Go downloads some packages …"
-  build_program "$architecture" || fail "The program could not be built, see above. Nothing has changed on the server."
+  compile "$architecture" || fail "The program could not be built, see above. Nothing has changed on the server."
 }
 
-build_program() {
+compile() {
   local flags="-s -w -X main.version=$version" program=$temporary/deck-tracker
   if command -v go > /dev/null; then
     (cd backend && CGO_ENABLED=0 GOOS=linux GOARCH=$1 \
@@ -87,16 +99,17 @@ build_program() {
   fi
 }
 
-send_app() { send deploy dist -C "$temporary" deck-tracker; }
-
 setup() {
   [ $# = 2 ] || usage
   host=$1 domain=$2
   [[ $domain =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || fail "“${domain}” is not a domain. Example: cards.example.com"
-  check_computer
+  check_commit
+  check_packages
+  check_go
   connect
-  build
-  send_app
+  build_interface
+  build_program
+  send deploy dist -C "$temporary" deck-tracker
   as_root setup "$domain" "$version"
   mkdir -p data
   echo "$host $domain" > "$CONFIG"
@@ -104,14 +117,49 @@ setup() {
 
 deploy() {
   read_config
-  check_computer
+  check_commit
+  check_packages
+  check_go
   connect
-  build
-  echo "Saving the collection first. The server asks for your password …"
-  save
-  send_app
+  build_interface
+  build_program
+  save_first
+  send deploy dist -C "$temporary" deck-tracker
   echo "Updating the server …"
   as_root update "$version"
+}
+
+deploy_api() {
+  local hint=''
+  read_config
+  check_commit
+  check_go
+  connect
+  ! is_in_one_piece || hint="The interface is still the one from before, which cannot connect new devices. Go on with: make deploy-web"
+  build_program
+  save_first
+  send deploy -C "$temporary" deck-tracker
+  echo "Updating the program on the server …"
+  as_root update_api "$version"
+  [ -z "$hint" ] || echo "$hint"
+}
+
+deploy_web() {
+  read_config
+  check_commit
+  check_packages
+  connect
+  ! is_in_one_piece ||
+    fail "On the server, the interface is still a part of the program. Run make deploy once, which separates them. Nothing has changed."
+  build_interface
+  send deploy dist
+  echo "Updating the interface on the server. The server asks for your password …"
+  as_root update_web "$version"
+}
+
+save_first() {
+  echo "Saving the collection first. The server asks for your password …"
+  save
 }
 
 backup() {
@@ -121,16 +169,14 @@ backup() {
 }
 
 save() {
-  local name file
+  local file
   send deploy
   as_root backup
-  # Version for Node: backup.db.gz, with PostgreSQL: backup.dump
-  name=$(on_server "cd $UPLOAD && ls backup.*")
-  file=data/backups/server-$(date +%Y-%m-%d-%H%M).${name#backup.}
+  file=data/backups/server-$(date +%Y-%m-%d-%H%M).dump
   mkdir -p data/backups
-  scp -q "${ssh_options[@]}" "$host:$UPLOAD/$name" "$temporary/$name"
-  [ -s "$temporary/$name" ] || fail "The backup is empty."
-  mv "$temporary/$name" "$file"
+  scp -q "${ssh_options[@]}" "$host:$UPLOAD/backup.dump" "$temporary/backup.dump"
+  [ -s "$temporary/backup.dump" ] || fail "The backup is empty."
+  mv "$temporary/backup.dump" "$file"
   echo "Saved: $file"
 }
 
@@ -166,5 +212,7 @@ link() {
 
 case "${1-}" in
   setup | deploy | backup | restore | link) "$@" ;;
+  deploy-api) deploy_api ;;
+  deploy-web) deploy_web ;;
   *) usage ;;
 esac
