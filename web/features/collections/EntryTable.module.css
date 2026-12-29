@@ -61,6 +61,13 @@
   font-size: 12.5px;
 }
 
+/* While the table is too narrow for a column of its own. */
+.collection {
+  @container (min-width: 680px) {
+    display: none;
+  }
+}
+
 .quiet {
   color: var(--muted);
 }

@@ -78,6 +78,11 @@
   color: var(--muted);
 }
 
+.below {
+  display: block;
+  padding: 0 4px 2px;
+}
+
 .count {
   color: var(--accent);
   font-weight: 700;

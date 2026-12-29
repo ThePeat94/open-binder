@@ -323,7 +323,15 @@ describe('entries', () => {
       searchEntries(db, { ...entrySearchSchema.parse({ q, sort: 'name', desc: 'false' }), collection })
     expect(search('mv=1', box.id)).toMatchObject({ total: 2, cards: 5, value: expect.closeTo(4.66) })
     expect(search('c:r', box.id).entries.map((entry) => entry.card.name)).toEqual(['Lightning Bolt'])
-    expect(search('').total).toBe(3)
+    const everything = search('').entries.map(({ collectionName, collectionColor }) => [
+      collectionName,
+      collectionColor,
+    ])
+    expect(everything).toEqual([
+      ['Binder', 'amber'],
+      ['Box', 'teal'],
+      ['Box', 'teal'],
+    ])
   })
 
   it('sorts by set and inside each set by number', () => {

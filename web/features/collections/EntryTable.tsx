@@ -5,8 +5,9 @@ import { useUpdateEntry } from '../../api/collections.ts'
 import columns from '../../components/columns.module.css'
 import { Mark } from '../../components/Mark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
-import { collectionName, describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
+import { describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
 import { useStable } from '../../useStable.ts'
+import { CollectionLabel } from './CollectionLabel.tsx'
 import classes from './EntryTable.module.css'
 import { GroupLabel } from './GroupLabel.tsx'
 import type { EntryGroup, ListedEntry } from './groups.ts'
@@ -121,6 +122,7 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
         <span className={`${columns.narrow} ${classes.details}`}>
           {number}, {describeCopyShort(entry)}
         </span>
+        {showCollection && <CollectionLabel entry={entry} className={classes.collection} />}
       </Table.Td>
       <Table.Td className={`${columns.wide} ${classes.set} numbers`} title={entry.card.setName}>
         {number}
@@ -129,8 +131,8 @@ const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress
         {describeCopyShort(entry)}
       </Table.Td>
       {showCollection && (
-        <Table.Td className={`${columns.wider} ${classes.quiet}`}>
-          {collectionName({ id: entry.collectionId, name: entry.collectionName })}
+        <Table.Td className={columns.wider}>
+          <CollectionLabel entry={entry} />
         </Table.Td>
       )}
       <Table.Td className={`${columns.wide} ${classes.quiet} numbers`}>{formatPrice(entry.price)}</Table.Td>

@@ -156,7 +156,7 @@ export type EntryPage = {
   value: number
   /** How many cards each group has in the whole list. Empty when the order does not make groups. */
   groups: Record<string, number>
-  entries: (Entry & { card: CardSummary; group: string | null })[]
+  entries: (Entry & { collectionColor: CollectionColor; card: CardSummary; group: string | null })[]
 }
 
 export const tagsInputSchema = z.object({ tags: z.array(z.string().trim().min(1).max(40)).max(30) })

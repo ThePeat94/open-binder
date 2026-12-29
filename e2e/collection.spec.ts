@@ -54,8 +54,8 @@ test('opens a collection as pictures and keeps the table once it is chosen', asy
   addEntry(db, newEntrySchema.parse({ ...card, finish: 'foil', language: 'de', condition: 'played' }))
   await page.goto('/collections')
   await page.getByRole('link', { name: /All cards/ }).click()
-  await expect(page.getByRole('button', { name: /3× Sol Ring €1\.10$/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /1× Sol Ring .*Foil DE PL$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /3× Sol Ring €1\.10 Unsorted$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /1× Sol Ring .*Foil DE PL Unsorted$/ })).toBeVisible()
   await expect(page.getByRole('table')).toBeHidden()
 
   await page.getByRole('button', { name: 'Show as a table' }).click()

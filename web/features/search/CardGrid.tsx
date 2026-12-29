@@ -12,6 +12,8 @@ export type GridItem = {
   count: number
   /** Shown on the right below the card, usually the price. */
   note: ReactNode
+  /** A second line below the card. */
+  below?: ReactNode
   dimmed?: boolean
   action?: ReactNode
 }
@@ -52,7 +54,7 @@ type TileProps = {
 }
 
 const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) {
-  const { key, card, count, note, dimmed, action } = item
+  const { key, card, count, note, below, dimmed, action } = item
   const isMarking = isMarked !== undefined
   const state = isMarking
     ? ({ role: 'checkbox', 'aria-checked': isMarked } as const)
@@ -72,6 +74,7 @@ const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) 
           <span className={classes.name}>{card.name}</span>
           <span className={`${classes.note} numbers`}>{note}</span>
         </span>
+        {below && <span className={classes.below}>{below}</span>}
         {isMarking && (
           <span className={classes.mark}>
             <Mark isSet={isMarked} />

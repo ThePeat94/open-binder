@@ -133,11 +133,12 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
     .all(...params) as { grp: string | null; cards: number }[]
   const rows = db
     .prepare(
-      `SELECT ${ENTRY_COLUMNS}, ${group} AS grp FROM ${ENTRY_TABLES} LEFT JOIN set_days USING (set_code) ${where}
+      `SELECT ${ENTRY_COLUMNS}, collections.color AS collectionColor, ${group} AS grp
+       FROM ${ENTRY_TABLES} LEFT JOIN set_days USING (set_code) ${where}
        ORDER BY ${entryOrder(search.sort, search.desc)}, entries.id
        LIMIT ? OFFSET ?`,
     )
-    .all(...params, search.limit, search.offset) as (Entry & { grp: string | null })[]
+    .all(...params, search.limit, search.offset) as (Entry & { collectionColor: CollectionColor; grp: string | null })[]
   const cardById = db.prepare('SELECT * FROM cards WHERE id = ?')
   return {
     ...summary,

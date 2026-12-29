@@ -149,12 +149,19 @@ export function CollectionPage() {
             {isEmpty && !q && <Text>{id === UNSORTED ? t.nothingToSort : t.noCards}</Text>}
             {!isEmpty &&
               (view === 'grid' ? (
-                <EntryGrid groups={groups} sort={sort} selectedId={selectedId} onSelect={open} selection={selection} />
+                <EntryGrid
+                  groups={groups}
+                  sort={sort}
+                  showCollection={id === undefined}
+                  selectedId={selectedId}
+                  onSelect={open}
+                  selection={selection}
+                />
               ) : (
                 <EntryTable
                   groups={groups}
                   sort={sort}
-                  showCollection={!collection}
+                  showCollection={id === undefined}
                   selectedId={selectedId}
                   onSelect={open}
                   selection={selection}
