@@ -49,8 +49,8 @@ export function useScanResults() {
 
   const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
     updateSession((session) => ({ rows: change(session.rows) })).rows
-  const dropRows = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
-  const returnRows = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
+  const remove = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
+  const putBack = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
   const addCopies = useAddCopies()
 
   const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
@@ -122,13 +122,13 @@ export function useScanResults() {
         condition,
         quantity,
       }))
-      addCopies.mutate({ to, copies, onAdded: () => dropRows(all), onUndone: () => returnRows(all) })
+      addCopies.mutate({ to, copies, onAdded: () => remove(all), onUndone: () => putBack(all) })
     },
     isAdding: addCopies.isPending,
     discard() {
       const all = changeRows(stopReading)
-      dropRows(all)
-      showUndo(t.discarded(formatCards(totalsOf(all).cards)), () => returnRows(all), LONG_VISIBLE_MS)
+      remove(all)
+      showUndo(t.discarded(formatCards(totalsOf(all).cards)), () => putBack(all), LONG_VISIBLE_MS)
     },
   }
 }
