@@ -13,7 +13,8 @@ export function useDraft(value: string, onChange: (value: string) => void) {
   const sendLater = useDebouncedCallback(send, 200)
 
   useEffect(() => {
-    if (value === lastSent.current) return
+    // Not every field sends the spaces at the ends, and the person may still be typing after one.
+    if (value.trim() === lastSent.current.trim()) return
     lastSent.current = value
     sendLater.cancel()
     setDraft(value)

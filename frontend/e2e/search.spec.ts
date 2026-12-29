@@ -55,6 +55,33 @@ test('a filter clicked right after typing keeps the typed text', async ({ page, 
   await expect(page).toHaveURL(/q=bolt\+c%3Ar/)
 })
 
+test('clearing the filters right after typing also clears the typed text', async ({ page, isMobile }) => {
+  await page.clock.install()
+  await page.goto('/cards?q=o:damage')
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filters = page.getByRole('region', { name: 'Filters' })
+  const text = filters.getByRole('textbox', { name: 'Rules text' })
+  await text.press('End')
+  await text.pressSequentially(' to')
+  await filters.getByRole('button', { name: 'Clear all' }).click()
+  await page.clock.runFor(1000)
+  await filters.getByRole('button', { name: 'Red' }).click()
+  await expect(page).toHaveURL(/\?q=c%3Ar$/)
+  await expect(text).toHaveValue('')
+})
+
+test('the filter for rules text allows a pause after a space and leaves out quotes', async ({ page, isMobile }) => {
+  await page.goto('/cards')
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const text = page.getByRole('region', { name: 'Filters' }).getByRole('textbox', { name: 'Rules text' })
+  await text.pressSequentially('"any ')
+  await expect(search(page)).toHaveValue('o:any')
+  await expect(text).toHaveValue('any ')
+  await text.pressSequentially('target"')
+  await expect(search(page)).toHaveValue('o:"any target"')
+  await expect(text).toHaveValue('any target')
+})
+
 test('shows the active filters above the results and removes them', async ({ page, app }) => {
   await app.createCollection('Binder')
   await page.goto('/cards')
