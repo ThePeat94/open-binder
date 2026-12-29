@@ -1,5 +1,4 @@
-import { Button, Text, TextInput, Title } from '@mantine/core'
-import { IconSearch } from '@tabler/icons-react'
+import { Button, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useDeferredValue } from 'react'
@@ -9,6 +8,7 @@ import { AppFrame } from '../../components/AppFrame.tsx'
 import { CardsTabs } from '../../components/CardsTabs.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
+import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { formatCards } from '../../format.ts'
 import { t } from './messages.ts'
@@ -34,16 +34,12 @@ export function SetsPage() {
     <AppFrame header={<PageTitle>{t.sets}</PageTitle>}>
       <CardsTabs value="/sets" />
       <div className={classes.page}>
-        <TextInput
+        <SearchField
           className={classes.search}
-          aria-label={t.searchSets}
+          label={t.searchSets}
           placeholder={t.nameOrCode}
-          leftSection={<IconSearch size={17} />}
           value={q}
-          onChange={(event) => {
-            const next = event.currentTarget.value
-            void navigate({ search: (previous) => ({ ...previous, q: next }), replace: true })
-          }}
+          onChange={(next) => void navigate({ search: (previous) => ({ ...previous, q: next }), replace: true })}
         />
         {error && <LoadError error={error} onRetry={() => void refetch()} />}
         {isSuccess && found.length === 0 && <Text>{t.noSetFound}</Text>}

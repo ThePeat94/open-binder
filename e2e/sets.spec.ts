@@ -5,7 +5,7 @@ test('fills a set and shows what is missing', async ({ page, db, isMobile }) => 
   insertCards(db, [scryfallCard({ name: 'Moldgraf Monstrosity', set: 'isd', set_name: 'Innistrad' })])
   await page.goto('/sets')
   await expect(page.getByRole('heading', { name: 'All sets' })).toBeVisible()
-  await page.getByRole('textbox', { name: 'Search sets' }).fill('innistrad')
+  await page.getByRole('searchbox', { name: 'Search sets' }).fill('innistrad')
   await page.getByRole('link', { name: /Innistrad/ }).click()
   await expect(page.getByRole('heading', { name: 'Innistrad' })).toBeVisible()
   await expect(inMain(page, '0 of 2')).toBeVisible()

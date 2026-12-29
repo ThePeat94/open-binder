@@ -1,6 +1,6 @@
-import { Button, Select, Text, TextInput, Title } from '@mantine/core'
+import { Button, Select, Text, Title } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
-import { IconFileImport, IconPlus, IconSearch } from '@tabler/icons-react'
+import { IconFileImport, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { UNSORTED } from '../../../shared/collections.ts'
@@ -8,6 +8,7 @@ import { collectionsQuery } from '../../api/queries.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
+import { SearchField } from '../../components/SearchField.tsx'
 import tiles from '../../components/tiles.module.css'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
 import { useIsWide } from '../../useIsWide.ts'
@@ -93,14 +94,12 @@ export function CollectionsPage() {
           <>
             {!isWide && actions}
             <div className={classes.toolbar}>
-              <TextInput
+              <SearchField
                 className={classes.search}
-                type="search"
-                aria-label={t.searchCollections}
+                label={t.searchCollections}
                 placeholder={t.search}
-                leftSection={<IconSearch size={17} />}
                 value={q}
-                onChange={(event) => search(event.currentTarget.value)}
+                onChange={search}
               />
               <Select
                 className={classes.sort}

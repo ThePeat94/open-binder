@@ -1,9 +1,9 @@
 import { ActionIcon, Kbd } from '@mantine/core'
-import { useDebouncedCallback } from '@mantine/hooks'
 import { IconSearch, IconX } from '@tabler/icons-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { parseQuery } from '../../../shared/query.ts'
 import { textOf } from '../../i18n.ts'
+import { useDraft } from '../../useDraft.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { t } from './messages.ts'
 import classes from './QueryInput.module.css'
@@ -12,23 +12,11 @@ type Props = { value: string; onChange: (value: string) => void; placeholder?: s
 
 export function QueryInput({ value, onChange, placeholder = t.searchExample }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [draft, setDraft] = useState(value)
-  const lastSent = useRef(value)
+  const { draft, type, set } = useDraft(value, onChange)
   const highlightRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (value === lastSent.current) return
-    lastSent.current = value
-    setDraft(value)
-  }, [value])
 
   useShortcuts({ '/': () => inputRef.current?.focus() })
 
-  const send = (next: string) => {
-    lastSent.current = next
-    onChange(next)
-  }
-  const sendLater = useDebouncedCallback(send, 200)
   const problem = parseQuery(draft).find((term) => term.problem)?.problem
 
   const syncScroll = () => {
@@ -55,14 +43,11 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
           autoCorrect="off"
           spellCheck={false}
           value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            sendLater(event.target.value)
-          }}
+          onChange={(event) => type(event.target.value)}
           onScroll={syncScroll}
           onSelect={syncScroll}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') send(draft)
+            if (event.key === 'Enter') set(draft)
             if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()
           }}
         />
@@ -72,8 +57,7 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
           size="md"
           aria-label={t.clearSearch}
           onClick={() => {
-            setDraft('')
-            send('')
+            set('')
             inputRef.current?.focus()
           }}
         >

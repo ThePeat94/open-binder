@@ -1,9 +1,10 @@
-import { ActionIcon, Indicator, Select, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Indicator, Select, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { COLORS, FORMATS } from '../../../shared/api.ts'
 import type { DeckSummary } from '../../../shared/decks.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
+import { SearchField } from '../../components/SearchField.tsx'
 import { type View, ViewToggle } from '../../components/ViewToggle.tsx'
 import { COLOR_LABEL, FORMAT_LABEL } from '../../format.ts'
 import { useIsWide } from '../../useIsWide.ts'
@@ -48,14 +49,11 @@ export function DeckFilters({ decks, filter, onChange, sort, onSort, view, onVie
 
   return (
     <div className={classes.filters}>
-      <TextInput
+      <SearchField
         className={classes.search}
-        type="search"
-        aria-label={t.searchDecks}
-        placeholder={t.searchDecks}
-        leftSection={<IconSearch size={16} />}
+        label={t.searchDecks}
         value={q}
-        onChange={(event) => onChange({ q: event.currentTarget.value })}
+        onChange={(next) => onChange({ q: next })}
       />
       {!isWide && (
         <Indicator disabled={isOpen || !(format || colors || label)} size={9} offset={8}>

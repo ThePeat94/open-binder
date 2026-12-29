@@ -241,6 +241,17 @@ test('finds, sorts and pins collections', async ({ page, db }) => {
   await expect(names).toHaveCount(4)
 })
 
+test('keeps the cursor in its place while searching for a collection', async ({ page, db }) => {
+  addEntry(db, newEntrySchema.parse(db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()))
+  await page.goto('/collections')
+  const field = page.getByRole('searchbox', { name: 'Search collections' })
+  await field.fill('red binder')
+  await field.evaluate((input: HTMLInputElement) => input.setSelectionRange(3, 3))
+  await field.pressSequentially('dish')
+  await expect(field).toHaveValue('reddish binder')
+  await expect(page).toHaveURL(/q=reddish/)
+})
+
 test('imports the binders of ManaBox as collections and takes them back', async ({ page }) => {
   await chooseManaBoxFile(page)
   const dialog = importDialog(page)
