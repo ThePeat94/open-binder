@@ -90,44 +90,13 @@ func SetCardTags(ctx context.Context, db store.DB, oracleID string, names []stri
 	return tags, err
 }
 
-// The first printing in the list stands for all printings of a card.
-const (
-	wantedCards = `
-		WITH wanted AS (
-		  SELECT DISTINCT ON (cards.oracle_id) cards.oracle_id, listed.id, listed.place
-		  FROM unnest($2::text[]) WITH ORDINALITY AS listed (id, place) JOIN cards ON cards.id = listed.id
-		  ORDER BY cards.oracle_id, listed.place
-		), changed AS (`
-	changedCards = `
-		) SELECT wanted.id FROM wanted JOIN changed USING (oracle_id) ORDER BY wanted.place`
-	addTag = wantedCards + `
-		INSERT INTO card_tags (oracle_id, tag_id)
-		SELECT wanted.oracle_id, tags.id FROM wanted, tags WHERE lower(tags.name) = lower($1::text COLLATE "C")
-		ON CONFLICT DO NOTHING RETURNING oracle_id` + changedCards
-	removeTag = wantedCards + `
-		DELETE FROM card_tags USING wanted, tags
-		WHERE card_tags.oracle_id = wanted.oracle_id AND card_tags.tag_id = tags.id
-		  AND lower(tags.name) = lower($1::text COLLATE "C")
-		RETURNING card_tags.oracle_id` + changedCards
-)
-
 // ChangeTags answers with the cards that have really changed, so that exactly this can be taken back.
 func ChangeTags(ctx context.Context, db store.DB, changes []TagChange) ([]TagChange, error) {
 	done := []TagChange{}
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		for _, change := range changes {
-			query := removeTag
-			if change.IsSet {
-				query = addTag
-				if err := createTags(ctx, tx, change.Tag); err != nil {
-					return err
-				}
-			}
-			rows, err := tx.Query(ctx, query, change.Tag, change.CardIDs)
-			if err != nil {
-				return err
-			}
-			if change.CardIDs, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			var err error
+			if change.CardIDs, err = changeTag(ctx, tx, change); err != nil {
 				return err
 			}
 			if len(change.CardIDs) > 0 {
@@ -137,6 +106,45 @@ func ChangeTags(ctx context.Context, db store.DB, changes []TagChange) ([]TagCha
 		return dropUnusedTags(ctx, tx)
 	})
 	return done, err
+}
+
+// changeTag answers one printing for every card that has changed: the first one in the list, because a tag belongs to a
+// card with all its printings.
+func changeTag(ctx context.Context, tx pgx.Tx, change TagChange) ([]string, error) {
+	query := `
+		DELETE FROM card_tags WHERE tag_id = $1 AND oracle_id IN (SELECT oracle_id FROM cards WHERE id = ANY ($2))
+		RETURNING oracle_id`
+	if change.IsSet {
+		query = `
+			INSERT INTO card_tags (tag_id, oracle_id) SELECT $1, oracle_id FROM cards WHERE id = ANY ($2)
+			ON CONFLICT DO NOTHING RETURNING oracle_id`
+		if err := createTags(ctx, tx, change.Tag); err != nil {
+			return nil, err
+		}
+	}
+	tagID, err := findTag(ctx, tx, change.Tag)
+	if errors.Is(err, errTagGone) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, query, tagID, change.CardIDs)
+	if err != nil {
+		return nil, err
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	rows, err = tx.Query(ctx, `
+		SELECT (array_agg(id ORDER BY place))[1]
+		FROM unnest($1::text[]) WITH ORDINALITY AS listed (id, place) JOIN cards USING (id)
+		WHERE oracle_id = ANY ($2) GROUP BY oracle_id ORDER BY min(place)`, change.CardIDs, changed)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // RenameTag joins the tag with another one of the new name.

@@ -87,6 +87,9 @@ func TestTagsBelongToTheCard(t *testing.T) {
 	both := []string{second.ID, first.ID}
 	equal(t, b.tag("Blue", both...), []collections.TagChange{{Tag: "Blue", IsSet: true, CardIDs: both[:1]}})
 	equal(t, must(collections.SharedTags(t.Context(), b.db, both)), []collections.SharedTag{{Name: "Blue", IsOnAll: true}})
+	equal(t, b.tag("Trade", b.ring, second.ID, first.ID, b.ring, b.bolt), []collections.TagChange{
+		{Tag: "Trade", IsSet: true, CardIDs: []string{b.ring, second.ID, b.bolt}},
+	})
 }
 
 func TestRenameTag(t *testing.T) {
