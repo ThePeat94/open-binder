@@ -1,0 +1,290 @@
+package collections
+
+import (
+	"cmp"
+	"context"
+	"slices"
+	"strings"
+	"unicode/utf16"
+
+	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/cards"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/jackc/pgx/v5"
+)
+
+const MaxName = 80
+
+// ownedKinds are the folders with cards of the person. Lists and decks of other apps often hold cards that are only
+// wished for, or that are in a binder as well.
+var ownedKinds = []string{"", "binder", "folder"}
+
+type ListInput struct {
+	// Text is a CSV file of another app, or a list with one card per line.
+	Text string
+	// To is the collection for all cards. Without one every folder of the file becomes a collection of the same name.
+	To *Target
+	// Folders are the IDs of those to import. Nil chooses the ones that hold cards the person owns.
+	Folders []string
+	// OnlyMissing counts copies that are already in the collection, so that importing a file again adds nothing twice.
+	OnlyMissing bool
+}
+
+// Target is a collection by its ID or, when it may be new, by its name.
+type Target struct {
+	ID   int
+	Name string
+}
+
+type ListPreview struct {
+	// Source is the app that wrote the file, if its columns show that.
+	Source *string `json:"source"`
+	// Folders is empty when the file does not sort its cards into folders.
+	Folders []ListFolder `json:"folders"`
+	// Cards are the copies in the chosen folders, and Present how many of them are already where they would go.
+	Cards    int           `json:"cards"`
+	Present  int           `json:"present"`
+	Problems []ListProblem `json:"problems"`
+}
+
+type ListFolder struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Cards    int    `json:"cards"`
+	IsChosen bool   `json:"isChosen"`
+}
+
+type ListProblem struct {
+	Line    int            `json:"line"`
+	Text    string         `json:"text"`
+	Message apperr.Message `json:"message"`
+	Added   bool           `json:"added"`
+}
+
+// ListResult is what an import has added, which is all it takes to undo it.
+type ListResult struct {
+	Copies  []Copy `json:"copies"`
+	Created []int  `json:"created"`
+}
+
+func PreviewList(ctx context.Context, db store.DB, input ListInput) (*ListPreview, error) {
+	plan, err := planImport(ctx, db, input)
+	if err != nil {
+		return nil, err
+	}
+	for _, copy := range plan.copies {
+		plan.preview.Cards += copy.Quantity
+		plan.preview.Present += min(copy.Quantity, plan.stock.quantityOf(copy))
+	}
+	return &plan.preview, nil
+}
+
+func ImportList(ctx context.Context, db store.DB, input ListInput) (*ListResult, error) {
+	result := &ListResult{Copies: []Copy{}, Created: []int{}}
+	err := store.Change(ctx, db, func(tx pgx.Tx) error {
+		plan, err := planImport(ctx, tx, input)
+		if err != nil {
+			return err
+		}
+		created := map[int]int{}
+		for _, copy := range plan.copies {
+			if input.OnlyMissing {
+				copy.Quantity -= plan.stock.quantityOf(copy)
+			}
+			if copy.Quantity <= 0 {
+				continue
+			}
+			if name, isNew := plan.newNames[copy.CollectionID]; isNew {
+				id, exists := created[copy.CollectionID]
+				if !exists {
+					if id, err = create(ctx, tx, name, ""); err != nil {
+						return err
+					}
+					created[copy.CollectionID] = id
+					result.Created = append(result.Created, id)
+				}
+				copy.CollectionID = id
+			}
+			result.Copies = append(result.Copies, copy)
+		}
+		return addCopies(ctx, tx, result.Copies)
+	})
+	return result, err
+}
+
+// UndoImport keeps collections that the import has created when there are other cards in them by now.
+func UndoImport(ctx context.Context, db store.DB, result ListResult) error {
+	return store.Change(ctx, db, func(tx pgx.Tx) error {
+		if _, err := removeCopies(ctx, tx, result.Copies); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `
+			DELETE FROM collections WHERE id = ANY ($1) AND id <> $2 AND id NOT IN (SELECT collection_id FROM entries)`,
+			result.Created, Unsorted)
+		return err
+	})
+}
+
+type importPlan struct {
+	preview ListPreview
+	// copies are added up when they are equal and go to the same place.
+	copies []Copy
+	// newNames are those of collections that do not exist yet. Until then they have negative IDs.
+	newNames map[int]string
+	stock    *stock
+}
+
+func planImport(ctx context.Context, db store.DB, input ListInput) (*importPlan, error) {
+	source, rows := readListFile(input.Text)
+	known, problems, err := findCards(ctx, db, rows)
+	if err != nil {
+		return nil, err
+	}
+	if len(known) == 0 {
+		return nil, apperr.BadRequest("noKnownCardInFile", nil)
+	}
+	folders := listFolders(known, input.Folders)
+	isLeftOut := map[string]bool{}
+	for _, folder := range folders {
+		isLeftOut[folder.ID] = !folder.IsChosen
+	}
+	plan := &importPlan{preview: ListPreview{Folders: folders, Problems: []ListProblem{}}}
+	if source != "" {
+		plan.preview.Source = &source
+	}
+	for _, problem := range problems {
+		if !isLeftOut[problem.row.folderID()] {
+			plan.preview.Problems = append(plan.preview.Problems, problem.ListProblem)
+		}
+	}
+	known = slices.DeleteFunc(known, func(row listRow) bool { return isLeftOut[row.folderID()] })
+	return plan, plan.place(ctx, db, known, input.To)
+}
+
+type rowProblem struct {
+	ListProblem
+	row listRow
+}
+
+// findCards answers the rows whose card is known, and the problems with the others.
+func findCards(ctx context.Context, db store.DB, rows []listRow) ([]listRow, []rowProblem, error) {
+	wanted := make([]cards.Wanted, len(rows))
+	for index, row := range rows {
+		wanted[index] = row.wanted
+	}
+	found, err := cards.NewFinder(db, nil).FindAll(ctx, wanted)
+	if err != nil {
+		return nil, nil, err
+	}
+	var known []listRow
+	var problems []rowProblem
+	for index, row := range rows {
+		report := func(message apperr.Message, added bool) {
+			problems = append(problems, rowProblem{ListProblem{row.line, row.text, message, added}, row})
+		}
+		card := found[index]
+		switch {
+		case row.copy.Quantity == 0:
+			continue
+		case row.isProxy:
+			report(apperr.NewMessage("isProxy", nil), false)
+			continue
+		case row.copy.Quantity < 0:
+			report(apperr.NewMessage("invalidQuantity", nil), false)
+			continue
+		case card == nil:
+			report(apperr.NewMessage("unknownCard", nil), false)
+			continue
+		}
+		if card.Differs != cards.SameCard {
+			report(card.DescribeDifference(cmp.Or(row.wanted.Set, row.wanted.SetName), row.wanted.Number), true)
+		}
+		row.copy.CardID = card.ID
+		if len(card.Finishes) > 0 && !slices.Contains(card.Finishes, row.copy.Finish) {
+			row.copy.Finish = card.Finishes[0]
+		}
+		known = append(known, row)
+	}
+	return known, problems, nil
+}
+
+// folderID keeps a binder and a list with the same name apart.
+func (r listRow) folderID() string { return r.kind + "/" + r.folder }
+
+func (r listRow) isOwned() bool { return slices.Contains(ownedKinds, r.kind) }
+
+func listFolders(rows []listRow, chosen []string) []ListFolder {
+	hasOwned := slices.ContainsFunc(rows, listRow.isOwned)
+	folders := []ListFolder{}
+	places := map[string]int{}
+	hasNames := false
+	for _, row := range rows {
+		id := row.folderID()
+		place, exists := places[id]
+		if !exists {
+			place = len(folders)
+			places[id] = place
+			isChosen := row.isOwned() || !hasOwned
+			if chosen != nil {
+				isChosen = slices.Contains(chosen, id)
+			}
+			folders = append(folders, ListFolder{ID: id, Name: row.folder, Kind: row.kind, IsChosen: isChosen})
+			hasNames = hasNames || row.folder != ""
+		}
+		folders[place].Cards += row.copy.Quantity
+	}
+	if !hasNames {
+		return []ListFolder{}
+	}
+	return folders
+}
+
+// place decides which collection every copy goes to.
+func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to *Target) error {
+	existing, err := List(ctx, db)
+	if err != nil {
+		return err
+	}
+	ids := map[string]int{"": Unsorted}
+	for _, collection := range existing {
+		ids[strings.ToLower(collection.Name)] = collection.ID
+	}
+	p.newNames = map[int]string{}
+	idOf := func(name string) int {
+		key := strings.ToLower(name)
+		if _, isKnown := ids[key]; !isKnown {
+			ids[key] = -len(p.newNames) - 1
+			p.newNames[ids[key]] = name
+		}
+		return ids[key]
+	}
+
+	places := map[Copy]int{}
+	for _, row := range rows {
+		copy := row.copy
+		switch {
+		case to == nil:
+			copy.CollectionID = idOf(shorten(row.folder, MaxName))
+		case to.Name != "":
+			copy.CollectionID = idOf(to.Name)
+		default:
+			copy.CollectionID = to.ID
+		}
+		kind := kindOf(copy)
+		if place, exists := places[kind]; exists {
+			p.copies[place].Quantity += copy.Quantity
+			continue
+		}
+		places[kind] = len(p.copies)
+		p.copies = append(p.copies, copy)
+	}
+	p.stock, err = readStock(ctx, db, p.copies)
+	return err
+}
+
+// shorten counts like JavaScript does.
+func shorten(text string, limit int) string {
+	units := utf16.Encode([]rune(text))
+	return string(utf16.Decode(units[:min(len(units), limit)]))
+}

@@ -1,0 +1,209 @@
+package collections
+
+import (
+	"context"
+	"time"
+
+	"github.com/ThePeat94/mtg-deck-tracker/internal/apperr"
+	"github.com/ThePeat94/mtg-deck-tracker/internal/store"
+	"github.com/jackc/pgx/v5"
+)
+
+var Conditions = []string{"mint", "near_mint", "excellent", "good", "light_played", "played", "poor"}
+
+const copyColumns = `entries.collection_id, entries.card_id, entries.finish, entries.language, entries.condition,
+	entries.quantity`
+
+// Copy are equal copies in one collection. Lists are changed with these and not with the IDs of the entries, because
+// another device may have changed an entry in the meantime.
+type Copy struct {
+	CollectionID int    `json:"collectionId"`
+	CardID       string `json:"cardId"`
+	Finish       string `json:"finish"`
+	Language     string `json:"language"`
+	Condition    string `json:"condition"`
+	Quantity     int    `json:"quantity"`
+}
+
+// PlainCopy is unsorted and has what is true for most cards.
+func PlainCopy(cardID string) Copy {
+	return Copy{Unsorted, cardID, "nonfoil", "en", "near_mint", 1}
+}
+
+type DatedCopy struct {
+	Copy
+	AddedAt Time `json:"addedAt"`
+}
+
+// Move takes copies to another collection. They keep their date, unless AddedAt has the one from before.
+type Move struct {
+	Copy
+	To      int   `json:"to"`
+	AddedAt *Time `json:"addedAt"`
+}
+
+func inCollection(copies []DatedCopy, id int) []DatedCopy {
+	changed := make([]DatedCopy, len(copies))
+	for index, copy := range copies {
+		copy.CollectionID = id
+		changed[index] = copy
+	}
+	return changed
+}
+
+// ListCopies answers everything that matches a search, for changing it all at once.
+func ListCopies(ctx context.Context, db store.DB, collection *int, search string) ([]Copy, error) {
+	condition, args := entryCondition(collection, search)
+	rows, err := db.Query(ctx, "SELECT "+copyColumns+" FROM "+entryTables+" WHERE "+condition+" ORDER BY entries.id", args)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Copy])
+}
+
+// AddCopies adds all of them or none.
+func AddCopies(ctx context.Context, db store.DB, copies []Copy) error {
+	return store.Change(ctx, db, func(tx pgx.Tx) error { return addCopies(ctx, tx, copies) })
+}
+
+func addCopies(ctx context.Context, tx pgx.Tx, copies []Copy) error {
+	cardIDs := make([]string, len(copies))
+	for index, copy := range copies {
+		cardIDs[index] = copy.CardID
+	}
+	isCard, err := readKnown[string](ctx, tx, "SELECT id FROM cards WHERE id = ANY ($1)", cardIDs)
+	if err != nil {
+		return err
+	}
+	stock, err := readStock(ctx, tx, copies)
+	if err != nil {
+		return err
+	}
+	now := Time{time.Now().Truncate(time.Millisecond)}
+	for _, copy := range copies {
+		if !isCard[copy.CardID] {
+			return apperr.NotFound("unknownCard")
+		}
+		if !stock.isCollection[copy.CollectionID] {
+			return errCollectionGone
+		}
+		stock.put(DatedCopy{Copy: copy, AddedAt: now})
+	}
+	return stock.write(ctx, tx)
+}
+
+// RemoveCopies takes out what is still there and answers it, so that exactly this can be put back.
+func RemoveCopies(ctx context.Context, db store.DB, copies []Copy) ([]DatedCopy, error) {
+	var removed []DatedCopy
+	err := store.Change(ctx, db, func(tx pgx.Tx) (err error) {
+		removed, err = removeCopies(ctx, tx, copies)
+		return err
+	})
+	return removed, err
+}
+
+func removeCopies(ctx context.Context, tx pgx.Tx, copies []Copy) ([]DatedCopy, error) {
+	stock, err := readStock(ctx, tx, copies)
+	if err != nil {
+		return nil, err
+	}
+	removed := []DatedCopy{}
+	for _, copy := range copies {
+		if taken, ok := stock.take(copy); ok {
+			removed = append(removed, taken)
+		}
+	}
+	return removed, stock.write(ctx, tx)
+}
+
+func RestoreCopies(ctx context.Context, db store.DB, copies []DatedCopy) error {
+	return store.Change(ctx, db, func(tx pgx.Tx) error { return putCopies(ctx, tx, copies) })
+}
+
+func putCopies(ctx context.Context, tx pgx.Tx, copies []DatedCopy) error {
+	touched := make([]Copy, len(copies))
+	for index, copy := range copies {
+		touched[index] = copy.Copy
+	}
+	stock, err := readStock(ctx, tx, touched)
+	if err != nil {
+		return err
+	}
+	for _, copy := range copies {
+		if !stock.isCollection[copy.CollectionID] {
+			return errCollectionGone
+		}
+		stock.put(copy)
+	}
+	return stock.write(ctx, tx)
+}
+
+// MoveCopies moves what is still there and answers it, so that exactly this can be moved back.
+func MoveCopies(ctx context.Context, db store.DB, moves []Move) ([]Move, error) {
+	var moved []Move
+	err := store.Change(ctx, db, func(tx pgx.Tx) (err error) {
+		moved, err = moveCopies(ctx, tx, moves)
+		return err
+	})
+	return moved, err
+}
+
+// MoveAll moves everything from one collection to another.
+func MoveAll(ctx context.Context, db store.DB, from, to int) ([]Move, error) {
+	var moved []Move
+	err := store.Change(ctx, db, func(tx pgx.Tx) error {
+		copies, err := readCopies(ctx, tx, from)
+		if err != nil {
+			return err
+		}
+		moves := make([]Move, len(copies))
+		for index, copy := range copies {
+			moves[index] = Move{Copy: copy.Copy, To: to}
+		}
+		moved, err = moveCopies(ctx, tx, moves)
+		return err
+	})
+	return moved, err
+}
+
+func moveCopies(ctx context.Context, tx pgx.Tx, moves []Move) ([]Move, error) {
+	touched := make([]Copy, 0, 2*len(moves))
+	for _, move := range moves {
+		target := move.Copy
+		target.CollectionID = move.To
+		touched = append(touched, move.Copy, target)
+	}
+	stock, err := readStock(ctx, tx, touched)
+	if err != nil {
+		return nil, err
+	}
+	for _, move := range moves {
+		if !stock.isCollection[move.To] {
+			return nil, errCollectionGone
+		}
+	}
+	moved := []Move{}
+	for _, move := range moves {
+		taken, ok := stock.take(move.Copy)
+		if !ok {
+			continue
+		}
+		moved = append(moved, Move{Copy: taken.Copy, To: move.To, AddedAt: &taken.AddedAt})
+		target := taken
+		target.CollectionID = move.To
+		if move.AddedAt != nil {
+			target.AddedAt = *move.AddedAt
+		}
+		stock.put(target)
+	}
+	return moved, stock.write(ctx, tx)
+}
+
+func readCopies(ctx context.Context, tx pgx.Tx, collection int) ([]DatedCopy, error) {
+	rows, err := tx.Query(ctx,
+		"SELECT "+copyColumns+", entries.added_at FROM entries WHERE collection_id = $1 ORDER BY id", collection)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[DatedCopy])
+}
