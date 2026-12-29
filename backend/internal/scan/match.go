@@ -108,7 +108,7 @@ func findCards(ctx context.Context, db store.DB, neighbors []neighbor) (Result, 
 	listed := map[listing]bool{}
 	for _, near := range neighbors {
 		withPicture := printings[near.IllustrationID]
-		for _, sameLook := range cardsWith(near.Look, withPicture) {
+		for _, sameLook := range groupByCard(withPicture, near.Look) {
 			oracleID := sameLook[0].OracleID
 			position := slices.IndexFunc(candidates, func(known *Candidate) bool { return known.OracleID == oracleID })
 			if position < 0 {
@@ -172,9 +172,9 @@ func readPrintings(ctx context.Context, db store.DB, neighbors []neighbor) (map[
 	return printings, nil
 }
 
-// cardsWith groups the printings with this look by card. Art cards and tokens reuse pictures of real cards. They only
+// groupByCard only takes the printings with this look. Art cards and tokens reuse pictures of real cards. They only
 // count when no real card looks like this.
-func cardsWith(look string, printings []ownedCard) [][]ownedCard {
+func groupByCard(printings []ownedCard, look string) [][]ownedCard {
 	hasReal := slices.ContainsFunc(printings, func(card ownedCard) bool { return card.Look == look && !card.IsExtra })
 	var groups [][]ownedCard
 	for _, card := range printings {

@@ -28,13 +28,15 @@ type Artworks struct {
 	retryDelay time.Duration
 	runner     job.Runner
 
+	// mu guards running and skipped.
 	mu sync.Mutex
 	// running is nil unless pictures are being loaded.
 	running *progress
 	skipped int
 
-	loading sync.Mutex
-	index   *index
+	// indexLock makes sure that the index is only loaded once.
+	indexLock sync.Mutex
+	index     *index
 }
 
 type progress struct{ artworks, hashed int }
@@ -142,6 +144,7 @@ func (a *Artworks) loadPictures(ctx context.Context) error {
 	for artwork := range a.hashAll(downloads, pending) {
 		switch {
 		case failed != nil:
+			// The workers can only end when the rest of the channel is read.
 		case artwork.err != nil:
 			a.mu.Lock()
 			a.skipped++

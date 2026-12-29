@@ -68,8 +68,8 @@ func (i *index) nearest(hashes []Hash, maxDistance, limit int) []neighbor {
 }
 
 func (a *Artworks) loadIndex(ctx context.Context) (*index, error) {
-	a.loading.Lock()
-	defer a.loading.Unlock()
+	a.indexLock.Lock()
+	defer a.indexLock.Unlock()
 	if a.index != nil {
 		return a.index, nil
 	}
