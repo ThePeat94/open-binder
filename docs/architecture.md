@@ -53,9 +53,8 @@ takes the key out of the address and the history of the browser before it shows 
 ## Backend
 
 The program only answers addresses under `/api/`. `backend/cmd/deck-tracker` starts it and has a few more commands, for
-example to show the link or to move the file of an earlier version. `backend/internal/httpapi` has all routes. They are
-thin and call the package of their topic, such as `cards`, `collections` or `decks`, which works on the database with
-plain SQL.
+example to show the link. `backend/internal/httpapi` has all routes. They are thin and call the package of their topic,
+such as `cards`, `collections` or `decks`, which works on the database with plain SQL.
 
 Three jobs take longer than a request: loading the cards (`internal/cards`), adding older prices (`internal/prices`) and
 reading the card pictures (`internal/scan`). `POST` starts a job, `GET` returns its status, and the interface asks twice

@@ -133,23 +133,6 @@ docker compose start api
 Backups do not happen by themselves, and a backup on the same server does not help when the server is gone. Files from
 `make backup` work here too.
 
-## Take over the file from an earlier version
-
-Up to December 2026, the app kept everything in one file, `cards.db`. After the update, the new database is empty. This
-moves the file from the volume into it. It only reads the file, so you can repeat it with `--replace`:
-
-```sh
-docker compose stop api
-docker compose run --rm api move /data/cards.db
-docker compose start api
-```
-
-A packed backup (`.db.gz`) or a file from your computer works in the same way:
-
-```sh
-docker compose run --rm -T api move - < backup.db.gz
-```
-
 ## Good to know
 
 - **Has the link fallen into the wrong hands?** This disconnects every device. Then show the new link:

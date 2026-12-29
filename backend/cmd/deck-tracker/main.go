@@ -31,7 +31,6 @@ var commands = map[string]func(ctx context.Context, cfg config.Config, args []st
 	"serve":       serve,
 	"phone":       showPhoneGuide,
 	"link":        link,
-	"move":        move,
 	"healthcheck": healthcheck,
 }
 

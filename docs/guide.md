@@ -14,13 +14,6 @@ day while it is running, and records the prices for the price history. `make` al
 
 With Docker alone, there is another way to start the app ([with Docker](docker.md)).
 
-**Did you use the app before it had PostgreSQL?** Your cards are in the file `data/cards.db`. This takes them over and
-leaves the file as it is:
-
-```sh
-make move file=data/cards.db
-```
-
 The start page shows how many cards you have and what they are worth, your collections and decks, the cards you added
 last and the biggest price changes. What you pin is always first there, and on a wide screen it is in the bar on the
 left on every page. The **Settings** hold the language, the light or dark design, and when the card data was updated.

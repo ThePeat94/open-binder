@@ -37,8 +37,9 @@ The browser tests kept every expectation and pass against the Go program. Only t
 write into the SQLite file. A comparison sent the same 1,300 requests to both servers with the same data. The differences
 left are intended, for example exact sums instead of 8900.210000000001.
 
-`deck-tracker move` brings the old file into PostgreSQL. It reads files of every earlier version, never changes them,
-counts everything again at the end and changes nothing if a number differs. 111,000 printings take about 12 seconds.
+The command `deck-tracker move` brought the old file into PostgreSQL. It read files of every earlier version, never
+changed them, counted everything again at the end and changed nothing if a number differed. 111,000 printings took about
+12 seconds. Once all files were moved, the command was removed on 29 December 2026.
 
 ## What got worse
 

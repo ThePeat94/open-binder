@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install start phone api api-phone web web-phone move db setup deploy deploy-api deploy-web backup restore link \
+.PHONY: help install start phone api api-phone web web-phone db setup deploy deploy-api deploy-web backup restore link \
 	dev web-dev check check-server check-web e2e measure format
 
 DEV_DB := postgres://deck-tracker:deck-tracker@127.0.0.1:5460/deck-tracker?sslmode=disable
@@ -34,10 +34,6 @@ web:
 
 web-phone:
 	$(WEB) npx vite preview --config vite.phone.config.ts
-
-move: db ## Take over the cards from before PostgreSQL: make move file=data/cards.db
-	@test -n "$(file)" || { echo "Which file? make move file=data/cards.db"; exit 1; }
-	@$(APP) move "$(abspath $(file))"
 
 db:
 	@docker compose -f compose.dev.yaml up -d --wait
