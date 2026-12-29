@@ -130,7 +130,7 @@ func (s *stock) takeDated(copy DatedCopy) {
 	s.dated = append(s.dated, copy)
 }
 
-func (s *stock) redate(copy Copy, from, to Time) {
+func (s *stock) redate(copy Copy, from, to store.Time) {
 	entry := s.entries[kindOf(copy)]
 	if entry == nil {
 		return

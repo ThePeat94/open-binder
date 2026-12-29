@@ -7,6 +7,7 @@ import (
 
 	"github.com/ThePeat94/open-binder/internal/cards"
 	"github.com/ThePeat94/open-binder/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/store"
 )
 
 const maxQuantity = 9999
@@ -157,7 +158,7 @@ func (s *server) removeCopies(w http.ResponseWriter, r *http.Request) error {
 
 type datedCopyInput struct {
 	copyInput
-	AddedAt field[collections.Time] `json:"addedAt"`
+	AddedAt field[store.Time] `json:"addedAt"`
 }
 
 func (i *datedCopyInput) IsValid() bool { return i.isPlaced() && i.AddedAt.isSet }
@@ -197,7 +198,7 @@ func (s *server) restoreCopies(w http.ResponseWriter, r *http.Request) error {
 type moveInput struct {
 	copyInput
 	moveAllInput
-	AddedAt field[collections.Time] `json:"addedAt"`
+	AddedAt field[store.Time] `json:"addedAt"`
 }
 
 func (i *moveInput) IsValid() bool { return i.isPlaced() && i.To.isSet }

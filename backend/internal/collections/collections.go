@@ -24,11 +24,11 @@ type Collection struct {
 	Note   string `json:"note"`
 	Pinned bool   `json:"pinned"`
 	// CoverCardID is the chosen card, nil when the most valuable one is the cover.
-	CoverCardID *string `json:"coverCardId"`
-	Cards       int     `json:"cards"`
-	Prints      int     `json:"prints"`
-	Value       float64 `json:"value"`
-	LastAddedAt *Time   `json:"lastAddedAt"`
+	CoverCardID *string     `json:"coverCardId"`
+	Cards       int         `json:"cards"`
+	Prints      int         `json:"prints"`
+	Value       float64     `json:"value"`
+	LastAddedAt *store.Time `json:"lastAddedAt"`
 	// Cover is nil without cards.
 	Cover *cards.Cover `json:"cover"`
 }

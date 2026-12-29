@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/ThePeat94/open-binder/internal/collections"
+	"github.com/ThePeat94/open-binder/internal/store"
 )
 
 func (s *server) listImportRoutes(mux *http.ServeMux) {
@@ -84,7 +85,7 @@ func (s *server) importList(w http.ResponseWriter, r *http.Request) error {
 
 type redatedInput struct {
 	datedCopyInput
-	Before field[collections.Time] `json:"before"`
+	Before field[store.Time] `json:"before"`
 }
 
 func (i *redatedInput) IsValid() bool { return i.datedCopyInput.IsValid() && i.Before.isSet }

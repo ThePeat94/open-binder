@@ -33,14 +33,14 @@ func PlainCopy(cardID string) Copy {
 
 type DatedCopy struct {
 	Copy
-	AddedAt Time `json:"addedAt"`
+	AddedAt store.Time `json:"addedAt"`
 }
 
 // Move takes copies to another collection. They keep their date, unless AddedAt has the one from before.
 type Move struct {
 	Copy
-	To      int   `json:"to"`
-	AddedAt *Time `json:"addedAt"`
+	To      int         `json:"to"`
+	AddedAt *store.Time `json:"addedAt"`
 }
 
 func inCollection(copies []DatedCopy, id int) []DatedCopy {
@@ -88,7 +88,7 @@ func addCopies(ctx context.Context, tx pgx.Tx, copies []Copy) error {
 	if err != nil {
 		return err
 	}
-	now := Time{time.Now().Truncate(time.Millisecond)}
+	now := store.Time{Time: time.Now().Truncate(time.Millisecond)}
 	for _, copy := range copies {
 		if !isCard[copy.CardID] {
 			return apperr.NotFound("unknownCard")
