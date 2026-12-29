@@ -1,0 +1,165 @@
+.covers {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(62%, 640px);
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+.content {
+  display: grid;
+  grid-template: "title menu" "numbers numbers" "note note" "actions actions" "credit credit" / minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  /* For bright art. */
+  text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
+
+  p {
+    margin: 0;
+  }
+
+  @media (max-width: 48em) {
+    margin: -10px -6px -8px;
+  }
+}
+
+.title {
+  display: flex;
+  grid-area: title;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 40px;
+    font-family: var(--heading-font);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @media (max-width: 48em) {
+      font-size: 25px;
+    }
+  }
+}
+
+.back {
+  margin-left: -8px;
+  color: inherit;
+
+  &:hover {
+    background: rgb(0 0 0 / 30%);
+    color: inherit;
+  }
+}
+
+.menu {
+  grid-area: menu;
+  border-radius: 50%;
+  background: rgb(12 16 17 / 55%);
+  color: inherit;
+
+  &:hover {
+    background: rgb(12 16 17 / 80%);
+    color: inherit;
+  }
+}
+
+.numbers {
+  grid-area: numbers;
+  font-size: 18px;
+
+  @media (max-width: 48em) {
+    font-size: 16px;
+  }
+}
+
+.note {
+  grid-area: note;
+  max-width: 28em;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.more {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: actions;
+  gap: 10px;
+  align-items: center;
+  margin-top: 22px;
+
+  p {
+    flex: 1 0 100%;
+  }
+
+  @media (max-width: 48em) {
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+
+.main {
+  --button-bg: #f6f8f6;
+  --button-hover: #ffffff;
+
+  color: color-mix(in oklab, var(--mat), black 45%);
+  text-shadow: none;
+}
+
+.other {
+  --button-bg: rgb(0 0 0 / 34%);
+  --button-hover: rgb(0 0 0 / 50%);
+
+  color: #ffffff;
+}
+
+.credit {
+  grid-area: credit;
+  justify-self: end;
+  overflow: hidden;
+  max-width: 100%;
+  margin-bottom: -12px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgb(12 16 17 / 45%);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 48em) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+
+  .main,
+  .other {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 24em) {
+  .actions [data-position="left"] {
+    display: none;
+  }
+}

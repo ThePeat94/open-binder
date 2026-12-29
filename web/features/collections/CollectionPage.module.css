@@ -1,14 +1,31 @@
-.unsorted {
+.list {
+  margin-top: 16px;
+}
+
+.tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 4px;
   align-items: center;
-  justify-content: space-between;
+
+  > :last-child {
+    padding: 0 8px;
+  }
+}
+
+.value {
+  max-width: 900px;
   margin-bottom: 20px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: 16px;
+  border-radius: 14px;
   background: var(--raised);
+}
+
+.noMatch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
 }
 
 /* Room for the bar that lies above the end of the list. */

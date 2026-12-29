@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { addEntry, createCollection as insertCollection } from '../server/collections.ts'
+import { addEntry, createCollection as insertCollection, updateCollection } from '../server/collections.ts'
 import { importList } from '../server/listImport.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
@@ -168,6 +168,26 @@ test('creates, edits, pins and deletes a collection', async ({ page, db }) => {
   await expect(page.getByRole('dialog', { name: 'Delete “Red binder”?' })).toContainText('the entries for 2 cards')
   await page.getByRole('button', { name: 'Delete collection' }).click()
   await expect(page.getByText('create a collection')).toBeVisible()
+})
+
+test('shows the note and the cover of a collection and adds the cards found from there to it', async ({ page, db }) => {
+  const printing = scryfallCard({ name: 'Elvish Mystic', artist: 'Wesley Burt' })
+  insertCards(db, [printing])
+  const { id } = insertCollection(db, 'Binder')
+  updateCollection(db, id, { note: 'On the shelf', coverCardId: printing.id })
+  await page.goto(`/collections/${id}`)
+  await expect(inMain(page, 'On the shelf')).toBeVisible()
+  await expect(inMain(page, 'Art: Wesley Burt')).toBeVisible()
+  await expect(inMain(page, 'No cards yet. Scan some, look them up or import a list.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Find cards' }).click()
+  await search(page).fill('sol ring')
+  await page.getByRole('button', { name: /Sol Ring/ }).click()
+  await panel(page).getByRole('button', { name: 'Add to “Binder”' }).click()
+  await expect(panel(page).getByText('1× in your collection')).toBeVisible()
+  await page.goto(`/collections/${id}?q=bolt`)
+  await page.getByRole('link', { name: 'Search in every card there is' }).click()
+  await expect(page.getByRole('button', { name: /Lightning Bolt/ })).toBeVisible()
 })
 
 const MANABOX = `Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Quantity,ManaBox ID,Condition,Language

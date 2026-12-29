@@ -34,6 +34,13 @@ export const t = defineMessages({
     add: (cards: string) => `Add ${cards}`,
 
     backToCollections: 'Back to your collections',
+    artBy: (artist: string) => `Art: ${artist}`,
+    showWholeNote: 'Show the whole note',
+    showLess: 'Show less',
+    scanCards: 'Scan cards',
+    scan: 'Scan',
+    findCards: 'Find cards',
+    find: 'Find',
     optionsFor: (collection: string) => `Options for “${collection}”`,
     pin: 'Pin',
     unpin: 'Unpin',
@@ -82,13 +89,10 @@ export const t = defineMessages({
     ),
     unsorted: 'You own these cards, but they are not in a collection yet.',
     addAll: 'Add all to a collection',
-    noMatch: 'No card in this collection matches your search.',
+    noMatch: 'No card here matches your search.',
+    searchAllCards: 'Search in every card there is',
     nothingToSort: 'There is nothing left to sort here.',
-    noCards: (
-      <>
-        No cards yet. Find one in the <Link to="/cards">card search</Link> and add it there.
-      </>
-    ),
+    noCards: 'No cards yet. Scan some, look them up or import a list.',
 
     quantity: 'Quantity',
     card: 'Card',
@@ -119,6 +123,7 @@ export const t = defineMessages({
     removeCards: 'Remove cards',
 
     importCards: 'Import cards',
+    import: 'Import',
     importInto: (collection: string) => `Import into “${collection}”`,
     howToExport: (
       <>
@@ -142,7 +147,7 @@ export const t = defineMessages({
     presentInList: (cards: string, count: number) =>
       `${cards} from the list ${count === 1 ? 'is' : 'are'} already there.`,
     allPresent: 'All cards are already there',
-    import: (cards: string) => `Import ${cards}`,
+    importCount: (cards: string) => `Import ${cards}`,
 
     whereTo: 'Where should the cards go?',
     onePerFolder: 'One collection per binder',
@@ -193,6 +198,13 @@ export const t = defineMessages({
     add: (cards) => `${cards} hinzufügen`,
 
     backToCollections: 'Zur Übersicht',
+    artBy: (artist) => `Bild: ${artist}`,
+    showWholeNote: 'Ganze Notiz zeigen',
+    showLess: 'Weniger zeigen',
+    scanCards: 'Karten scannen',
+    scan: 'Scannen',
+    findCards: 'Karten suchen',
+    find: 'Suchen',
     optionsFor: (collection) => `Optionen für „${collection}“`,
     pin: 'Anpinnen',
     unpin: 'Nicht mehr anpinnen',
@@ -241,13 +253,10 @@ export const t = defineMessages({
     ),
     unsorted: 'Diese Karten gehören dir, liegen aber noch in keiner Kollektion.',
     addAll: 'Alle zu Kollektion hinzufügen',
-    noMatch: 'In dieser Kollektion passt keine Karte zur Suche.',
+    noMatch: 'Hier passt keine Karte zur Suche.',
+    searchAllCards: 'In allen Karten suchen, die es gibt',
     nothingToSort: 'Hier ist nichts mehr zu sortieren.',
-    noCards: (
-      <>
-        Noch keine Karten. Such eine in der <Link to="/cards">Kartensuche</Link> und füge sie dort hinzu.
-      </>
-    ),
+    noCards: 'Noch keine Karten. Scanne welche, such sie heraus oder importiere eine Liste.',
 
     quantity: 'Anzahl',
     card: 'Karte',
@@ -278,6 +287,7 @@ export const t = defineMessages({
     removeCards: 'Karten entfernen',
 
     importCards: 'Karten importieren',
+    import: 'Import',
     importInto: (collection) => `In „${collection}“ importieren`,
     howToExport: (
       <>
@@ -299,7 +309,7 @@ export const t = defineMessages({
     presentInFile: (cards, count) => `${cards} aus der Datei ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
     presentInList: (cards, count) => `${cards} aus der Liste ${count === 1 ? 'liegt' : 'liegen'} schon dort.`,
     allPresent: 'Alle Karten sind schon da',
-    import: (cards) => `${cards} importieren`,
+    importCount: (cards) => `${cards} importieren`,
 
     whereTo: 'Wohin damit?',
     onePerFolder: 'Eine Kollektion pro Ordner',

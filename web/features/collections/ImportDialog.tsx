@@ -182,7 +182,7 @@ function Preview({
           loading={isPending}
           onClick={() => onImport({ text: list.text, to: toCollection(newName), folders: chosen, onlyMissing })}
         >
-          {count === 0 && cards > 0 ? t.allPresent : t.import(formatCards(count))}
+          {count === 0 && cards > 0 ? t.allPresent : t.importCount(formatCards(count))}
         </Button>
       </DialogActions>
     </Stack>
