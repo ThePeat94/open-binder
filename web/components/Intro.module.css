@@ -1,0 +1,28 @@
+.intro {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 34em;
+
+  h1 {
+    margin: 6px 0 0;
+    font-weight: 700;
+    font-size: clamp(28px, 7vw, 40px);
+    font-family: var(--heading-font);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    --button-bg: #f6f8f6;
+    --button-hover: #ffffff;
+
+    margin-top: 10px;
+    color: #0c3833;
+  }
+}

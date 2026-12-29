@@ -4,6 +4,7 @@ import type { Device } from './device.ts'
 
 type Messages = {
   installAsApp: string
+  why: string
   isInstalled: string
   install: string
   howToInstall: Record<Device, ReactNode>
@@ -22,6 +23,7 @@ type Messages = {
 export const t = defineMessages<Messages>({
   en: {
     installAsApp: 'Install as an app',
+    why: 'Deck Tracker then opens like any other app, without the address bar.',
     isInstalled: 'The app is installed. You will find it with your other apps.',
     install: 'Install',
     howToInstall: {
@@ -77,6 +79,7 @@ export const t = defineMessages<Messages>({
   },
   de: {
     installAsApp: 'Als App installieren',
+    why: 'Deck Tracker öffnet sich dann wie jede andere App, ohne Adresszeile.',
     isInstalled: 'Die App ist installiert. Du findest sie bei deinen anderen Apps.',
     install: 'Installieren',
     howToInstall: {

@@ -31,6 +31,7 @@ export const t = defineMessages({
     gains: 'Up',
     losses: 'Down',
     noCards: 'No cards',
+    priceNow: (now: string, before: string) => `${now}, was ${before}`,
 
     loadPrices: 'Load prices of the last 90 days',
     loadPricesHint:
@@ -67,6 +68,7 @@ export const t = defineMessages({
     gains: 'Gestiegen',
     losses: 'Gefallen',
     noCards: 'Keine Karte',
+    priceNow: (now, before) => `${now}, vorher ${before}`,
 
     loadPrices: 'Preise der letzten 90 Tage laden',
     loadPricesHint:

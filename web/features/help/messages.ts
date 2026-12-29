@@ -5,10 +5,12 @@ export const t = defineMessages({
     help: 'Help',
     installAsApp: 'Install as an app',
 
-    searchFields: 'Search fields',
+    searchFields: 'Search',
+    tryIt: 'Tap an example to try it. You can combine as many as you like.',
     syntax: [
       ['bolt', 'Name contains “bolt”'],
       ['t:goblin', 'Type contains “Goblin”'],
+      ['t:instant,sorcery', 'Instant or sorcery'],
       ['o:"draw a card"', 'Rules text contains this phrase'],
       ['c:rg', 'Red and green, other colors allowed'],
       ['c=rg', 'Exactly red and green'],
@@ -22,6 +24,7 @@ export const t = defineMessages({
       ['owned>=4', 'You have at least four copies'],
       ['tag:trade', 'With your tag “trade”'],
       ['in:binder', 'In a collection with “binder” in its name'],
+      ['in="Red binder"', 'In the collection “Red binder”'],
     ],
 
     decks: 'Decks',
@@ -80,10 +83,12 @@ export const t = defineMessages({
     help: 'Hilfe',
     installAsApp: 'Als App installieren',
 
-    searchFields: 'Suchfelder',
+    searchFields: 'Suche',
+    tryIt: 'Tipp auf ein Beispiel, um es auszuprobieren. Du kannst sie beliebig kombinieren.',
     syntax: [
       ['bolt', 'Name enthält „bolt“'],
       ['t:goblin', 'Typ enthält „Goblin“'],
+      ['t:instant,sorcery', 'Spontanzauber oder Hexerei'],
       ['o:"draw a card"', 'Regeltext enthält den Satz'],
       ['c:rg', 'Rot und Grün, weitere Farben erlaubt'],
       ['c=rg', 'genau Rot und Grün'],
@@ -97,6 +102,7 @@ export const t = defineMessages({
       ['owned>=4', 'hast du mindestens viermal'],
       ['tag:trade', 'mit deinem Tag „trade“'],
       ['in:ordner', 'liegt in einer Kollektion mit „ordner“ im Namen'],
+      ['in="Roter Ordner"', 'liegt in der Kollektion „Roter Ordner“'],
     ],
 
     decks: 'Decks',

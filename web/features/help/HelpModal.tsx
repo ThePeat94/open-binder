@@ -1,32 +1,51 @@
-import { Button, Kbd, Modal, Stack, Table, Title } from '@mantine/core'
+import { Button, Kbd, Modal, Title } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useInstall } from '../../install.ts'
+import { useIsWide } from '../../useIsWide.ts'
+import classes from './HelpModal.module.css'
 import { t } from './messages.ts'
 
-export function HelpModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+type Props = { opened: boolean; onClose: () => void }
+
+export function HelpModal({ opened, onClose }: Props) {
   const { isInstalled } = useInstall()
   return (
-    <Modal opened={opened} onClose={onClose} title={t.help} size="lg">
-      <Stack gap="md">
+    <Modal opened={opened} onClose={onClose} title={t.help} size="lg" fullScreen={!useIsWide()}>
+      <div className={classes.help}>
+        <Section title={t.searchFields}>
+          <p>{t.tryIt}</p>
+          <Terms
+            rows={t.syntax}
+            renderName={(example) => (
+              <Link className={classes.example} to="/cards" search={{ q: example }} onClick={onClose}>
+                {example}
+              </Link>
+            )}
+          />
+        </Section>
+        <Section title={t.decks}>
+          <Terms rows={t.deckTerms} />
+        </Section>
+        <Section title={t.scanning}>
+          <Terms rows={t.scanTips} />
+        </Section>
+        <div className={classes.keyboard}>
+          <Section title={t.keyboard}>
+            <Terms rows={t.shortcuts} renderName={(key) => <Kbd>{key}</Kbd>} />
+          </Section>
+        </div>
         {!isInstalled && (
-          <Button variant="default" component={Link} to="/install" onClick={onClose} style={{ alignSelf: 'start' }}>
+          <Button variant="default" component={Link} to="/install" onClick={onClose}>
             {t.installAsApp}
           </Button>
         )}
-        <Section
-          title={t.searchFields}
-          rows={t.syntax.map(([example, meaning]) => [<code key={example}>{example}</code>, meaning])}
-        />
-        <Section title={t.decks} rows={t.deckTerms} />
-        <Section title={t.scanning} rows={t.scanTips} />
-        <Section title={t.keyboard} rows={t.shortcuts.map(([key, meaning]) => [<Kbd key={key}>{key}</Kbd>, meaning])} />
-      </Stack>
+      </div>
     </Modal>
   )
 }
 
-export function ScanTipsModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+export function ScanTipsModal({ opened, onClose }: Props) {
   return (
     <Modal opened={opened} onClose={onClose} title={t.scanTipsTitle}>
       <Terms rows={t.scanTips} />
@@ -34,28 +53,24 @@ export function ScanTipsModal({ opened, onClose }: { opened: boolean; onClose: (
   )
 }
 
-function Section({ title, rows }: { title: string; rows: ReactNode[][] }) {
-  return (
-    <section>
-      <Title order={3} size="h5" mb="xs">
-        {title}
-      </Title>
-      <Terms rows={rows} />
-    </section>
-  )
-}
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section>
+    <Title order={3} size="h4">
+      {title}
+    </Title>
+    {children}
+  </section>
+)
 
-function Terms({ rows }: { rows: ReactNode[][] }) {
-  return (
-    <Table withRowBorders={false}>
-      <Table.Tbody>
-        {rows.map(([term, meaning]) => (
-          <Table.Tr key={String(meaning)}>
-            <Table.Td style={{ whiteSpace: 'nowrap' }}>{term}</Table.Td>
-            <Table.Td>{meaning}</Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
-  )
-}
+type TermsProps = { rows: string[][]; renderName?: (name: string) => ReactNode }
+
+const Terms = ({ rows, renderName }: TermsProps) => (
+  <dl className={classes.terms} data-compact={renderName ? true : undefined}>
+    {rows.map(([name = '', meaning]) => (
+      <div key={name}>
+        <dt>{renderName ? renderName(name) : name}</dt>
+        <dd>{meaning}</dd>
+      </div>
+    ))}
+  </dl>
+)

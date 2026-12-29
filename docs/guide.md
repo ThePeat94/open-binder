@@ -63,12 +63,19 @@ If the app cannot read the small print, it says “Printing guessed” and you t
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
 works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
+## Add cards without the camera
+
+1. Search for the card under **Cards**. The list next to **Adds to** shows the collection the card goes into. There you
+   also set foil, language and condition. The app remembers your choice.
+2. Tap **+** beside the card. **Undo** takes it back.
+3. If it should be a certain printing, open the card and tap **+** beside that printing.
+
 ## Organize your collections
 
 - **New collection** asks for a name and a color. The menu with the three dots on a collection has **Edit** for the
   name, the color, a note and the card on the cover, and **Pin**. Pinned collections stand before the others.
-- **Scan cards** and **Find cards** on the page of a collection make it the place for the cards you add next. In the
-  card search, the button then says **Add to “…”**. Scanned cards go to **Unsorted** first, and this collection is the
+- **Scan cards** and **Find cards** on the page of a collection make it the place for the cards you add next. The
+  card search shows it next to **Adds to**. Scanned cards go to **Unsorted** first, and this collection is the
   first one in the list when you tap **Add to a collection**.
 - Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in
   one group only: an artifact creature counts as a creature, for example.
@@ -114,9 +121,10 @@ The settings have the same switch. It applies to all decks on this device.
 
 ## Find the cards missing from a set
 
-- Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers.
+- Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers. Sets that you have
+  started are at the top. On the phone, **Sets** is under **Cards**.
 - With other filters: choose the set under **Cards**, sort by **Number in set** and select **Missing**. This hides
-  cards that you own from another set. To see them too, turn on **Show every printing**.
+  cards that you own from another set. To see them too, turn on **Every printing**.
 
 A collection can be sorted by **Set** as well. Every set gets a heading, and its cards are in the order of their numbers.
 

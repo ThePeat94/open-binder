@@ -7,6 +7,7 @@ import {
   type PriceMover,
   type PriceMovers as PriceMoversData,
 } from '../../../shared/prices.ts'
+import { CoverArt } from '../../components/CoverArt.tsx'
 import { FINISH_LABEL, formatDate, formatPercentChange, formatPrice, formatPriceChange } from '../../format.ts'
 import { t } from './messages.ts'
 import { Note } from './Note.tsx'
@@ -47,7 +48,7 @@ export function PriceMovers({ movers: { from, to, gains, losses }, days, by, onC
   return (
     <section className={classes.movers} aria-labelledby="price-movers">
       <div className={classes.toolbar}>
-        <Title order={2} size="h4" id="price-movers">
+        <Title order={2} size="h3" id="price-movers">
           {t.biggestChanges}
         </Title>
         <SegmentedControl
@@ -94,22 +95,29 @@ function MoverRow({ mover, by, active, onSelect }: RowProps) {
         aria-current={active ? 'true' : undefined}
         onClick={onSelect}
       >
-        <span className={classes.name}>{card.name}</span>
-        <span className={`${classes.change} numbers`} data-direction={change > 0 ? 'up' : 'down'}>
-          <Arrow size={14} stroke={2.5} aria-hidden />
-          {by === 'percent' ? formatPercentChange(percent) : formatPriceChange(change)}
+        <span className={classes.art}>
+          <CoverArt cover={card} />
         </span>
-        <span className={classes.quiet}>
-          {[
-            `${quantity}×`,
-            `${card.setCode.toUpperCase()} #${card.collectorNumber}`,
-            finish !== 'nonfoil' && FINISH_LABEL[finish],
-          ]
-            .filter(Boolean)
-            .join(', ')}
-        </span>
-        <span className={`${classes.quiet} numbers`}>
-          {formatPrice(before)} → {formatPrice(now)}
+        <span className={classes.text}>
+          <span>
+            <span className={classes.name}>{card.name}</span>
+            <span className={`${classes.change} numbers`} data-direction={change > 0 ? 'up' : 'down'}>
+              <Arrow size={14} stroke={2.5} aria-hidden />
+              {by === 'percent' ? formatPercentChange(percent) : formatPriceChange(change)}
+            </span>
+          </span>
+          <span>
+            <span className={classes.quiet}>
+              {[
+                `${quantity}×`,
+                `${card.setCode.toUpperCase()} #${card.collectorNumber}`,
+                finish !== 'nonfoil' && FINISH_LABEL[finish],
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+            <span className={`${classes.quiet} numbers`}>{t.priceNow(formatPrice(now), formatPrice(before))}</span>
+          </span>
         </span>
       </UnstyledButton>
     </li>

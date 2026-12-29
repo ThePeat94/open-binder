@@ -253,6 +253,7 @@ test.describe('first start', () => {
 
   test('loads the card data', async ({ page }) => {
     await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Welcome to Deck Tracker' })).toBeVisible()
     await page.getByRole('button', { name: 'Load all cards' }).click()
     await expect(page.getByText('Loading cards: 40%')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Room for your cards' })).toBeVisible()
@@ -280,6 +281,15 @@ test.describe('keyboard', () => {
     await page.keyboard.press('Escape')
     await expect(panel(page)).toBeHidden()
   })
+})
+
+test('the help offers searches to try', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByRole('main').getByRole('button', { name: 'Open', exact: true }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 't:instant,sorcery' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(inMain(page, '1 card')).toBeVisible()
+  await expect(search(page)).toHaveValue('t:instant,sorcery')
 })
 
 test('an unknown address leads to the start page', async ({ page }) => {
