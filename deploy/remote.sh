@@ -377,7 +377,7 @@ restore() {
 
 link() { as_app "$BASE/app/deck-tracker" link "$(site_domain)"; }
 
-exec 9> /run/lock/deck-tracker.lock
+exec 9> /run/deck-tracker.lock
 flock -w 120 9 || fail "Another command is still working on the server. Try again in a few minutes."
 command=$1
 shift
