@@ -59,6 +59,15 @@ export function quadOf(projection: Projection, { left, top, right, bottom }: Reg
   return [projection(left, top), projection(right, top), projection(right, bottom), projection(left, bottom)]
 }
 
+/** Whether the point lies in the card, whichever way round its corners go. */
+export function contains(card: Quad, { x, y }: Point): boolean {
+  const sides = card.map((corner, index) => {
+    const next = card[(index + 1) % 4] as Point
+    return (next.x - corner.x) * (y - corner.y) - (next.y - corner.y) * (x - corner.x)
+  })
+  return sides.every((side) => side >= 0) || sides.every((side) => side <= 0)
+}
+
 export function rectangle(left: number, top: number, width: number, height: number): Quad {
   return [
     { x: left, y: top },

@@ -56,9 +56,11 @@ delete this folder, all devices have to connect again and trust the new certific
    language and **Normal** or **Foil** with one tap. The app reads the language from the card if it can, and every card
    starts as **Normal**. The bar shows the name in the language of the card. You can already show the next card
    meanwhile: the two cards before keep a smaller bar above it.
-6. The list at the top right has all scanned cards. The button beside the number of copies, for example **Normal EN**,
+6. If the app got a card wrong, leave it in front of the camera and tap the camera image. The app takes the card back and
+   scans it again. With several cards in the image, tap the wrong one.
+7. The list at the top right has all scanned cards. The button beside the number of copies, for example **Normal EN**,
    changes language, finish and printing later, also for some of several copies.
-7. When you are done with the pile, tap **Add to a collection** in the list. Choose a collection or create a new one,
+8. When you are done with the pile, tap **Add to a collection** in the list. Choose a collection or create a new one,
    and the list is empty again. If you started from the page of a collection, the button already names it and needs only
    one tap. **Choose another collection** is below it.
 

@@ -43,6 +43,8 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
         position="bottom-end"
         shadow="md"
         trapFocus
+        withOverlay
+        overlayProps={{ backgroundOpacity: 0 }}
       >
         <Popover.Target>
           <UnstyledButton className={classes.button} aria-label={t.chooseKind} onClick={toggle('settings')}>

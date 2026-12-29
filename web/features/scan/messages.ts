@@ -10,6 +10,8 @@ export const t = defineMessages({
     chooseKind: 'Choose language and condition',
     tips: 'Tips for scanning',
     hint: 'Put a card anywhere in front of the camera.',
+    scanAgain: 'Scan again',
+    scanningAgain: 'Scanning again …',
 
     scannedCards: 'Scanned cards',
     showList: (cards: string) => `${cards} scanned. Show the list`,
@@ -93,6 +95,8 @@ export const t = defineMessages({
     chooseKind: 'Sprache und Zustand wählen',
     tips: 'Tipps zum Scannen',
     hint: 'Leg eine Karte irgendwo vor die Kamera.',
+    scanAgain: 'Noch einmal scannen',
+    scanningAgain: 'Wird noch einmal gescannt …',
 
     scannedCards: 'Gescannte Karten',
     showList: (cards) => `${cards} gescannt. Liste anzeigen`,

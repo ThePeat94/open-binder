@@ -22,6 +22,7 @@ import {
   useSession,
   withKind,
   withoutRows,
+  withoutScan,
   withPrinting,
   withQuantity,
   withReadRow,
@@ -111,6 +112,7 @@ export function useScanResults() {
         return withReadRow(all, toRow(found, wanted, { id }))
       })
     },
+    onForget: (id: number) => changeRows((all) => withoutScan(all, id)),
     onQuestion(question: Question) {
       navigator.vibrate?.(QUESTION_VIBRATION)
       updateSession((session) => ({ questions: [...session.questions, question] }))

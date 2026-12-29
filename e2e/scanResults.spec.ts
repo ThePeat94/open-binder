@@ -98,6 +98,30 @@ test('sets language and foil for every card of a mixed pile', async ({ page, db,
   await expect(languageOf(page, first).getByText('DE')).toBeVisible()
 })
 
+test('scans a card again after a tap on the camera image', async ({ page, db, show }) => {
+  insertCards(db, [madeUpCard(CARD), madeUpCard(OTHER)])
+  await createArtworkIndex(db, madeUpPictures).run()
+  await page.goto('/scan')
+  await show(OTHER)
+  await expect(latest(page)).toContainText('Torven Yorzen')
+  await show(CARD)
+  const card = 'Halosul Halnor'
+  await expect(latest(page)).toContainText(card)
+  await page.waitForTimeout(TAP_FOR_THE_CARD_BEFORE)
+  await finishOf(page, card).getByText('Foil').click()
+  await page.getByRole('button', { name: `Other language for ${card}` }).click()
+  await expect(page.getByRole('menuitem', { name: 'Japanese' })).toBeVisible()
+  await page.mouse.click(5, 200)
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(finishOf(page, card).getByRole('radio', { name: 'Foil' })).toBeChecked()
+
+  await page.getByRole('button', { name: 'Scan again' }).click()
+  await expect(finishOf(page, card).getByRole('radio', { name: 'Normal' })).toBeChecked()
+  await expect(latest(page)).toContainText(card)
+  await expect(latest(page)).toContainText('1XK #197')
+  await expect(page.getByRole('button', { name: '2 cards scanned' })).toBeVisible()
+})
+
 test.describe('with names in other languages', () => {
   test.use({
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument

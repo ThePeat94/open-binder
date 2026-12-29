@@ -1,6 +1,6 @@
 import type { Finish, Language } from '../../../shared/collections.ts'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../../shared/scan/api.ts'
-import type { Quad } from '../../../shared/scan/geometry.ts'
+import { contains, type Point, type Quad } from '../../../shared/scan/geometry.ts'
 import type { Pixels } from '../../../shared/scan/hash.ts'
 import { type LineStyle, lineStylesOf } from './vision/collectorLine.ts'
 import { canBothBeCards, placeOf } from './vision/place.ts'
@@ -40,6 +40,8 @@ export type ScannerEvents = {
   /** Once for every card, with what its small print says. */
   onRead(id: number, card: FoundCard): void
   onQuestion(question: Question): void
+  /** The person wants this card scanned again, so what was found does not count any more. */
+  onForget(id: number): void
   /** Where the counted cards lie in the last image. */
   onSight(cards: Quad[]): void
 }
@@ -61,10 +63,12 @@ const [GOOD_SCORE, CLOSE_DISTANCE] = [0.82, 30]
 
 /** What the server says about one place in the image, the most similar card first. */
 export type Recognition = Sighting & { confidence: ScanResult['confidence']; candidates: ScanCandidate[] }
-type Reading = { id: number; card: TrackedCard<Recognition>; attempts: number; isBusy: boolean; texts: string[] }
+/** `id` is what the events call the card. */
+type Counted = Recognition & { id?: number }
+type Reading = { id: number; card: TrackedCard<Counted>; attempts: number; isBusy: boolean; texts: string[] }
 type Doubt = Recognition & { isAsked?: boolean; question?: Question }
 
-export const createCardTracker = () => createTracker<Recognition>()
+export const createCardTracker = () => createTracker<Counted>()
 
 let lastId = 0
 const newId = () => {
@@ -83,11 +87,14 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
   let lines = 0
   let lastLine: Promise<unknown> = Promise.resolve()
   let isStopped = false
+  let lastStep = Number.POSITIVE_INFINITY
+  let tapped: { at: Point | null } | null = null
+
+  const cardsInView = (time: number) =>
+    tracker.cards.filter(({ lastSeen, isCovered }) => !isCovered && time - lastSeen <= SHOWN_FOR)
 
   const show = (time: number) => {
-    const visible = tracker.cards
-      .filter(({ lastSeen, isCovered }) => !isCovered && time - lastSeen <= SHOWN_FOR)
-      .map(({ corners }) => corners)
+    const visible = cardsInView(time).map(({ corners }) => corners)
     if (visible.length !== shown.length || visible.some((corners, index) => corners !== shown[index]))
       events.onSight(visible)
     shown = visible
@@ -124,13 +131,24 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
     })
   }
 
-  const report = async (card: TrackedCard<Recognition>) => {
+  const report = async (card: TrackedCard<Counted>) => {
     const doubt = doubts.cards.find(({ isAsked, candidates }) => isAsked && names(candidates, card.card))
     const reading = { id: newId(), card, attempts: 0, isBusy: false, texts: [] }
+    card.id = reading.id
     readings.push(reading)
     events.onCard(reading.id, decide(bestOf(card), []), doubt?.question ?? null)
     if (doubt) Object.assign(doubt, { isAsked: false, question: undefined })
     await tryReading(reading)
+  }
+
+  const forget = (at: Point | null) => {
+    skipped = MAX_SKIPPED
+    searched = 0
+    const inView = cardsInView(lastStep)
+    const card = inView.findLast(({ corners }) => at && contains(corners, at)) ?? inView.at(-1)
+    if (!card) return
+    tracker.forget(card)
+    if (card.id !== undefined) events.onForget(card.id)
   }
 
   const continueReading = async (time: number, isNextCardHere: boolean) => {
@@ -161,8 +179,15 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
       isStopped = true
       for (const reading of readings) if (!reading.isBusy) finish(reading)
     },
+    /** Counts the card at this point of the image once more, and without one there the latest card in view. */
+    scanAgain(at: Point | null): void {
+      tapped = { at }
+    },
     /** Call again and again, `time` in milliseconds. */
     async step(time: number): Promise<void> {
+      if (tapped) forget(tapped.at)
+      tapped = null
+      lastStep = time
       const isDone = tracker.isSettled && !readings.length && searched >= NEEDED_SEARCHES
       const look = await senses.look({
         known: tracker.known(time),

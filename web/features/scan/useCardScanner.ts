@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Quad } from '../../../shared/scan/geometry.ts'
+import type { Point, Quad } from '../../../shared/scan/geometry.ts'
 import { createCardTracker, createScanner, type ScannerEvents } from './scanner.ts'
 import { sensesWith } from './senses.ts'
 import type { Camera } from './useCamera.ts'
 import { partOnScreen, takeImage } from './viewfinder.ts'
 import { startVision } from './vision/vision.ts'
 
-type Options = Pick<ScannerEvents, 'onCard' | 'onRead' | 'onQuestion'> & {
+type Options = Pick<ScannerEvents, 'onCard' | 'onRead' | 'onForget' | 'onQuestion'> & {
   isPaused: boolean
 }
 
@@ -22,6 +22,7 @@ export function useCardScanner({ video, state }: Camera, { isPaused, ...events }
   /** Corners of the cards that are in view, in pixels of the camera image. */
   const [cards, setCards] = useState<Quad[]>([])
   const [error, setError] = useState<string | null>(null)
+  const running = useRef<ReturnType<typeof createScanner> | null>(null)
   const latest = useRef(events)
   latest.current = events
   const isScanning = state === 'running' && !isPaused
@@ -44,11 +45,13 @@ export function useCardScanner({ video, state }: Camera, { isPaused, ...events }
       {
         onCard: (...card) => latest.current.onCard(...card),
         onRead: (...card) => latest.current.onRead(...card),
+        onForget: (id) => latest.current.onForget(id),
         onQuestion: (question) => latest.current.onQuestion(question),
         onSight: setCards,
       },
       tracker,
     )
+    running.current = scanner
     const run = async () => {
       while (isActive) {
         const start = performance.now()
@@ -67,11 +70,12 @@ export function useCardScanner({ video, state }: Camera, { isPaused, ...events }
     void run()
     return () => {
       isActive = false
+      running.current = null
       setCards([])
     }
   }, [isScanning, video])
 
-  return { cards, error }
+  return { cards, error, scanAgain: (at: Point | null) => running.current?.scanAgain(at) }
 }
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))

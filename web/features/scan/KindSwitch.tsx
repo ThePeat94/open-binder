@@ -38,7 +38,13 @@ export function KindSwitch({ row, languages, onChange, meant = (tapped) => tappe
           onChange={(language) => change({ language })}
         />
         {!isSmall && (
-          <Menu position="top-start" shadow="md" onOpen={() => setMenuRow(meant(row))}>
+          <Menu
+            position="top-start"
+            shadow="md"
+            withOverlay
+            overlayProps={{ backgroundOpacity: 0 }}
+            onOpen={() => setMenuRow(meant(row))}
+          >
             <Menu.Target>
               <UnstyledButton className={classes.more} aria-label={t.otherLanguage(name)}>
                 <IconDots size={18} />

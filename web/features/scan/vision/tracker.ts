@@ -121,6 +121,10 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
     stay(time: number): void {
       for (const entry of counted) if (entry.missed === 0) entry.lastSeen = time
     },
+    /** The card counts again as soon as it is seen. */
+    forget(card: TrackedCard<Seen>): void {
+      counted = counted.filter((entry) => entry !== card)
+    },
     /** What to compare the next image with, the latest card last. */
     known: (time: number): KnownCard[] =>
       counted.map((entry) => {

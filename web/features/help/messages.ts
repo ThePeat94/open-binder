@@ -62,6 +62,7 @@ export const t = defineMessages({
         'Same cards',
         'Every card counts once while it is in the image. Take it away for a moment or tap + in the list.',
       ],
+      ['Wrong card', 'Tap the card in the camera image. The app takes it back and scans it again.'],
       ['Foil', 'The app cannot tell if a card is foil. Tap Foil in the bar that shows up for the card.'],
       [
         'Number not readable',
@@ -144,6 +145,7 @@ export const t = defineMessages({
         'Gleiche Karten',
         'Jede Karte zählt einmal, solange sie im Bild liegt. Nimm sie kurz weg oder tipp in der Liste auf +.',
       ],
+      ['Falsche Karte', 'Tipp im Kamerabild auf die Karte. Die App nimmt sie zurück und scannt sie noch einmal.'],
       ['Foil', 'Die App erkennt nicht, ob eine Karte foil ist. Tipp auf Foil in der Leiste, die zur Karte erscheint.'],
       [
         'Nummer nicht lesbar',

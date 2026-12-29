@@ -9,6 +9,7 @@ import {
   totalsOf,
   withKind,
   withoutRows,
+  withoutScan,
   withPrinting,
   withQuantity,
   withReadRow,
@@ -131,6 +132,40 @@ describe('language and finish that the person sets', () => {
     const rows = withKind(withKind([open], open.id, { finish: 'foil' }, 1), open.id, { language: 'de' }, 1)
     expect(rows).toMatchObject([{ id: open.id, quantity: 2, chosen: { finish: 'foil', language: 'de' } }])
     expect(settled(rows)).toMatchObject([{ finish: 'foil', language: 'de', chosen: undefined }])
+  })
+})
+
+describe('a copy that is scanned again', () => {
+  const scan = (name: string, id: number, changes: Partial<SessionRow> = {}) => row(name, { scans: [id], ...changes })
+
+  it('goes, and the others stay', () => {
+    const rows = pile(scan('Bolt', 1), scan('Ring', 2), scan('Bolt', 3))
+    expect(summary(withoutScan(rows, 1))).toEqual(['1 Bolt nonfoil', '1 Ring nonfoil'])
+    expect(summary(withoutScan(withoutScan(rows, 1), 3))).toEqual(['1 Ring nonfoil'])
+    expect(withoutScan(rows, 4)).toEqual(rows)
+  })
+
+  it('is found after its small print was read together with equal copies', () => {
+    const open = scan('Bolt', 2, { isReading: true })
+    const rows = withReadRow(pile(scan('Other', 1), open), { ...open, card: card('Other'), isReading: false })
+    expect(summary(rows)).toEqual(['2 Other nonfoil'])
+    expect(rows[0]?.scans).toEqual([1, 2])
+  })
+
+  it('is the latest one when only one of several was changed', () => {
+    const rows = pile(scan('Bolt', 1), scan('Bolt', 2))
+    const foil = withKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1)
+    expect(summary(withoutScan(foil, 2))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(withoutScan(foil, 1))).toEqual(['1 Bolt foil'])
+    expect(summary(withoutScan(withQuantity(rows, idOf(rows, 'Bolt'), 1), 2))).toEqual(['1 Bolt nonfoil'])
+  })
+
+  it('is not taken from what was scanned since the others went to a collection', () => {
+    const gone = pile(scan('Bolt', 1))
+    const rest = withoutRows(withRow(gone, scan('Bolt', 2)), gone)
+    expect(summary(withoutScan(rest, 1))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(withoutScan(withRows(rest, gone), 1))).toEqual(['1 Bolt nonfoil'])
+    expect(withoutScan(rest, 2)).toEqual([])
   })
 })
 

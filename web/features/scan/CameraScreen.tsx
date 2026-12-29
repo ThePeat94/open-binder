@@ -34,6 +34,7 @@ type Props = {
 }
 
 const HINT_VISIBLE_FOR = 4000
+const LOOKS_AGAIN_FOR = 2500
 const SMALL_BARS = 2
 
 /** The camera fills the screen, everything else floats above it. */
@@ -42,12 +43,25 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   useWholeScreen(camera.state === 'running')
 
   const isListOpen = sheet === 'cards'
-  const { cards, error } = useCardScanner(camera, {
+  const [looksAgain, setLooksAgain] = useState(false)
+  useEffect(() => {
+    if (!looksAgain) return
+    const timer = setTimeout(() => setLooksAgain(false), LOOKS_AGAIN_FOR)
+    return () => clearTimeout(timer)
+  }, [looksAgain])
+  const { cards, error, scanAgain } = useCardScanner(camera, {
     /** Beside the camera the list does not hide anything. */
     isPaused: sheet !== null && !(isListOpen && isWide),
-    onCard: results.onCard,
+    onCard(...card) {
+      setLooksAgain(false)
+      results.onCard(...card)
+    },
     onRead: results.onRead,
-    onQuestion: results.onQuestion,
+    onForget: results.onForget,
+    onQuestion(question) {
+      setLooksAgain(false)
+      results.onQuestion(question)
+    },
   })
 
   const { rows, questions } = results
@@ -55,7 +69,7 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   const isEmpty = !question && !rows.length
   const isBeginning = useIsBeginning(camera.state === 'running')
   const progress = artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null
-  const notice = error ?? progress ?? (isBeginning && isEmpty ? t.hint : null)
+  const notice = error ?? (looksAgain ? t.scanningAgain : progress) ?? (isBeginning && isEmpty ? t.hint : null)
   const addTo = (collection: Collection) => {
     results.addTo(collection)
     if (!isWide) onCloseSheet()
@@ -80,7 +94,14 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
     <AppFrame title={t.scan} isFullScreen aside={isWide && isListOpen ? list : undefined}>
       <section className={classes.screen} aria-label={t.camera}>
         <VisuallyHidden component="h1">{t.scan}</VisuallyHidden>
-        <Viewfinder video={camera.video} cards={cards} />
+        <Viewfinder
+          video={camera.video}
+          cards={cards}
+          onTap={(at) => {
+            setLooksAgain(true)
+            scanAgain(at)
+          }}
+        />
 
         <div className={classes.top}>
           <UnstyledButton className={classes.close} aria-label={t.closeScanner} data-leaves-scanner onClick={onLeave}>

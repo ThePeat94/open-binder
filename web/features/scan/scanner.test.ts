@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanCandidate, ScanPrinting, ScanResult } from '../../../shared/scan/api.ts'
-import { type Quad, rectangle } from '../../../shared/scan/geometry.ts'
+import { type Point, type Quad, rectangle } from '../../../shared/scan/geometry.ts'
 import type { Pixels } from '../../../shared/scan/hash.ts'
 import {
   createCardTracker,
@@ -54,11 +54,12 @@ const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 /**
  * Shows one image after another, 150 ms apart, with one result for each place in it. `texts` is what is read from the
- * cards, one after another.
+ * cards, one after another. `taps` are the points that the person taps before the image with the same number.
  */
-async function play(images: Image[], texts: string[] = []) {
+async function play(images: Image[], texts: string[] = [], taps: Record<number, Point | null> = {}) {
   const cards: { id: number; card: FoundCard; answered: Question | null }[] = []
   const read: number[] = []
+  const forgotten: number[] = []
   const questions: Question[] = []
   const sights: number[][] = []
   const reads: number[] = []
@@ -87,18 +88,20 @@ async function play(images: Image[], texts: string[] = []) {
         read.push(id)
         Object.assign(cards.find((other) => other.id === id) as object, { card })
       },
+      onForget: (id) => forgotten.push(id),
       onQuestion: (question) => questions.push(question),
       onSight: (found) => sights.push(found.map(placeOf)),
     },
   )
   for (; position < images.length; position++) {
+    if (position in taps) scanner.scanAgain(taps[position] ?? null)
     await scanner.step(position * 150)
     await settle()
   }
   scanner.stop()
   await settle()
   expect(read.toSorted()).toEqual(cards.map(({ id }) => id))
-  return { ids: cards.map(({ card }) => card.printing.id), cards, questions, sights, reads, wishes }
+  return { ids: cards.map(({ card }) => card.printing.id), cards, forgotten, questions, sights, reads, wishes }
 }
 
 describe('sure cards', () => {
@@ -163,6 +166,7 @@ describe('sure cards', () => {
       {
         onCard: (_, card) => events.push(`found ${card.isCertain}`),
         onRead: (_, { printing, isCertain }) => events.push(`read ${printing.id} ${isCertain}`),
+        onForget: () => {},
         onQuestion: () => {},
         onSight: () => {},
       },
@@ -271,6 +275,7 @@ it('does not report the card again that still lies there after a break', async (
       {
         onCard: (_, { printing }) => ids.push(printing.id),
         onRead: () => {},
+        onForget: () => {},
         onQuestion: () => {},
         onSight: () => {},
       },
@@ -329,6 +334,43 @@ describe('several cards in the image', () => {
   })
 })
 
+describe('a tap', () => {
+  const [bolt, ring] = [candidate('Bolt'), candidate('Ring')]
+  const middleOf = (place: number): Point => ({ x: place * 200 + 63, y: 88 })
+  const idsOf = (cards: { id: number }[]) => cards.map(({ id }) => id)
+
+  it('takes back the card that is there and scans it again', async () => {
+    const { ids, cards, forgotten } = await play([...times(6, sure(ring)), ...times(6, sure(bolt))], [], {
+      6: middleOf(0),
+    })
+    expect(ids).toEqual(['Ring-1', 'Bolt-1'])
+    expect(forgotten).toEqual([cards[0]?.id])
+  })
+
+  it('counts the same card again when it still looks like that, even if the image does not change', async () => {
+    const images = [sure(bolt), ...times<Image>(20, 'unchanged')]
+    const { ids, cards, forgotten } = await play(images, [], { 15: null })
+    expect(ids).toEqual(['Bolt-1', 'Bolt-1'])
+    expect(forgotten).toEqual(idsOf(cards).slice(0, 1))
+  })
+
+  it('means one of several cards, and beside them the latest one', async () => {
+    const images = [...times(4, [sure(bolt)]), ...times(12, [sure(bolt), sure(ring)])]
+    const first = await play(images, [], { 10: middleOf(0) })
+    expect(first.ids).toEqual(['Bolt-1', 'Ring-1', 'Bolt-1'])
+    expect(first.forgotten).toEqual(idsOf(first.cards).slice(0, 1))
+    const beside = await play(images, [], { 10: { x: 900, y: 900 } })
+    expect(beside.ids).toEqual(['Bolt-1', 'Ring-1', 'Ring-1'])
+    expect(beside.forgotten).toEqual(idsOf(beside.cards).slice(1, 2))
+  })
+
+  it('leaves cards alone that are gone by then', async () => {
+    const { ids, forgotten } = await play([...times(4, sure(bolt)), ...times(6, nothing)], [], { 9: null })
+    expect(ids).toEqual(['Bolt-1'])
+    expect(forgotten).toEqual([])
+  })
+})
+
 it('looks first where something was seen before, and skips images only when nothing is left to find', async () => {
   const unchanged = times<Image>(8, 'unchanged')
   const bolt = lessClear(candidate('Bolt'))
@@ -350,7 +392,7 @@ it('does not skip an image before every place was searched three times', async (
       cut: async () => LINE,
       read: async () => '',
     },
-    { onCard: () => {}, onRead: () => {}, onQuestion: () => {}, onSight: () => {} },
+    { onCard: () => {}, onRead: () => {}, onForget: () => {}, onQuestion: () => {}, onSight: () => {} },
   )
   for (let time = 0; time < 1200; time += 150) await scanner.step(time)
   expect(wishes.map(({ onlyChanges }) => onlyChanges)).toEqual([...times(6, false), true, true])
