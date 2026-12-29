@@ -30,6 +30,8 @@ const candidate = (name: string, ...printings: ScanPrinting[]): ScanCandidate =>
   hash: 0,
   printings: printings.length ? printings : [printing(`${name}-1`)],
 })
+/** Recognised for sure, but only in two images. */
+const lessClear = (card: ScanCandidate): ScanResult => sure({ ...card, distance: 40 })
 const sure = (card: ScanCandidate): ScanResult => ({ confidence: 'sure', candidates: [card] })
 const unsure = (...cards: ScanCandidate[]): ScanResult => ({ confidence: 'unsure', candidates: cards })
 const nothing: ScanResult = { confidence: 'none', candidates: [] }
@@ -110,6 +112,21 @@ describe('sure cards', () => {
     ])
     expect(ids).toEqual(['Bolt-1', 'Ring-1'])
     expect(sights).toEqual([[0], []])
+  })
+
+  it('count from the first image when they are very clear, otherwise from the second', async () => {
+    const bolt = candidate('Bolt')
+    expect((await play([sure(bolt), nothing])).ids).toEqual(['Bolt-1'])
+    expect((await play([lessClear(bolt), nothing])).ids).toEqual([])
+    expect((await play([lessClear(bolt), lessClear(bolt)])).ids).toEqual(['Bolt-1'])
+  })
+
+  it('count when the second image is less sure about the same card, but not about another one', async () => {
+    const [bolt, ring] = [candidate('Bolt'), candidate('Ring')]
+    const doubt = unsure({ ...bolt, distance: 55 })
+    expect((await play([lessClear(bolt), doubt])).ids).toEqual(['Bolt-1'])
+    expect((await play([lessClear(bolt), unsure(ring)])).ids).toEqual([])
+    expect((await play([doubt, doubt])).ids).toEqual([])
   })
 
   it('count again after they were taken away', async () => {
@@ -314,7 +331,8 @@ describe('several cards in the image', () => {
 
 it('looks first where something was seen before, and skips images only when nothing is left to find', async () => {
   const unchanged = times<Image>(8, 'unchanged')
-  const { wishes } = await play([nothing, sure(candidate('Bolt')), sure(candidate('Bolt')), ...unchanged])
+  const bolt = lessClear(candidate('Bolt'))
+  const { wishes } = await play([nothing, bolt, bolt, ...unchanged])
   expect(wishes.map(({ again }) => again)).toEqual([[], [], [cornersAt(0)], ...times(8, [])])
   expect(wishes.map(({ known }) => known.length)).toEqual([0, 0, 0, ...times(8, 1)])
   expect(wishes.map(({ onlyChanges }) => onlyChanges)).toEqual([...times(5, false), ...times(5, true), false])

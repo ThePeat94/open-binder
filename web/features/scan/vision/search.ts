@@ -1,7 +1,7 @@
 import { CARD_RATIO, type Point, type Quad, type Rectangle } from '../../../../shared/scan/geometry.ts'
 import { type Brightness, differentBits, formatHash, hashArtwork, parseHash } from '../../../../shared/scan/hash.ts'
-import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto } from './locate.ts'
-import { type Place, placeOf } from './place.ts'
+import { SEARCH_HEIGHT, SEARCH_WIDTH, searchArea, toPhoto, toSearchImage } from './locate.ts'
+import { isSamePlace, type Place, placeOf } from './place.ts'
 import { findPlaces, LARGEST_CARD } from './places.ts'
 import { createPlan } from './plan.ts'
 import { createSteadyCheck } from './steady.ts'
@@ -22,6 +22,7 @@ const SURROUNDINGS = 0.2
 export function createSearch() {
   const isSteady = createSteadyCheck()
   const plan = createPlan()
+  let turn = 0
 
   return async (photo: Photo, isNew: boolean, view: Rectangle, wanted: Wanted): Promise<Look | null> => {
     const { known, again = [], onlyChanges = false } = wanted
@@ -54,18 +55,32 @@ export function createSearch() {
 
     const found: View[][] = []
     for (const place of next.places) {
-      const views = await lookClosely(photo, place)
+      const before = again.filter((corners) => isSamePlace(placeOf(corners), place))
+      const views = await lookClosely(photo, place, before, turn)
       if (views.length) found.push(views)
     }
+    turn++
     return { found, still, share: next.share, hasChanged }
   }
 }
 
-async function lookClosely(photo: Photo, { x, y, width }: Place): Promise<View[]> {
+/** A card that lies still is recognised best with the corners of the last image, given in `before`. */
+async function lookClosely(photo: Photo, { x, y, width }: Place, before: Quad[], turn: number): Promise<View[]> {
   const height = width / CARD_RATIO
   const area = searchArea({ x: x - width / 2, y: y - height / 2, width, height })
-  const views = findViews(await photo.cut(area, SEARCH_WIDTH, SEARCH_HEIGHT))
-  return views.map(({ corners, hash, score }) => ({ corners: toPhoto(corners, area), hash: formatHash(hash), score }))
+  const image = await photo.cut(area, SEARCH_WIDTH, SEARCH_HEIGHT)
+  const views = findViews(image, turn).map(({ corners, hash, score }) => ({
+    corners: toPhoto(corners, area),
+    hash: formatHash(hash),
+    score,
+  }))
+  const score = Math.max(0, ...views.map((view) => view.score))
+  const same = before.map((corners) => ({
+    corners,
+    hash: formatHash(hashArtwork(image, toSearchImage(corners, area))),
+    score,
+  }))
+  return [...same, ...views]
 }
 
 function enlarge(view: Rectangle, margin: number, photo: { width: number; height: number }): Rectangle {

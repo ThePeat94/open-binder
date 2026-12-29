@@ -5,7 +5,14 @@ import { DIFFICULTIES, takePhoto } from '../../../../bench/scan/scene.ts'
 import { takeWideShot } from '../../../../bench/scan/table.ts'
 import { createHashIndex, type Nearest } from '../../../../server/scan/nearest.ts'
 import type { Point, Quad } from '../../../../shared/scan/geometry.ts'
-import { type Brightness, brightnessOf, hashArtwork, type Pixels, parseHash } from '../../../../shared/scan/hash.ts'
+import {
+  type Brightness,
+  brightnessOf,
+  differentBits,
+  hashArtwork,
+  type Pixels,
+  parseHash,
+} from '../../../../shared/scan/hash.ts'
 import { cutCollectorLine } from './collectorLine.ts'
 import { placeOf } from './place.ts'
 import { createSearch } from './search.ts'
@@ -72,6 +79,10 @@ describe('a small card at the edge, beside a card back and a letter', () => {
         .map(({ hash }) => views[hash] as View),
     )
     expect(farthest(match?.corners as Quad, corners)).toBeLessThan(0.05 * placeOf(corners).width)
+
+    const second = await search(openPhoto(photo), true, wholeOf(photo), { known: [], again: [(match as View).corners] })
+    expect(second?.found[0]?.[0]?.corners).toEqual((match as View).corners)
+    expect(differentBits(parseHash(second?.found[0]?.[0]?.hash ?? ''), await hashOf(1))).toBeLessThan(46)
 
     const known = [{ ...(match as View), maxChange: 45 }]
     const again = await search(openPhoto(photo), true, wholeOf(photo), { known })

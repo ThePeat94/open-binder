@@ -42,6 +42,12 @@ describe('the places to search', () => {
     expect(looks.map(({ share }) => share)).toEqual(Array(5).fill(0.2))
   })
 
+  it('are searched in another size every time where something was seen before', () => {
+    const plan = createPlan()
+    const widths = [1, 2, 3].map(() => plan([one], [], [two]).places[0]?.width)
+    expect(widths).toEqual([100, 105, 95])
+  })
+
   it('that only show a part of a more likely card come in every second image', () => {
     const plan = createPlan()
     const [part, otherPart] = [0.4, 0.5].map((size) => ({ ...one, y: one.y - 20, width: one.width * size }))

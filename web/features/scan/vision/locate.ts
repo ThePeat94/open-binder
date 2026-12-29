@@ -37,6 +37,11 @@ export function toPhoto(corners: Quad, area: Rectangle): Quad {
   return corners.map(({ x, y }) => ({ x: area.x + x * scale, y: area.y + y * scale })) as unknown as Quad
 }
 
+export function toSearchImage(corners: Quad, area: Rectangle): Quad {
+  const scale = SEARCH_WIDTH / area.width
+  return corners.map(({ x, y }) => ({ x: (x - area.x) * scale, y: (y - area.y) * scale })) as unknown as Quad
+}
+
 const LINE_SAMPLES = 40
 const LINE_STEP = 1.7
 const MAX_SLOPE = Math.tan((8 * Math.PI) / 180)

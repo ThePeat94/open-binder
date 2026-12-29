@@ -11,8 +11,18 @@ const FORGOTTEN: Absence = { time: 5000, searches: 6 }
 /** Bits of the hash that noise and light change at most. Moved by one hundredth of its width, a card changes about 30. */
 const [SAME_CARD, SAME_COPY] = [45, 18]
 
-export type Sighting = { card: string; corners: Quad; hash: string }
-export type TrackedCard<Seen extends Sighting = Sighting> = Seen & { lastSeen: number }
+export type Sighting = {
+  card: string
+  corners: Quad
+  hash: string
+  /** So clear that one image is enough to count it. */
+  isClear?: boolean
+}
+export type TrackedCard<Seen extends Sighting = Sighting> = Seen & {
+  lastSeen: number
+  /** Another card was counted in the same place since. */
+  isCovered: boolean
+}
 
 type Sightings<Seen> = {
   /** At most one for every place. */
@@ -29,9 +39,8 @@ type Entry<Seen extends Sighting> = TrackedCard<Seen> & {
   missed: number
   /** The hash comes from the same small version of the image as those that it is compared with. */
   isExact: boolean
-  /** Another card was counted in the same place since. */
-  isCovered: boolean
 }
+type Unconfirmed<Seen> = { seen: Seen; images: number }
 
 export type Tracker<Seen extends Sighting = Sighting> = ReturnType<typeof createTracker<Seen>>
 
@@ -41,7 +50,7 @@ export type Tracker<Seen extends Sighting = Sighting> = ReturnType<typeof create
  */
 export function createTracker<Seen extends Sighting>(neededImages = 2) {
   let counted: Entry<Seen>[] = []
-  let unconfirmed: { seen: Seen; images: number }[] = []
+  let unconfirmed: Unconfirmed<Seen>[] = []
 
   const isGone = ({ missed, lastSeen }: Entry<Seen>, now: number, { time, searches }: Absence) =>
     missed >= searches && now - lastSeen > time
@@ -103,8 +112,9 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
         const [last] = index < 0 ? [] : before.splice(index, 1)
         unconfirmed.push({ seen: sighting, images: 1 + (last?.images ?? 0) })
       }
-      const confirmed = unconfirmed.filter(({ images }) => images >= neededImages)
-      unconfirmed = unconfirmed.filter(({ images }) => images < neededImages)
+      const isConfirmed = ({ seen, images }: Unconfirmed<Seen>) => seen.isClear || images >= neededImages
+      const confirmed = unconfirmed.filter(isConfirmed)
+      unconfirmed = unconfirmed.filter((sighting) => !isConfirmed(sighting))
       return confirmed.map(({ seen }) => count(seen, time))
     },
     /** Call instead when the camera image has not changed. */
@@ -128,8 +138,8 @@ export function createTracker<Seen extends Sighting>(neededImages = 2) {
       return counted
     },
     /** Seen, but not in enough images yet. */
-    get unconfirmed(): Quad[] {
-      return unconfirmed.map(({ seen }) => seen.corners)
+    get unconfirmed(): readonly Seen[] {
+      return unconfirmed.map(({ seen }) => seen)
     },
   }
 }

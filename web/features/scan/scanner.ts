@@ -85,7 +85,9 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
   let isStopped = false
 
   const show = (time: number) => {
-    const visible = tracker.cards.filter(({ lastSeen }) => time - lastSeen <= SHOWN_FOR).map(({ corners }) => corners)
+    const visible = tracker.cards
+      .filter(({ lastSeen, isCovered }) => !isCovered && time - lastSeen <= SHOWN_FOR)
+      .map(({ corners }) => corners)
     if (visible.length !== shown.length || visible.some((corners, index) => corners !== shown[index]))
       events.onSight(visible)
     shown = visible
@@ -164,7 +166,7 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
       const isDone = tracker.isSettled && !readings.length && searched >= NEEDED_SEARCHES
       const look = await senses.look({
         known: tracker.known(time),
-        again: [...tracker.unconfirmed, ...doubts.unconfirmed],
+        again: [...tracker.unconfirmed, ...doubts.unconfirmed].map(({ corners }) => corners),
         onlyChanges: isDone && skipped < MAX_SKIPPED,
       })
       if (!look) {
@@ -177,7 +179,8 @@ export function createScanner(senses: Senses, events: ScannerEvents, tracker = c
 
       const recognized = await recognize(look.found, senses.match)
       const isKnown = ({ card }: Recognition) => tracker.cards.some((known) => known.card === card)
-      const isSure = ({ confidence }: Recognition) => confidence === 'sure'
+      const wasSure = ({ card }: Recognition) => tracker.unconfirmed.some((last) => last.card === card)
+      const isSure = (sighting: Recognition) => sighting.confidence === 'sure' || wasSure(sighting)
       const unclear = recognized.filter((sighting) => !isSure(sighting) && isKnown(sighting))
       const seen = recognized.filter(isSure)
       const doubtful = recognized.filter((sighting) => !isSure(sighting) && !isKnown(sighting))
@@ -201,8 +204,9 @@ export async function recognize(found: View[][], match: Senses['match']): Promis
     const [best] = candidates
     const view = best && found[place]?.[best.hash]
     if (!view) return []
-    const isDoubtful = view.score < GOOD_SCORE && best.distance > CLOSE_DISTANCE
-    return [{ ...view, card: best.oracleId, confidence: isDoubtful ? 'unsure' : confidence, candidates }]
+    const [fits, isClose] = [view.score >= GOOD_SCORE, best.distance <= CLOSE_DISTANCE]
+    const isClear = fits && isClose && confidence === 'sure'
+    return [{ ...view, card: best.oracleId, confidence: fits || isClose ? confidence : 'unsure', isClear, candidates }]
   })
   const cards: Recognition[] = []
   for (const sighting of sightings.sort((a, b) => bestOf(a).distance - bestOf(b).distance)) {

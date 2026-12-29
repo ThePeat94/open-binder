@@ -29,6 +29,14 @@ it.each([
   expect(play(images)).toBe(reported)
 })
 
+it('counts a card from a single image when it is clear enough, and still only once', () => {
+  const tracker = createTracker()
+  const clear = { ...lying('a'), isClear: true }
+  expect(tracker.see({ seen: [clear] }, 0)).toHaveLength(1)
+  expect(tracker.see({ seen: [clear] }, 100)).toEqual([])
+  expect(tracker.see({ seen: [{ ...lying('a', 2), isClear: true }] }, 200)).toEqual([])
+})
+
 it('does not count a card again because one image was blurred after a long pause', () => {
   const tracker = createTracker()
   tracker.see({ seen: [lying('a')] }, 0)

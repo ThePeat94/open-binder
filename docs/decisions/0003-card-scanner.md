@@ -26,7 +26,11 @@ for letters. Everything runs in the browser and on your own server, and photos n
 - A card counts when its middle is on the screen. The camera often sees more than the screen shows, but nobody expects
   the app to add a card that is not visible. This way, you can also zoom in to keep other cards out. A card that sticks
   out a little is still recognized, because the search includes a strip around the screen.
-- Two images have to show the same card.
+- One image is enough for a very clear card: at most 30 bits differ and the edges fit well. Otherwise two images in a row
+  have to show the same card. The second one may be less sure, because it only confirms the first.
+- The images take turns with slightly different crops and sizes. That finds more cards without taking longer per image,
+  above all on a pile, where the edges of the cards below mislead the search. A card that was seen in the last image is
+  also compared with exactly the same crop.
 - If several cards are visible, every one of them counts once, as long as it can be seen. That is also true for the pile
   beside a card slinger. The app remembers where each card lies:
   - If a counted card turns up in another place, it was moved and does not count again. It only counts as another copy
@@ -85,6 +89,26 @@ calculating the fingerprints has a median of 26 ms of computing time per image, 
 place. In the browser, taking and searching an image takes 37 ms with 1080 × 1920 pixels (before: 34 ms) and 42 ms with
 2160 × 2160 pixels (before: 38 ms). All of this was measured on the development computer and not on a phone.
 
+### How long a card takes
+
+Until 29 December, the search waited until the small print was read, and cards that were shown meanwhile were missed. The
+same computer-made films, played as slowly as a phone might be (170 ms to search an image, 80 ms to compare, 500 ms to
+read the small print), show the difference. Each card lies in the image for about one second, half of the films are in
+poor light:
+
+| 420 cards in 42 films                   | Before | Now   |
+| --------------------------------------- | ------ | ----- |
+| Counted after, median                   | 1.7 s  | 0.6 s |
+| Counted after, 90% of the cards         | 3.9 s  | 2.6 s |
+| Missed                                  | 93     | 53    |
+| Counted twice or taken for another card | 0      | 0     |
+
+Nearly all missed cards (50 of 53) were laid on a pile, one every 1.1 seconds. With one card every two seconds, 2 of 72
+were missed, both in poor light.
+
+In a real browser that was slowed down in the same way, seven cards showed up after 0.4 s instead of 1.3 s (median). The
+number followed after 0.9 s, or 1.8 s for old frames.
+
 ## Limits of the measurement
 
 - The cards, tables and photos are computer-made. The numbers show whether a change helps, but **not how well real cards
@@ -94,7 +118,7 @@ place. In the browser, taking and searching an image takes 37 ms with 1080 × 19
 - A single photo is a stricter test than the app, which checks several images per second. On the other hand, the photos
   lack sleeves, real foil shine, fingers in the image and the autofocus.
 - The rules for several cards were only tested with computer-made films.
-- Not tested yet: iPhone, speed and heat on the phone.
+- Not tested yet: iPhone, heat and the real speed on the phone. The times above assume how slow a phone is.
 
 ## Test with real cards
 
