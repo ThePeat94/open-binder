@@ -194,16 +194,6 @@ func AssertExists(ctx context.Context, db store.DB, id string) error {
 	return nil
 }
 
-// NumberOrder sorts by collector number, the newest set first.
-func NumberOrder(desc bool) string {
-	direction := "ASC"
-	if desc {
-		direction = "DESC"
-	}
-	return "cards.set_day DESC, cards.set_code, cards.number " + direction +
-		", length(cards.collector_number) " + direction + ", cards.collector_number " + direction
-}
-
 // RefreshSetDays writes down for every card when the first cards of its set came out.
 func RefreshSetDays(ctx context.Context, db store.DB) error {
 	_, err := db.Exec(ctx, `

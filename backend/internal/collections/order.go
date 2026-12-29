@@ -22,19 +22,26 @@ var (
 type entryOrder struct {
 	column string
 	group  string
+	// then is the order of entries that are equal in the column.
+	then string
 }
 
+const (
+	byName   = "cards.search_name"
+	byNumber = "cards.set_code, cards.number, length(cards.collector_number), cards.collector_number"
+)
+
 var entryOrders = map[string]entryOrder{
-	"added":    {"entries.added_at", "NULL"},
-	"name":     {"cards.search_name", "NULL"},
-	"price":    {entryPrice, "NULL"},
-	"quantity": {"entries.quantity", "NULL"},
-	"released": {"cards.released_at", "NULL"},
-	"color":    {placeIn(colorOrder, colorGroup()), colorGroup()},
-	"type":     {placeIn(cards.Types, typeGroup()), typeGroup()},
-	"cmc":      {"cards.cmc", manaValueGroup},
-	"rarity":   {placeIn(rarityOrder, "cards.rarity"), "cards.rarity"},
-	"set":      {"cards.set_day", "cards.set_code"},
+	"added":    {"entries.added_at", "NULL", byName},
+	"name":     {"cards.search_name", "NULL", byName},
+	"price":    {entryPrice, "NULL", byName},
+	"quantity": {"entries.quantity", "NULL", byName},
+	"released": {"cards.released_at", "NULL", byName},
+	"color":    {placeIn(colorOrder, colorGroup()), colorGroup(), byName},
+	"type":     {placeIn(cards.Types, typeGroup()), typeGroup(), byName},
+	"cmc":      {"cards.cmc", manaValueGroup, byName},
+	"rarity":   {placeIn(rarityOrder, "cards.rarity"), "cards.rarity", byName},
+	"set":      {"cards.set_day", "cards.set_code", byNumber},
 }
 
 // manaValueGroup is for example 2.0 or 0.5.
@@ -42,14 +49,11 @@ const manaValueGroup = `CASE WHEN cards.cmc = trunc(cards.cmc) THEN cards.cmc::b
 	ELSE cards.cmc::text END`
 
 func (o entryOrder) by(desc bool) string {
-	order := o.column + " ASC NULLS LAST, "
+	direction := "ASC"
 	if desc {
-		order = o.column + " DESC NULLS LAST, "
+		direction = "DESC"
 	}
-	if o.column == "cards.set_day" {
-		return order + cards.NumberOrder(false)
-	}
-	return order + "cards.search_name"
+	return o.column + " " + direction + " NULLS LAST, " + o.then
 }
 
 func placeIn(groups []string, group string) string {
