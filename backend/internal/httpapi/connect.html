@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect to Deck Tracker</title>
+<style>
+  body { margin: 0; padding: 15vh 24px; background: #1d1b2a; color: #e6e3f1; font: 17px/1.5 system-ui, sans-serif }
+  main { max-width: 360px; margin: auto }
+  input, button { box-sizing: border-box; width: 100%; height: 48px; border-radius: 8px; font: inherit }
+  input { border: 1px solid #7d7898; background: #262438; color: inherit; padding: 0 14px; letter-spacing: .1em }
+  button { margin-top: 12px; border: 0; background: #b39adf; color: #13111d; font-weight: 700 }
+</style>
+<main>
+  <h1>Connect this device</h1>
+  <p>{hint}</p>
+  <form>
+    <input name="key" aria-label="Key" autocomplete="off" autocapitalize="characters" required>
+    <button type="submit">Connect</button>
+  </form>
+</main>
+</html>
