@@ -9,6 +9,8 @@ RUN npx vite build && echo "{\"version\":\"$VERSION\"}" > dist/version.json && c
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
 LABEL org.opencontainers.image.source=https://github.com/ThePeat94/open-binder
+ARG VERSION=local
+LABEL org.opencontainers.image.version=$VERSION
 COPY --from=interface /src/dist /opt/deck-tracker/web
 COPY --chmod=644 deploy/nginx-app.conf /etc/nginx/
 COPY --chmod=644 deploy/nginx-docker.conf /etc/nginx/conf.d/default.conf

@@ -99,6 +99,11 @@ jobs:
       - run: test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:4600/api/collections)" = 401
       - run: test "$(curl --silent http://127.0.0.1:4600/version.json)" = '{"version":"test"}'
       - run: test "$(curl --silent http://127.0.0.1:4600/api/version)" = '{"version":"test"}'
+      - name: Read the version from the label of both images
+        run: |
+          for image in ghcr.io/thepeat94/open-binder-{web,api}:test; do
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image")" = test
+          done
       - run: docker compose exec -T api /deck-tracker link
       - name: Bring a backup and a key back as in docs/docker.md
         run: |
