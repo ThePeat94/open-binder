@@ -102,6 +102,8 @@ If you open a card on the page of a collection, it is added to that collection.
   **Undo** brings the collection and its cards back for 30 seconds.
 - Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in
   one group only: an artifact creature counts as a creature, for example.
+- The curve under **Over time** shows the value or, with **Cards**, how many cards you had on each day. Under
+  **Collections** it covers all cards, and on the page of a collection the button **Over time** shows it for that one.
 - Tags work across all collections, for example for cards you want to sell or have lent to somebody. You can add them
   to one card in its details, or to many cards at once as described below. **Manage tags** under **Collections** is the
   place to rename and delete them. Two tags become one when you give one of them the name of the other.
@@ -174,8 +176,11 @@ A collection can be sorted by **Set** as well. Every set gets a heading, and its
 4. Tap **Import … cards** at the bottom. You can take back the whole import with **Undo** for 30 seconds.
 
 You can import the same file again later. Only the cards that are still missing are added. Cards that you have deleted
-in the other app stay here. The app does not import purchase prices or the date a card was added, and it leaves out
-proxies.
+in the other app stay here. The app does not import purchase prices, and it leaves out proxies.
+
+Files from ManaBox and Archidekt say when you added a card. The app takes over this date, so the curve of your cards
+goes back to it. Cards that are already here get it as well if it is earlier than the one they have. If nothing else
+is new in the file, the button at the bottom is called **Take over the dates**.
 
 The app recognizes files from ManaBox, Moxfield, Archidekt, Deckbox, Dragon Shield, Sorted, Helvault, Deckstats,
 MTGGoldfish, TCGplayer and TopDecked. Only ManaBox has been tested with a real file. The other formats are based on

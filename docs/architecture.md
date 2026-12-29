@@ -65,7 +65,7 @@ All card data and personal data is in one PostgreSQL database.
 | Kind             | Tables                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------- |
 | Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta` |
-| Personal data    | `collections`, `entries`, `tags`, `card_tags`, `decks`, `deck_cards`                    |
+| Personal data    | `collections`, `entries`, `collection_days`, `tags`, `card_tags`, `decks`, `deck_cards` |
 
 - **Migrations** are SQL files in `backend/internal/store/migrations` and run when the program starts. New ones are
   added and existing ones are never edited, because the database remembers which files have run.
@@ -78,6 +78,9 @@ All card data and personal data is in one PostgreSQL database.
 - **Prices** are one row per printing with a packed list of changes for each finish: days since the last change and the
   difference in cents, about two bytes per change ([decision 0002](decisions/0002-price-history.md)). `price_days` lists
   the recorded days and their source.
+- **Number of cards over time:** `collection_days` has the change per collection and day (in UTC, like the prices). A
+  trigger counts every change of `entries` on the day it happens, so no code can forget it. Only an import with dates
+  moves its cards to an earlier day. Rows of deleted collections stay, because their cards were part of the total.
 - **Backups** are made with `pg_dump` while the app is running, on a server also every night by themselves.
 
 Collections and decks are independent. A deck lists cards by name and printing, whether they are in a collection or not,
