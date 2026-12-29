@@ -4,7 +4,7 @@ import type { Language } from '../../shared/collections.ts'
 import classes from './CardsBefore.module.css'
 import { KindSwitch } from './KindSwitch.tsx'
 import { t } from './messages.ts'
-import type { OwnKind, SessionRow } from './session.ts'
+import type { OwnKind, SessionRow } from './rows.ts'
 
 type Props = {
   /** The latest card first. It is shown at the bottom, closest to the thumb. */

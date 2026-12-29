@@ -4,9 +4,9 @@ import { IconBulb, IconBulbFilled, IconCards, IconSettings } from '@tabler/icons
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
 import { t } from './messages.ts'
+import { totalsOf } from './rows.ts'
 import classes from './ScanBar.module.css'
 import type { Sheet } from './Scanning.tsx'
-import { totalsOf } from './session.ts'
 import type { Camera } from './useCamera.ts'
 import type { ScanResults } from './useScanResults.ts'
 

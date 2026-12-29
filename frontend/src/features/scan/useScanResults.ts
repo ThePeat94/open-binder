@@ -8,7 +8,6 @@ import type { ScanCandidate } from '../../shared/scan/api.ts'
 import { useStored } from '../../useStored.ts'
 import { type CopyKind, useAddDefaults } from '../card/useAddDefaults.ts'
 import { t } from './messages.ts'
-import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
 import {
   type OwnKind,
   quickLanguages,
@@ -18,8 +17,6 @@ import {
   settled,
   toRow,
   totalsOf,
-  updateSession,
-  useSession,
   withKind,
   withoutRows,
   withoutScan,
@@ -28,7 +25,9 @@ import {
   withReadRow,
   withRow,
   withRows,
-} from './session.ts'
+} from './rows.ts'
+import { decide, type FoundCard, improveGuess, type Question } from './scanner.ts'
+import { updateSession, useSession } from './session.ts'
 import { useLocalNames } from './useLocalNames.ts'
 
 const FOUND_VIBRATION = 60

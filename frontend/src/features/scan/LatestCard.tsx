@@ -9,7 +9,7 @@ import { KindSwitch } from './KindSwitch.tsx'
 import classes from './LatestCard.module.css'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
-import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow } from './session.ts'
+import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow } from './rows.ts'
 
 type Props = {
   row: SessionRow | undefined

@@ -5,7 +5,7 @@ import classes from './EditRow.module.css'
 import { KindSwitch } from './KindSwitch.tsx'
 import { t } from './messages.ts'
 import { PrintingChoice } from './PrintingChoice.tsx'
-import type { OwnKind, ScannedCard, SessionRow } from './session.ts'
+import type { OwnKind, ScannedCard, SessionRow } from './rows.ts'
 
 type Props = {
   row: SessionRow

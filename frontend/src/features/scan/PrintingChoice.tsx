@@ -2,7 +2,7 @@ import { UnstyledButton } from '@mantine/core'
 import { fullName, printingCode } from '../../format.ts'
 import { t } from './messages.ts'
 import classes from './PrintingChoice.module.css'
-import type { ScannedCard, SessionRow } from './session.ts'
+import type { ScannedCard, SessionRow } from './rows.ts'
 
 type Props = { row: SessionRow; onChoose: (printing: ScannedCard) => void }
 

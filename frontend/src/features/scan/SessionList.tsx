@@ -10,8 +10,8 @@ import { AddToCollection } from '../collections/AddToCollection.tsx'
 import { useAddTarget } from '../collections/useAddTarget.ts'
 import { EditRow } from './EditRow.tsx'
 import { t } from './messages.ts'
+import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow, totalsOf } from './rows.ts'
 import classes from './SessionList.module.css'
-import { isPrintingOpen, type OwnKind, priceOf, type ScannedCard, type SessionRow, totalsOf } from './session.ts'
 
 type Props = {
   rows: SessionRow[]

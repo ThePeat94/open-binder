@@ -5,7 +5,7 @@ import { FINISH_SHORT, fullName, LANGUAGE_LABEL } from '../../format.ts'
 import { type Finish, LANGUAGES, type Language } from '../../shared/collections.ts'
 import classes from './KindSwitch.module.css'
 import { t } from './messages.ts'
-import { finishesOf, type OwnKind, type SessionRow } from './session.ts'
+import { finishesOf, type OwnKind, type SessionRow } from './rows.ts'
 
 type Props = {
   row: SessionRow

@@ -1,7 +1,7 @@
 import { type UseQueryResult, useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { type LocalName, localNameQuery } from '../../api/scan.ts'
-import type { SessionRow } from './session.ts'
+import type { SessionRow } from './rows.ts'
 
 const keyOf = ({ card, language }: SessionRow) => `${language} ${card.id}`
 const dataOf = (results: UseQueryResult<LocalName>[]) => results.map(({ data }) => data?.name ?? null)

@@ -1,5 +1,6 @@
 import { VisuallyHidden } from '@mantine/core'
-import { totalsOf, useSession } from '../features/scan/session.ts'
+import { totalsOf } from '../features/scan/rows.ts'
+import { useSession } from '../features/scan/session.ts'
 import { formatCards, formatCount } from '../format.ts'
 import { t } from './messages.ts'
 import classes from './ScannedCount.module.css'
