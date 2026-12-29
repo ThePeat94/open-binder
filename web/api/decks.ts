@@ -1,5 +1,8 @@
+import { notifications } from '@mantine/notifications'
 import { type QueryKey, queryOptions, useQueryClient } from '@tanstack/react-query'
+import type { Copy } from '../../shared/collections.ts'
 import type {
+  AddedCopies,
   Deck,
   DeckChange,
   DeckCopy,
@@ -11,8 +14,8 @@ import type {
   NewDeck,
 } from '../../shared/decks.ts'
 import { formatDeckText } from '../../shared/deckText.ts'
-import { hideUndo, showUndo } from '../components/undo.tsx'
-import { formatCards } from '../format.ts'
+import { hideUndo, LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
+import { FORMAT_LABEL, formatCards } from '../format.ts'
 import { t } from '../messages.ts'
 import { request, send, useChange } from './request.ts'
 
@@ -45,6 +48,30 @@ export function useEditDeck(id: number) {
     isDeckData,
   )
   return edit
+}
+
+/** Copies cards from the collection. When the format allows none of them, nothing happens except for a message. */
+export function useCopyToDeck(onCopied: () => void) {
+  const undo = useChange(
+    ({ id, changes }: { id: number; changes: DeckChange[] }) => send('POST', `/api/decks/${id}/cards`, { changes }),
+    undefined,
+    isDeckData,
+  )
+  return useChange(
+    ({ deck, copies }: { deck: Deck; copies: Copy[] }) =>
+      send<AddedCopies>('POST', `/api/decks/${deck.id}/copies`, {
+        copies: copies.map(({ cardId, quantity }) => ({ cardId, quantity })),
+      }),
+    ({ added, leftOut, changes }, { deck: { id, name, format } }) => {
+      const formatName = format ? FORMAT_LABEL[format] : ''
+      if (!added) return void notifications.show({ message: t.deckIsFull(name, formatName) })
+      onCopied()
+      const message = t.copiedToDeck(formatCards(added), name)
+      const reason = leftOut ? `. ${t.leftOut(formatCards(leftOut), formatName)}` : ''
+      showUndo(message + reason, () => undo.mutate({ id, changes: negate(changes) }), LONG_VISIBLE_MS)
+    },
+    isDeckData,
+  )
 }
 
 export function useImportDeckText(id: number, onDone: (result: DeckImportResult) => void) {

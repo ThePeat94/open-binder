@@ -57,19 +57,3 @@
 .complete {
   color: var(--muted);
 }
-
-.create {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  > :first-child {
-    flex: 1 1 180px;
-  }
-
-  @media (max-width: 48em) {
-    > button {
-      flex: 1 0 auto;
-    }
-  }
-}

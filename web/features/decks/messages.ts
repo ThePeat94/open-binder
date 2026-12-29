@@ -72,6 +72,9 @@ export const t = defineMessages({
     deckFromList: 'Deck from a list',
     pasteInto: (deck: string) => `Paste a list into “${deck}”`,
     newDeck: 'New deck',
+    createAndCopy: 'Create and copy',
+    staysInCollection:
+      'The cards stay in your collection. The deck gets no more copies of a card than its format allows.',
     list: 'List',
     listHint:
       'One card per line, the way Moxfield, Archidekt, Arena and MTGO export them. Set and number are optional.',
@@ -169,6 +172,9 @@ export const t = defineMessages({
     deckFromList: 'Deck aus einer Liste',
     pasteInto: (deck) => `Liste in „${deck}“ einfügen`,
     newDeck: 'Neues Deck',
+    createAndCopy: 'Anlegen und kopieren',
+    staysInCollection:
+      'Die Karten bleiben in deiner Sammlung. Das Deck bekommt nicht mehr Exemplare einer Karte, als sein Format erlaubt.',
     list: 'Liste',
     listHint:
       'Eine Karte pro Zeile, wie Moxfield, Archidekt, Arena und MTGO sie ausgeben. Set und Nummer dürfen fehlen.',

@@ -6,9 +6,10 @@
 }
 
 .row {
-  display: flex;
-  gap: 16px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
+  align-content: center;
   width: 100%;
   min-height: 52px;
   padding: 8px;
@@ -25,15 +26,18 @@
 }
 
 .name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cards {
-  flex: none;
+.cards,
+.details {
   color: var(--muted);
+}
+
+.details {
+  grid-row: 2;
+  font-size: 14px;
 }

@@ -53,6 +53,9 @@ export const useFindCopies = (onFound: (copies: Copy[]) => void) =>
 
 export const countCards = (copies: Pick<Copy, 'quantity'>[]) => copies.reduce((sum, { quantity }) => sum + quantity, 0)
 
+/** Another device was faster. */
+const showEntryGone = () => void notifications.show({ message: textOf({ id: 'entryGone' }) })
+
 export function useRemoveCopies(onRemoved: () => void) {
   const restore = useChange((copies: RemovedCopy[]) => send('POST', '/api/entries/restore', { copies }))
   return useChange(
@@ -63,7 +66,7 @@ export function useRemoveCopies(onRemoved: () => void) {
       const offerUndo = () =>
         showUndo(message, () => void restore.mutateAsync(removed).catch(offerUndo), LONG_VISIBLE_MS)
       if (removed.length) offerUndo()
-      else notifications.show({ message: textOf({ id: 'entryGone' }) })
+      else showEntryGone()
     },
   )
 }
@@ -72,28 +75,43 @@ type MoveInput = { to: Collection }
 
 const moveCopies = (moves: Move[]) => send<Move[]>('POST', '/api/entries/move', { moves })
 
+type MoveOptions<Input> = {
+  onMoved?: (input: Input) => void
+  onUndone?: (input: Input) => void
+  describe?: (cards: string, collection: string) => string
+  visibleMs?: number
+}
+
 /** `move` answers which copies are in the collection now, and the message offers to put exactly these back. */
-function useAddToCollection<Input extends MoveInput>(
+function useMove<Input extends MoveInput>(
   move: (input: Input) => Promise<Move[]>,
-  onAdded?: (input: Input) => void,
-  onUndone?: (input: Input) => void,
+  { onMoved, onUndone, describe = t.addedTo, visibleMs }: MoveOptions<Input> = {},
 ) {
   const undo = useChange(
     ({ moves }: { moves: Move[]; input: Input }) => moveCopies(moves),
     (_moves, { input }) => onUndone?.(input),
   )
   return useChange(move, (moves, input) => {
-    onAdded?.(input)
+    onMoved?.(input)
+    if (!moves.length) return showEntryGone()
     const back = moves.map((copy) => ({ ...copy, collectionId: copy.to, to: copy.collectionId }))
-    showUndo(t.addedTo(formatCards(countCards(moves)), input.to.name), () => undo.mutate({ moves: back, input }))
+    const message = describe(formatCards(countCards(moves)), input.to.name)
+    showUndo(message, () => undo.mutate({ moves: back, input }), visibleMs)
   })
 }
 
+export const useMoveCopies = (onMoved: () => void) =>
+  useMove(
+    ({ to, copies }: MoveInput & { copies: Copy[] }) =>
+      moveCopies(copies.filter((copy) => copy.collectionId !== to.id).map((copy) => ({ ...copy, to: to.id }))),
+    { onMoved, describe: t.movedTo, visibleMs: LONG_VISIBLE_MS },
+  )
+
 export const useAddCopiesToCollection = <Input extends MoveInput>(
   toMoves: (input: Input) => Move[],
-  onAdded: (input: Input) => void,
+  onMoved: (input: Input) => void,
   onUndone: (input: Input) => void,
-) => useAddToCollection((input: Input) => moveCopies(toMoves(input)), onAdded, onUndone)
+) => useMove((input: Input) => moveCopies(toMoves(input)), { onMoved, onUndone })
 
 export const useAddAllToCollection = (from: number) =>
-  useAddToCollection(({ to }: MoveInput) => send<Move[]>('POST', `/api/collections/${from}/move`, { to: to.id }))
+  useMove(({ to }: MoveInput) => send<Move[]>('POST', `/api/collections/${from}/move`, { to: to.id }))

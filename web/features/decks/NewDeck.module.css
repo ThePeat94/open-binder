@@ -1,0 +1,15 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > :first-child {
+    flex: 1 1 180px;
+  }
+
+  @media (max-width: 48em) {
+    > :not(:first-child) {
+      flex: 1 0 auto;
+    }
+  }
+}

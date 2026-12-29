@@ -57,13 +57,18 @@ If the app cannot read the small print, it says “Printing guessed” and you t
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
 works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
-## Remove many cards at once
+## Move, copy or remove many cards at once
 
 1. Open a collection and hold a card until it is marked. On a computer you can also click **Select**.
 2. Tap the other cards. With a mouse, Shift+click marks everything in between. **Select all** (on the phone: **All**)
    takes every card that matches the search and the filters, even if the page has not loaded it yet. You can then take
    out single cards again.
-3. Tap **Remove** at the bottom. You can take this back with **Undo** for 30 seconds.
+3. Choose at the bottom what happens with them. You can take each of these back with **Undo** for 30 seconds.
+   - **Move** puts them into another collection or a new one.
+   - **Copy to deck** (on the phone: **To deck**) adds them to the main deck of a deck or a new one. They also stay in
+     your collection. The deck gets no more copies of a card than its format allows, and a message says how many were
+     left out. Cards that are not legal in the format are copied too, and the deck page points them out.
+   - **Remove** deletes them from your collection.
 
 The selection stays the same when you search, filter or sort. So you can search for a card, mark it, and search for the
 next one. A marked card always stands for all of its copies in that row. The number at the bottom counts these copies.

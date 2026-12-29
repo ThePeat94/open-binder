@@ -1,8 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Locator, Page } from '@playwright/test'
-import { addEntry } from '../server/collections.ts'
+import { addEntry, createCollection } from '../server/collections.ts'
+import { changeDeck, createDeck } from '../server/decks.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
-import { type NewEntry, newEntrySchema } from '../shared/collections.ts'
+import { type NewEntry, newEntrySchema, UNSORTED } from '../shared/collections.ts'
 import { expect, inMain, panel, search, test } from './fixtures.ts'
 
 const add = (db: DatabaseSync, name: string, input: Partial<NewEntry> = {}) => {
@@ -190,4 +191,71 @@ test('keeps the selection when the server does not answer', async ({ page, db })
   await bar(page).getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText(/The server does not answer/)).toBeVisible()
   await isSelected(page, '2 cards')
+})
+
+test('moves cards to another collection and back', async ({ page, db }) => {
+  const binder = createCollection(db, 'Binder')
+  add(db, 'Lightning Bolt', { quantity: 3, collectionId: binder.id })
+  add(db, 'Sol Ring', { quantity: 2, collectionId: UNSORTED })
+  db.exec("UPDATE entries SET added_at = '2020-01-0' || id")
+  const before = allEntries(db)
+  await page.goto('/collections')
+  await page.getByRole('link', { name: /All cards/ }).click()
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await mark(page, /Lightning Bolt/).click()
+  await bar(page).getByRole('button', { name: 'Move', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Move 3 cards' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Unsorted/ })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Binder/ })).toBeHidden()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await isSelected(page, '3 cards')
+
+  await mark(page, /Sol Ring/).click()
+  await bar(page).getByRole('button', { name: 'Move', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Move 5 cards' })
+    .getByRole('button', { name: /Binder/ })
+    .click()
+  await expect(page.getByText('Moved 2 cards to “Binder”')).toBeVisible()
+  await expect(bar(page)).toBeHidden()
+  expect(db.prepare('SELECT DISTINCT collection_id AS id FROM entries').all()).toEqual([{ id: binder.id }])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => withoutId(allEntries(db))).toEqual(withoutId(before))
+})
+
+test('copies into a deck only what its format allows', async ({ page, db }) => {
+  const deck = createDeck(db, { name: 'Burn', format: 'modern' })
+  const bolts = db.prepare("SELECT id FROM cards WHERE name = 'Lightning Bolt' ORDER BY released_at").all()
+  changeDeck(db, deck.id, [{ cardId: String(bolts[0]?.id), section: 'side', quantity: 1 }])
+  add(db, 'Lightning Bolt', { quantity: 6 })
+  add(db, 'Bloodbraid Elf', { quantity: 2 })
+  const inDeck = () => db.prepare('SELECT section, quantity FROM deck_cards ORDER BY section, quantity').all()
+
+  await page.goto('/collections/all')
+  const copyAllToDeck = async () => {
+    await page.getByRole('button', { name: 'Select cards' }).click()
+    await bar(page).getByRole('button', { name: 'Select all' }).click()
+    await isSelected(page, '8 cards')
+    await bar(page).getByRole('button', { name: 'Copy to deck' }).click()
+  }
+  await copyAllToDeck()
+  const dialog = page.getByRole('dialog', { name: 'Copy 8 cards to a deck' })
+  await dialog.getByRole('button', { name: /Burn/ }).click()
+  const message = 'Copied 5 cards to “Burn”. Left out 3 cards, because Modern allows no more copies.'
+  await expect(page.getByText(message)).toBeVisible()
+  await expect(bar(page)).toBeHidden()
+  expect(inDeck()).toEqual([
+    { section: 'main', quantity: 2 },
+    { section: 'main', quantity: 3 },
+    { section: 'side', quantity: 1 },
+  ])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(inDeck).toEqual([{ section: 'side', quantity: 1 }])
+
+  await copyAllToDeck()
+  await dialog.getByRole('textbox', { name: 'Name of the new deck' }).fill('Everything')
+  await dialog.getByRole('button', { name: 'Create and copy' }).click()
+  await expect(page.getByText('Copied 8 cards to “Everything”')).toBeVisible()
+  await expect(inMain(page, '8 cards, €6.04')).toBeVisible()
 })

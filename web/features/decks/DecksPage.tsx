@@ -1,12 +1,10 @@
-import { Button, Text, TextInput } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconClipboardText, IconPlus } from '@tabler/icons-react'
+import { IconClipboardText } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import type { Format } from '../../../shared/api.ts'
-import { type DeckSummary, MAX_DECK_NAME } from '../../../shared/decks.ts'
-import { decksQuery, useCreateDeck } from '../../api/decks.ts'
+import type { DeckSummary } from '../../../shared/decks.ts'
+import { decksQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { ManaSymbol } from '../../components/Mana.tsx'
@@ -15,12 +13,13 @@ import { FORMAT_LABEL, formatCards } from '../../format.ts'
 import list from '../collections/CollectionsPage.module.css'
 import classes from './DecksPage.module.css'
 import { describeMissing } from './describe.ts'
-import { FormatSelect } from './FormatSelect.tsx'
 import { NewDeckFromListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
+import { NewDeck } from './NewDeck.tsx'
 
 export function DecksPage() {
   const decks = useQuery(decksQuery)
+  const navigate = useNavigate()
   const [pasting, pasteActions] = useDisclosure(false)
   return (
     <AppFrame header={<PageTitle>{t.decks}</PageTitle>}>
@@ -37,49 +36,20 @@ export function DecksPage() {
             ) : (
               <Text mb="lg">{t.firstDeck}</Text>
             )}
-            <CreateForm isFirst={decks.data.length === 0} onPaste={pasteActions.open} />
+            <NewDeck
+              label={t.createDeck}
+              variant={decks.data.length === 0 ? 'filled' : 'default'}
+              onCreated={({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })}
+            >
+              <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={pasteActions.open}>
+                {t.pasteList}
+              </Button>
+            </NewDeck>
             <NewDeckFromListModal opened={pasting} onClose={pasteActions.close} />
           </>
         )}
       </div>
     </AppFrame>
-  )
-}
-
-function CreateForm({ isFirst, onPaste }: { isFirst: boolean; onPaste: () => void }) {
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [format, setFormat] = useState<Format | null>(null)
-  const create = useCreateDeck(({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } }))
-  return (
-    <form
-      className={classes.create}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (name.trim()) create.mutate({ name: name.trim(), format })
-      }}
-    >
-      <TextInput
-        aria-label={t.newDeckName}
-        placeholder={t.newDeckExample}
-        maxLength={MAX_DECK_NAME}
-        value={name}
-        onChange={(event) => setName(event.currentTarget.value)}
-      />
-      <FormatSelect value={format} onChange={setFormat} />
-      <Button
-        type="submit"
-        variant={isFirst ? 'filled' : 'default'}
-        leftSection={<IconPlus size={16} />}
-        disabled={!name.trim()}
-        loading={create.isPending}
-      >
-        {t.createDeck}
-      </Button>
-      <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={onPaste}>
-        {t.pasteList}
-      </Button>
-    </form>
   )
 }
 
