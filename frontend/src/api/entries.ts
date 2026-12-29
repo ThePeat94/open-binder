@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications'
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useMutation } from '@tanstack/react-query'
-import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
+import { LONG_VISIBLE_MS, showUndo, showUndoWithRetry } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
 import { textOf } from '../i18n.ts'
 import { t } from '../messages.ts'
@@ -88,11 +88,8 @@ export function useRemoveCopies(onRemoved: () => void) {
     (copies: Copy[]) => send<DatedCopy[]>('POST', '/api/entries/remove', { copies }),
     (removed) => {
       onRemoved()
-      const message = t.removed(formatCards(countCards(removed)))
-      const offerUndo = () =>
-        showUndo(message, () => void restore.mutateAsync(removed).catch(offerUndo), LONG_VISIBLE_MS)
-      if (removed.length) offerUndo()
-      else showEntryGone()
+      if (!removed.length) return showEntryGone()
+      showUndoWithRetry(t.removed(formatCards(countCards(removed))), () => restore.mutateAsync(removed))
     },
   )
 }

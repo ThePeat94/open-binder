@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
+import { showUndoWithRetry } from '../components/undo.tsx'
 import { t } from '../messages.ts'
 import type {
   Collection,
@@ -30,9 +30,9 @@ export function useDeleteCollection(collection: Collection, onDeleted: () => voi
     (keepCards: boolean) => send<DatedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
     (copies, keepCards) => {
       onDeleted()
-      const bringBack = () => void restore.mutateAsync({ collection, copies, keepCards }).catch(offerUndo)
-      const offerUndo = () => showUndo(t.collectionDeleted(collection.name), bringBack, LONG_VISIBLE_MS)
-      offerUndo()
+      showUndoWithRetry(t.collectionDeleted(collection.name), () =>
+        restore.mutateAsync({ collection, copies, keepCards }),
+      )
     },
   )
 }

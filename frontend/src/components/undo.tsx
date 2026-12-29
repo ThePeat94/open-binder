@@ -34,6 +34,11 @@ export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_
   notifications.show(notification)
 }
 
+/** For what would be lost otherwise: the offer comes back when undoing has failed. */
+export function showUndoWithRetry(message: string, undo: () => Promise<unknown>) {
+  showUndo(message, () => void undo().catch(() => showUndoWithRetry(message, undo)), LONG_VISIBLE_MS)
+}
+
 export function hideUndo() {
   clearTimeout(timer)
   notifications.hide(ID)
