@@ -11,6 +11,7 @@ import { PageTitle } from '../../components/PageTitle.tsx'
 import tiles from '../../components/tiles.module.css'
 import { useIsWide } from '../../useIsWide.ts'
 import { ValueHistory } from '../prices/ValueHistory.tsx'
+import { TagChips } from '../tags/TagChips.tsx'
 import { AllCardsTile } from './AllCardsTile.tsx'
 import { arrangeCollections, type CollectionSort } from './arrange.ts'
 import { CollectionMenu } from './CollectionMenu.tsx'
@@ -139,6 +140,8 @@ export function CollectionsPage() {
                 </Button>
               </div>
             )}
+
+            <TagChips />
 
             {total.cards > 0 && (
               <div className={classes.panels}>

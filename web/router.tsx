@@ -81,6 +81,12 @@ const collectionRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
 })
 
+const tagsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/collections/tags',
+  component: lazyRouteComponent(() => import('./features/tags/TagsPage.tsx'), 'TagsPage'),
+})
+
 const decksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/decks',
@@ -161,6 +167,7 @@ export const router = createRouter({
     scanRoute,
     collectionsRoute,
     collectionRoute,
+    tagsRoute,
     decksRoute,
     deckRoute,
     setsRoute,

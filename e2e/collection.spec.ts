@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { addEntry, createCollection as insertCollection, updateCollection } from '../server/collections.ts'
 import { importList } from '../server/listImport.ts'
+import { changeTags } from '../server/tags.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { newEntrySchema } from '../shared/collections.ts'
 import { expect, goTo, goToSets, inMain, panel, search, test } from './fixtures.ts'
@@ -354,6 +355,44 @@ test('tags a card and finds it by its tag', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'Close' }).click()
   await search(page).fill('tag:trade')
   await expect(inMain(page, '1 card')).toBeVisible()
+})
+
+test('renames, joins and deletes tags', async ({ page, db }) => {
+  const own = (name: string, quantity: number) => {
+    const card = db.prepare('SELECT id AS cardId FROM cards WHERE name = ?').get(name) as { cardId: string }
+    addEntry(db, newEntrySchema.parse({ ...card, quantity }))
+    return card.cardId
+  }
+  const [ring, elf] = [own('Sol Ring', 3), own('Bloodbraid Elf', 1)]
+  changeTags(db, [
+    { tag: 'Trade', isSet: true, cardIds: [ring] },
+    { tag: 'to trade', isSet: true, cardIds: [ring, elf] },
+  ])
+  await page.goto('/collections')
+  await page.getByRole('link', { name: 'Trade 3', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Sol Ring/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Bloodbraid Elf/ })).toBeHidden()
+  await page.goBack()
+
+  await page.getByRole('link', { name: 'Manage tags' }).click()
+  await page.getByRole('button', { name: 'Rename “to trade”' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Rename tag' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('trade')
+  await expect(dialog.getByText('There is already a tag “Trade”. Both become one.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Join both' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['Trade4 cards'])
+
+  await page.getByRole('button', { name: 'Rename “Trade”' }).click()
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('For sale')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('link', { name: 'For sale' }).click()
+  await expect(page.getByRole('button', { name: /Bloodbraid Elf/ })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Delete “For sale”' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete tag' }).click()
+  await page.getByRole('link', { name: 'Go to your cards' }).click()
+  await expect(page.getByRole('main').getByText(/^4 cards/)).toBeVisible()
 })
 
 test('fills a set and shows what is missing', async ({ page, isMobile }) => {

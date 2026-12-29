@@ -84,6 +84,11 @@
   --mat: #465058;
 }
 
+/* Links inside of sentences. */
+:where(a) {
+  color: var(--accent);
+}
+
 :root[data-mantine-color-scheme] {
   --mantine-color-dimmed: var(--muted);
 }
