@@ -1,10 +1,19 @@
 import { Button, Kbd, Modal, Title } from '@mantine/core'
+import { IconCards, IconFolders, IconScan, IconSearch, IconStack2 } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useInstall } from '../../install.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import classes from './HelpModal.module.css'
 import { t } from './messages.ts'
+
+const TASKS = [
+  { to: '/scan', icon: IconScan, ...t.scanCards },
+  { to: '/cards', icon: IconSearch, ...t.findCards },
+  { to: '/collections', icon: IconFolders, ...t.organize },
+  { to: '/decks', icon: IconCards, ...t.buildDeck },
+  { to: '/sets', icon: IconStack2, ...t.fillSet },
+] as const
 
 type Props = { opened: boolean; onClose: () => void }
 
@@ -13,6 +22,21 @@ export function HelpModal({ opened, onClose }: Props) {
   return (
     <Modal opened={opened} onClose={onClose} title={t.help} size="lg" fullScreen={!useIsWide()}>
       <div className={classes.help}>
+        <Section title={t.whatToDo}>
+          <ul className={classes.tasks}>
+            {TASKS.map(({ to, icon: Icon, ...task }) => (
+              <li key={to}>
+                <Link to={to} className={classes.task} onClick={onClose}>
+                  <Icon size={22} aria-hidden />
+                  <span>
+                    <b>{task.title}</b>
+                    {task.how}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
         <Section title={t.searchFields}>
           <p>{t.tryIt}</p>
           <Terms
@@ -36,7 +60,7 @@ export function HelpModal({ opened, onClose }: Props) {
           </Section>
         </div>
         {!isInstalled && (
-          <Button variant="default" component={Link} to="/install" onClick={onClose}>
+          <Button variant="default" mr="auto" component={Link} to="/install" onClick={onClose}>
             {t.installAsApp}
           </Button>
         )}

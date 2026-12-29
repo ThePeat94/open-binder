@@ -5,7 +5,14 @@ export const t = defineMessages({
     help: 'Help',
     installAsApp: 'Install as an app',
 
-    searchFields: 'Search',
+    whatToDo: 'What would you like to do?',
+    scanCards: { title: 'Scan cards', how: 'Hold them in front of the camera one after the other.' },
+    findCards: { title: 'Find a card', how: 'Search every card there is and add it with the plus button.' },
+    organize: { title: 'Organize your cards', how: 'Make a collection for each binder or box.' },
+    buildDeck: { title: 'Build a deck', how: 'Choose cards or paste a list, and see which ones you lack.' },
+    fillSet: { title: 'Complete a set', how: 'See which cards you have and which are missing.' },
+
+    searchFields: 'Search precisely',
     tryIt: 'Tap an example to try it. You can combine as many as you like.',
     syntax: [
       ['bolt', 'Name contains “bolt”'],
@@ -83,7 +90,14 @@ export const t = defineMessages({
     help: 'Hilfe',
     installAsApp: 'Als App installieren',
 
-    searchFields: 'Suche',
+    whatToDo: 'Was möchtest du machen?',
+    scanCards: { title: 'Karten scannen', how: 'Halt sie nacheinander vor die Kamera.' },
+    findCards: { title: 'Eine Karte finden', how: 'Such in allen Karten, die es gibt, und füg sie mit Plus hinzu.' },
+    organize: { title: 'Karten sortieren', how: 'Leg für jeden Ordner und jede Box eine Kollektion an.' },
+    buildDeck: { title: 'Ein Deck bauen', how: 'Wähl Karten aus oder füg eine Liste ein und sieh, was dir fehlt.' },
+    fillSet: { title: 'Ein Set vervollständigen', how: 'Sieh nach, was du schon hast und was noch fehlt.' },
+
+    searchFields: 'Genauer suchen',
     tryIt: 'Tipp auf ein Beispiel, um es auszuprobieren. Du kannst sie beliebig kombinieren.',
     syntax: [
       ['bolt', 'Name enthält „bolt“'],
