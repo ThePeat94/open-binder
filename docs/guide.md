@@ -63,7 +63,20 @@ If the app cannot read the small print, it says “Printing guessed” and you t
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
 works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
-## Move, copy or remove many cards at once
+## Organize your collections
+
+- **New collection** asks for a name and a color. The menu with the three dots on a collection has **Edit** for the
+  name, the color, a note and the card on the cover, and **Pin**. Pinned collections stand before the others.
+- **Scan cards** and **Find cards** on the page of a collection make it the place for the cards you add next. In the
+  card search, the button then says **Add to “…”**. Scanned cards go to **Unsorted** first, and this collection is the
+  first one in the list when you tap **Add to a collection**.
+- Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in
+  one group only: an artifact creature counts as a creature, for example.
+- Tags work across all collections, for example for cards you want to sell or have lent to somebody. You can add them
+  to one card in its details, or to many cards at once as described below. **Manage tags** under **Collections** is the
+  place to rename and delete them. Two tags become one when you give one of them the name of the other.
+
+## Move, copy, tag or remove many cards at once
 
 1. Open a collection and hold a card until it is marked. On a computer you can also click **Select**.
 2. Tap the other cards. With a mouse, Shift+click marks everything in between. **Select all** (on the phone: **All**)
@@ -74,6 +87,8 @@ works and what has not been tested yet: [decision 0003](decisions/0003-card-scan
    - **Copy to deck** (on the phone: **To deck**) adds them to the main deck of a deck or a new one. They also stay in
      your collection. The deck gets no more copies of a card than its format allows, and a message says how many were
      left out. Cards that are not legal in the format are copied too, and the deck page points them out.
+   - **Tag** adds tags or takes them away. A line instead of a check mark means that only some of the cards have the
+     tag. A tag belongs to the card, so other copies of it have the tag too.
    - **Remove** deletes them from your collection.
 
 The selection stays the same when you search, filter or sort. So you can search for a card, mark it, and search for the
