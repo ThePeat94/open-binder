@@ -1,7 +1,8 @@
-import { SegmentedControl } from '@mantine/core'
+import { ActionIcon, Menu, SegmentedControl } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { IconArrowLeft, IconClipboardText } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { parseQuery } from '../../../shared/query.ts'
 import { deckQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
@@ -11,14 +12,17 @@ import { useIsWide } from '../../useIsWide.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { QueryInput } from '../search/QueryInput.tsx'
-import { DeckHeading } from './DeckHeading.tsx'
+import { DeckMat } from './DeckMat.tsx'
+import { DeckMenu } from './DeckMenu.tsx'
 import classes from './DeckPage.module.css'
 import { DeckSearch } from './DeckSearch.tsx'
 import { DeckStats } from './DeckStats.tsx'
 import { DeckView } from './DeckView.tsx'
+import { EditDeck } from './EditDeck.tsx'
 import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
+import { useComparison } from './useComparison.ts'
 import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const route = getRouteApi('/decks/$deckId')
@@ -26,6 +30,7 @@ const route = getRouteApi('/decks/$deckId')
 export function DeckPage() {
   const id = Number(route.useParams().deckId)
   const { tab, q, update } = useDeckUrl()
+  const navigate = useNavigate()
   const isWide = useIsWide()
   const { data: deck, error, refetch } = useQuery(deckQuery(id))
   const { cards, total } = useDeckSearch(deck)
@@ -34,33 +39,20 @@ export function DeckPage() {
     isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? []),
     deck,
   )
-  const [importing, importActions] = useDisclosure(false)
+  const [isCompared, setCompared] = useComparison()
+  const [isImporting, importActions] = useDisclosure(false)
+  const [isEditing, editActions] = useDisclosure(false)
 
   if (!deck || error) {
     return <AppFrame header={null}>{error && <LoadError error={error} onRetry={() => void refetch()} />}</AppFrame>
   }
 
-  const heading = <DeckHeading deck={deck} onImport={importActions.open} />
   const search = (
     <QueryInput value={q} onChange={(next) => update({ q: next, tab: 'search' })} placeholder={t.searchForDeck} />
-  )
-  const tabs = (
-    <SegmentedControl
-      aria-label={t.view}
-      fullWidth={!isWide}
-      value={isWide && !isSearching ? 'deck' : tab}
-      onChange={(next) => update({ tab: next as typeof tab, card: '' })}
-      data={[
-        { value: 'deck', label: t.deck },
-        { value: 'search', label: t.search },
-        ...(isWide ? [] : [{ value: 'stats', label: t.statistics }]),
-      ]}
-    />
   )
   const view = (
     <DeckView deck={deck} beside={isSearching} selectedId={selectedId} onSelect={open} onImport={importActions.open} />
   )
-
   const beside = isSearching ? (
     <section aria-label={t.deck}>{view}</section>
   ) : (
@@ -74,32 +66,56 @@ export function DeckPage() {
   return (
     <AppFrame
       header={
-        isWide ? (
-          <>
-            {search}
-            {tabs}
-          </>
-        ) : isSearching ? (
-          search
-        ) : (
-          heading
-        )
+        <>
+          {(isWide || !isSearching) && (
+            <ActionIcon component={Link} to="/decks" aria-label={t.backToDecks}>
+              <IconArrowLeft size={20} />
+            </ActionIcon>
+          )}
+          {isWide && search}
+          <SegmentedControl
+            aria-label={t.view}
+            fullWidth={!isWide}
+            flex={isWide ? undefined : 1}
+            value={isWide && !isSearching ? 'deck' : tab}
+            onChange={(next) => update({ tab: next as typeof tab, card: '' })}
+            data={[
+              { value: 'deck', label: t.deck },
+              { value: 'search', label: t.search },
+              ...(isWide ? [] : [{ value: 'stats', label: t.statistics }]),
+            ]}
+          />
+          <DeckMenu deck={deck} onEdit={editActions.open} onDeleted={() => void navigate({ to: '/decks' })}>
+            <Menu.Item leftSection={<IconClipboardText size={16} />} onClick={importActions.open}>
+              {t.pasteList}
+            </Menu.Item>
+            <Menu.CheckboxItem closeMenuOnClick checked={isCompared} onChange={setCompared}>
+              {t.compare}
+            </Menu.CheckboxItem>
+            <Menu.Divider />
+          </DeckMenu>
+        </>
       }
       filters={isSearching && <FilterPanel query={q} onQueryChange={(next) => update({ q: next })} />}
       filtersActive={parseQuery(q).some((term) => term.kind !== 'name')}
       showResults={t.showCards(formatCards(total))}
       aside={panel ?? (isWide ? beside : null)}
     >
-      {!isWide && <div className={classes.tabs}>{tabs}</div>}
-      {isWide && !isSearching && <div className={classes.heading}>{heading}</div>}
       {isSearching ? (
-        <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} />
-      ) : tab === 'stats' && !isWide ? (
-        <DeckStats deck={deck} />
+        <>
+          {!isWide && <div className={classes.search}>{search}</div>}
+          <DeckSearch deck={deck} selectedId={selectedId} onSelect={open} />
+        </>
       ) : (
-        view
+        <>
+          <div className={classes.mat}>
+            <DeckMat deck={deck} onEdit={editActions.open} />
+          </div>
+          {tab === 'stats' && !isWide ? <DeckStats deck={deck} /> : view}
+        </>
       )}
-      <ImportListModal deck={deck} opened={importing} onClose={importActions.close} />
+      <ImportListModal deck={deck} opened={isImporting} onClose={importActions.close} />
+      <EditDeck deck={deck} opened={isEditing} onClose={editActions.close} />
     </AppFrame>
   )
 }

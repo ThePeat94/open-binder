@@ -1,0 +1,14 @@
+/* Buttons that lie on a mat, in both designs. */
+.main {
+  --button-bg: #f6f8f6;
+  --button-hover: #ffffff;
+
+  color: #1a2422;
+}
+
+.other {
+  --button-bg: rgb(10 20 20 / 55%);
+  --button-hover: rgb(10 20 20 / 78%);
+
+  color: #ffffff;
+}

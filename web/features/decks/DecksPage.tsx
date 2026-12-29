@@ -9,6 +9,7 @@ import { decksQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
 import { Mat } from '../../components/Mat.tsx'
+import buttons from '../../components/matButtons.module.css'
 import { PageTitle } from '../../components/PageTitle.tsx'
 import tiles from '../../components/tiles.module.css'
 import type { View } from '../../components/ViewToggle.tsx'
@@ -61,12 +62,6 @@ export function DecksPage() {
       }}
     />
   )
-  const create = (
-    <Button leftSection={<IconPlus size={17} />} onClick={createActions.open}>
-      {t.createDeck}
-    </Button>
-  )
-
   return (
     <AppFrame
       header={
@@ -88,7 +83,9 @@ export function DecksPage() {
                 <ActionIcon hiddenFrom="sm" aria-label={t.pasteList} onClick={pasteActions.open}>
                   <IconClipboardText size={21} />
                 </ActionIcon>
-                {create}
+                <Button leftSection={<IconPlus size={17} />} onClick={createActions.open}>
+                  {t.createDeck}
+                </Button>
               </>
             )}
           </>
@@ -102,8 +99,14 @@ export function DecksPage() {
             <h2 className={classes.start}>{t.firstDeck}</h2>
             <p className={classes.hint}>{t.firstDeckHint}</p>
             <div className={classes.actions}>
-              {create}
-              <Button variant="default" leftSection={<IconClipboardText size={17} />} onClick={pasteActions.open}>
+              <Button className={buttons.main} leftSection={<IconPlus size={17} />} onClick={createActions.open}>
+                {t.createDeck}
+              </Button>
+              <Button
+                className={buttons.other}
+                leftSection={<IconClipboardText size={17} />}
+                onClick={pasteActions.open}
+              >
                 {t.pasteList}
               </Button>
             </div>

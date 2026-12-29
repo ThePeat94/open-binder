@@ -47,4 +47,9 @@
   inset: 0 0 0 auto;
   width: min(62%, 640px);
   mask-image: linear-gradient(90deg, transparent, #000 70%);
+
+  /* On phones the text lies on it. */
+  @media (max-width: 48em) {
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 50%) 55%, #000);
+  }
 }

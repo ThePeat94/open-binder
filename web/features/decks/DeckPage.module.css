@@ -1,10 +1,12 @@
-.heading {
-  display: flex;
-  align-items: center;
-  margin: 0 0 12px -8px;
+.mat {
+  margin-bottom: 18px;
+
+  @media (min-width: 48em) {
+    margin-bottom: 24px;
+  }
 }
 
-.tabs {
+.search {
   position: sticky;
   top: var(--app-shell-header-height);
   z-index: 3;

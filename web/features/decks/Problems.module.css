@@ -1,0 +1,23 @@
+.problems {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+    padding: 2px 0;
+  }
+
+  svg {
+    flex: none;
+    color: var(--problem);
+  }
+
+  span {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}

@@ -32,7 +32,7 @@ test('creates a deck and finds it in the overview', async ({ page }) => {
   await page.getByRole('option', { name: 'Modern', exact: true }).click()
   await dialog.getByRole('button', { name: 'Create deck' }).click()
   await expect(page.getByRole('heading', { name: 'Burn' })).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Format' })).toHaveValue('Modern')
+  await expect(inMain(page, 'Modern')).toBeVisible()
 
   await menu(page, 'Edit')
   await page.getByRole('textbox', { name: 'Name' }).fill('Mono-Red')

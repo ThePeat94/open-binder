@@ -1,0 +1,94 @@
+.name,
+.facts,
+.note {
+  text-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.name {
+  max-width: 18em;
+  margin: 0 0 6px;
+  font-size: clamp(27px, 6.5vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: center;
+  max-width: 480px;
+}
+
+.mana {
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.labels {
+  --label: rgb(10 20 20 / 42%);
+
+  max-width: 480px;
+  margin-top: 10px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.note {
+  max-width: 46ch;
+  margin-top: 10px;
+  white-space: pre-line;
+}
+
+.more {
+  color: inherit;
+  font-weight: 600;
+
+  @media (pointer: coarse) {
+    padding: 8px 0;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+
+  > button {
+    flex: none;
+  }
+
+  @media (min-width: 48em) {
+    margin-top: 24px;
+  }
+}
+
+.edit {
+  @media (max-width: 48em) {
+    padding: 0 11px;
+  }
+}
+
+.label {
+  margin-left: 8px;
+
+  @media (max-width: 48em) {
+    display: none;
+  }
+}
+
+/* Lies on the art, whose brightness is unknown. */
+.artist {
+  align-self: flex-end;
+  overflow: hidden;
+  margin: 0 -8px -10px auto;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: rgb(10 14 14 / 55%);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -46,17 +46,3 @@ h1.count {
   flex-wrap: wrap;
   gap: 10px;
 }
-
-.main {
-  --button-bg: #f6f8f6;
-  --button-hover: #ffffff;
-
-  color: #0c3833;
-}
-
-.other {
-  --button-bg: rgb(12 40 37 / 62%);
-  --button-hover: rgb(12 40 37 / 82%);
-
-  color: #ffffff;
-}

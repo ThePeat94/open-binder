@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import type { CardSummary } from '../../../shared/api.ts'
 import { valueQuery } from '../../api/prices.ts'
 import { Mat } from '../../components/Mat.tsx'
+import buttons from '../../components/matButtons.module.css'
 import { formatCards, formatCount, formatPercentChange, formatPrice } from '../../format.ts'
 import { CardFan } from './CardFan.tsx'
 import classes from './Hero.module.css'
@@ -36,14 +37,14 @@ export function Hero({ cards, value, latest, onImport }: Props) {
           </div>
         )}
         <div className={classes.actions}>
-          <Button component={Link} to="/scan" className={classes.main} leftSection={<IconScan size={19} />}>
+          <Button component={Link} to="/scan" className={buttons.main} leftSection={<IconScan size={19} />}>
             {t.scanCards}
           </Button>
-          <Button component={Link} to="/cards" className={classes.other} leftSection={<IconSearch size={18} />}>
+          <Button component={Link} to="/cards" className={buttons.other} leftSection={<IconSearch size={18} />}>
             {t.findCard}
           </Button>
           {cards === 0 && (
-            <Button className={classes.other} leftSection={<IconFileImport size={18} />} onClick={onImport}>
+            <Button className={buttons.other} leftSection={<IconFileImport size={18} />} onClick={onImport}>
               {t.importCards}
             </Button>
           )}
