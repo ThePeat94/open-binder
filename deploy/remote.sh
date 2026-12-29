@@ -349,11 +349,10 @@ backup() {
 
 count_cards() { ask "SELECT coalesce(sum(quantity), 0) FROM entries"; }
 
-# Takes a backup of the database or a packed SQLite file from an earlier version.
 restore() {
-  local file=$upload/$1 cards answer
+  local file=$upload/restore.dump cards answer
   use_postgres
-  if [[ $file = *.dump ]] && ! as_app pg_restore --list < "$file" | grep 'TABLE DATA public entries' > /dev/null; then
+  if ! as_app pg_restore --list < "$file" | grep 'TABLE DATA public entries' > /dev/null; then
     fail "This file is damaged or not a backup of Open Binder. Nothing has changed."
   fi
   cards=$(count_cards)
@@ -365,7 +364,7 @@ restore() {
   trap 'systemctl start "$SERVICE"' EXIT
   systemctl stop "$SERVICE"
   save_database restore
-  load_file "$file" || fail "The file could not be restored. Nothing has changed."
+  load_dump "$file" || fail "The file could not be restored. Nothing has changed."
   systemctl start "$SERVICE"
   if ! is_healthy; then
     systemctl stop "$SERVICE"
@@ -374,13 +373,6 @@ restore() {
   fi
   trap - EXIT
   echo "$(count_cards) cards are on the server. The ones from before are in $saved"
-}
-
-load_file() {
-  case $1 in
-    *.dump) load_dump "$1" ;;
-    *) as_app "$BASE/app/deck-tracker" move --replace - < "$1" ;;
-  esac
 }
 
 link() { as_app "$BASE/app/deck-tracker" link "$(site_domain)"; }

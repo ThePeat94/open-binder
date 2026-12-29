@@ -26,18 +26,16 @@ server needs neither.
 
 3. Open the link once on every device. After that, the device is connected.
 
-**Do you have a file `cards.db` from an earlier version?** `make restore file=data/cards.db` brings it to the server.
-
 ## After the setup
 
-| Command                    | Effect                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| `make deploy`              | Saves the collection, then brings the current program and interface to the server             |
-| `make deploy-api`          | The same, but only the program                                                                |
-| `make deploy-web`          | Brings only the interface to the server. The app keeps running, nothing restarts              |
-| `make backup`              | Saves the collection from the server to `data/backups/`                                       |
-| `make restore file=<file>` | Brings back a backup, after asking you. Also takes the `.db.gz` and `.db` of earlier versions |
-| `make link`                | Shows the QR code and the link again                                                          |
+| Command                    | Effect                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `make deploy`              | Saves the collection, then brings the current program and interface to the server |
+| `make deploy-api`          | The same, but only the program                                                    |
+| `make deploy-web`          | Brings only the interface to the server. The app keeps running, nothing restarts  |
+| `make backup`              | Saves the collection from the server to `data/backups/`                           |
+| `make restore file=<file>` | Brings back a backup, after asking you                                            |
+| `make link`                | Shows the QR code and the link again                                              |
 
 The server gets the version that is on your computer. To bring that one up to date first, run `git pull` and `make
 install`. `make deploy` and `make deploy-api` ask for the password twice, for the backup and for the update, and `make
@@ -82,12 +80,8 @@ make restore file=data/backups/night-2026-12-29.dump
 
 A backup only fits the same or a newer version of PostgreSQL. Docker and Ubuntu 24.04 both use version 16.
 
-The first versions of the app kept everything in the file `cards.db`. If it is still on your server, you can delete it
-as soon as your cards are in the new version:
-
-```sh
-sudo rm -f /var/lib/deck-tracker/cards.db /var/lib/deck-tracker/previous.db
-```
+Only versions up to the commit `f590460` can read files from before PostgreSQL (`cards.db` or `….db.gz`): there,
+`make move file=<file>` brings them into the database on your computer.
 
 ## What happens on the server
 

@@ -181,26 +181,14 @@ save() {
 }
 
 restore() {
-  local file=${1-} name
+  local file=${1-}
   [ -f "$file" ] || fail "The file $file does not exist."
-  case $file in
-    *.dump) name=restore.dump ;;
-    *.db.gz) name=restore.db.gz ;;
-    *.db)
-      name=restore.db.gz
-      [ ! -e "$file-journal" ] || fail "The app is using $file or was interrupted. Start and stop it once."
-      ;;
-    *) fail "This is not a backup: $file" ;;
-  esac
+  [[ $file = *.dump ]] || fail "This is not a backup: $file"
   read_config
   connect
-  if [[ $file = *.db ]]; then
-    gzip -1 -c "$file" > "$temporary/$name"
-  else
-    cp "$file" "$temporary/$name"
-  fi
-  send deploy -C "$temporary" "$name"
-  as_root restore "$name"
+  cp "$file" "$temporary/restore.dump"
+  send deploy -C "$temporary" restore.dump
+  as_root restore
 }
 
 link() {
