@@ -142,6 +142,7 @@ export function searchEntries(db: DatabaseSync, search: EntrySearch): EntryPage 
   const cardById = db.prepare('SELECT * FROM cards WHERE id = ?')
   return {
     ...summary,
+    sort: search.sort,
     groups: Object.fromEntries(groups.flatMap(({ grp, cards }) => (grp === null ? [] : [[grp, cards]]))),
     entries: rows.map(({ grp: group, ...entry }) => ({
       ...entry,

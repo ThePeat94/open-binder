@@ -61,6 +61,8 @@ export function CollectionPage() {
   const entries = useMemo(() => results.data?.pages.flatMap((page) => page.entries) ?? [], [results.data])
   const groups = useMemo(() => groupEntries(results.data?.pages ?? []), [results.data])
   const summary = results.data?.pages[0]
+  // While another order loads, the cards still have the one before.
+  const shownSort = summary?.sort ?? sort
   // Comes before the open card, so that Escape ends the selection first.
   const selection = useSelection(entries)
   const { selectedId, open, panel } = useCardPanel(entries.map((entry) => entry.cardId))
@@ -153,7 +155,7 @@ export function CollectionPage() {
               (view === 'grid' ? (
                 <EntryGrid
                   groups={groups}
-                  sort={sort}
+                  sort={shownSort}
                   showCollection={id === undefined}
                   selectedId={selectedId}
                   onSelect={open}
@@ -162,7 +164,7 @@ export function CollectionPage() {
               ) : (
                 <EntryTable
                   groups={groups}
-                  sort={sort}
+                  sort={shownSort}
                   showCollection={id === undefined}
                   selectedId={selectedId}
                   onSelect={open}

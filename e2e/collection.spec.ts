@@ -113,6 +113,27 @@ test('sorts into groups with a heading that counts all of their cards', async ({
   await expect(page.getByRole('rowheader')).toHaveText(['Lands2 cards'])
 })
 
+test('keeps the headings of the old order until the new one is there', async ({ page, db }) => {
+  addEntry(db, newEntrySchema.parse(db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()))
+  let answer = () => {}
+  const isAnswered = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route(/api\/entries\?.*sort=cmc/, async (route) => {
+    await isAnswered
+    await route.continue()
+  })
+  await page.goto('/collections/all?sort=type&desc=false')
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(headings).toHaveText(['Artifacts1 card'])
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
+  await page.getByRole('option', { name: 'Mana value' }).click()
+  await expect(page).toHaveURL(/sort=cmc/)
+  await expect(headings).toHaveText(['Artifacts1 card'])
+  answer()
+  await expect(headings).toHaveText(['Mana value 11 card'])
+})
+
 test('adds all unsorted cards to a new collection and takes that back', async ({ page, db }) => {
   const card = db.prepare("SELECT id AS cardId FROM cards WHERE name = 'Sol Ring'").get()
   addEntry(db, newEntrySchema.parse({ ...card, quantity: 3 }))

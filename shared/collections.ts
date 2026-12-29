@@ -154,6 +154,8 @@ export type EntryPage = {
   total: number
   cards: number
   value: number
+  /** The order of the list, which decides what the groups are. */
+  sort: EntrySort
   /** How many cards each group has in the whole list. Empty when the order does not make groups. */
   groups: Record<string, number>
   entries: (Entry & { collectionColor: CollectionColor; card: CardSummary; group: string | null })[]
