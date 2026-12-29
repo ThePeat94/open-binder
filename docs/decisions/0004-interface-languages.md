@@ -8,10 +8,12 @@ The interface is in English by default. German is a choice that each device keep
 The app does not detect the language of the browser. The texts are typed TypeScript objects in the repo, without a
 library.
 
-- **Texts of the interface:** `defineMessages` in `web/i18n.ts` takes both languages side by side and returns the chosen
-  one. The German object must have the same type as the English one, so the compiler reports a missing translation.
+- **Texts of the interface:** `defineMessages` in `frontend/src/i18n.ts` takes both languages side by side and returns
+  the chosen one. The German object must have the same type as the English one, so the compiler reports a missing
+  translation.
 - **Messages of the server:** The server sends an id with values instead of a text, for example
-  `{ id: 'collectionExists', name: 'Binder' }`. The interface picks the text from the catalog in `shared/messages.ts`.
+  `{ id: 'collectionExists', name: 'Binder' }`. The interface picks the text from the catalog in
+  `frontend/src/shared/messages.ts`.
 - **Changing the language** reloads the page. A text can therefore be read once and never has to change while the page
   is open.
 

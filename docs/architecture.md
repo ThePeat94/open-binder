@@ -31,22 +31,24 @@ flowchart LR
 
 ## Frontend
 
-`web/` is a React app with Mantine, built by Vite into `dist/`. `web/router.tsx` lists all pages. Search, filters,
-sorting and the open card are part of the URL. Zod checks them, and a wrong value falls back to the default.
+`frontend/` has everything that needs Node: the React app with Mantine in `src/`, the browser tests in `e2e/`, and the
+measurement of the scanner in `bench/`. Vite builds the app into `frontend/dist/`. `src/router.tsx` lists all pages.
+Search, filters, sorting and the open card are part of the URL. Zod checks them, and a wrong value falls back to the
+default.
 
-- `web/features/` has one folder per feature. All pages except the start page load when they are needed.
-- `web/api/` holds all requests, built on TanStack Query. After a change, the data it can affect is loaded again,
-  which is usually all of it, because counts and values appear in many places.
-- `web/components/` holds what several features use. Texts are in a `messages.ts` in each folder, in English and German
+- `src/features/` has one folder per feature. All pages except the start page load when they are needed.
+- `src/api/` holds all requests, built on TanStack Query. After a change, the data it can affect is loaded again, which
+  is usually all of it, because counts and values appear in many places.
+- `src/components/` holds what several features use. Texts are in a `messages.ts` in each folder, in English and German
   ([decision 0004](decisions/0004-interface-languages.md)).
-- `web/styles.css` has all colors, and `web/theme.ts` the fonts and the defaults for Mantine
+- `src/styles.css` has all colors, and `src/theme.ts` the fonts and the defaults for Mantine
   ([decision 0005](decisions/0005-look.md)).
 
-The app does not work offline. The service worker (`web/public/sw.js`) only shows a page that says so.
+The app does not work offline. The service worker (`frontend/public/sw.js`) only shows a page that says so.
 
 The interface is only code and needs no key. When the API answers that it does not know the device,
-`web/features/connect` asks for the key. The link with the key does the same without typing: the interface takes the key
-out of the address and the history of the browser before it shows anything.
+`frontend/src/features/connect` asks for the key. The link with the key does the same without typing: the interface
+takes the key out of the address and the history of the browser before it shows anything.
 
 ## Backend
 
@@ -62,9 +64,9 @@ checks once an hour whether there is card data from a newer day, loads it and re
 
 ## Shared code
 
-`shared/` has what the interface knows about the server: the types of the API, the search parser, the fingerprint of a
-card picture, the text of a deck list and the messages of the server. The server checks all input itself. It also checks
-decks, calculates their statistics and reads lists of cards, and the interface shows the results.
+`frontend/src/shared/` has what the interface knows about the server: the types of the API, the search parser, the
+fingerprint of a card picture, the text of a deck list and the messages of the server. The server checks all input
+itself. It also checks decks, calculates their statistics and reads lists of cards, and the interface shows the results.
 
 Some rules exist twice, in TypeScript and in Go. For the search text, the fingerprint and the type that a card is listed
 under, the tests of both sides read the same examples from `examples/`, so a rule that changes on one side only
@@ -113,7 +115,7 @@ the server takes the commander or the most valuable card.
 
 ## Scanner
 
-| Browser (`web/features/scan/`)                                 | Server (`backend/internal/scan`)                            |
+| Browser (`frontend/src/features/scan/`)                        | Server (`backend/internal/scan`)                            |
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | Finds the card in the camera image and calculates fingerprints | Has read every card picture once and keeps the fingerprints |
 | Reads the small print with Tesseract                           | Returns the most similar cards with their printings         |
@@ -149,7 +151,8 @@ Only the web server can be reached from outside. It passes `/api/` on to the pro
 `vite.phone.config.ts` uses it.
 
 **With nginx,** the rules for caching, compression, security headers and missing files are in `deploy/nginx-app.conf`,
-the same file on a server and in Docker. The browser tests can run with it too (`e2e/nginx.ts`), as they do on GitHub.
+the same file on a server and in Docker. The browser tests can run with it too (`frontend/e2e/nginx.ts`), as they do on
+GitHub.
 
 **On a server,** `deploy/server.sh` builds on your computer and sends the result over SSH. `make deploy-web` replaces
 only the interface, `make deploy-api` only the program and `make deploy` both. `deploy/remote.sh` sets up PostgreSQL,

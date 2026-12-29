@@ -7,7 +7,7 @@ As of 23 December 2026
 - Source: with every card update, the server stores the prices for the day the Scryfall data is from. MTGJSON can add
   the 90 days before that, but never overwrites a day that the app has recorded itself.
 - Storage: one row per printing with a packed list of price changes for each finish (`backend/internal/prices`).
-- Display: a small SVG chart of its own (`web/features/prices/PriceChart.tsx`) instead of `@mantine/charts`.
+- Display: a small SVG chart of its own (`frontend/src/features/prices/PriceChart.tsx`) instead of `@mantine/charts`.
 
 ## Comparison of the storage formats
 
@@ -42,5 +42,5 @@ entries takes about 0.1 seconds.
 ## When to reconsider
 
 If a chart is needed that is neither a line over time nor a ring like the one for the shares of the collections
-(`web/features/collections/ShareRing.tsx`, custom SVG as well), or if the prices of all cards have to be evaluated at
-once.
+(`frontend/src/features/collections/ShareRing.tsx`, custom SVG as well), or if the prices of all cards have to be
+evaluated at once.

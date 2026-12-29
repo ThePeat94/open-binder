@@ -43,8 +43,8 @@ The server gets the version that is on your computer. To bring that one up to da
 install`. `make deploy` and `make deploy-api` ask for the password twice, for the backup and for the update, and `make
 deploy-web` once.
 
-**Which one?** `make deploy` is always right. If a change is only in `web/` or `shared/`, `make deploy-web` is enough.
-If the interface needs something new from the program, the program goes first.
+**Which one?** `make deploy` is always right. If a change is only in `frontend/`, `make deploy-web` is enough. If the
+interface needs something new from the program, the program goes first.
 
 **If something goes wrong:** if the backup fails, the server stays as it is. If the new program does not start, the one
 before runs again by itself. The interface from before stays on the server too. This brings it back:

@@ -9,10 +9,10 @@ exact printing. There is no model trained on cards. Only the text recognition, T
 for letters. Everything runs in the browser and on your own server, and photos never leave your own network.
 
 1. **Read card pictures, once:** The server downloads every card picture from Scryfall and stores a fingerprint of 256
-   bits (`shared/scan/hash.ts`). Later, only the pictures of new cards are added.
+   bits (`frontend/src/shared/scan/hash.ts`). Later, only the pictures of new cards are added.
 2. **Find the cards:** In a small version of the camera image, the browser looks for all places whose edges match the
    layout of a Magic card. It looks closely at two or three of them per image and calculates fingerprints of up to 28
-   slightly different crops for each (`web/features/scan/vision/`). The next images show the other places.
+   slightly different crops for each (`frontend/src/features/scan/vision/`). The next images show the other places.
 3. **Compare:** For every place, the server looks for the most similar stored fingerprint (`backend/internal/scan`).
 4. **Find the printing:** Tesseract reads the number, set code and language from the bottom edge of the card. The files
    for the text recognition come from your own server.
@@ -54,7 +54,7 @@ for letters. Everything runs in the browser and on your own server, and photos n
 
 ## Measurements
 
-Measured with `npm run scan:measure`: 1,200 computer-made photos against 50,000 computer-made artworks. A third of them
+Measured with `make measure`: 1,200 computer-made photos against 50,000 computer-made artworks. A third of them
 shows a card that is held into the middle. In the second third, a card lies anywhere on a table, between a third of the
 image wide and nearly as wide as the image, next to things such as letters, deck boxes and card backs. In the last third,
 one to three other cards lie beside or partly below it. Every tenth photo shows no card. The thresholds were tuned on the

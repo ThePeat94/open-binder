@@ -22,7 +22,7 @@ menu), including React, gzipped.
 
 - The search in the URL (`q`) is the only source for filters. The filter panel and the search bar read and write the
   same text, and the server understands it with the same parser.
-- Colors come from the variables in `web/styles.css`, Mantine defaults from `web/theme.ts`.
+- Colors come from the variables in `frontend/src/styles.css`, Mantine defaults from `frontend/src/theme.ts`.
 - Custom CSS goes into CSS modules next to the component. No Tailwind, no PostCSS.
 
 ## When to reconsider

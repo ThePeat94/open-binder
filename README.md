@@ -108,7 +108,7 @@ not used for tuning, against 50,000 computer-made artworks:
 No wrong card was added.
 
 **These numbers do not say how well real cards work.** That test is still open, and so are iPhones, sleeves and foils.
-`npm run scan:measure` repeats the measurement, [decision 0003](docs/decisions/0003-card-scanner.md) lists its limits.
+`make measure` repeats the measurement, [decision 0003](docs/decisions/0003-card-scanner.md) lists its limits.
 
 ## Design decisions
 
@@ -153,7 +153,7 @@ corrected the course. The five parts of the app date from 23 December 2026, the 
 | `make check`           | Style, types and unit tests of both sides                                            |
 | `make e2e`             | Browser tests for desktop and phone (`CHROMIUM_PATH` for an existing browser)        |
 | `make format`          | Format the code                                                                      |
-| `npm run scan:measure` | Measure the scanner with computer-made photos, takes a few minutes                   |
+| `make measure`         | Measure the scanner with computer-made photos, takes a few minutes                   |
 
 `make` lists all commands. They start PostgreSQL in Docker on port 5460 when they need it. The same checks run on GitHub
 for every change. There, the browser tests use nginx with the rules of the server instead of Vite, as
@@ -164,12 +164,13 @@ computer can reach the program. `LISTEN_ADDRESS` changes that for `serve --hoste
 key.
 
 - `backend/`: Go program with one package per topic in `backend/internal/`
-- `web/`: React, one folder per feature in `web/features/`
-- `shared/`: API types, search parser, fingerprints and messages for the browser
+- `frontend/`: everything that needs Node
+  - `src/`: React, one folder per feature in `src/features/`. `src/shared/` has the API types, the search parser, the
+    fingerprints and the messages of the server
+  - `e2e/`: Playwright tests
+  - `bench/scan/`: computer-made cards and photos for measuring the scanner
 - `examples/`: examples that the tests of both sides read
-- `e2e/`: Playwright tests
 - `deploy/`: scripts for a server and the rules for nginx
-- `bench/scan/`: computer-made cards and photos for measuring the scanner
 
 To change the database, add a file to `backend/internal/store/migrations/` and never edit an existing one.
 
@@ -181,4 +182,5 @@ The code is under the [MIT license](LICENSE). It does not cover what others have
   unofficial fan content under the Fan Content Policy, not approved or endorsed by Wizards of the Coast.
 - **Card data, pictures and prices** come from [Scryfall](https://scryfall.com), older prices on request from
   [MTGJSON](https://mtgjson.com). They are not part of this repo, and the terms of these services apply.
-- **Packages and fonts** keep their own licenses. The build collects those of the interface in `dist/licenses.md`.
+- **Packages and fonts** keep their own licenses. The build collects those of the interface in
+  `frontend/dist/licenses.md`.
