@@ -36,7 +36,7 @@ export const t = defineMessages({
         'The number of copies that are not in your collection, no matter which printing. Basic lands do not count.',
       ],
       ['Maybeboard', 'A place for cards that do not count towards the deck yet.'],
-      ['Only fitting', 'The search only shows cards that the format and the commander allow.'],
+      ['Only what the deck allows', 'The search only shows cards that the format and the commander allow.'],
       ['Other sources', 'Cards other than lands that make mana of this color.'],
     ],
 
@@ -114,7 +114,7 @@ export const t = defineMessages({
         'So viele Exemplare hast du nicht in deiner Sammlung, egal von welchem Druck. Standardländer zählen nicht.',
       ],
       ['Vielleicht', 'Merkliste für Karten, die noch nicht zum Deck zählen.'],
-      ['Nur passende', 'Die Suche zeigt nur Karten, die Format und Commander erlauben.'],
+      ['Nur was ins Deck darf', 'Die Suche zeigt nur Karten, die Format und Commander erlauben.'],
       ['Andere Quellen', 'Karten außer Ländern, die Mana dieser Farbe machen.'],
     ],
 

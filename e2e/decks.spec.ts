@@ -253,7 +253,7 @@ test('finds fitting cards and adds them while the deck stays in reach', async ({
 
   await search(page).fill('sol ring')
   await expect(page.getByText('No cards match this search.')).toBeVisible()
-  await page.getByRole('checkbox', { name: /Only fitting/ }).uncheck()
+  await page.getByRole('checkbox', { name: 'Only what the deck allows' }).uncheck()
   await expect(page.getByRole('button', { name: /1× ?Sol Ring/ })).toBeVisible()
   await expect(page).toHaveURL(/q=sol\+ring/)
 

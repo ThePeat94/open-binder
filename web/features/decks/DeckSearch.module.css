@@ -17,12 +17,3 @@
     padding: 10px 0;
   }
 }
-
-.fit {
-  color: var(--muted);
-  font-size: 13px;
-
-  @media (max-width: 62em) {
-    display: none;
-  }
-}

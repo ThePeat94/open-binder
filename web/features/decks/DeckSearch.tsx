@@ -41,11 +41,7 @@ export function DeckSearch({ deck, selectedId, onSelect }: Props) {
       <div className={classes.options}>
         {fit && (
           <Checkbox
-            label={
-              <>
-                {t.onlyFitting} <code className={classes.fit}>{fit}</code>
-              </>
-            }
+            label={t.onlyFitting}
             classNames={{ body: classes.checkbox }}
             checked={!all}
             onChange={(event) => update({ all: !event.currentTarget.checked })}

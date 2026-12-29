@@ -71,7 +71,7 @@ export const t = defineMessages({
     showLess: 'Show less',
     findCommander: 'Find a commander',
 
-    onlyFitting: 'Only fitting',
+    onlyFitting: 'Only what the deck allows',
     addCards: 'Add cards',
     targets: {
       commander: 'As commander',
@@ -81,7 +81,7 @@ export const t = defineMessages({
     },
     addCard: (card: string) => `Add ${card}`,
     nothingFound: 'No cards match this search.',
-    showOthers: 'Turn off “Only fitting” to see others too.',
+    showOthers: 'Turn off “Only what the deck allows” to see others too.',
 
     backToDecks: 'Back to your decks',
     editDeck: 'Edit deck',
@@ -209,7 +209,7 @@ export const t = defineMessages({
     showLess: 'Weniger zeigen',
     findCommander: 'Commander suchen',
 
-    onlyFitting: 'Nur passende',
+    onlyFitting: 'Nur was ins Deck darf',
     addCards: 'Karten hinzufügen',
     targets: {
       commander: 'Als Commander',
@@ -219,7 +219,7 @@ export const t = defineMessages({
     },
     addCard: (card) => `${card} hinzufügen`,
     nothingFound: 'Keine Karte passt zu dieser Suche.',
-    showOthers: 'Schalte „Nur passende“ aus, um auch andere zu sehen.',
+    showOthers: 'Schalte „Nur was ins Deck darf“ aus, um auch andere zu sehen.',
 
     backToDecks: 'Zu allen Decks',
     editDeck: 'Deck bearbeiten',
