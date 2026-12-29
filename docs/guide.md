@@ -142,7 +142,7 @@ archive. If you take it apart, change it to an idea.
   started are at the top. On the phone, **Sets** is under **Cards**.
 - Sets that came out together are shown as one, for example Reality Fracture (FRA) with its Commander decks (FRC) and
   promos (PFRA). The large part opens the main set and each code opens its own set. You can search for any of the names
-  and codes.
+  and codes. The page of a set has links to the other sets as well.
 - With other filters: choose the set under **Cards**, sort by **Number in set** and select **Missing**. This hides
   cards that you own from another set. To see them too, turn on **Every printing**.
 

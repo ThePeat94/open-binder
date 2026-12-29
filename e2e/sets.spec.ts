@@ -53,8 +53,14 @@ test('shows the sets of a release as one', async ({ page, db, isMobile }) => {
   await expect(commander).toHaveText('FRCCommander')
   await expect(main.getByRole('link', { name: 'Reality Fracture Promos, PFRA' })).toHaveText('PFRA')
   await commander.click()
+
+  const release = page.getByRole('navigation', { name: 'Sets of Reality Fracture' })
   await expect(page.getByRole('heading', { name: 'Reality Fracture Commander' })).toBeVisible()
+  await expect(release.locator('[aria-current]')).toHaveText('FRCCommander')
   await page.getByRole('button', { name: 'Add Card of frc' }).click()
+  await release.getByRole('link', { name: 'Reality Fracture, FRA' }).click()
+  await expect(page.getByRole('heading', { name: 'Reality Fracture', exact: true })).toBeVisible()
+  await expect(release.locator('[aria-current]')).toHaveText('FRAReality Fracture')
 
   await goToSets(page, isMobile)
   await expect(page.getByRole('heading', { name: 'Started' })).toBeVisible()

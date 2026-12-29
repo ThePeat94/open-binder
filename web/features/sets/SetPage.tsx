@@ -13,6 +13,7 @@ import { useCardPanel } from '../card/useCardPanel.tsx'
 import { CardGrid } from '../search/CardGrid.tsx'
 import { t } from './messages.ts'
 import { SetHeading } from './SetHeading.tsx'
+import { SetLinks } from './SetLinks.tsx'
 import classes from './SetPage.module.css'
 
 const route = getRouteApi('/sets/$code')
@@ -25,6 +26,7 @@ export function SetPage() {
   const navigate = route.useNavigate()
   const sets = useQuery(setsQuery)
   const set = sets.data?.find((candidate) => candidate.code === code)
+  const siblings = sets.data?.filter(({ release }) => release.code === set?.release.code) ?? []
   const results = useInfiniteQuery(
     cardsQuery({ q: `s=${code} include:extras${OWNERSHIP[show]}`, sort: 'number', desc: false, prints: true }),
   )
@@ -51,6 +53,11 @@ export function SetPage() {
     <AppFrame title={set?.name} aside={panel}>
       <div className={classes.page}>
         {set && <SetHeading set={set} />}
+        {set && siblings.length > 1 && (
+          <nav aria-label={t.setsOf(set.release.name)}>
+            <SetLinks sets={siblings} named />
+          </nav>
+        )}
         {error ? (
           <LoadError error={error} onRetry={() => void Promise.all([sets.refetch(), results.refetch()])} />
         ) : (

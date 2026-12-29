@@ -8,12 +8,14 @@ import { SetProgress } from './SetProgress.tsx'
 
 type Props = {
   sets: SetInfo[]
-  /** What a search has found. These sets show their name as well. */
-  hits: SetInfo[]
+  /** Shows the names beside the codes. */
+  named?: boolean
+  /** What a search has found. These sets always show their name. */
+  hits?: SetInfo[]
 }
 
 /** Sets of one release as small links with their code and, once there is a card, how full they are. */
-export const SetLinks = ({ sets, hits }: Props) => (
+export const SetLinks = ({ sets, named = false, hits = [] }: Props) => (
   <ul className={classes.links}>
     {sets.map((set) => {
       const { code, name, owned, cards } = set
@@ -30,7 +32,7 @@ export const SetLinks = ({ sets, hits }: Props) => (
             aria-label={[name, code.toUpperCase(), ...progress].join(', ')}
           >
             <strong>{code.toUpperCase()}</strong>
-            {isHit && <span className={classes.name}>{shortName(set)}</span>}
+            {(named || isHit) && <span className={classes.name}>{shortName(set)}</span>}
             {owned > 0 && (
               <>
                 <span className="numbers">
