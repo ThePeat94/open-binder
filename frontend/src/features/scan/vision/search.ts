@@ -69,11 +69,7 @@ async function lookClosely(photo: Photo, { x, y, width }: Place, before: Quad[],
   const height = width / CARD_RATIO
   const area = searchArea({ x: x - width / 2, y: y - height / 2, width, height })
   const image = await photo.cut(area, SEARCH_WIDTH, SEARCH_HEIGHT)
-  const crops = findCrops(image, turn).map(({ corners, hash, score }) => ({
-    corners: toPhoto(corners, area),
-    hash: formatHash(hash),
-    score,
-  }))
+  const crops = findCrops(image, turn).map((crop) => ({ ...crop, corners: toPhoto(crop.corners, area) }))
   const score = Math.max(0, ...crops.map((crop) => crop.score))
   const same = before.map((corners) => ({
     corners,

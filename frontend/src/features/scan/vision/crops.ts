@@ -1,6 +1,7 @@
-import { moveCorners, type Quad } from '../../../shared/scan/geometry.ts'
-import { type Brightness, type Hash, hashArtwork } from '../../../shared/scan/hash.ts'
+import { moveCorners } from '../../../shared/scan/geometry.ts'
+import { type Brightness, formatHash, hashArtwork } from '../../../shared/scan/hash.ts'
 import { findOutlines } from './outline.ts'
+import type { Crop } from './vision.ts'
 
 const OUTLINES_PER_PLACE = 4
 /** Shifts in card widths and zoom: the hash forgives about one percent, the edges are sometimes off by three. */
@@ -16,10 +17,11 @@ const OFFSETS: [Offset[], Offset[]] = [
   [...ZOOMED, [0.022, 0.022, 1], [-0.022, 0.022, 1], [0.022, -0.022, 1], [-0.022, -0.022, 1]],
 ]
 
-type Crop = { corners: Quad; hash: Hash; score: number }
-
-/** Guesses where the card is in the search image and hashes every guess. The server knows which one is right. */
-export function findCrops(image: Brightness, turn = 0): Crop[] {
+/**
+ * Guesses where the card is in the search image and hashes every guess. The server knows which one is right. The corners
+ * are still those in the search image.
+ */
+export function findCrops(image: Brightness, turn: number): Crop[] {
   const offsets = OFFSETS[turn % 2] as Offset[]
   return findOutlines(image, OUTLINES_PER_PLACE).flatMap(({ corners, score }) => {
     const centerX = corners.reduce((sum, { x }) => sum + x, 0) / 4
@@ -30,7 +32,7 @@ export function findCrops(image: Brightness, turn = 0): Crop[] {
         x: centerX + (x - centerX) * zoom + dx * width,
         y: centerY + (y - centerY) * zoom + dy * width,
       }))
-      return { corners: moved, hash: hashArtwork(image, moved), score }
+      return { corners: moved, hash: formatHash(hashArtwork(image, moved)), score }
     })
   })
 }
