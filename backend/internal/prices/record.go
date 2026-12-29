@@ -30,7 +30,7 @@ func lockHistory(ctx context.Context, tx pgx.Tx) error {
 
 // Record adds the prices of the current cards to the history, for the day this data is from.
 func Record(ctx context.Context, db store.DB) error {
-	updatedAt, err := store.GetMeta(ctx, db, "cards_updated_at")
+	updatedAt, err := store.GetMeta(ctx, db, store.CardsUpdatedAt)
 	if err != nil || updatedAt == "" {
 		return err
 	}

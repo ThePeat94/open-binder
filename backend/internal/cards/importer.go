@@ -23,10 +23,6 @@ const (
 	bulkURL            = "https://api.scryfall.com/bulk-data/default-cards"
 	setsURL            = "https://api.scryfall.com/sets"
 	minShareOfPrevious = 0.5
-
-	updatedAtKey = "cards_updated_at"
-	// incompleteKey is set when an update of the app needs more data about the cards.
-	incompleteKey = "cards_incomplete"
 )
 
 // Importer loads all cards from Scryfall.
@@ -68,7 +64,7 @@ func (i *Importer) Status(ctx context.Context) (ImportStatus, error) {
 	if err != nil {
 		return ImportStatus{}, err
 	}
-	updatedAt, err := store.GetMeta(ctx, i.db, updatedAtKey)
+	updatedAt, err := store.GetMeta(ctx, i.db, store.CardsUpdatedAt)
 	if err != nil {
 		return ImportStatus{}, err
 	}
@@ -86,7 +82,7 @@ func (i *Importer) Start() {
 // Refresh loads new prices at most once a day and answers when that has ended. It leaves the very first import to the
 // person. The status does not show it when a refresh fails.
 func (i *Importer) Refresh(ctx context.Context) error {
-	updatedAt, err := store.GetMeta(ctx, i.db, updatedAtKey)
+	updatedAt, err := store.GetMeta(ctx, i.db, store.CardsUpdatedAt)
 	if state, _ := i.runner.State(); err != nil || updatedAt == "" || state == job.Running {
 		return err
 	}
@@ -97,7 +93,7 @@ func (i *Importer) Refresh(ctx context.Context) error {
 	var isRecorded, isIncomplete, hasSets bool
 	err = i.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT FROM price_days WHERE day = $1 AND source = 'scryfall'),
-		  EXISTS (SELECT FROM meta WHERE key = $2), EXISTS (SELECT FROM sets)`, day, incompleteKey).
+		  EXISTS (SELECT FROM meta WHERE key = $2), EXISTS (SELECT FROM sets)`, day, store.CardsIncomplete).
 		Scan(&isRecorded, &isIncomplete, &hasSets)
 	if err != nil {
 		return err
@@ -211,11 +207,11 @@ func (i *Importer) loadCards(ctx context.Context) (bool, error) {
 }
 
 func (i *Importer) isNew(ctx context.Context, bulk bulkFile) (bool, error) {
-	updatedAt, err := store.GetMeta(ctx, i.db, updatedAtKey)
+	updatedAt, err := store.GetMeta(ctx, i.db, store.CardsUpdatedAt)
 	if err != nil || updatedAt == "" {
 		return true, err
 	}
-	isIncomplete, err := store.GetMeta(ctx, i.db, incompleteKey)
+	isIncomplete, err := store.GetMeta(ctx, i.db, store.CardsIncomplete)
 	if err != nil || isIncomplete != "" {
 		return true, err
 	}
@@ -255,10 +251,10 @@ func replaceAll(ctx context.Context, tx pgx.Tx, file io.Reader, updatedAt string
 	if err := RefreshSetDays(ctx, tx); err != nil {
 		return err
 	}
-	if err := store.SetMeta(ctx, tx, updatedAtKey, updatedAt); err != nil {
+	if err := store.SetMeta(ctx, tx, store.CardsUpdatedAt, updatedAt); err != nil {
 		return err
 	}
-	return store.DeleteMeta(ctx, tx, incompleteKey)
+	return store.DeleteMeta(ctx, tx, store.CardsIncomplete)
 }
 
 // copyCards reads one card after the other, because all of them together need more memory than a small server has.

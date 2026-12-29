@@ -68,6 +68,14 @@ func Change(ctx context.Context, db DB, work func(tx pgx.Tx) error) error {
 	})
 }
 
+// Keys of the table meta that several packages use.
+const (
+	// CardsUpdatedAt has the time of the card data in the format RFC 3339.
+	CardsUpdatedAt = "cards_updated_at"
+	// CardsIncomplete is set when an update of the app needs more data about the cards.
+	CardsIncomplete = "cards_incomplete"
+)
+
 // GetMeta answers an empty string for an unknown key.
 func GetMeta(ctx context.Context, db DB, key string) (string, error) {
 	var value string

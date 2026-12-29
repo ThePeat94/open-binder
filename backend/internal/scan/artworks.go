@@ -205,8 +205,8 @@ func (a *Artworks) prepare(ctx context.Context) ([]pendingArtwork, error) {
 
 func (a *Artworks) needsCardData(ctx context.Context) (bool, error) {
 	var needs bool
-	err := a.db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT FROM meta WHERE key = 'cards_incomplete') OR NOT EXISTS (SELECT FROM cards)`).Scan(&needs)
+	err := a.db.QueryRow(ctx, "SELECT EXISTS (SELECT FROM meta WHERE key = $1) OR NOT EXISTS (SELECT FROM cards)",
+		store.CardsIncomplete).Scan(&needs)
 	return needs, err
 }
 
