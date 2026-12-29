@@ -8,7 +8,7 @@ export type Brightness = { values: Float32Array; width: number; height: number }
 export const ARTWORK: Region = { left: 0.13, top: 0.13, right: 0.87, bottom: 0.52 }
 const GRID = 32
 const SAMPLES = 3
-export const HASH_BITS = 256
+const HASH_BITS = 256
 export const HASH_WORDS = HASH_BITS / 32
 
 export type Hash = Uint32Array

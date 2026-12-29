@@ -1,23 +1,21 @@
 import { COLORS, FORMATS, type Format, RARITIES, type Rarity } from './api.ts'
 import type { Message } from './messages.ts'
 
-export const TERM_KINDS = [
-  'name',
-  'type',
-  'text',
-  'color',
-  'identity',
-  'mv',
-  'rarity',
-  'set',
-  'format',
-  'include',
-  'is',
-  'owned',
-  'tag',
-  'collection',
-] as const
-export type TermKind = (typeof TERM_KINDS)[number]
+type TermKind =
+  | 'name'
+  | 'type'
+  | 'text'
+  | 'color'
+  | 'identity'
+  | 'mv'
+  | 'rarity'
+  | 'set'
+  | 'format'
+  | 'include'
+  | 'is'
+  | 'owned'
+  | 'tag'
+  | 'collection'
 export type Operator = ':' | '=' | '<' | '>' | '<=' | '>='
 
 export type Term = {
@@ -176,7 +174,7 @@ export function parseFormat(value: string): Format | null {
   return FORMATS.find((format) => format === lower) ?? null
 }
 
-export type NewTerm = { operator?: Operator; value: string; negated?: boolean }
+type NewTerm = { operator?: Operator; value: string; negated?: boolean }
 
 /** Replaces all non-negated terms of one kind (for `is` also the negated ones) and keeps the rest as typed. */
 export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): string {

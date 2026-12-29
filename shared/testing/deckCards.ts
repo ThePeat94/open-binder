@@ -3,19 +3,14 @@ import type { DeckCard } from '../decks.ts'
 
 type Overrides = Partial<Omit<DeckCard, 'card'> & CardSummary>
 
-/** A legal colorless artifact unless told otherwise. */
+/** A colorless artifact unless told otherwise. */
 export function deckCard(name: string, overrides: Overrides = {}): DeckCard {
-  const { section, quantity, manaValue, colorIdentity, hasPower, legality, legalInOtherPrinting, ...rest } = overrides
-  const { printedAsUncommon, ...card } = rest
+  const { section = 'main', quantity = 1, manaValue = 1, colorIdentity = [], ...card } = overrides
   return {
-    section: section ?? 'main',
-    quantity: quantity ?? 1,
-    manaValue: manaValue ?? 1,
-    colorIdentity: colorIdentity ?? [],
-    hasPower: hasPower ?? false,
-    legality: legality ?? 'legal',
-    legalInOtherPrinting: legalInOtherPrinting ?? false,
-    printedAsUncommon: printedAsUncommon ?? false,
+    section,
+    quantity,
+    manaValue,
+    colorIdentity,
     card: {
       id: `id-${name}`,
       oracleId: `oracle-${name}`,

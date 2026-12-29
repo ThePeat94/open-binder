@@ -9,7 +9,7 @@ export type Rectangle = { x: number; y: number; width: number; height: number }
 /** Width of a Magic card divided by its height. */
 export const CARD_RATIO = 63 / 88
 
-export type Projection = (u: number, v: number) => Point
+type Projection = (u: number, v: number) => Point
 /** Position (u, v) on the card is at ((a u + b v + c) / w, (d u + e v + f) / w) in the photo, with w = g u + h v + 1. */
 export type Matrix = readonly [number, number, number, number, number, number, number, number, number]
 

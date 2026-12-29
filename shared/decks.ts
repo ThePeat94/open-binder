@@ -11,8 +11,6 @@ export const MAX_LABELS = 12
 const COMMANDER_FORMATS: Format[] = ['commander', 'paupercommander', 'brawl', 'oathbreaker']
 export const needsCommander = (format: Format | null) => format !== null && COMMANDER_FORMATS.includes(format)
 
-export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
-
 export type Deck = {
   id: number
   name: string
@@ -63,17 +61,9 @@ export type DeckCard = {
   card: CardSummary
   manaValue: number
   colorIdentity: Color[]
-  /** Creatures, and the Vehicles and Spacecraft that can be a commander. */
-  hasPower: boolean
-  /** Whether the chosen printing may be played in the format of the deck, null without a format. */
-  legality: Legality | null
-  /** Only differs from `legality` in Old School, where it depends on the printing. */
-  legalInOtherPrinting: boolean
-  /** Only looked up for Pauper Commander, where it decides who can be the commander. */
-  printedAsUncommon: boolean
 }
 
-export type DeckProblem = {
+type DeckProblem = {
   kind: 'size' | 'sideboard' | 'copies' | 'legality' | 'commander' | 'identity'
   message: Message
   /** The card the message is about, null when it is about the whole deck. */
