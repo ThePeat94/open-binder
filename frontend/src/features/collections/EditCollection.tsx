@@ -25,7 +25,7 @@ function Form({ collection, onDone }: { collection: Collection; onDone: () => vo
   const [draft, setDraft] = useState({ name, color, note, pinned, coverCardId })
   const change = (patch: Partial<typeof draft>) => setDraft((before) => ({ ...before, ...patch }))
   const update = useUpdateCollection(collection.id, onDone)
-  const covers = useCovers(collection)
+  const { data: mostValuable } = useQuery(mostValuableQuery(collection.id))
   return (
     <form
       onSubmit={(event) => {
@@ -42,14 +42,13 @@ function Form({ collection, onDone }: { collection: Collection; onDone: () => vo
           onChange={(event) => change({ name: event.currentTarget.value })}
         />
         <ColorPicker value={draft.color} onChange={(color) => change({ color })} />
-        {covers.length > 0 && (
-          <CoverPicker
-            cards={covers}
-            value={draft.coverCardId}
-            onChange={(coverCardId) => change({ coverCardId })}
-            automatic={t.mostValuableCard}
-          />
-        )}
+        <CoverPicker
+          owner={collection}
+          cards={mostValuable?.entries.map(({ card }) => card) ?? []}
+          value={draft.coverCardId}
+          onChange={(coverCardId) => change({ coverCardId })}
+          automatic={t.mostValuableCard}
+        />
         <Textarea
           label={t.note}
           placeholder={t.noteExample}
@@ -74,11 +73,4 @@ function Form({ collection, onDone }: { collection: Collection; onDone: () => vo
       </DialogActions>
     </form>
   )
-}
-
-/** The most valuable cards, and the chosen one in case it is not one of them. */
-function useCovers({ id, cover, coverCardId }: Collection) {
-  const cards = useQuery(mostValuableQuery(id)).data?.entries.map(({ card }) => card) ?? []
-  const chosen = cover && coverCardId ? [{ ...cover, id: coverCardId }] : []
-  return [...new Map([...chosen, ...cards].map((card) => [card.id, card])).values()]
 }

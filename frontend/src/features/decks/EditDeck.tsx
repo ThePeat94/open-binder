@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { deckQuery, useUpdateDeck } from '../../api/decks.ts'
 import { CoverPicker } from '../../components/CoverPicker.tsx'
 import { DialogActions } from '../../components/DialogActions.tsx'
+import type { CardSummary } from '../../shared/api.ts'
 import { MAX_NOTE } from '../../shared/collections.ts'
-import { type Deck, type DeckDetail, MAX_DECK_NAME } from '../../shared/decks.ts'
+import { type Deck, MAX_DECK_NAME } from '../../shared/decks.ts'
 import { useIsWide } from '../../useIsWide.ts'
 import { FormatSelect } from './FormatSelect.tsx'
 import { LabelsInput } from './LabelsInput.tsx'
@@ -65,7 +66,8 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
         />
         {detail && detail.list.length > 0 && (
           <CoverPicker
-            cards={printingsIn(detail)}
+            owner={detail}
+            cards={detail.list.map(({ card }) => card).toSorted(basicLandsLast)}
             value={coverCardId}
             onChange={(next) => change({ coverCardId: next })}
             automatic={t.automaticCover}
@@ -81,10 +83,5 @@ function Form({ deck, onDone }: { deck: Deck; onDone: () => void }) {
   )
 }
 
-/** The chosen one is first, even when it has left the deck, and basic lands are last. */
-function printingsIn({ list, cover, coverCardId }: DeckDetail) {
-  const isBasic = (typeLine: string) => Number(typeLine.startsWith('Basic'))
-  const cards = list.map(({ card }) => card).sort((a, b) => isBasic(a.typeLine) - isBasic(b.typeLine))
-  const chosen = cover && coverCardId ? [{ ...cover, id: coverCardId }] : []
-  return [...new Map([...chosen, ...cards].map((card) => [card.id, card])).values()]
-}
+const isBasicLand = ({ typeLine }: CardSummary) => typeLine.startsWith('Basic')
+const basicLandsLast = (a: CardSummary, b: CardSummary) => Number(isBasicLand(a)) - Number(isBasicLand(b))
