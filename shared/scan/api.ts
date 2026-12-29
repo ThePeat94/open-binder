@@ -1,21 +1,12 @@
-import { z } from 'zod'
 import type { CardSummary } from '../api.ts'
 import type { Finish } from '../collections.ts'
 import type { Message } from '../messages.ts'
-import { HASH_BITS } from './hash.ts'
 
-export const MAX_HASHES = 64
 /** Folder with worker, program and language data of the text recognition. */
 export const OCR_FILES = '/api/scan/ocr/'
 
-export const scanInputSchema = z.object({
-  /** Hashes of the same photo with slightly different corners, as written by `formatHash`. */
-  hashes: z
-    .array(z.string().regex(new RegExp(`^[0-9a-f]{${HASH_BITS / 4}}$`)))
-    .min(1)
-    .max(MAX_HASHES),
-})
-export type ScanInput = z.infer<typeof scanInputSchema>
+/** Hashes of the same photo with slightly different corners, as written by `formatHash`. */
+export type ScanInput = { hashes: string[] }
 
 export type ScanPrinting = CardSummary & {
   /** A small picture for lists. */

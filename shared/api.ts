@@ -1,4 +1,3 @@
-import { z } from 'zod'
 import type { Entry, Finish } from './collections.ts'
 import type { CardDeck } from './decks.ts'
 import type { Message } from './messages.ts'
@@ -41,20 +40,6 @@ export const FORMAT_LABEL: Record<Format, string> = {
 
 export const SORTS = ['name', 'cmc', 'price', 'released', 'number'] as const
 export type Sort = (typeof SORTS)[number]
-
-const flag = z.stringbool().default(false)
-
-export const cardSearchSchema = z.object({
-  q: z.string().max(500).default(''),
-  sort: z.enum(SORTS).default('name'),
-  desc: flag,
-  prints: flag,
-  /** Shows the printing that this deck has or should get, instead of one from the newest set. */
-  deck: z.coerce.number().int().optional(),
-  offset: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(200).default(60),
-})
-export type CardSearch = z.infer<typeof cardSearchSchema>
 
 export type CardSummary = {
   id: string

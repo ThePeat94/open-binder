@@ -1,6 +1,4 @@
-import { z } from 'zod'
-import { type CardSummary, COLORS, type Color, type Cover, FORMATS, type Format } from './api.ts'
-import { MAX_NOTE } from './collections.ts'
+import { type CardSummary, COLORS, type Color, type Cover, type Format } from './api.ts'
 import type { Message } from './messages.ts'
 
 export const SECTIONS = ['commander', 'main', 'side', 'maybe'] as const
@@ -9,85 +7,6 @@ export type Section = (typeof SECTIONS)[number]
 export const MAX_DECK_NAME = 80
 export const MAX_LABEL = 40
 export const MAX_LABELS = 12
-const deckName = z.string().trim().min(1).max(MAX_DECK_NAME)
-const deckFormat = z.enum(FORMATS).nullable()
-
-const deckText = z.string().max(200_000)
-
-const deckFields = {
-  name: deckName,
-  format: deckFormat,
-  built: z.boolean(),
-  note: z.string().trim().max(MAX_NOTE),
-  labels: z.array(z.string().trim().min(1).max(MAX_LABEL)).max(MAX_LABELS),
-  pinned: z.boolean(),
-  archived: z.boolean(),
-  /** Null chooses the commander or the most valuable card. */
-  coverCardId: z.string().nullable(),
-}
-
-export const newDeckSchema = z.object({
-  name: deckName,
-  format: deckFormat.default(null),
-  built: deckFields.built.default(false),
-  note: deckFields.note.default(''),
-  labels: deckFields.labels.default([]),
-  pinned: deckFields.pinned.default(false),
-  archived: deckFields.archived.default(false),
-  coverCardId: deckFields.coverCardId.default(null),
-  /** A deck list to start with. */
-  text: deckText.default(''),
-})
-export type NewDeck = z.input<typeof newDeckSchema>
-
-export const deckCopySchema = z.object({ name: deckName })
-export type DeckCopy = z.infer<typeof deckCopySchema>
-
-export const deckImportSchema = z.object({
-  text: deckText.min(1),
-  /** Replaces the whole deck instead of adding to it. */
-  replace: z.boolean().default(false),
-})
-export type DeckImport = z.input<typeof deckImportSchema>
-
-export const deckPatchSchema = z.object(deckFields).partial()
-export type DeckPatch = z.infer<typeof deckPatchSchema>
-
-const MAX_CHANGE = 9999
-
-export const deckChangesSchema = z.object({
-  changes: z
-    .array(
-      z.object({
-        cardId: z.string(),
-        section: z.enum(SECTIONS),
-        /** Copies to add, or to remove when negative. */
-        quantity: z
-          .number()
-          .int()
-          .min(-MAX_CHANGE)
-          .max(MAX_CHANGE)
-          .refine((quantity) => quantity !== 0),
-      }),
-    )
-    .min(1),
-})
-/** Moving a card or choosing another printing is one removal and one addition. The negated changes undo it. */
-export type DeckChange = z.infer<typeof deckChangesSchema>['changes'][number]
-
-export const cardCopiesSchema = z.object({
-  copies: z.array(z.object({ cardId: z.string(), quantity: z.number().int().min(1).max(MAX_CHANGE) })),
-})
-export type CardCopies = z.infer<typeof cardCopiesSchema>['copies']
-
-/** What copying cards from a collection did to the deck. */
-export type AddedCopies = {
-  added: number
-  /** Copies that the format does not allow in addition to those in the deck. */
-  leftOut: number
-  /** For undoing it. */
-  changes: DeckChange[]
-}
 
 export type Legality = 'legal' | 'restricted' | 'banned' | 'not_legal'
 
@@ -101,9 +20,34 @@ export type Deck = {
   labels: string[]
   pinned: boolean
   archived: boolean
+  /** Null chooses the commander or the most valuable card. */
   coverCardId: string | null
   /** When the cards, the name or the description changed. */
   updatedAt: string
+}
+
+export type DeckPatch = Partial<
+  Pick<Deck, 'name' | 'format' | 'built' | 'note' | 'labels' | 'pinned' | 'archived' | 'coverCardId'>
+>
+/** `text` is a deck list to start with. */
+export type NewDeck = DeckPatch & { name: string; text?: string }
+export type DeckCopy = { name: string }
+
+/** Moving a card or choosing another printing is one removal and one addition. The negated changes undo it. */
+export type DeckChange = {
+  cardId: string
+  section: Section
+  /** Copies to add, or to remove when negative. */
+  quantity: number
+}
+
+/** What copying cards from a collection did to the deck. */
+export type AddedCopies = {
+  added: number
+  /** Copies that the format does not allow in addition to those in the deck. */
+  leftOut: number
+  /** For undoing it. */
+  changes: DeckChange[]
 }
 
 export type DeckCard = {
@@ -202,6 +146,9 @@ export type DeckSummary = Deck & {
 }
 
 export type DeckDetail = DeckSummary & { list: DeckCard[]; needs: DeckNeed[]; stats: DeckStats }
+
+/** `replace` exchanges the whole deck instead of adding to it. */
+export type DeckImport = { text: string; replace?: boolean }
 
 export type DeckImportProblem = {
   line: number

@@ -18,7 +18,7 @@ export const valueQuery = (collection: number | undefined) =>
     queryFn: () => request<ValueHistory>(`/api/prices/value?${toParams({ collection })}`),
   })
 
-export const moversQuery = (search: Pick<MoversSearch, 'days' | 'by' | 'limit'>) =>
+export const moversQuery = (search: MoversSearch) =>
   queryOptions({
     queryKey: ['prices', 'movers', search],
     queryFn: () => request<PriceMovers>(`/api/prices/movers?${toParams(search)}`),
