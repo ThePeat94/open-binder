@@ -55,7 +55,8 @@ Leave out `COMPOSE_PROFILES` in `.env`. The app can then only be reached from th
 `http://127.0.0.1:4600`. Let your proxy pass your domain on to it. For another port, add `PORT=4700` to `.env`.
 
 - The proxy has to use HTTPS. The browser needs it for the camera and for the cookie that connects a device.
-- Turn off the access log for this domain, because the link contains the key.
+- Turn off the access log for this domain if somebody may still open an old link with `?key=`. The links of today keep
+  the key out of every log.
 - Allow requests of up to 20 MB, because exports of other apps can be large.
 
 For nginx, this goes into the `server` block of the domain:

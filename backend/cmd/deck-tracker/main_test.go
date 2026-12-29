@@ -209,7 +209,7 @@ func TestLinkConnectsADeviceWithTheServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const address = "https://cards.example.com/?key=ABCDEFGH2345"
+	const address = "https://cards.example.com/#key=ABCDEFGH2345"
 	code, err := qrCode(address)
 	if err != nil {
 		t.Fatal(err)
@@ -228,12 +228,16 @@ func TestLinkTakesAnAddressWithoutCertificate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(output), "\nhttp://localhost:4600/?key=HOME\n") {
+	if !strings.Contains(string(output), "\nhttp://localhost:4600/#key=HOME\n") {
 		t.Errorf("got\n%s", output)
 	}
 }
 
 func TestPhoneGuide(t *testing.T) {
+	code, err := qrCode("https://192.168.1.5:4643/#key=ABCDEFGH2345")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, test := range []struct {
 		names []string
 		want  []string
@@ -242,6 +246,7 @@ func TestPhoneGuide(t *testing.T) {
 		{
 			[]string{"192.168.1.5", "10.8.0.2", "laptop.local"},
 			[]string{
+				code,
 				"Or open: https://192.168.1.5:4643\nKey: ABCDEFGH2345\n",
 				"If that does not work, try: https://10.8.0.2:4643, https://laptop.local:4643",
 			},

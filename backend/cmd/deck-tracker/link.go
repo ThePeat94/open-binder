@@ -28,7 +28,7 @@ func link(_ context.Context, cfg config.Config, args []string) error {
 	if !strings.Contains(domain, "://") {
 		domain = "https://" + domain
 	}
-	address := domain + "/?key=" + key
+	address := domain + "/#key=" + key
 	code, err := qrCode(address)
 	if err != nil {
 		return err

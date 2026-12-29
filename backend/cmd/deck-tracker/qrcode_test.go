@@ -8,7 +8,7 @@ import (
 )
 
 func TestQRCodeIsReadableOnDarkAndLightTerminals(t *testing.T) {
-	const text = "https://cards.example.com/?key=ABCDEFGH2345"
+	const text = "https://cards.example.com/#key=ABCDEFGH2345"
 	code, err := qr.Encode(text, qr.M)
 	if err != nil {
 		t.Fatal(err)

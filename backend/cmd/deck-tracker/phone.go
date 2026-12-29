@@ -60,7 +60,7 @@ func phoneGuide(names []string, key string) (string, error) {
 	for index, name := range names {
 		links[index] = fmt.Sprintf("https://%s:%d", name, phonePort)
 	}
-	code, err := qrCode(links[0] + "/?key=" + key)
+	code, err := qrCode(links[0] + "/#key=" + key)
 	if err != nil {
 		return "", err
 	}
