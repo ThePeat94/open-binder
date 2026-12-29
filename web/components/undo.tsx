@@ -5,6 +5,8 @@ import classes from './undo.module.css'
 
 const ID = 'undo'
 const VISIBLE_MS = 8000
+/** For changes to many cards at once, long enough to look at the result first. */
+export const LONG_VISIBLE_MS = 30_000
 let timer: ReturnType<typeof setTimeout> | undefined
 let undoLatest: (() => void) | undefined
 

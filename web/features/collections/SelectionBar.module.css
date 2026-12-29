@@ -1,0 +1,60 @@
+.bar {
+  position: fixed;
+  right: var(--app-shell-aside-offset, 0px);
+  bottom: var(--app-shell-footer-space, 0px);
+  left: var(--app-shell-navbar-offset, 0px);
+  z-index: 2;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+  container-type: inline-size;
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.count {
+  margin-right: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.short {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-left: 12px;
+}
+
+@container (max-width: 599px) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+
+  .actions {
+    flex: 1 0 100%;
+    margin-left: 0;
+
+    > button {
+      flex: 1 1 auto;
+      padding: 0 8px;
+    }
+  }
+}
+
+@container (max-width: 379px) {
+  .word {
+    display: none;
+  }
+}

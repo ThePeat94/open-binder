@@ -69,7 +69,30 @@ code {
 
 /* The bars at the top and bottom lie above the page. */
 [data-card] {
-  scroll-margin: calc(var(--app-shell-header-offset, 0px) + 12px) 0 calc(var(--app-shell-footer-offset, 0px) + 12px);
+  scroll-margin: calc(var(--app-shell-header-offset, 0px) + 12px) 0
+    calc(var(--app-shell-footer-offset, 0px) + var(--selection-bar, 0px) + 12px);
+}
+
+/* Room for the bar with the selected cards. Messages stay above it. */
+body:has([data-selection-bar]) {
+  --selection-bar: 112px;
+
+  .mantine-Notifications-root[data-position="bottom-center"] {
+    bottom: calc(72px + var(--selection-bar));
+  }
+}
+
+/* Holding a card selects it, so the browser must not open its menu for pictures, mark text or start to drag. */
+[data-hold] {
+  -webkit-touch-callout: none;
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  @media (pointer: coarse) {
+    user-select: none;
+  }
 }
 
 @media (pointer: coarse) {
@@ -93,7 +116,7 @@ code {
   }
 
   .mantine-Notifications-root[data-position="bottom-center"] {
-    bottom: 72px;
+    bottom: calc(72px + var(--selection-bar, 0px));
   }
 }
 

@@ -2,7 +2,7 @@ import { ActionIcon, Button, Group, Menu, Modal, Text, TextInput } from '@mantin
 import { useDisclosure } from '@mantine/hooks'
 import { IconDots, IconFileExport, IconFileImport, IconPencil, IconTrash } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { type Collection, UNSORTED } from '../../../shared/collections.ts'
 import { useDeleteCollection, useRenameCollection } from '../../api/collections.ts'
 import { PageTitle } from '../../components/PageTitle.tsx'
@@ -11,7 +11,13 @@ import { ImportDialog } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
 
 /** Without a collection the page shows all cards. Only the user's own collections can be renamed or deleted. */
-export function CollectionHeading({ collection }: { collection: Collection | undefined }) {
+export function CollectionHeading({
+  collection,
+  children,
+}: {
+  collection: Collection | undefined
+  children: ReactNode
+}) {
   const [renaming, renameActions] = useDisclosure(false)
   const [deleting, deleteActions] = useDisclosure(false)
   const [importing, importActions] = useDisclosure(false)
@@ -19,6 +25,7 @@ export function CollectionHeading({ collection }: { collection: Collection | und
   return (
     <Group mb="md" wrap="nowrap">
       <PageTitle back={{ to: '/collections', label: t.backToCollections }}>{collectionName(collection)}</PageTitle>
+      {children}
       <Menu position="bottom-end" width={220}>
         <Menu.Target>
           <ActionIcon aria-label={t.editCollection}>

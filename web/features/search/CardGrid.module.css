@@ -39,10 +39,24 @@
     box-shadow: inset 0 0 0 2px var(--mantine-primary-color-filled);
   }
 
+  &[aria-checked="true"] {
+    background: color-mix(in srgb, var(--mantine-primary-color-filled) 25%, transparent);
+    box-shadow: inset 0 0 0 2px var(--mantine-primary-color-filled);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: -2px;
   }
+}
+
+.mark {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--page);
 }
 
 .caption {

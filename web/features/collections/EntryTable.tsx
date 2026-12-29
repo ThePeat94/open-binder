@@ -1,24 +1,34 @@
 import { Table, UnstyledButton } from '@mantine/core'
+import { type MouseEvent, memo } from 'react'
 import type { EntryPage } from '../../../shared/collections.ts'
 import { useUpdateEntry } from '../../api/collections.ts'
 import columns from '../../components/columns.module.css'
+import { Mark } from '../../components/Mark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatPrice } from '../../format.ts'
+import { useStable } from '../../useStable.ts'
 import classes from './EntryTable.module.css'
 import { t } from './messages.tsx'
+import { keyOf, type Selection } from './useSelection.ts'
 
+type ListedEntry = EntryPage['entries'][number]
 type Props = {
-  entries: EntryPage['entries']
+  entries: ListedEntry[]
   showCollection: boolean
   selectedId: string
   onSelect: (id: string) => void
+  selection: Selection
 }
 
-export function EntryTable({ entries, showCollection, selectedId, onSelect }: Props) {
-  const update = useUpdateEntry()
+export function EntryTable({ entries, showCollection, selectedId, onSelect, selection }: Props) {
+  const { copies, toggle, hold } = selection
+  const { mutate: onChange } = useUpdateEntry()
+  const onPress = useStable((entry: ListedEntry, event: MouseEvent) =>
+    copies ? toggle(keyOf(entry), event.shiftKey) : onSelect(entry.cardId),
+  )
   return (
     <div className={columns.table}>
-      <Table className={classes.table} verticalSpacing={6}>
+      <Table className={classes.table} verticalSpacing={6} data-marking={copies !== null || undefined} {...hold}>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t.quantity}</Table.Th>
@@ -32,46 +42,87 @@ export function EntryTable({ entries, showCollection, selectedId, onSelect }: Pr
         </Table.Thead>
         <Table.Tbody>
           {entries.map((entry) => (
-            <Table.Tr key={entry.id} data-selected={entry.cardId === selectedId || undefined} className={classes.row}>
-              <Table.Td className={classes.quantity}>
-                <QuantityStepper
-                  value={entry.quantity}
-                  label={entry.card.name}
-                  onChange={(quantity) => update.mutate({ id: entry.id, quantity })}
-                />
-              </Table.Td>
-              <Table.Td>
-                <UnstyledButton
-                  className={classes.name}
-                  data-card={entry.cardId}
-                  aria-current={entry.cardId === selectedId ? 'true' : undefined}
-                  onClick={() => onSelect(entry.cardId)}
-                >
-                  {entry.card.name}
-                </UnstyledButton>
-                <span className={`${columns.narrow} ${classes.details}`}>
-                  {entry.card.setCode.toUpperCase()} #{entry.card.collectorNumber}, {describeCopyShort(entry)}
-                </span>
-              </Table.Td>
-              <Table.Td className={`${columns.wide} ${classes.set} mono`} title={entry.card.setName}>
-                {entry.card.setCode.toUpperCase()} #{entry.card.collectorNumber}
-              </Table.Td>
-              <Table.Td className={`${columns.wider} ${classes.quiet}`} title={describeCopy(entry)}>
-                {describeCopyShort(entry)}
-              </Table.Td>
-              {showCollection && (
-                <Table.Td className={`${columns.wider} ${classes.quiet}`}>
-                  {collectionName({ id: entry.collectionId, name: entry.collectionName })}
-                </Table.Td>
-              )}
-              <Table.Td className={`${columns.wide} ${classes.quiet} mono`}>{formatPrice(entry.price)}</Table.Td>
-              <Table.Td className={`${classes.value} mono`}>
-                {formatPrice(entry.price === null ? null : entry.price * entry.quantity)}
-              </Table.Td>
-            </Table.Tr>
+            <Row
+              key={entry.id}
+              entry={entry}
+              showCollection={showCollection}
+              isOpen={entry.cardId === selectedId}
+              isMarked={copies?.has(keyOf(entry))}
+              onPress={onPress}
+              onChange={onChange}
+            />
           ))}
         </Table.Tbody>
       </Table>
     </div>
   )
 }
+
+type RowProps = {
+  entry: ListedEntry
+  showCollection: boolean
+  isOpen: boolean
+  /** Undefined when cards cannot be selected at the moment. */
+  isMarked: boolean | undefined
+  onPress: (entry: ListedEntry, event: MouseEvent) => void
+  onChange: (change: { id: number; quantity: number }) => void
+}
+
+const Row = memo(function Row({ entry, showCollection, isOpen, isMarked, onPress, onChange }: RowProps) {
+  const isMarking = isMarked !== undefined
+  const press = (event: MouseEvent) => onPress(entry, event)
+  const number = `${entry.card.setCode.toUpperCase()} #${entry.card.collectorNumber}`
+  const state = isMarking
+    ? ({
+        role: 'checkbox',
+        'aria-checked': isMarked,
+        'aria-label': `${entry.quantity}× ${entry.card.name}, ${number}, ${describeCopy(entry)}`,
+      } as const)
+    : ({ 'aria-current': isOpen ? 'true' : undefined, onClick: press } as const)
+  return (
+    <Table.Tr
+      className={classes.row}
+      data-key={keyOf(entry)}
+      data-selected={(isOpen && !isMarking) || undefined}
+      data-marked={isMarked || undefined}
+      onClick={isMarking ? press : undefined}
+    >
+      <Table.Td className={classes.quantity}>
+        <QuantityStepper
+          value={entry.quantity}
+          label={entry.card.name}
+          onChange={(quantity) => onChange({ id: entry.id, quantity })}
+        />
+        {isMarking && (
+          <span className={classes.mark}>
+            <Mark isSet={isMarked} />
+            <span className="mono">{entry.quantity}×</span>
+          </span>
+        )}
+      </Table.Td>
+      <Table.Td>
+        <UnstyledButton {...state} className={classes.name} data-card={entry.cardId}>
+          {entry.card.name}
+        </UnstyledButton>
+        <span className={`${columns.narrow} ${classes.details}`}>
+          {number}, {describeCopyShort(entry)}
+        </span>
+      </Table.Td>
+      <Table.Td className={`${columns.wide} ${classes.set} mono`} title={entry.card.setName}>
+        {number}
+      </Table.Td>
+      <Table.Td className={`${columns.wider} ${classes.quiet}`} title={describeCopy(entry)}>
+        {describeCopyShort(entry)}
+      </Table.Td>
+      {showCollection && (
+        <Table.Td className={`${columns.wider} ${classes.quiet}`}>
+          {collectionName({ id: entry.collectionId, name: entry.collectionName })}
+        </Table.Td>
+      )}
+      <Table.Td className={`${columns.wide} ${classes.quiet} mono`}>{formatPrice(entry.price)}</Table.Td>
+      <Table.Td className={`${classes.value} mono`}>
+        {formatPrice(entry.price === null ? null : entry.price * entry.quantity)}
+      </Table.Td>
+    </Table.Tr>
+  )
+})

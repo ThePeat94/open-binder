@@ -17,6 +17,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 const UNREACHABLE = isHosted ? t.serverUnreachable : t.computerUnreachable
 
 export const describeError = (error: Error) => (error instanceof TypeError ? UNREACHABLE : error.message)
+export const showError = (error: Error) => void notifications.show({ color: 'red', message: describeError(error) })
 
 export function send<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
   if (body === undefined) return request<T>(url, { method })
@@ -40,6 +41,6 @@ export function useChange<Input, Result>(
       void client.invalidateQueries({ predicate: ({ queryKey }) => isAffected(queryKey) })
       onSuccess?.(result, input)
     },
-    onError: (error) => notifications.show({ color: 'red', message: describeError(error) }),
+    onError: showError,
   })
 }

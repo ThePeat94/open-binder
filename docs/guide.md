@@ -57,6 +57,17 @@ If the app cannot read the small print, it says “Printing guessed” and you t
 the card itself, it asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition
 works and what has not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
+## Remove many cards at once
+
+1. Open a collection and hold a card until it is marked. On a computer you can also click **Select**.
+2. Tap the other cards. With a mouse, Shift+click marks everything in between. **Select all** (on the phone: **All**)
+   takes every card that matches the search and the filters, even if the page has not loaded it yet. You can then take
+   out single cards again.
+3. Tap **Remove** at the bottom. You can take this back with **Undo** for 30 seconds.
+
+The selection stays the same when you search, filter or sort. So you can search for a card, mark it, and search for the
+next one. A marked card always stands for all of its copies in that row. The number at the bottom counts these copies.
+
 ## Find the cards missing from a set
 
 - Open **Sets**, choose the set and then **Missing**. The cards are in the order of their numbers.

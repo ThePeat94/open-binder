@@ -11,8 +11,36 @@
   box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
 }
 
+.table[data-marking] {
+  user-select: none;
+
+  .row {
+    cursor: pointer;
+  }
+
+  /* Keeps its place, so that nothing moves when the selection starts. */
+  .quantity > :first-child {
+    visibility: hidden;
+  }
+}
+
+.row[data-marked] {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 25%, transparent);
+}
+
 .quantity {
+  position: relative;
   width: 1px;
+}
+
+.mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-left: 10px;
+  font-weight: 700;
 }
 
 .name {

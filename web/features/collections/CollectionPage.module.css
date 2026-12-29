@@ -17,3 +17,8 @@
   align-items: flex-end;
   white-space: nowrap;
 }
+
+/* Room for the bar that lies above the end of the list. */
+.underBar {
+  height: var(--selection-bar);
+}

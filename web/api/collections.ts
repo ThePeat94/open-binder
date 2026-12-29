@@ -1,16 +1,22 @@
 import { notifications } from '@mantine/notifications'
+import { useMutation } from '@tanstack/react-query'
 import {
   type Collection,
+  type Copy,
+  type CopySearch,
   type Entry,
   type EntryPatch,
   type Move,
   type NewEntry,
+  type RemovedCopy,
   UNSORTED,
 } from '../../shared/collections.ts'
-import { showUndo } from '../components/undo.tsx'
+import { LONG_VISIBLE_MS, showUndo } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
+import { textOf } from '../i18n.ts'
 import { t } from '../messages.ts'
-import { send, useChange } from './request.ts'
+import { toParams } from './queries.ts'
+import { request, send, showError, useChange } from './request.ts'
 
 export const useAddEntry = (cardName: string) =>
   useChange(
@@ -37,6 +43,31 @@ export const useDeleteCollection = (onDone: () => void) =>
 export const useSetTags = (oracleId: string) =>
   useChange((tags: string[]) => send<string[]>('PUT', `/api/tags/${encodeURIComponent(oracleId)}`, { tags }))
 
+/** Finds everything that matches a search, also what the page has not loaded yet. */
+export const useFindCopies = (onFound: (copies: Copy[]) => void) =>
+  useMutation({
+    mutationFn: (search: CopySearch) => request<Copy[]>(`/api/entries/copies?${toParams(search)}`),
+    onSuccess: onFound,
+    onError: showError,
+  })
+
+export const countCards = (copies: Pick<Copy, 'quantity'>[]) => copies.reduce((sum, { quantity }) => sum + quantity, 0)
+
+export function useRemoveCopies(onRemoved: () => void) {
+  const restore = useChange((copies: RemovedCopy[]) => send('POST', '/api/entries/restore', { copies }))
+  return useChange(
+    (copies: Copy[]) => send<RemovedCopy[]>('POST', '/api/entries/remove', { copies }),
+    (removed) => {
+      onRemoved()
+      const message = t.removed(formatCards(countCards(removed)))
+      const offerUndo = () =>
+        showUndo(message, () => void restore.mutateAsync(removed).catch(offerUndo), LONG_VISIBLE_MS)
+      if (removed.length) offerUndo()
+      else notifications.show({ message: textOf({ id: 'entryGone' }) })
+    },
+  )
+}
+
 type MoveInput = { to: Collection }
 
 const moveCopies = (moves: Move[]) => send<Move[]>('POST', '/api/entries/move', { moves })
@@ -53,9 +84,8 @@ function useAddToCollection<Input extends MoveInput>(
   )
   return useChange(move, (moves, input) => {
     onAdded?.(input)
-    const cards = moves.reduce((sum, { quantity }) => sum + quantity, 0)
     const back = moves.map((copy) => ({ ...copy, collectionId: copy.to, to: copy.collectionId }))
-    showUndo(t.addedTo(formatCards(cards), input.to.name), () => undo.mutate({ moves: back, input }))
+    showUndo(t.addedTo(formatCards(countCards(moves)), input.to.name), () => undo.mutate({ moves: back, input }))
   })
 }
 
