@@ -63,12 +63,9 @@ func (p *collectionPatch) isComplete() bool {
 }
 
 func (s *server) updateCollection(w http.ResponseWriter, r *http.Request) error {
-	id, err := pathID(r)
-	if err != nil {
-		return err
-	}
 	var body collectionPatch
-	if err := read(r, maxBody, &body); err != nil {
+	id, err := readWithID(r, maxBody, &body)
+	if err != nil {
 		return err
 	}
 	patch := collections.Patch{
@@ -140,12 +137,9 @@ type moveAllInput struct {
 func (i *moveAllInput) IsValid() bool { return i.To.isSet }
 
 func (s *server) moveCollection(w http.ResponseWriter, r *http.Request) error {
-	id, err := pathID(r)
-	if err != nil {
-		return err
-	}
 	var body moveAllInput
-	if err := read(r, maxBody, &body); err != nil {
+	id, err := readWithID(r, maxBody, &body)
+	if err != nil {
 		return err
 	}
 	moves, err := collections.MoveAll(r.Context(), s.DB, id, int(body.To.value))

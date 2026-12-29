@@ -28,11 +28,11 @@ func (s *server) searchEntries(w http.ResponseWriter, r *http.Request) error {
 	query := newQuery(r)
 	search := collections.EntrySearch{
 		Collection: query.optionalNumber("collection"),
-		Text:       query.text("q", 500),
+		Text:       query.text("q", maxSearch),
 		Sort:       query.oneOf("sort", collections.EntrySorts, "added"),
 		Desc:       query.flag("desc", true),
 		Offset:     query.number("offset", 0, 0, math.MaxInt32),
-		Limit:      query.number("limit", 60, 1, 200),
+		Limit:      query.number("limit", usualPage, 1, maxPage),
 	}
 	if err := query.err(); err != nil {
 		return err
@@ -46,7 +46,7 @@ func (s *server) searchEntries(w http.ResponseWriter, r *http.Request) error {
 
 func (s *server) listCopies(w http.ResponseWriter, r *http.Request) error {
 	query := newQuery(r)
-	collection, search := query.optionalNumber("collection"), query.text("q", 500)
+	collection, search := query.optionalNumber("collection"), query.text("q", maxSearch)
 	if err := query.err(); err != nil {
 		return err
 	}
@@ -246,12 +246,9 @@ func (p *entryPatch) IsValid() bool {
 
 // updateEntry answers null when nothing is left of the entry.
 func (s *server) updateEntry(w http.ResponseWriter, r *http.Request) error {
-	id, err := pathID(r)
-	if err != nil {
-		return err
-	}
 	var body entryPatch
-	if err := read(r, maxBody, &body); err != nil {
+	id, err := readWithID(r, maxBody, &body)
+	if err != nil {
 		return err
 	}
 	patch := collections.EntryPatch{
