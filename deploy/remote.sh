@@ -184,15 +184,9 @@ backup() {
 }
 
 link() {
-  local domain key
+  local domain
   domain=$(sed -n 's/^ *server_name \(.*\);$/\1/p' "$SITE" | head -1)
-  key=$(cat "$DATA/access-key.txt")
-  (cd "$BASE/app" && "$NODE" --input-type=module -e "
-    import QRCode from 'qrcode'
-    console.log(await QRCode.toString(process.argv[1], { type: 'terminal', small: true }))
-  " "https://$domain/?key=$key")
-  echo "https://$domain/?key=$key"
-  echo "Whoever has this link can see and change your collection."
+  DB_PATH=$DATA/cards.db "$NODE" "$BASE/app/server/link.ts" "$domain"
 }
 
 command=$1
