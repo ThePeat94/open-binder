@@ -21,6 +21,13 @@ func TestOnlyAnswersRequestsForData(t *testing.T) {
 	}
 }
 
+func TestTellsItsVersionWithoutTheKey(t *testing.T) {
+	answer := visit(New(Dependencies{Version: "5b60091", AccessKey: testKey}), "/api/version")
+	if want := `{"version":"5b60091"}`; answer.Code != http.StatusOK || answer.Body.String() != want {
+		t.Errorf("got %d %s", answer.Code, answer.Body)
+	}
+}
+
 func TestNoAnswerStaysInACache(t *testing.T) {
 	atHome := New(Dependencies{Authority: []byte("certificate")})
 	for name, answer := range map[string]*httptest.ResponseRecorder{

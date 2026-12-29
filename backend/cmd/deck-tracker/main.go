@@ -94,7 +94,7 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	importer := cards.NewImporter(ctx, db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
 	artworks := scan.NewArtworks(ctx, db, client, pictureRetryDelay)
 	dependencies := httpapi.Dependencies{
-		Log: log, DB: db, AccessKey: accessKey, IsHosted: *isHosted,
+		Version: version, Log: log, DB: db, AccessKey: accessKey, IsHosted: *isHosted,
 		Importer: importer, Backfill: prices.NewBackfill(ctx, db, client), Artworks: artworks,
 		LocalNames: cards.NewLocalNames(db, client),
 	}

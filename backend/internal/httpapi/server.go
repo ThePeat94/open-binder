@@ -26,6 +26,8 @@ type Artworks interface {
 }
 
 type Dependencies struct {
+	// Version is the commit of the program.
+	Version    string
 	Log        *slog.Logger
 	DB         *pgxpool.Pool
 	Importer   Job[cards.ImportStatus]
@@ -57,9 +59,15 @@ func New(dependencies Dependencies) http.Handler {
 	data.Handle("/", s.handle(func(http.ResponseWriter, *http.Request) error { return apperr.NotFound("notFound") }))
 
 	mux := http.NewServeMux()
+	mux.Handle("GET /api/version", s.handle(s.showVersion))
 	mux.Handle("POST /api/connection", s.handle(s.connect))
 	mux.Handle("/api/", s.requireAccessKey(data))
 	return keepOutOfCaches(s.refuseOtherSites(mux))
+}
+
+// showVersion lets an update check without the key that the new program runs.
+func (s *server) showVersion(w http.ResponseWriter, _ *http.Request) error {
+	return send(w, http.StatusOK, map[string]string{"version": s.Version})
 }
 
 // keepOutOfCaches is for computers that several people use: the answers are personal and stay in no browser.
