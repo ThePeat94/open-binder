@@ -13,6 +13,7 @@ const (
 	accessCookie = "deck_tracker_key"
 	oneYear      = 60 * 60 * 24 * 365
 	maxKey       = 100
+	maxKeyBody   = 1 << 10
 )
 
 // requireAccessKey only lets devices in that have connected with the key once.
@@ -42,7 +43,7 @@ func (input *keyInput) IsValid() bool {
 // guess 60 random bits.
 func (s *server) connect(w http.ResponseWriter, r *http.Request) error {
 	var input keyInput
-	if err := read(r, maxBody, &input); err != nil {
+	if err := read(r, maxKeyBody, &input); err != nil {
 		return err
 	}
 	if !s.isAccessKey(input.Key) {

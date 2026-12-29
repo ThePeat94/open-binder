@@ -1,4 +1,6 @@
+import { once } from 'node:events'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { request as startRequest } from 'node:https'
 import { join } from 'node:path'
 import { expect, goTo, test } from './fixtures.ts'
 
@@ -97,6 +99,22 @@ test('large lists reach the program, larger ones do not', async ({ request }) =>
 
 test.describe('with a key', () => {
   test.use({ args: ['--hosted'], ignoreHTTPSErrors: true })
+
+  test('a large request without the key is refused before it has arrived', async ({ request, app }) => {
+    const address = '/api/entries/import/preview'
+    const answer = await request.post(address, { data: { text: 'x'.repeat(15 * 1024 * 1024) } })
+    expect([answer.status(), await answer.json()]).toEqual([401, { error: { id: 'notConnected' } }])
+
+    const announced = startRequest(app.address + address, {
+      method: 'POST',
+      headers: { 'content-length': 15 * 1024 * 1024 },
+      rejectUnauthorized: false,
+    })
+    announced.flushHeaders()
+    const [{ statusCode }] = await once(announced, 'response')
+    announced.destroy()
+    expect(statusCode).toBe(401)
+  })
 
   test('the key is in no log', async ({ page, app: _, dataDir }) => {
     const key = (await readFile(join(dataDir, 'access-key.txt'), 'utf8')).trim()

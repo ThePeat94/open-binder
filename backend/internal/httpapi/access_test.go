@@ -66,6 +66,7 @@ func TestDoesNotConnectADeviceWithoutTheKey(t *testing.T) {
 		`{"key":"WRONG"}`: `403 {"error":{"id":"wrongKey"}}`,
 		`{"key":" - "}`:   `400 {"error":{"id":"invalidInput"}}`,
 		`{}`:              `400 {"error":{"id":"invalidInput"}}`,
+		`{"key":"` + strings.Repeat(" ", maxKeyBody) + testKey + `"}`: `413 {"error":{"id":"invalidInput"}}`,
 	} {
 		answer := offerKey(handler, body)
 		if got := fmt.Sprint(answer.Code, " ", answer.Body); got != want || answer.Header().Get("Set-Cookie") != "" {
