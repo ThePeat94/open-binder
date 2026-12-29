@@ -28,17 +28,3 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
-.more {
-  padding: 6px 0;
-  color: var(--mantine-color-anchor);
-  font-size: 14px;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  @media (pointer: coarse) {
-    padding: 10px 0;
-  }
-}

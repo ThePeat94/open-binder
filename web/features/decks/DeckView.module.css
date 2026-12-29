@@ -8,3 +8,19 @@
     display: none;
   }
 }
+
+.layout {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.grouping {
+  width: 190px;
+
+  @media (max-width: 48em) {
+    flex: 1;
+  }
+}

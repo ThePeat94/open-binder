@@ -1,4 +1,4 @@
-import { Button, Title, UnstyledButton } from '@mantine/core'
+import { Button, Title } from '@mantine/core'
 import { IconCopy } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { DeckNeed, DeckSummary } from '../../../shared/decks.ts'
@@ -8,6 +8,7 @@ import { formatCards, formatPrice } from '../../format.ts'
 import { describeMissing } from './describe.ts'
 import classes from './MissingCards.module.css'
 import { t } from './messages.ts'
+import { ShowAll } from './ShowAll.tsx'
 
 const SHORT = 5
 
@@ -44,11 +45,7 @@ export function MissingCards({ needs, missing }: Props) {
           </li>
         ))}
       </ul>
-      {cards.length > SHORT && (
-        <UnstyledButton className={classes.more} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
-          {isOpen ? t.showFewer : t.showAll(cards.length)}
-        </UnstyledButton>
-      )}
+      {cards.length > SHORT && <ShowAll count={cards.length} isOpen={isOpen} onToggle={() => setOpen(!isOpen)} />}
     </section>
   )
 }

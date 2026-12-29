@@ -2,17 +2,14 @@ import { ActionIcon, UnstyledButton } from '@mantine/core'
 import { IconMinus, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import { t } from './messages.ts'
+import { QuantityInput } from './QuantityInput.tsx'
 import classes from './QuantityStepper.module.css'
 
 type Props = { value: number; label: string; onChange: (value: number) => void }
 
 export function QuantityStepper({ value, label, onChange }: Props) {
-  const [typing, setTyping] = useState(false)
+  const [isTyping, setTyping] = useState(false)
   const MinusIcon = value === 1 ? IconTrash : IconMinus
-  const commit = (typed: string) => {
-    setTyping(false)
-    if (typed !== '' && Number(typed) !== value) onChange(Number(typed))
-  }
   return (
     <span className={classes.stepper}>
       <ActionIcon
@@ -22,21 +19,14 @@ export function QuantityStepper({ value, label, onChange }: Props) {
       >
         <MinusIcon size={14} />
       </ActionIcon>
-      {typing ? (
-        <input
-          ref={(input) => input?.select()}
+      {isTyping ? (
+        <QuantityInput
           className={`${classes.value} numbers`}
-          aria-label={t.quantity(label)}
-          inputMode="numeric"
-          maxLength={3}
-          defaultValue={value}
-          onInput={({ currentTarget }) => {
-            currentTarget.value = currentTarget.value.replace(/\D/g, '')
-          }}
-          onBlur={({ currentTarget }) => commit(currentTarget.value)}
-          onKeyDown={({ key, currentTarget }) => {
-            if (key === 'Escape') currentTarget.value = ''
-            if (key === 'Escape' || key === 'Enter') currentTarget.blur()
+          label={t.quantity(label)}
+          value={value}
+          onDone={(next) => {
+            setTyping(false)
+            if (next !== value) onChange(next)
           }}
         />
       ) : (

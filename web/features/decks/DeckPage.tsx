@@ -23,6 +23,7 @@ import { shownCardIds } from './groupDeck.ts'
 import { ImportListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
 import { useComparison } from './useComparison.ts'
+import { useDeckLayout } from './useDeckLayout.ts'
 import { useDeckSearch, useDeckUrl } from './useDeckSearch.ts'
 
 const route = getRouteApi('/decks/$deckId')
@@ -35,8 +36,9 @@ export function DeckPage() {
   const { data: deck, error, refetch } = useQuery(deckQuery(id))
   const { cards, total } = useDeckSearch(deck)
   const isSearching = tab === 'search'
+  const { grouping } = useDeckLayout()
   const { selectedId, open, panel } = useCardPanel(
-    isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? []),
+    isSearching ? cards.map((card) => card.id) : shownCardIds(deck?.list ?? [], grouping),
     deck,
   )
   const [isCompared, setCompared] = useComparison()

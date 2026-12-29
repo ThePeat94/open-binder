@@ -1,13 +1,17 @@
-import { Button, Group, Text, Title } from '@mantine/core'
+import { Button, Group, Select, Text, Title } from '@mantine/core'
 import { IconClipboardText, IconSearch } from '@tabler/icons-react'
 import { needsCommander } from '../../../shared/deckRules.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
+import { ViewToggle } from '../../components/ViewToggle.tsx'
 import { formatCards, formatPrice } from '../../format.ts'
 import { DeckList } from './DeckList.tsx'
+import { DeckPiles } from './DeckPiles.tsx'
 import classes from './DeckView.module.css'
+import { GROUPINGS } from './groupDeck.ts'
 import { MissingSummary } from './MissingSummary.tsx'
 import { t } from './messages.ts'
 import { Problems } from './Problems.tsx'
+import { useDeckLayout } from './useDeckLayout.ts'
 import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
 
 type Props = {
@@ -21,6 +25,9 @@ type Props = {
 
 export function DeckView({ deck, beside, selectedId, onSelect, onImport }: Props) {
   const isEmpty = deck.list.length === 0
+  const { grouping, setGrouping, view, setView } = useDeckLayout()
+  const showsPiles = view === 'grid' && !beside
+  const List = showsPiles ? DeckPiles : DeckList
   return (
     <>
       {beside && (
@@ -40,8 +47,21 @@ export function DeckView({ deck, beside, selectedId, onSelect, onImport }: Props
         <EmptyDeck deck={deck} beside={beside} onImport={onImport} />
       ) : (
         <>
-          <Problems deck={deck} />
-          <DeckList deck={deck} selectedId={selectedId} onSelect={onSelect} />
+          <Problems deck={deck} withCards={showsPiles} />
+          {!beside && (
+            <div className={classes.layout}>
+              <Select
+                aria-label={t.groupBy}
+                className={classes.grouping}
+                allowDeselect={false}
+                data={GROUPINGS.map((value) => ({ value, label: t.groupings[value] }))}
+                value={grouping}
+                onChange={(next) => next && setGrouping(next)}
+              />
+              <ViewToggle view={view} onChange={setView} labels={{ grid: t.showAsPictures, table: t.showAsList }} />
+            </div>
+          )}
+          <List deck={deck} selectedId={selectedId} onSelect={onSelect} />
         </>
       )}
     </>

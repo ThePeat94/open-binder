@@ -1,22 +1,32 @@
 import { Button } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
+import { useState } from 'react'
 import { needsCommander } from '../../../shared/deckRules.ts'
 import type { DeckDetail } from '../../../shared/decks.ts'
 import { textOf } from '../../i18n.ts'
 import { t } from './messages.ts'
 import classes from './Problems.module.css'
+import { ShowAll } from './ShowAll.tsx'
 import { COMMANDER_SEARCH, useDeckUrl } from './useDeckSearch.ts'
 
-/** Problems of single cards are shown next to the card. */
-export function Problems({ deck }: { deck: DeckDetail }) {
+const SHORT = 4
+
+type Props = {
+  deck: DeckDetail
+  /** Also the problems of single cards, when the cards themselves have no room for the text. */
+  withCards: boolean
+}
+
+export function Problems({ deck, withCards }: Props) {
+  const [isOpen, setOpen] = useState(false)
   const { update } = useDeckUrl()
-  const problems = deck.problems.filter(({ oracleId }) => oracleId === null)
+  const problems = deck.problems.filter(({ oracleId }) => withCards || oracleId === null)
   const lacksCommander = needsCommander(deck.format) && !deck.list.some(({ section }) => section === 'commander')
   if (!problems.length) return null
   return (
     <ul className={classes.problems}>
-      {problems.map(({ kind, message }) => (
-        <li key={message.id}>
+      {problems.slice(0, isOpen ? undefined : SHORT).map(({ kind, message, oracleId }) => (
+        <li key={`${message.id} ${oracleId}`}>
           <IconAlertTriangle size={17} aria-hidden />
           <span>{textOf(message)}</span>
           {kind === 'commander' && lacksCommander && (
@@ -26,6 +36,11 @@ export function Problems({ deck }: { deck: DeckDetail }) {
           )}
         </li>
       ))}
+      {problems.length > SHORT && (
+        <li>
+          <ShowAll count={problems.length} isOpen={isOpen} onToggle={() => setOpen(!isOpen)} />
+        </li>
+      )}
     </ul>
   )
 }

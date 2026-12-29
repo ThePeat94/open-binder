@@ -103,7 +103,7 @@ test('puts a deck into the archive and brings it back', async ({ page, db }) => 
   await expect(deck('Burn')).toBeVisible()
 })
 
-test('changes quantities and takes the last change back', async ({ page, db }) => {
+test('changes quantities and takes the last change back', async ({ page, db, isMobile }) => {
   const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Sol Ring\n\nSideboard\n1 Bloodbraid Elf')
   await page.goto(`/decks/${id}`)
   await expect(page.getByRole('heading', { name: 'Main deck 6' })).toBeVisible()
@@ -112,6 +112,7 @@ test('changes quantities and takes the last change back', async ({ page, db }) =
   await expect(inMain(page, 'The deck needs 54 more cards.')).toBeVisible()
   await expect(inMain(page, '“Sol Ring” is not legal in Modern.')).toBeVisible()
 
+  if (isMobile) await page.getByRole('button', { name: 'Lightning Bolt: 4, enter a quantity' }).tap()
   await page.getByRole('button', { name: 'Lightning Bolt: one less' }).click()
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
   await page.getByRole('button', { name: 'Lightning Bolt: 3, enter a quantity' }).click()
@@ -123,10 +124,31 @@ test('changes quantities and takes the last change back', async ({ page, db }) =
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden()
 
+  if (isMobile) await page.getByRole('button', { name: 'Bloodbraid Elf: 1, enter a quantity' }).tap()
   await page.getByRole('button', { name: 'Remove Bloodbraid Elf' }).click()
   await expect(page.getByRole('heading', { name: 'Sideboard' })).toBeHidden()
   await page.keyboard.press('z')
   await expect(page.getByRole('heading', { name: 'Sideboard 1' })).toBeVisible()
+})
+
+test('shows the cards as piles of pictures, grouped as the person likes', async ({ page, db }) => {
+  const id = addDeck(db, 'Burn', '4 Lightning Bolt\n2 Bloodbraid Elf\n1 Sol Ring\n\nSideboard\n1 Delver of Secrets')
+  await page.goto(`/decks/${id}`)
+  await page.getByRole('button', { name: 'Show as pictures' }).click()
+  await expect(page.getByRole('heading', { name: 'Instants 4' })).toBeVisible()
+  await expect(page.getByRole('img', { name: '“Sol Ring” is not legal in Modern.' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Group by' }).click()
+  await page.getByRole('option', { name: 'By color' }).click()
+  await page.reload()
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(headings).toHaveText(['Red 4', 'Multicolored 2', 'Colorless 1', 'Sideboard 1'])
+
+  const quantity = page.getByRole('button', { name: 'Bloodbraid Elf: 2, enter a quantity' })
+  await quantity.focus()
+  await page.keyboard.press('+')
+  await expect(page.getByRole('heading', { name: 'Multicolored 3' })).toBeVisible()
+  await page.getByRole('button', { name: /^Bloodbraid Elf 2/ }).click()
+  await expect(panel(page).getByRole('heading', { name: '3× in “Burn”' })).toBeVisible()
 })
 
 test('gives a deck labels, a note and a cover', async ({ page, db }) => {

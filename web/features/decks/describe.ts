@@ -1,6 +1,16 @@
 import type { DeckNeed, DeckSummary } from '../../../shared/decks.ts'
-import { formatPrice } from '../../format.ts'
+import { CARD_TYPE_LABEL, COLOR_LABEL, formatPrice } from '../../format.ts'
 import { t } from './messages.ts'
+
+/** Names for all groups that a deck can be split into. */
+export const GROUP_LABEL: Record<string, string> = {
+  ...CARD_TYPE_LABEL,
+  ...COLOR_LABEL,
+  ...Object.fromEntries(['0', '1', '2', '3', '4', '5', '6'].map((value) => [value, t.manaValue(value)])),
+  7: t.manaValue('7+'),
+  multicolored: t.multicolored,
+  colorless: t.colorless,
+}
 
 /** For example "12 missing for €45.10". */
 export function describeMissing({ cards, price, withoutPrice }: DeckSummary['missing']): string {
