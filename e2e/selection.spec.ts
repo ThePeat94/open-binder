@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Locator, Page } from '@playwright/test'
 import { addEntry, createCollection } from '../server/collections.ts'
 import { changeDeck, createDeck } from '../server/decks.ts'
+import { changeTags, listTags } from '../server/tags.ts'
 import { insertCards, scryfallCard } from '../server/testing/cards.ts'
 import { type NewEntry, newEntrySchema, UNSORTED } from '../shared/collections.ts'
 import { expect, inMain, panel, search, test } from './fixtures.ts'
@@ -222,6 +223,34 @@ test('moves cards to another collection and back', async ({ page, db }) => {
   expect(db.prepare('SELECT DISTINCT collection_id AS id FROM entries').all()).toEqual([{ id: binder.id }])
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(() => withoutId(allEntries(db))).toEqual(withoutId(before))
+})
+
+test('tags many cards at once and takes that back', async ({ page, db }) => {
+  const { cardId } = add(db, 'Sol Ring', { quantity: 3 })
+  add(db, 'Lightning Bolt')
+  add(db, 'Bloodbraid Elf')
+  changeTags(db, [{ tag: 'Lent to Anna', isSet: true, cardIds: [cardId] }])
+  const tags = () => listTags(db).map(({ name, cards }) => `${name}: ${cards}`)
+
+  await page.goto('/collections/all')
+  await page.getByRole('button', { name: 'Select cards' }).click()
+  await mark(page, /Sol Ring/).click()
+  await mark(page, /Lightning Bolt/).click()
+  await bar(page).getByRole('button', { name: 'Tag', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Tags for 4 cards' })
+  await expect(dialog.getByRole('checkbox', { name: 'Lent to Anna' })).toHaveJSProperty('indeterminate', true)
+  await dialog.getByRole('textbox', { name: 'Find a tag or create a new one' }).fill('For sale')
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('checkbox', { name: 'For sale' })).toBeChecked()
+  await dialog.getByRole('checkbox', { name: 'Lent to Anna' }).click()
+  await dialog.getByRole('checkbox', { name: 'Lent to Anna' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Changed the tags of 4 cards')).toBeVisible()
+  await expect(bar(page)).toBeHidden()
+  expect(tags()).toEqual(['For sale: 4'])
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(tags).toEqual(['Lent to Anna: 3'])
 })
 
 test('copies into a deck only what its format allows', async ({ page, db }) => {

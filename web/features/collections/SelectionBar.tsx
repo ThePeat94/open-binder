@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Group, Modal, Text } from '@mantine/core'
-import { IconCards, IconFolderShare, IconTrash, IconX } from '@tabler/icons-react'
+import { IconCards, IconFolderShare, IconTag, IconTrash, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -9,6 +9,7 @@ import { useCopyToDeck } from '../../api/decks.ts'
 import { collectionsQuery } from '../../api/queries.ts'
 import { formatCards } from '../../format.ts'
 import { ChooseDeck } from '../decks/ChooseDeck.tsx'
+import { TagCards } from '../tags/TagCards.tsx'
 import { ChooseCollection } from './ChooseCollection.tsx'
 import { t } from './messages.tsx'
 import classes from './SelectionBar.module.css'
@@ -22,7 +23,7 @@ type Props = { copies: Copy[]; search: CopySearch; selection: Selection }
 /** What can be done with the selected cards. It is there while cards are selected. */
 export function SelectionBar({ copies, search, selection }: Props) {
   const { add, start, stop } = selection
-  const [dialog, setDialog] = useState<'move' | 'copy' | 'remove'>()
+  const [dialog, setDialog] = useState<'move' | 'copy' | 'tag' | 'remove'>()
   const collections = useQuery(collectionsQuery).data ?? []
   const findAll = useFindCopies(add)
   const move = useMoveCopies(stop)
@@ -86,6 +87,14 @@ export function SelectionBar({ copies, search, selection }: Props) {
           </Button>
           <Button
             variant="default"
+            leftSection={<IconTag size={18} />}
+            disabled={cannotAct}
+            onClick={() => setDialog('tag')}
+          >
+            {t.tag}
+          </Button>
+          <Button
+            variant="default"
             leftSection={<IconTrash size={18} />}
             disabled={cannotAct}
             onClick={() => (cards < MANY_CARDS ? remove.mutate(copies) : setDialog('remove'))}
@@ -108,6 +117,7 @@ export function SelectionBar({ copies, search, selection }: Props) {
         title={t.copyCards(formatCards(cards))}
         onChoose={(deck) => copy.mutate({ deck, copies })}
       />
+      <TagCards opened={dialog === 'tag'} onClose={close} copies={copies} onDone={stop} />
       <Modal opened={dialog === 'remove'} onClose={close} title={t.removeQuestion(formatCards(cards))}>
         <Text>{t.removeWarning}</Text>
         <Group justify="flex-end" mt="lg">

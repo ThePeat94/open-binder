@@ -19,6 +19,7 @@ export const t = defineMessages({
     deckIsFull: (deck: string, format: string) =>
       `“${deck}” already has as many copies of these cards as ${format} allows.`,
     removed: (cards: string) => `Removed ${cards}`,
+    tagsChanged: (cards: string) => `Changed the tags of ${cards}`,
     imported: (cards: string) => `Imported ${cards}`,
     deckArchived: (deck: string) => `Moved “${deck}” to the archive`,
     deckUnarchived: (deck: string) => `“${deck}” is back among your decks`,
@@ -43,6 +44,7 @@ export const t = defineMessages({
     leftOut: (cards, format) => `${cards} weggelassen, weil ${format} nicht mehr Exemplare erlaubt.`,
     deckIsFull: (deck, format) => `In „${deck}“ sind schon so viele Exemplare dieser Karten, wie ${format} erlaubt.`,
     removed: (cards) => `${cards} entfernt`,
+    tagsChanged: (cards) => `Tags von ${cards} geändert`,
     imported: (cards) => `${cards} importiert`,
     deckArchived: (deck) => `„${deck}“ ins Archiv gelegt`,
     deckUnarchived: (deck) => `„${deck}“ ist wieder bei deinen Decks`,
