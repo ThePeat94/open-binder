@@ -308,15 +308,17 @@ test('keeps the cursor in its place while searching for a collection', async ({ 
 
 test('the tables fit on a phone', async ({ page, db, isMobile }) => {
   test.skip(!isMobile, 'needs a small screen')
-  await page.setViewportSize({ width: 360, height: 800 })
   const cards = [scryfallCard({ name: 'Assault // Battery', mana_cost: '{3}{R}{R} // {3}{G}{G}' })]
   insertCards(db, cards)
   const { id } = insertCollection(db, 'Everything from my old school days and the attic')
   for (const card of cards) addEntry(db, newEntrySchema.parse({ cardId: card.id, collectionId: id, quantity: 12 }))
-  for (const path of ['/collections/all?view=table', '/cards?q=assault&view=table']) {
+  for (const path of ['/collections/all?view=table', `/collections/${id}?view=table`, '/cards?q=assault&view=table']) {
     await page.goto(path)
     await expect(page.getByRole('button', { name: /^Assault/ }).first()).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360)
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(width)
+    }
   }
 })
 

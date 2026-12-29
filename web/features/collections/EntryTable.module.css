@@ -1,6 +1,13 @@
 .table {
   font-size: 14px;
 
+  th,
+  td {
+    @container (max-width: 519px) {
+      padding-inline: 5px;
+    }
+  }
+
   th:last-child {
     text-align: right;
   }
