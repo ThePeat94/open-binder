@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Finish } from '../../shared/collections.ts'
 import {
   quickLanguages,
@@ -194,4 +194,134 @@ it('keeps what is scanned while the others go to a collection, and takes those b
   expect(summary(withRows(rest, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
   const later = pile(row('Ring'))
   expect(summary(withRows(later, gone))).toEqual(['2 Ring nonfoil', '2 Bolt nonfoil'])
+})
+
+describe('equal copies that come together', () => {
+  const [EARLIER, LATER] = [1, 2]
+  const guess = (scan: number) => row('Bolt', { isCertain: false, scans: [scan] })
+  const sure = (scan: number) => row('Bolt', { isCertain: true, scans: [scan] })
+  const isCertain = ([first]: SessionRow[]) => first?.isCertain
+
+  it('move to the top with a new copy, which says whether the printing is certain', () => {
+    const [before, added] = [guess(EARLIER), sure(LATER)]
+    const rows = withRow([row('Ring'), before], added)
+    expect(summary(rows)).toEqual(['2 Bolt nonfoil', '1 Ring nonfoil'])
+    expect(rows[0]).toMatchObject({ id: before.id, isCertain: true, scans: [EARLIER, LATER] })
+    expect(isCertain(withRow([sure(EARLIER)], guess(LATER)))).toBe(false)
+  })
+
+  it('stay at the upper place when a number was read, and are only certain when both were', () => {
+    const [equal, open] = [guess(EARLIER), { ...sure(LATER), isReading: true }]
+    const read = { ...open, isReading: false, scans: [] }
+    const rows = withReadRow([equal, row('Ring'), open], read)
+    expect(summary(rows)).toEqual(['2 Bolt nonfoil', '1 Ring nonfoil'])
+    expect(rows[0]).toMatchObject({ id: open.id, isCertain: false, scans: [EARLIER, LATER] })
+    expect(isCertain(withReadRow([sure(EARLIER), open], { ...read, isCertain: false }))).toBe(false)
+    expect(isCertain(withReadRow([sure(EARLIER), open], read))).toBe(true)
+  })
+
+  it('move to the end when they come back, and are as certain as those that come back', () => {
+    const [returned, since] = [sure(EARLIER), guess(LATER)]
+    const rows = withRows([since, row('Ring')], [returned])
+    expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
+    expect(rows[1]).toMatchObject({ id: returned.id, isCertain: true, scans: [EARLIER, LATER] })
+    expect(isCertain(withRows([sure(LATER)], [guess(EARLIER)]))).toBe(false)
+  })
+
+  it('stay where the changed ones are, and are only certain when both were or the person chose the printing', () => {
+    const [equal, foil] = [guess(EARLIER), { ...sure(LATER), finish: 'foil' as const }]
+    const rows = withKind([equal, row('Ring'), foil], foil.id, { finish: 'nonfoil' }, 1)
+    expect(summary(rows)).toEqual(['1 Ring nonfoil', '2 Bolt nonfoil'])
+    expect(rows[1]).toMatchObject({ id: foil.id, isCertain: false, scans: [EARLIER, LATER] })
+    const other = row('Other', { isCertain: false, scans: [LATER] })
+    expect(withPrinting([equal, other], other.id, card('Bolt'), 1)).toMatchObject([
+      { id: other.id, isCertain: true, quantity: 2, scans: [EARLIER, LATER] },
+    ])
+  })
+
+  it('split into the changed ones, which are the latest, and the others with a new number', () => {
+    const three = row('Bolt', { quantity: 3, scans: [1, 2, 3] })
+    const rows = withKind([three], three.id, { finish: 'foil' }, 2)
+    expect(rows).toMatchObject([
+      { id: three.id, finish: 'foil', quantity: 2, scans: [2, 3] },
+      { finish: 'nonfoil', quantity: 1, scans: [1] },
+    ])
+    expect(rows[1]?.id).not.toBe(three.id)
+  })
+})
+
+describe('the list that is stored on the device', () => {
+  const shown = (id: string, collectorNumber: string) => ({
+    id,
+    name: 'Lightning Bolt',
+    flavorName: null,
+    thumb: `/${id}.jpg`,
+    setCode: id,
+    setName: `Set ${id}`,
+    collectorNumber,
+    releasedAt: '2010-07-16',
+    finishes: ['nonfoil', 'foil'],
+    prices: { nonfoil: 1.5, foil: 4, etched: null },
+  })
+  const [m10, m11] = [shown('m10', '146'), shown('m11', '149')]
+  const inPile = {
+    id: 1798570001500,
+    card: m10,
+    printings: [m10, m11],
+    isCertain: true,
+    isReading: false,
+    finish: 'nonfoil',
+    language: 'en',
+    condition: 'near_mint',
+    quantity: 2,
+    scans: [1798570000000, 1798570001500],
+  }
+  const beingRead = {
+    id: 1798570003000,
+    card: m11,
+    printings: [m11, m10],
+    isCertain: false,
+    isReading: true,
+    finish: 'foil',
+    language: 'de',
+    condition: 'near_mint',
+    quantity: 1,
+    scans: [1798570003000],
+    chosen: { finish: 'foil', language: 'de' },
+  }
+  const question = {
+    id: 1798570004000,
+    candidates: [{ oracleId: 'bolt', name: 'Lightning Bolt', distance: 12, hash: 0, printings: [m11, m10] }],
+    texts: ['14?'],
+  }
+
+  /** Reads the list like the app does after a start and answers what it writes back. */
+  async function readAndWrite(stored: string) {
+    vi.resetModules()
+    const setItem = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'scanned-cards' ? stored : null), setItem })
+    const { updateSession } = await import('./session.ts')
+    updateSession(() => ({}))
+    const [key, value] = setItem.mock.lastCall as [string, string]
+    expect(key).toBe('scanned-cards')
+    return JSON.parse(value)
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is still there with everything that was set, and nobody waits for small print any more', async () => {
+    const { chosen, ...read } = beingRead
+    expect(await readAndWrite(JSON.stringify({ rows: [beingRead, inPile], questions: [question] }))).toEqual({
+      rows: [{ ...read, isReading: false }, inPile],
+      questions: [question],
+    })
+  })
+
+  it('may be from the first version, which stored less', async () => {
+    const { isReading, scans, ...row } = inPile
+    expect(await readAndWrite(JSON.stringify({ rows: [row] }))).toEqual({ rows: [row], questions: [] })
+  })
+
+  it('is empty when it cannot be read', async () => {
+    expect(await readAndWrite('{"rows":')).toEqual({ rows: [], questions: [] })
+  })
 })
