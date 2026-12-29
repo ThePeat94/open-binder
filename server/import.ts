@@ -7,9 +7,11 @@ import { createDownloader, describeError } from './download.ts'
 import { UserError } from './errors.ts'
 import { toDay } from './priceSeries.ts'
 import { isRecorded, recordPrices } from './prices.ts'
+import { lacksSets, type ScryfallSet, saveSets } from './releases.ts'
 import { type CardRow, type ScryfallCard, toCardRow } from './scryfall.ts'
 
 const BULK_URL = 'https://api.scryfall.com/bulk-data/default-cards'
+const SETS_URL = 'https://api.scryfall.com/sets'
 const BATCH_SIZE = 1000
 const MIN_SHARE_OF_PREVIOUS = 0.5
 
@@ -32,13 +34,14 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
 
   const countCards = () => (db.prepare('SELECT count(*) AS n FROM cards').get() as { n: number }).n
 
-  async function load(): Promise<void> {
+  /** Returns whether there were new cards. */
+  async function loadCards(): Promise<boolean> {
     const bulk = (await (await scryfall.request(BULK_URL)).json()) as BulkObject
     if (!bulk.jsonl_download_uri) throw new UserError({ id: 'noDownloadLink' })
     const updatedAt = getMeta(db, 'cards_updated_at')
     if (!lacksIllustrations(db)) {
-      if (bulk.updated_at === updatedAt) return
-      if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return
+      if (bulk.updated_at === updatedAt) return false
+      if (silent && updatedAt && toDay(bulk.updated_at) <= toDay(updatedAt)) return false
     }
 
     const lines = createInterface({
@@ -77,6 +80,21 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     await replaceCards(db, 'cards_next')
     setMeta(db, 'cards_updated_at', bulk.updated_at)
     await recordPrices(db)
+    return true
+  }
+
+  async function loadSets(): Promise<void> {
+    try {
+      const { data } = (await (await scryfall.request(SETS_URL)).json()) as { data: ScryfallSet[] }
+      saveSets(db, data)
+    } catch {
+      // The cards are complete without it, and the sets stay together as they were.
+    }
+  }
+
+  async function load(withCards: boolean): Promise<void> {
+    const hasNewCards = withCards && (await loadCards())
+    if (hasNewCards || lacksSets(db)) await loadSets()
   }
 
   function start(work: () => Promise<void>): Promise<void> {
@@ -105,18 +123,18 @@ export function createImporter(db: DatabaseSync, fetchImpl: typeof fetch = fetch
     }),
     run() {
       silent = false
-      return start(load)
+      return start(() => load(true))
     },
     async refresh() {
       const updatedAt = getMeta(db, 'cards_updated_at')
       if (current || !updatedAt) return
       const seeded = isRecorded(db, toDay(updatedAt))
       const outdated = toDay(updatedAt) < toDay(new Date()) || lacksIllustrations(db)
-      if (seeded && !outdated) return
+      if (seeded && !outdated && !lacksSets(db)) return
       silent = true
       await start(async () => {
         if (!seeded) await recordPrices(db)
-        if (outdated) await load()
+        await load(outdated)
       })
     },
   }

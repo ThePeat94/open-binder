@@ -140,6 +140,14 @@ const MIGRATIONS = [
   ALTER TABLE decks ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE decks ADD COLUMN cover_card_id TEXT REFERENCES cards (id);
   `,
+  `
+  CREATE TABLE sets (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    released_at TEXT,
+    release_code TEXT NOT NULL
+  );
+  `,
 ]
 
 /** Cards the user has data for. They stay even when Scryfall drops them. */

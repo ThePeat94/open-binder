@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lacksIllustrations, openDb, setMeta } from './db.ts'
 import { createImporter } from './import.ts'
 import { type PriceChange, toDay, unpackPrices } from './priceSeries.ts'
+import { saveSets } from './releases.ts'
 import type { ScryfallCard } from './scryfall.ts'
 import { insertCards, sampleCards, scryfallCard } from './testing/cards.ts'
 
+const SETS = [
+  { code: 'blb', name: 'Bloomburrow', released_at: '2024-08-02' },
+  { code: 'blc', name: 'Bloomburrow Commander', released_at: '2024-08-02', parent_set_code: 'blb' },
+]
+
 const jsonl = (cards: ScryfallCard[]) => cards.map((card) => JSON.stringify(card)).join('\n')
 
-function fakeScryfall(body: Uint8Array | string, updatedAt = '2026-12-23T10:00:00Z', status = 200) {
+function fakeScryfall(body: Uint8Array | string, updatedAt = '2026-12-23T10:00:00Z', status = 200, sets = SETS) {
   return vi.fn(async (url: string | URL | Request) => {
+    if (String(url) === 'https://api.scryfall.com/sets') return Response.json({ object: 'list', data: sets })
     if (String(url).startsWith('https://api.scryfall.com/bulk-data/')) {
       return Response.json({
         updated_at: updatedAt,
@@ -26,6 +33,8 @@ let db: ReturnType<typeof openDb>
 beforeEach(() => {
   db = openDb(':memory:')
 })
+
+const savedSets = () => db.prepare('SELECT code, release_code AS release FROM sets ORDER BY code').all()
 
 function priceHistory(name: string): PriceChange[] {
   const row = db.prepare('SELECT nonfoil FROM price_history JOIN cards ON id = card_id WHERE name = ?').get(name) as {
@@ -64,8 +73,9 @@ describe('createImporter', () => {
     const scryfall = fakeScryfall(jsonl(sampleCards()))
     const importer = createImporter(db, scryfall)
     await importer.run()
-    await importer.run()
     expect(scryfall).toHaveBeenCalledTimes(3)
+    await importer.run()
+    expect(scryfall).toHaveBeenCalledTimes(4)
   })
 
   it('loads the same data again when some cards lack their illustrations', async () => {
@@ -99,7 +109,31 @@ describe('createImporter', () => {
     const first = importer.run()
     expect(importer.status().state).toBe('running')
     await Promise.all([first, importer.run()])
-    expect(scryfall).toHaveBeenCalledTimes(2)
+    expect(scryfall).toHaveBeenCalledTimes(3)
+  })
+
+  it('knows which sets belong together after every update', async () => {
+    await createImporter(db, fakeScryfall(jsonl(sampleCards()))).run()
+    expect(savedSets()).toEqual([
+      { code: 'blb', release: 'blb' },
+      { code: 'blc', release: 'blb' },
+    ])
+    const next = [{ code: 'fra', name: 'Reality Fracture', released_at: '2026-10-02' }]
+    await createImporter(db, fakeScryfall(jsonl(sampleCards()), '2026-12-24T10:00:00Z', 200, next)).run()
+    expect(savedSets()).toEqual([{ code: 'fra', release: 'fra' }])
+  })
+
+  it('updates the cards and keeps the sets when only the list of the sets fails', async () => {
+    await createImporter(db, fakeScryfall(jsonl(sampleCards()))).run()
+    const circle = [
+      { code: 'a', name: 'A', released_at: '2026-01-01', parent_set_code: 'b' },
+      { code: 'b', name: 'B', released_at: '2026-01-01', parent_set_code: 'a' },
+    ]
+    const importer = createImporter(db, fakeScryfall(jsonl(sampleCards()), '2026-12-24T10:00:00Z', 200, circle))
+    await importer.run()
+    expect(importer.status()).toMatchObject({ state: 'idle', error: null, dataFrom: '2026-12-24T10:00:00Z' })
+    expect(savedSets()).toHaveLength(2)
+    expect(savedSets()).toContainEqual({ code: 'blc', release: 'blb' })
   })
 
   it('records the prices of each day and keeps them over the next imports', async () => {
@@ -143,11 +177,23 @@ describe('refresh', () => {
 
   it('records the prices of existing cards without a download', async () => {
     insertCards(db, sampleCards())
+    saveSets(db, SETS)
     setMeta(db, 'cards_updated_at', '2026-12-24T01:00:00Z')
     const scryfall = fakeScryfall('')
     await createImporter(db, scryfall).refresh()
     expect(recordedDays()).toBe(1)
     expect(scryfall).not.toHaveBeenCalled()
+  })
+
+  it('fetches only the missing list of the sets when the cards are from today', async () => {
+    insertCards(db, sampleCards())
+    setMeta(db, 'cards_updated_at', '2026-12-24T01:00:00Z')
+    const scryfall = fakeScryfall('')
+    const importer = createImporter(db, scryfall)
+    await importer.refresh()
+    await importer.refresh()
+    expect(savedSets()).toHaveLength(2)
+    expect(scryfall.mock.calls.map(([url]) => url)).toEqual(['https://api.scryfall.com/sets'])
   })
 
   it('downloads new data once a day', async () => {
@@ -161,7 +207,7 @@ describe('refresh', () => {
     const importer = createImporter(db, nextDay)
     await Promise.all([importer.refresh(), importer.refresh()])
     await importer.refresh()
-    expect(nextDay).toHaveBeenCalledTimes(2)
+    expect(nextDay).toHaveBeenCalledTimes(3)
     expect(recordedDays()).toBe(2)
   })
 
@@ -174,7 +220,7 @@ describe('refresh', () => {
     await importer.refresh()
     expect(lacksIllustrations(db)).toBe(false)
     await importer.refresh()
-    expect(scryfall).toHaveBeenCalledTimes(2)
+    expect(scryfall).toHaveBeenCalledTimes(3)
   })
 
   it('does not wait for the illustration of an owned card that Scryfall has dropped', async () => {
@@ -186,7 +232,7 @@ describe('refresh', () => {
     const importer = createImporter(db, scryfall)
     await importer.run()
     await importer.refresh()
-    expect(scryfall).toHaveBeenCalledTimes(2)
+    expect(scryfall).toHaveBeenCalledTimes(3)
   })
 
   it('stays silent when offline, but not when the user starts the update', async () => {
