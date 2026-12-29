@@ -183,7 +183,7 @@ func readRow(record csvRow, columns map[column]int) listRow {
 }
 
 func readLines(text string) []listRow {
-	lines := decktext.Parse(text).Lines
+	lines := decktext.Parse(text)
 	rows := make([]listRow, len(lines))
 	for index, line := range lines {
 		copy := PlainCopy("")

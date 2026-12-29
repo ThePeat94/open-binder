@@ -25,12 +25,6 @@ const (
 
 const maxSideboard = 15
 
-type List struct {
-	// Name is empty when the list does not say how the deck is called.
-	Name  string
-	Lines []Line
-}
-
 type Line struct {
 	Number  int
 	Text    string
@@ -73,8 +67,7 @@ func headingsByName(names map[Section][]string) map[string]Section {
 }
 
 // Parse reads lists from Arena, Moxfield, MTGO (text and .dek), Archidekt, Deckstats, MTGGoldfish and plain text.
-func Parse(text string) List {
-	list := List{Lines: []Line{}}
+func Parse(text string) []Line {
 	blocks := [][]Line{nil}
 	add := func(line Line) { blocks[len(blocks)-1] = append(blocks[len(blocks)-1], line) }
 	var companions []Line
@@ -104,8 +97,8 @@ func Parse(text string) List {
 			}
 			continue
 		}
-		if name, ok := strings.CutPrefix(content, "Name "); ok && wasAfterAbout {
-			list.Name = strings.TrimFunc(name, isSpace)
+		// The interface reads the name of the deck itself.
+		if wasAfterAbout && strings.HasPrefix(content, "Name ") {
 			continue
 		}
 		if strings.HasPrefix(content, "<") {
@@ -141,18 +134,16 @@ func Parse(text string) List {
 	if !hasHeadings && len(blocks) == 2 {
 		splitAtBlankLine(blocks[0], blocks[1])
 	}
-	for _, block := range blocks {
-		list.Lines = append(list.Lines, block...)
-	}
+	list := slices.Concat(blocks...)
 	// Arena lists a companion twice, under its own heading and in the sideboard.
 	for _, companion := range companions {
-		if !slices.ContainsFunc(list.Lines, func(line Line) bool {
+		if !slices.ContainsFunc(list, func(line Line) bool {
 			return line.Section == Side && line.Name == companion.Name
 		}) {
-			list.Lines = append(list.Lines, companion)
+			list = append(list, companion)
 		}
 	}
-	slices.SortFunc(list.Lines, func(a, b Line) int { return a.Number - b.Number })
+	slices.SortFunc(list, func(a, b Line) int { return a.Number - b.Number })
 	return list
 }
 

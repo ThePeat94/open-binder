@@ -40,7 +40,7 @@ type Created struct {
 
 // Create starts a deck with the cards of a deck list, which may be empty.
 func Create(ctx context.Context, db store.DB, fields Patch, text string) (Created, error) {
-	list := decktext.Parse(text)
+	lines := decktext.Parse(text)
 	var created Created
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		if err := fields.assertCoverExists(ctx, tx); err != nil {
@@ -58,7 +58,7 @@ func Create(ctx context.Context, db store.DB, fields Patch, text string) (Create
 		if err != nil {
 			return err
 		}
-		created.ImportResult, err = applyLines(ctx, tx, created.Deck, list.Lines, nil)
+		created.ImportResult, err = applyLines(ctx, tx, created.Deck, lines, nil)
 		if err == nil && strings.TrimSpace(text) != "" {
 			return created.assertFoundCards()
 		}
@@ -69,7 +69,7 @@ func Create(ctx context.Context, db store.DB, fields Patch, text string) (Create
 
 // Import adds the cards of a deck list, or replaces the whole deck with them.
 func Import(ctx context.Context, db store.DB, id int, text string, isReplacing bool) (ImportResult, error) {
-	list := decktext.Parse(text)
+	lines := decktext.Parse(text)
 	var result ImportResult
 	err := store.Change(ctx, db, func(tx pgx.Tx) error {
 		deck, err := Find(ctx, tx, id)
@@ -77,7 +77,7 @@ func Import(ctx context.Context, db store.DB, id int, text string, isReplacing b
 			return err
 		}
 		if !isReplacing {
-			result, err = applyLines(ctx, tx, deck, list.Lines, nil)
+			result, err = applyLines(ctx, tx, deck, lines, nil)
 			return err
 		}
 		rows, err := tx.Query(ctx,
@@ -89,7 +89,7 @@ func Import(ctx context.Context, db store.DB, id int, text string, isReplacing b
 		if err != nil {
 			return err
 		}
-		if result, err = applyLines(ctx, tx, deck, list.Lines, removals); err != nil {
+		if result, err = applyLines(ctx, tx, deck, lines, removals); err != nil {
 			return err
 		}
 		return result.assertFoundCards()

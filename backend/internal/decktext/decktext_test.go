@@ -16,10 +16,9 @@ func TestParse(t *testing.T) {
 		t.Fatal(err)
 	}
 	var examples []struct {
-		Name     string
-		Text     []string
-		DeckName string
-		Cards    []struct {
+		Name  string
+		Text  []string
+		Cards []struct {
 			Line                                     int
 			Section                                  decktext.Section
 			Quantity                                 int
@@ -31,12 +30,9 @@ func TestParse(t *testing.T) {
 	}
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
-			list := decktext.Parse(strings.Join(example.Text, "\n"))
-			if list.Name != example.DeckName {
-				t.Errorf("got the name %q, want %q", list.Name, example.DeckName)
-			}
-			if len(list.Lines) != len(example.Cards) {
-				t.Fatalf("got %+v, want %+v", list.Lines, example.Cards)
+			lines := decktext.Parse(strings.Join(example.Text, "\n"))
+			if len(lines) != len(example.Cards) {
+				t.Fatalf("got %+v, want %+v", lines, example.Cards)
 			}
 			for index, card := range example.Cards {
 				want := decktext.Line{
@@ -48,8 +44,8 @@ func TestParse(t *testing.T) {
 						FullName: cmp.Or(card.FullName, card.Name),
 					},
 				}
-				if list.Lines[index] != want {
-					t.Errorf("got %+v, want %+v", list.Lines[index], want)
+				if lines[index] != want {
+					t.Errorf("got %+v, want %+v", lines[index], want)
 				}
 			}
 		})
