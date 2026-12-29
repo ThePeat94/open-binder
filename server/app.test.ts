@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { buildApp } from './app.ts'
 import { openDb } from './db.ts'
@@ -73,4 +76,18 @@ it('starts an import, but not for other websites', async () => {
   const own = await app.inject({ method: 'POST', url: '/api/import', headers: { 'sec-fetch-site': 'same-origin' } })
   expect(own.statusCode).toBe(202)
   expect(importer.run).toHaveBeenCalledOnce()
+})
+
+it('lets browsers keep the files whose name changes with their content, but not the page', async () => {
+  const webRoot = mkdtempSync(join(tmpdir(), 'web-'))
+  mkdirSync(join(webRoot, 'assets'))
+  writeFileSync(join(webRoot, 'index.html'), '<title>Deck Tracker</title>')
+  writeFileSync(join(webRoot, 'assets', 'index-abc.js'), '')
+  const app = buildApp({ db: openDb(':memory:'), webRoot })
+  const cacheOf = async (path: string) => (await app.inject(path)).headers['cache-control']
+  expect(await cacheOf('/assets/index-abc.js')).toContain('immutable')
+  expect(await cacheOf('/')).toBe('public, max-age=0')
+  expect(await cacheOf('/decks')).toBe('public, max-age=0')
+  expect(await cacheOf('/assets/gone.js')).toBe('public, max-age=0')
+  rmSync(webRoot, { recursive: true })
 })

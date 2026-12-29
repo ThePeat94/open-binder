@@ -1,5 +1,6 @@
 import { X509Certificate } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -71,7 +72,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
   }
 
   if (webRoot && existsSync(webRoot)) {
-    app.register(fastifyStatic, { root: webRoot })
+    app.register(fastifyStatic, {
+      root: webRoot,
+      setHeaders(reply, path) {
+        // The names of these files change with their content.
+        if (path.startsWith(join(webRoot, 'assets')))
+          reply.header('cache-control', 'public, max-age=31536000, immutable')
+      },
+    })
     app.setNotFoundHandler((request, reply) => {
       if (request.method === 'GET' && !request.url.startsWith('/api/')) return reply.sendFile('index.html')
       throw new UserError({ id: 'notFound' }, 404)
