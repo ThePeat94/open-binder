@@ -1,82 +1,176 @@
-import { Button, Text } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
-import { IconClipboardText } from '@tabler/icons-react'
+import { ActionIcon, Button, Modal, Text } from '@mantine/core'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { IconArchive, IconClipboardText, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import type { DeckSummary } from '../../../shared/decks.ts'
 import { decksQuery } from '../../api/decks.ts'
 import { AppFrame } from '../../components/AppFrame.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
-import { ManaSymbol } from '../../components/Mana.tsx'
+import { Mat } from '../../components/Mat.tsx'
 import { PageTitle } from '../../components/PageTitle.tsx'
-import { FORMAT_LABEL, formatCards } from '../../format.ts'
+import tiles from '../../components/tiles.module.css'
+import type { View } from '../../components/ViewToggle.tsx'
+import { DeckFilters } from './DeckFilters.tsx'
+import { DeckMenu } from './DeckMenu.tsx'
+import { DeckRow } from './DeckRow.tsx'
 import classes from './DecksPage.module.css'
-import { describeMissing } from './describe.ts'
+import { DeckTile } from './DeckTile.tsx'
+import { EditDeck } from './EditDeck.tsx'
+import { type DeckSort, findDecks, sortDecks } from './findDecks.ts'
 import { NewDeckFromListModal } from './ListModals.tsx'
 import { t } from './messages.ts'
 import { NewDeck } from './NewDeck.tsx'
-import { useComparison } from './useComparison.ts'
+
+const route = getRouteApi('/decks')
+/** Fewer decks are easy to see at once. */
+const MIN_TO_FILTER = 5
+const NO_FILTER = { q: '', format: '', colors: '', label: '' } as const
 
 export function DecksPage() {
+  const { archive, ...filter } = route.useSearch()
+  const navigate = route.useNavigate()
   const decks = useQuery(decksQuery)
-  const navigate = useNavigate()
-  const [pasting, pasteActions] = useDisclosure(false)
+  const [sort, setSort] = useLocalStorage<DeckSort>({
+    key: 'deck-sort',
+    defaultValue: 'changed',
+    getInitialValueInEffect: false,
+  })
+  const [view, setView] = useLocalStorage<View>({
+    key: 'decks-view',
+    defaultValue: 'grid',
+    getInitialValueInEffect: false,
+  })
+  const [isCreating, createActions] = useDisclosure(false)
+  const [isPasting, pasteActions] = useDisclosure(false)
+  const [isEditing, editActions] = useDisclosure(false)
+  const [edited, setEdited] = useState<DeckSummary>()
+
+  const all = decks.data ?? []
+  const here = all.filter(({ archived }) => archived === archive)
+  const archived = archive ? 0 : all.length - here.length
+  const shown = sortDecks(findDecks(here, filter), sort)
+  const isFiltered = Object.values(filter).some(Boolean)
+  const menuFor = (deck: DeckSummary) => (
+    <DeckMenu
+      deck={deck}
+      onEdit={() => {
+        setEdited(deck)
+        editActions.open()
+      }}
+    />
+  )
+  const create = (
+    <Button leftSection={<IconPlus size={17} />} onClick={createActions.open}>
+      {t.createDeck}
+    </Button>
+  )
+
   return (
-    <AppFrame header={<PageTitle>{t.decks}</PageTitle>}>
+    <AppFrame
+      header={
+        archive ? (
+          <PageTitle back={{ to: '/decks', label: t.backToDecks }}>{t.archive}</PageTitle>
+        ) : (
+          <>
+            <PageTitle>{t.decks}</PageTitle>
+            {all.length > 0 && (
+              <>
+                <Button
+                  visibleFrom="sm"
+                  variant="default"
+                  leftSection={<IconClipboardText size={17} />}
+                  onClick={pasteActions.open}
+                >
+                  {t.pasteList}
+                </Button>
+                <ActionIcon hiddenFrom="sm" aria-label={t.pasteList} onClick={pasteActions.open}>
+                  <IconClipboardText size={21} />
+                </ActionIcon>
+                {create}
+              </>
+            )}
+          </>
+        )
+      }
+    >
       <div className={classes.page}>
         {decks.isError && <LoadError error={decks.error} onRetry={() => void decks.refetch()} />}
-        {decks.isSuccess && (
-          <>
-            {decks.data.length > 0 ? (
-              <ul className={classes.list}>
-                {decks.data.map((deck) => (
-                  <Row key={deck.id} deck={deck} />
-                ))}
-              </ul>
-            ) : (
-              <Text mb="lg">{t.firstDeck}</Text>
-            )}
-            <NewDeck
-              label={t.createDeck}
-              variant={decks.data.length === 0 ? 'filled' : 'default'}
-              onCreated={({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })}
-            >
-              <Button variant="default" leftSection={<IconClipboardText size={16} />} onClick={pasteActions.open}>
+        {decks.isSuccess && all.length === 0 && (
+          <Mat color="teal">
+            <h2 className={classes.start}>{t.firstDeck}</h2>
+            <p className={classes.hint}>{t.firstDeckHint}</p>
+            <div className={classes.actions}>
+              {create}
+              <Button variant="default" leftSection={<IconClipboardText size={17} />} onClick={pasteActions.open}>
                 {t.pasteList}
               </Button>
-            </NewDeck>
-            <NewDeckFromListModal opened={pasting} onClose={pasteActions.close} />
-          </>
+            </div>
+          </Mat>
+        )}
+
+        {(here.length >= MIN_TO_FILTER || isFiltered) && (
+          <DeckFilters
+            decks={here}
+            filter={filter}
+            onChange={(patch) =>
+              void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, resetScroll: false })
+            }
+            sort={sort}
+            onSort={setSort}
+            view={view}
+            onView={setView}
+          />
+        )}
+        <p className={classes.found} aria-live="polite">
+          {isFiltered && t.found(shown.length, here.length)}
+        </p>
+        {decks.isSuccess && all.length > 0 && here.length === 0 && (
+          <Text>{archive ? t.emptyArchive : t.allArchived}</Text>
+        )}
+        {isFiltered && shown.length === 0 && (
+          <Button variant="default" onClick={() => void navigate({ search: { archive, ...NO_FILTER }, replace: true })}>
+            {t.showAllDecks}
+          </Button>
+        )}
+
+        {view === 'grid' || here.length < MIN_TO_FILTER ? (
+          <ul className={tiles.tiles} aria-label={t.decks}>
+            {shown.map((deck) => (
+              <li key={deck.id}>
+                <DeckTile deck={deck} menu={menuFor(deck)} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className={classes.rows} aria-label={t.decks}>
+            {shown.map((deck) => (
+              <DeckRow key={deck.id} deck={deck} menu={menuFor(deck)} />
+            ))}
+          </ul>
+        )}
+        {archived > 0 && (
+          <Button
+            renderRoot={(props) => <Link to="/decks" search={{ archive: true }} {...props} />}
+            variant="subtle"
+            className={classes.archive}
+            leftSection={<IconArchive size={17} />}
+          >
+            {t.archiveWith(archived)}
+          </Button>
         )}
       </div>
-    </AppFrame>
-  )
-}
 
-function Row({ deck }: { deck: DeckSummary }) {
-  const { missing, problems } = deck
-  const [isCompared] = useComparison()
-  return (
-    <li>
-      <Link className={classes.row} to="/decks/$deckId" params={{ deckId: String(deck.id) }}>
-        <span className={classes.name}>{deck.name}</span>
-        <span className={classes.cards}>{formatCards(deck.cards)}</span>
-        <span className={classes.details}>
-          {deck.colors.length > 0 && (
-            <span>
-              {deck.colors.map((color) => (
-                <ManaSymbol key={color} symbol={color} />
-              ))}
-            </span>
-          )}
-          <span>{deck.format ? FORMAT_LABEL[deck.format] : t.noFormat}</span>
-          <span>{deck.built ? t.built : t.idea}</span>
-          {problems.length > 0 && <span className={classes.problems}>{t.ruleProblems(problems.length)}</span>}
-        </span>
-        {isCompared && deck.cards > 0 && (
-          <span className={missing.cards > 0 ? classes.missing : classes.complete}>{describeMissing(missing)}</span>
-        )}
-      </Link>
-    </li>
+      <Modal opened={isCreating} onClose={createActions.close} title={t.newDeck}>
+        <NewDeck
+          label={t.createDeck}
+          variant="filled"
+          onCreated={({ id }) => navigate({ to: '/decks/$deckId', params: { deckId: String(id) } })}
+        />
+      </Modal>
+      <NewDeckFromListModal opened={isPasting} onClose={pasteActions.close} />
+      {edited && <EditDeck deck={edited} opened={isEditing} onClose={editActions.close} />}
+    </AppFrame>
   )
 }

@@ -5,10 +5,15 @@ import { t } from './messages.ts'
 
 export type View = 'grid' | 'table'
 
-export function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
-  const toggle = () => onChange(view === 'grid' ? 'table' : 'grid')
+type Props = { view: View; onChange: (view: View) => void; labels?: Record<View, string> }
+
+const LABELS: Record<View, string> = { grid: t.showAsPictures, table: t.showAsTable }
+
+export function ViewToggle({ view, onChange, labels = LABELS }: Props) {
+  const other = view === 'grid' ? 'table' : 'grid'
+  const toggle = () => onChange(other)
   useShortcuts({ v: toggle })
-  const label = view === 'grid' ? t.showAsTable : t.showAsPictures
+  const label = labels[other]
   return (
     <Tooltip label={`${label} (V)`}>
       <ActionIcon aria-label={label} onClick={toggle}>

@@ -1,4 +1,9 @@
 .tile {
+  position: relative;
+  height: 100%;
+}
+
+.link {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -18,6 +23,33 @@
   &:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+.menu {
+  position: absolute;
+  top: 149px;
+  right: 6px;
+
+  @media (max-width: 48em) {
+    top: 119px;
+    right: 2px;
+  }
+}
+
+.labels {
+  padding: 8px 14px 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.problems {
+  color: var(--problem);
+
+  > svg {
+    vertical-align: -2px;
   }
 }
 
@@ -63,4 +95,9 @@
   padding: 0 14px;
   color: var(--muted);
   font-size: 14.5px;
+}
+
+/* Room for the menu. */
+.name + .details {
+  padding-right: 44px;
 }

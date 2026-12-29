@@ -11,7 +11,7 @@ type Props = { opened: boolean; onClose: () => void; title: string; onChoose: (d
 
 /** Asks for the deck, or the name of a new one, that gets copies of cards from the collection. */
 export function ChooseDeck({ opened, onClose, title, onChoose }: Props) {
-  const decks = useQuery(decksQuery).data ?? []
+  const decks = (useQuery(decksQuery).data ?? []).filter(({ archived }) => !archived)
   const choices = decks.map((deck) => ({ ...deck, details: deck.format ? FORMAT_LABEL[deck.format] : t.noFormat }))
   const choose = (deck: Deck) => {
     onClose()

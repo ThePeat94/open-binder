@@ -20,13 +20,17 @@ async function compare(page: Page) {
 const addDeck = (db: DatabaseSync, name: string, text = '') =>
   createDeckFromText(db, newDeckSchema.parse({ name, format: 'modern', text })).id
 
+const decksList = (page: Page) => page.getByRole('list', { name: 'Decks' })
+
 test('creates a deck and finds it in the overview', async ({ page }) => {
   await page.goto('/cards')
   await goTo(page, 'Decks')
-  await page.getByRole('textbox', { name: 'Name of the new deck' }).fill('Burn')
-  await page.getByRole('combobox', { name: 'Format' }).click()
-  await page.getByRole('option', { name: 'Modern', exact: true }).click()
   await page.getByRole('button', { name: 'Create deck' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New deck' })
+  await dialog.getByRole('textbox', { name: 'Name of the new deck' }).fill('Burn')
+  await dialog.getByRole('combobox', { name: 'Format' }).click()
+  await page.getByRole('option', { name: 'Modern', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Create deck' }).click()
   await expect(page.getByRole('heading', { name: 'Burn' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Format' })).toHaveValue('Modern')
 
@@ -35,7 +39,68 @@ test('creates a deck and finds it in the overview', async ({ page }) => {
   await page.getByRole('radiogroup', { name: 'Status' }).getByText('Built').click()
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('link', { name: 'Back to your decks' }).click()
-  await expect(page.getByRole('link', { name: 'Mono-Red 0 cards Modern Built' })).toBeVisible()
+  await expect(decksList(page).getByRole('link', { name: 'Mono-Red Modern 0 cards' })).toBeVisible()
+})
+
+test('finds decks again by name, label, color and format', async ({ page, db, isMobile }) => {
+  addDeck(db, 'Burn', '4 Lightning Bolt')
+  await page.goto('/decks')
+  await expect(decksList(page).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: 'Search decks' })).toBeHidden()
+
+  updateDeck(db, addDeck(db, 'Elves', '4 Bloodbraid Elf'), { labels: ['Tournament'], pinned: true })
+  updateDeck(db, addDeck(db, 'Zombies', '1 Sol Ring'), { format: 'commander' })
+  for (const name of ['Affinity', 'Dredge']) addDeck(db, name)
+  await page.reload()
+  const names = () => decksList(page).getByRole('link').allInnerTexts()
+  const shown = async () => (await names()).map((text) => text.split('\n')[0])
+  await expect.poll(shown).toEqual(['Elves', 'Dredge', 'Affinity', 'Zombies', 'Burn'])
+
+  await page.getByRole('searchbox', { name: 'Search decks' }).fill('tourn')
+  await expect.poll(shown).toEqual(['Elves'])
+  await expect(page.getByText('1 of 5 decks')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search decks' }).fill('')
+  if (isMobile) await page.getByRole('button', { name: 'Filter and sort' }).click()
+  await page.getByRole('button', { name: 'Red', exact: true }).click()
+  await expect.poll(shown).toEqual(['Elves', 'Burn'])
+  await page.getByRole('combobox', { name: 'Label' }).click()
+  await page.getByRole('option', { name: 'Tournament' }).click()
+  await expect.poll(shown).toEqual(['Elves'])
+  await page.getByRole('combobox', { name: 'Format' }).click()
+  await page.getByRole('option', { name: 'Commander' }).click()
+  await page.getByRole('button', { name: 'Show all decks' }).click()
+
+  await page.getByRole('combobox', { name: 'Sort by' }).click()
+  await page.getByRole('option', { name: 'Name' }).click()
+  await expect.poll(shown).toEqual(['Elves', 'Affinity', 'Burn', 'Dredge', 'Zombies'])
+  await page.getByRole('button', { name: 'Show as a list' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Show as tiles' })).toBeVisible()
+  await expect.poll(shown).toEqual(['Elves', 'Affinity', 'Burn', 'Dredge', 'Zombies'])
+})
+
+test('puts a deck into the archive and brings it back', async ({ page, db }) => {
+  addDeck(db, 'Burn')
+  addDeck(db, 'Zoo')
+  const act = async (deck: string, item: string) => {
+    await page.getByRole('button', { name: `Actions for “${deck}”` }).click()
+    await page.getByRole('menuitem', { name: item }).click()
+  }
+  const deck = (name: string) => decksList(page).getByRole('link', { name })
+  await page.goto('/decks')
+  await act('Burn', 'Move to archive')
+  await expect(deck('Burn')).toBeHidden()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(deck('Burn')).toBeVisible()
+
+  await act('Burn', 'Move to archive')
+  await page.getByRole('link', { name: 'Archive (1)' }).click()
+  await expect(page.getByRole('heading', { name: 'Archive' })).toBeVisible()
+  await expect(deck('Zoo')).toBeHidden()
+  await act('Burn', 'Bring back from archive')
+  await expect(page.getByText('The archive is empty.')).toBeVisible()
+  await page.getByRole('link', { name: 'Back to your decks' }).click()
+  await expect(deck('Burn')).toBeVisible()
 })
 
 test('changes quantities and takes the last change back', async ({ page, db }) => {
@@ -103,7 +168,6 @@ test('compares a deck with the collection only when asked', async ({ page, db })
 
 test('turns a pasted list into a deck and helps with unknown names', async ({ page }) => {
   await page.goto('/decks')
-  await page.getByRole('textbox', { name: 'Name of the new deck' }).fill('Not this one')
   await page.getByRole('button', { name: 'Paste a list' }).click()
   await page.getByRole('textbox', { name: 'List' }).fill('About\nName Burn\n\nDeck\n4 Lightnig Bolt\n1 Sol Ring')
   await page.getByRole('dialog').getByRole('button', { name: 'Create deck' }).click()
@@ -114,7 +178,7 @@ test('turns a pasted list into a deck and helps with unknown names', async ({ pa
   await expect(page.getByRole('heading', { name: 'Burn' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
   await goTo(page, 'Decks')
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+  await expect(decksList(page).getByRole('listitem')).toHaveCount(1)
 })
 
 test('replaces a deck with a pasted list and takes it back', async ({ page, db }) => {
@@ -203,12 +267,11 @@ test('copies a deck as text, duplicates it and brings it back after deleting', a
   await menu(page, 'Duplicate')
   await expect(page.getByRole('heading', { name: 'Burn (copy)' })).toBeVisible()
   await menu(page, 'Delete')
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
-  await page.getByRole('link', { name: /Burn/ }).click()
+  await expect(decksList(page).getByRole('listitem')).toHaveCount(1)
   await menu(page, 'Delete')
-  await expect(page.getByText('Give your first deck a name')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your first deck' })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await page.getByRole('link', { name: /Burn 4 cards R Modern Built/ }).click()
+  await page.getByRole('link', { name: /^Red Burn Modern 2 rule problems 4 cards/ }).click()
   await expect(page.getByRole('button', { name: 'Lightning Bolt: 3, enter a quantity' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Sideboard 2' })).toBeVisible()
 })

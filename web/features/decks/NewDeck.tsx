@@ -1,6 +1,6 @@
 import { Button, TextInput } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import type { Format } from '../../../shared/api.ts'
 import { type Deck, MAX_DECK_NAME } from '../../../shared/decks.ts'
 import { useCreateDeck } from '../../api/decks.ts'
@@ -8,15 +8,9 @@ import { FormatSelect } from './FormatSelect.tsx'
 import { t } from './messages.ts'
 import classes from './NewDeck.module.css'
 
-type Props = {
-  label: string
-  variant: 'filled' | 'default'
-  onCreated: (deck: Deck) => void
-  /** More buttons. */
-  children?: ReactNode
-}
+type Props = { label: string; variant: 'filled' | 'default'; onCreated: (deck: Deck) => void }
 
-export function NewDeck({ label, variant, onCreated, children }: Props) {
+export function NewDeck({ label, variant, onCreated }: Props) {
   const [name, setName] = useState('')
   const [format, setFormat] = useState<Format | null>(null)
   const create = useCreateDeck(onCreated)
@@ -31,6 +25,7 @@ export function NewDeck({ label, variant, onCreated, children }: Props) {
       <TextInput
         aria-label={t.newDeckName}
         placeholder={t.newDeckExample}
+        data-autofocus={variant === 'filled' || undefined}
         maxLength={MAX_DECK_NAME}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
@@ -45,7 +40,6 @@ export function NewDeck({ label, variant, onCreated, children }: Props) {
       >
         {label}
       </Button>
-      {children}
     </form>
   )
 }

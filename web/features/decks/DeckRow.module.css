@@ -1,0 +1,122 @@
+.row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding-right: 6px;
+
+  &:hover {
+    background: var(--raised);
+  }
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.link {
+  display: grid;
+  flex: 1;
+  grid-template:
+    "art title cards" auto
+    "art details price" auto / 64px minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-items: center;
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 62em) {
+    grid-template: "art title details labels cards price" 44px / 64px minmax(160px, 1.4fr) minmax(260px, 1fr) minmax(
+        140px,
+        1fr
+      ) 96px 96px;
+  }
+}
+
+.art {
+  position: relative;
+  grid-area: art;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.title {
+  display: flex;
+  grid-area: title;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+
+  > svg {
+    flex: none;
+    color: var(--muted);
+  }
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 17px;
+  font-family: var(--heading-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.details {
+  display: flex;
+  grid-area: details;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--muted);
+  font-size: 14.5px;
+
+  > span:empty {
+    display: none;
+  }
+
+  svg {
+    vertical-align: -2px;
+    color: var(--problem);
+  }
+}
+
+.labels {
+  display: flex;
+  grid-area: labels;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 14.5px;
+
+  @media (max-width: 62em) {
+    grid-column: 2 / -1;
+    margin-top: 5px;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+.cards,
+.price {
+  font-size: 14.5px;
+  text-align: right;
+}
+
+.cards {
+  grid-area: cards;
+}
+
+.price {
+  grid-area: price;
+  color: var(--muted);
+}

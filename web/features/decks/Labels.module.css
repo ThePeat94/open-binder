@@ -1,0 +1,17 @@
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  > span {
+    overflow: hidden;
+    max-width: 100%;
+    padding: 2px 9px;
+    border-radius: 10px;
+    background: var(--label, color-mix(in srgb, var(--ink) 11%, transparent));
+    font-size: 13px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

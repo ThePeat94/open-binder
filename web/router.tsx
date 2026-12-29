@@ -7,7 +7,7 @@ import {
   stripSearchParams,
 } from '@tanstack/react-router'
 import { z } from 'zod'
-import { SORTS } from '../shared/api.ts'
+import { FORMATS, SORTS } from '../shared/api.ts'
 import { ENTRY_SORTS } from '../shared/collections.ts'
 import { SECTIONS } from '../shared/decks.ts'
 import { MOVER_PERIODS } from '../shared/prices.ts'
@@ -82,6 +82,14 @@ const collectionRoute = createRoute({
 const decksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/decks',
+  validateSearch: z.object({
+    q,
+    format: withDefault(z.enum(['', ...FORMATS, 'none']), ''),
+    colors: withDefault(z.string().regex(/^(w?u?b?r?g?|c)$/), ''),
+    label: withDefault(z.coerce.string(), ''),
+    archive: withDefault(z.boolean(), false),
+  }),
+  search: { middlewares: [stripSearchParams({ q: '', format: '', colors: '', label: '', archive: false })] },
   component: lazyRouteComponent(() => import('./features/decks/DecksPage.tsx'), 'DecksPage'),
 })
 

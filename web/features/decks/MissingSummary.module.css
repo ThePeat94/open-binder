@@ -1,0 +1,7 @@
+.missing {
+  color: var(--missing);
+}
+
+.complete {
+  color: var(--muted);
+}

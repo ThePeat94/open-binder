@@ -17,7 +17,7 @@ const SECTION_OPTIONS = SECTIONS.map((section) => ({ value: section, label: SECT
 
 /** On the page of a deck its copies can be changed and moved. Elsewhere the card goes to the last changed deck. */
 export function DeckCopies({ card, deck }: { card: CardDetail; deck: DeckDetail | undefined }) {
-  const decks = useQuery(decksQuery).data ?? []
+  const decks = (useQuery(decksQuery).data ?? []).filter(({ archived }) => !archived)
   const target = deck ?? decks[0]
   const entries = deck?.list.filter((entry) => entry.card.oracleId === card.oracleId) ?? []
   const copies = entries.reduce((sum, { quantity }) => sum + quantity, 0)
