@@ -24,6 +24,7 @@ export const t = defineMessages({
     pocket: (place: string, pocket: number) => `${place}, pocket ${pocket}`,
     missing: 'missing',
     forBulk: (copies: number) => `${formatCount(copies)} more for the bulk`,
+    onlyForBulk: 'For the bulk',
     size: (sheets: number, pockets: number) =>
       `${formatCount(sheets)} ${sheets === 1 ? 'sheet' : 'sheets'}, ${pockets} ${pockets === 1 ? 'pocket' : 'pockets'} per page`,
     empty: 'This binder is still empty.',
@@ -42,6 +43,7 @@ export const t = defineMessages({
     sheets: 'Sheets',
     anyNumber: 'Any',
     anyNumberHint: 'The binder is as thick as it has to be.',
+    placeHint: 'With a number, the details of a card also say in which pocket it is.',
     sheetsHint: (cards: number) => `With front and back, ${formatCount(cards)} cards fit into each binder.`,
     thickHint: (sheets: number) => `With more than ${sheets} sheets, pages without your cards are left out.`,
     order: 'Order',
@@ -92,6 +94,7 @@ export const t = defineMessages({
     pocket: (place, pocket) => `${place}, Fach ${pocket}`,
     missing: 'fehlt',
     forBulk: (copies) => `${formatCount(copies)} weitere für den Bulk`,
+    onlyForBulk: 'Für den Bulk',
     size: (sheets, pockets) =>
       `${formatCount(sheets)} ${sheets === 1 ? 'Blatt' : 'Blätter'}, ${pockets} ${pockets === 1 ? 'Fach' : 'Fächer'} pro Seite`,
     empty: 'Dieser Binder ist noch leer.',
@@ -110,6 +113,7 @@ export const t = defineMessages({
     sheets: 'Blätter',
     anyNumber: 'Egal',
     anyNumberHint: 'Der Binder ist so dick wie nötig.',
+    placeHint: 'Mit einer Zahl steht in den Details einer Karte auch, in welchem Fach sie steckt.',
     sheetsHint: (cards) => `Mit Vorder- und Rückseite passen ${formatCount(cards)} Karten in jeden Binder.`,
     thickHint: (sheets) => `Bei mehr als ${sheets} Blättern fehlen Seiten ohne eigene Karten.`,
     order: 'Reihenfolge',

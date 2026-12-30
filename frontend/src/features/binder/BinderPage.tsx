@@ -10,14 +10,13 @@ import { collectionName, formatCards, formatPrice } from '../../format.ts'
 import type { CardSummary } from '../../shared/api.ts'
 import type { Binder, BinderSettings } from '../../shared/collections.ts'
 import { useCardPanel } from '../card/useCardPanel.tsx'
-import { describeGroup, markColor } from '../collections/describeGroup.ts'
-import { groupEntries } from '../collections/groups.ts'
 import { BinderFrame } from './BinderFrame.tsx'
-import { BinderView, type Group } from './BinderView.tsx'
+import { BinderView } from './BinderView.tsx'
+import { addGaps, type EntryGroup, toGroups } from './layout.ts'
 import { t } from './messages.ts'
 import { OrderSetup } from './OrderSetup.tsx'
 import { PocketSetup } from './PocketSetup.tsx'
-import { cardIn, fillGaps, isByNumber, type PocketCard, skipEmptyPages, toPockets, type UnknownGap } from './pockets.ts'
+import { cardIn, isByNumber, type UnknownGap } from './pockets.ts'
 import classes from './Setup.module.css'
 import { SheetSetup } from './SheetSetup.tsx'
 
@@ -29,6 +28,7 @@ const route = getRouteApi('/collections/$collectionId/binder')
 
 export function BinderPage() {
   const { collectionId } = route.useParams()
+  const { at } = route.useSearch()
   const id = Number(collectionId)
   const collections = useQuery(collectionsQuery)
   const collection = collections.data?.find((candidate) => candidate.id === id)
@@ -67,9 +67,11 @@ export function BinderPage() {
               sheets={settings.sheets}
               pocketsPerPage={settings.columns * settings.rows}
               hint={
-                settings.sheets > MAX_FULL_SHEETS && !settings.emptyPages && settings.gaps
-                  ? t.thickHint(MAX_FULL_SHEETS)
-                  : undefined
+                settings.sheets === 0
+                  ? t.placeHint
+                  : settings.sheets > MAX_FULL_SHEETS && !settings.emptyPages && settings.gaps
+                    ? t.thickHint(MAX_FULL_SHEETS)
+                    : undefined
               }
               onChange={(sheets) =>
                 change({
@@ -143,6 +145,7 @@ export function BinderPage() {
             newPages={settings.newPages}
             placeKey={`binder-page-${id}`}
             selectedId={selectedId}
+            wantedId={at}
             onOpen={open}
           />
         )
@@ -151,17 +154,7 @@ export function BinderPage() {
   )
 }
 
-type EntryGroup = Omit<Group, 'cards'> & { cards: PocketCard[] }
-
-function toGroups({ order, entries }: Binder, eachCopy: boolean): EntryGroup[] {
-  const by = order[0]?.by ?? 'name'
-  return groupEntries([{ groups: {}, entries }]).map((group) => ({
-    key: group.key ?? '',
-    label: describeGroup(by, group),
-    color: markColor(by, group.key ?? ''),
-    cards: toPockets(group.entries, eachCopy),
-  }))
-}
+const NO_GAPS = { columns: 1, rows: 1, gaps: false, emptyPages: false }
 
 /** The missing cards are only loaded when their pages are near, because a collection can have cards from many sets. */
 function useGaps(groups: EntryGroup[], binder: Binder | undefined, settings: BinderSettings | undefined) {
@@ -173,27 +166,12 @@ function useGaps(groups: EntryGroup[], binder: Binder | undefined, settings: Bin
     }),
     combine: byPart,
   })
-  const hasGaps = !!settings?.gaps && !!binder && isByNumber(binder.order)
-  const isDescending = binder?.order[1]?.desc
-  const skipAt = settings?.emptyPages ? 0 : (settings?.columns ?? 0) * (settings?.rows ?? 0)
+  const { columns, rows, gaps, emptyPages } = settings ?? NO_GAPS
   const withGaps = useMemo(() => {
-    if (!hasGaps) return groups
-    return groups.map((group): Group => {
-      const { cards: size, places } = binder.sets[group.key] ?? { cards: 0, places: {} }
-      const turned = (place = 0) => (isDescending ? size + 1 - place : place)
-      const gapAt = (at: number) => {
-        const place = turned(at)
-        const card = parts[toKey({ code: group.key, place })]?.[placeInPart(place)]
-        return card ? { card, isMissing: true } : { code: group.key, place }
-      }
-      const cards = fillGaps(group.cards, size, (cardId) => turned(places[cardId]), gapAt)
-      return {
-        ...group,
-        progress: t.shortProgress(Object.keys(places).length, size),
-        cards: skipAt ? skipEmptyPages(cards, skipAt) : cards,
-      }
-    })
-  }, [groups, hasGaps, binder, isDescending, skipAt, parts])
+    if (!binder) return groups
+    const cardAt = (gap: UnknownGap) => parts[toKey(gap)]?.[placeInPart(gap.place)]
+    return addGaps(groups, binder, { columns, rows, gaps, emptyPages }, cardAt)
+  }, [groups, binder, columns, rows, gaps, emptyPages, parts])
   const loadGaps = (gaps: UnknownGap[]) => {
     const added = [...new Set(gaps.map(toKey))].filter((key) => !wanted.includes(key))
     if (added.length) setWanted([...wanted, ...added])

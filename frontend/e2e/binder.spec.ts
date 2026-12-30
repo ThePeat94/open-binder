@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { UNSORTED } from '../src/shared/collections.ts'
 import type { App } from './app.ts'
 import { scryfallCard } from './cards.ts'
 import { expect, inMain, panel, swipe, test } from './fixtures.ts'
@@ -167,6 +168,33 @@ test('goes on in the next binder when all sheets are full', async ({ page, app, 
   await expect(tenth).toBeVisible()
   await page.keyboard.press('ArrowLeft')
   await expect(pocket(page, 'Binder 1, sheet 1 back, pocket 3: Bound 3')).toBeVisible()
+})
+
+test('says in the details of a card in which pocket it is', async ({ page, app }) => {
+  const path = await fillBinder(app)
+  const collectionId = Number(path.split('/').at(-1))
+  await app.add(bound[1] as (typeof bound)[number], { collectionId: UNSORTED })
+  await page.goto(`${path}?card=${bound[1]?.id}`)
+  await expect(panel(page).getByText('5× in your collection')).toBeVisible()
+  await expect(panel(page).getByText(/sheet/i)).toBeHidden()
+
+  await app.setUpBinder(collectionId, { sheets: 1 })
+  await page.reload()
+  await expect(panel(page).getByText('For the bulk')).toHaveCount(1)
+  const place = panel(page).getByRole('link', { name: 'Binder 1, sheet 1 back, pocket 2' })
+  await expect(place).toHaveCount(1)
+  await page.goto(`${path}?card=${bound[9]?.id}`)
+  await panel(page).getByRole('link', { name: 'Binder 2, sheet 1 front, pocket 1' }).click()
+  const tenth = pocket(page, 'Binder 2, sheet 1 front, pocket 1: Bound 10')
+  await expect(tenth).toHaveAttribute('aria-current', 'true')
+  await expect(panel(page)).toBeHidden()
+
+  await page.keyboard.press('ArrowLeft')
+  const second = pocket(page, 'Binder 1, sheet 1 back, pocket 2: Bound 2, Foil, 3 more for the bulk')
+  await second.click()
+  await expect(panel(page).getByRole('heading', { name: 'Bound 2' })).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await expect(second).toBeVisible()
 })
 
 test('shows a set as a binder with the cards from all collections', async ({ page, app }) => {

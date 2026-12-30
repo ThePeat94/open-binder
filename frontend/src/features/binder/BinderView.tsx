@@ -9,6 +9,7 @@ import { OpenBinder } from './OpenBinder.tsx'
 import { PageSlider } from './PageSlider.tsx'
 import { PocketPage } from './PocketPage.tsx'
 import { fillBinders, fitPages, layPages, sheetOf } from './pages.ts'
+import { describePage } from './places.ts'
 import { cardIn, type Pocket, type UnknownGap } from './pockets.ts'
 import { useLeafing } from './useLeafing.ts'
 
@@ -35,13 +36,16 @@ type Props = {
   /** Under this name the device remembers the open page. */
   placeKey: string
   selectedId: string
+  /** The binder opens where this card is and marks it. */
+  wantedId?: string
   onOpen: (cardId: string) => void
   /** Learns the unknown gaps on the open pages and on those after the next turn. */
   onNear?: (gaps: UnknownGap[]) => void
 }
 
 export function BinderView(props: Props) {
-  const { name, color, facts, groups, columns, rows, sheets, newPages, placeKey, selectedId, onOpen, onNear } = props
+  const { name, color, facts, groups, columns, rows, sheets, newPages, placeKey, onOpen, onNear } = props
+  const { selectedId, wantedId = '' } = props
   const { ref, width, height } = useElementSize()
   const chooser = useRef<HTMLInputElement>(null)
   const { card, isSpread } = fitPages({ width, height }, columns, rows)
@@ -64,21 +68,23 @@ export function BinderView(props: Props) {
 
   const open = shown.filter((page) => page > 0 && page <= pagesInBinder).map((page) => before + page)
   const number = binders > 1 ? leafing.binder + 1 : undefined
-  const describe = (page: number) => {
-    const { sheet, isBack } = sheetOf(page)
-    return isBack ? t.backSide(sheet, number) : t.frontSide(sheet, number)
-  }
+  const describe = (page: number) => describePage({ ...sheetOf(page), ...(number && { binder: number }) })
 
+  const turnToCard = (id: string) => {
+    if (!id) return
+    const has = (page: number) => pages[page - 1]?.some((pocket) => cardIn(pocket)?.card.id === id)
+    if (open.some(has)) return
+    const page = pages.findIndex((_, index) => has(index + 1))
+    if (page >= 0) goToPage(page + 1)
+  }
   // Also when the arrow keys lead to the next card, or when the open card leaves room for only one page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: turning the page must not lead back to the open card
+  useEffect(() => turnToCard(selectedId), [selectedId, isSpread, pages.length])
+  const isMeasured = width > 0
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only once, from then on the user turns the pages
   useEffect(() => {
-    if (!selectedId) return
-    const has = (page: number) => pages[page - 1]?.some((pocket) => cardIn(pocket)?.card.id === selectedId)
-    if (!open.some(has)) {
-      const page = pages.findIndex((_, index) => has(index + 1))
-      if (page >= 0) goToPage(page + 1)
-    }
-  }, [selectedId, isSpread, pages])
+    if (isMeasured && !selectedId) turnToCard(wantedId)
+  }, [wantedId, isMeasured])
 
   const [first = 1, last = first] = open
   useEffect(() => {
@@ -154,7 +160,7 @@ export function BinderView(props: Props) {
               <PocketPage
                 place={describe(page)}
                 pockets={pages[before + page - 1] ?? []}
-                selectedId={selectedId}
+                selectedId={selectedId || wantedId}
                 onOpen={onOpen}
               />
             )}

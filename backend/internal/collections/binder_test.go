@@ -2,6 +2,7 @@ package collections_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -111,4 +112,20 @@ func TestBinderKnowsThePlacesInTheSets(t *testing.T) {
 		"one": {Cards: 4, Places: map[string]int{two: 2, special: 3, ten: 4}},
 		"two": {Cards: 1, Places: map[string]int{other: 1}},
 	})
+}
+
+func TestCollectionKnowsTheSheetsOfItsBinder(t *testing.T) {
+	b := newBox(t)
+	id := b.create("Box")
+	sheets := func() int {
+		found := must(collections.List(t.Context(), b.db))
+		return found[slices.IndexFunc(found, func(c collections.Collection) bool { return c.ID == id })].BinderSheets
+	}
+	equal(t, sheets(), 0)
+	settings := binderBy("set")
+	settings.Sheets = 20
+	if err := collections.SetUpBinder(t.Context(), b.db, id, settings); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, sheets(), 20)
 }

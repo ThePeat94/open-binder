@@ -130,6 +130,7 @@ If you open a card on the page of a collection, it is added to that collection.
   have three more copies for the bulk box. **A pocket for every copy** puts all of them into the binder.
 - **Sheets per binder** is how thick your real binder is. When all sheets are full, the next binder begins. Rest the
   mouse on a card to see its place, for example binder 2, sheet 5 back, pocket 3.
+- With a number of sheets, the details of a card show this place everywhere in the app. Tap it to open the binder there.
 - With up to 30 sheets, your binders contain every card of their sets. In a thicker one, or without a number of sheets,
   a page on which you have no card is left out. **Also pages without your cards** lets you decide otherwise.
 - Without **Gaps for missing cards** your cards follow each other directly.

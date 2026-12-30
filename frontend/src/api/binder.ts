@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CardPage, CardSummary } from '../shared/api.ts'
 import type { Binder, BinderSettings, EntryPage } from '../shared/collections.ts'
+import { collectionsQuery } from './collections.ts'
 import { nextOffset, request, send, showError, toParams } from './request.ts'
 
 export const binderQuery = (collection: number) =>
@@ -19,6 +20,7 @@ export function useSetUpBinder(collection: number) {
     onSuccess: (_result, binder) => {
       const settings = settingsOf(binder)
       const before = client.getQueryData(queryKey)
+      if (before?.sheets !== settings.sheets) void client.invalidateQueries({ queryKey: collectionsQuery.queryKey })
       if (before && JSON.stringify(before.order) === JSON.stringify(settings.order)) {
         client.setQueryData(queryKey, { ...before, ...settings })
       } else {

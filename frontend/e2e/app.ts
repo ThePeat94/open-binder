@@ -1,6 +1,8 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { ImportStatus } from '../src/shared/api.ts'
 import {
+  type Binder,
+  type BinderSettings,
   type Collection,
   type CollectionPatch,
   type Copy,
@@ -86,6 +88,14 @@ export function createApp({ address, phoneAddress, stop }: Program, scryfall: Re
       const { id } = await send<Collection>('POST', '/api/collections', { name })
       if (patch) await send('PATCH', `/api/collections/${id}`, patch)
       return id
+    },
+    async setUpBinder(collection: number, change: Partial<BinderSettings>) {
+      const {
+        entries: _entries,
+        sets: _sets,
+        ...settings
+      } = await send<Binder>('GET', `/api/collections/${collection}/binder`)
+      await send('PUT', `/api/collections/${collection}/binder`, { ...settings, ...change })
     },
     /** The user's own collections. */
     async collections() {

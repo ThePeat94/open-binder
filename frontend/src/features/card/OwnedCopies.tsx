@@ -8,6 +8,7 @@ import { collectionName, describeCopy, describeCopyShort, formatCount, fullName,
 import type { CardDetail } from '../../shared/api.ts'
 import { type CollectionColor, type Entry, UNSORTED } from '../../shared/collections.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
+import { EntryPlace } from '../binder/EntryPlace.tsx'
 import { MoveCopies } from '../collections/MoveCopies.tsx'
 import { AddOptions } from './AddOptions.tsx'
 import { EditCopies } from './EditCopies.tsx'
@@ -44,29 +45,33 @@ export function OwnedCopies({ card, variant }: Props) {
       </Title>
       {card.entries.length > 0 && (
         <ul className={entryList.entries}>
-          {card.entries.map((entry) => (
-            <EntryRow
-              key={entry.id}
-              entry={entry}
-              card={card}
-              color={collections.find(({ id }) => id === entry.collectionId)?.color ?? 'gray'}
-            />
-          ))}
+          {card.entries.map((entry) => {
+            const collection = collections.find(({ id }) => id === entry.collectionId)
+            return (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                card={card}
+                color={collection?.color ?? 'gray'}
+                hasPlace={!!collection?.binderSheets}
+              />
+            )
+          })}
         </ul>
       )}
     </section>
   )
 }
 
-type RowProps = { entry: Entry; card: CardDetail; color: CollectionColor }
+type RowProps = { entry: Entry; card: CardDetail; color: CollectionColor; hasPlace: boolean }
 
-function EntryRow({ entry, card, color }: RowProps) {
+function EntryRow({ entry, card, color, hasPlace }: RowProps) {
   const setQuantity = useSetQuantity()
   const move = useMoveCopies()
   const [isMoving, setMoving] = useState(false)
   const printing = card.printings.find(({ id }) => id === entry.cardId)
   return (
-    <li>
+    <li className={classes.entry}>
       <CollectionMark color={color} />
       <span className={classes.copy}>
         <span>{collectionName({ id: entry.collectionId, name: entry.collectionName })}</span>
@@ -86,6 +91,7 @@ function EntryRow({ entry, card, color }: RowProps) {
         </ActionIcon>
       </Tooltip>
       <EditCopies entry={entry} finishes={printing?.finishes ?? []} />
+      {hasPlace && <EntryPlace entry={entry} />}
       <MoveCopies
         opened={isMoving}
         onClose={() => setMoving(false)}

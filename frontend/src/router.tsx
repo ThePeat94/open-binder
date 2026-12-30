@@ -88,8 +88,9 @@ const binderRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections/$collectionId/binder',
   remountDeps: ({ params }) => params,
-  validateSearch: z.object({ card }),
-  search: { middlewares: [stripSearchParams({ card: '' })] },
+  /** `at` is a card too, but only its pocket is shown and not its details. */
+  validateSearch: z.object({ card, at: card }),
+  search: { middlewares: [stripSearchParams({ card: '', at: '' })] },
   component: lazyRouteComponent(() => import('./features/binder/BinderPage.tsx'), 'BinderPage'),
 })
 

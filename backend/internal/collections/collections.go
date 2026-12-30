@@ -29,6 +29,8 @@ type Collection struct {
 	Prints      int         `json:"prints"`
 	Value       float64     `json:"value"`
 	LastAddedAt *store.Time `json:"lastAddedAt"`
+	// BinderSheets is how many a real binder of the user has, zero when the user has not told.
+	BinderSheets int `json:"binderSheets"`
 	// Cover is nil without cards.
 	Cover *cards.Cover `json:"cover"`
 }
@@ -68,7 +70,8 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 		  collections.cover_card_id, coalesce(sum(entries.quantity), 0), count(DISTINCT entries.card_id),
 		  coalesce(sum(`+entryValue+`), 0)::float8, max(entries.added_at),
 		  coalesce(collections.cover_card_id,
-		    (array_agg(entries.card_id ORDER BY `+entryPrice+` DESC NULLS LAST, entries.id))[1], '')
+		    (array_agg(entries.card_id ORDER BY `+entryPrice+` DESC NULLS LAST, entries.id))[1], ''),
+		  coalesce((SELECT (settings ->> 'sheets')::integer FROM binders WHERE collection_id = collections.id), 0)
 		FROM collections
 		LEFT JOIN entries ON entries.collection_id = collections.id
 		LEFT JOIN cards ON cards.id = entries.card_id
@@ -83,7 +86,7 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 		var c Collection
 		var coverID string
 		err := row.Scan(&c.ID, &c.Name, &c.Color, &c.Note, &c.Pinned, &c.CoverCardID, &c.Cards, &c.Prints, &c.Value,
-			&c.LastAddedAt, &coverID)
+			&c.LastAddedAt, &coverID, &c.BinderSheets)
 		coverIDs = append(coverIDs, coverID)
 		return c, err
 	})

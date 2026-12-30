@@ -1,3 +1,8 @@
+.entry {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
 .copy {
   display: flex;
   flex: 1;

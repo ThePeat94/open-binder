@@ -53,6 +53,8 @@ export type Collection = {
   value: number
   /** When the latest card came in. */
   lastAddedAt: string | null
+  /** How many each real binder has. Zero when the user has not told, and then the app cannot know where the cards are. */
+  binderSheets: number
 }
 
 export const sumCollections = (collections: Collection[]) => ({

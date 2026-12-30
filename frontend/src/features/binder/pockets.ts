@@ -5,6 +5,8 @@ import type { ListedEntry } from '../collections/groups.ts'
 
 export type PocketCard = {
   card: CardSummary
+  /** Missing cards have none. */
+  entryId?: number
   /** What is special about the copy, for example that it is a foil. */
   note?: string
   isFoil?: boolean
@@ -36,6 +38,7 @@ export function toPockets(entries: ListedEntry[], eachCopy: boolean): PocketCard
 
 const toPocket = (entry: ListedEntry): PocketCard => ({
   card: entry.card,
+  entryId: entry.id,
   note: describeCopyShort(entry, { unusualOnly: true }),
   isFoil: isFoil(entry),
 })
