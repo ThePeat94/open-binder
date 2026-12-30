@@ -144,7 +144,7 @@ jobs:
           done
 
   notify:
-    if: failure() && github.event_name == 'push' && github.repository == 'ThePeat94/open-binder'
+    if: failure() && github.event_name == 'push'
     needs: [backend, interface, browser, image, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
