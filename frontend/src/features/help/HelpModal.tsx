@@ -1,4 +1,4 @@
-import { Button, Kbd, Modal, Title } from '@mantine/core'
+import { Anchor, Button, Kbd, Modal, Title } from '@mantine/core'
 import { IconCards, IconFolders, IconScan, IconSearch, IconStack2 } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -47,6 +47,13 @@ export function HelpModal({ opened, onClose }: Props) {
               </Link>
             )}
           />
+          <p>
+            {t.likeScryfall}{' '}
+            <Anchor href="https://scryfall.com/docs/syntax" target="_blank" rel="noreferrer">
+              {t.scryfallGuide}
+            </Anchor>
+          </p>
+          <p>{t.notHere}</p>
         </Section>
         <Section title={t.decks}>
           <Terms rows={t.deckTerms} />

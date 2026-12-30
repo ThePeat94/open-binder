@@ -110,7 +110,10 @@ If you open a card on the page of a collection, it is added to that collection.
 ## Search and filter
 
 - The filters and the search field show the same search. What you choose in a filter is added to the text, and what you
-  type is chosen in the filters. The help lists everything you can type.
+  type is chosen in the filters. The help has the most important words. They mean the same as on Scryfall, whose
+  [guide](https://scryfall.com/docs/syntax) lists all of them. Not available here yet: keyword abilities (`kw:`), mana
+  production (`produces:`), flavor text (`ft:`), frames, borders and watermarks, languages, cubes and the tags of
+  Scryfall (`otag:`, `atag:`). The search bar says so when you type one of them.
 - With **Exclude** beside a filter you see everything except what you choose there, for example all cards that are not
   from one or several sets. If something is already chosen, the switch turns it around. In the text this is a minus:
   `-s:ltr`.

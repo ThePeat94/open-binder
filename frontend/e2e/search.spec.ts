@@ -427,10 +427,10 @@ test.describe('keyboard', () => {
 test('the help offers searches to try', async ({ page }) => {
   await page.goto('/settings')
   await page.getByRole('main').getByRole('button', { name: 'Open', exact: true }).click()
-  await page.getByRole('dialog').getByRole('link', { name: 't:instant,sorcery' }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 't:goblin or t:elf', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(inMain(page, '1 card')).toBeVisible()
-  await expect(search(page)).toHaveValue('t:instant,sorcery')
+  await expect(search(page)).toHaveValue('t:goblin or t:elf')
 })
 
 test('an unknown address leads to the start page', async ({ page }) => {

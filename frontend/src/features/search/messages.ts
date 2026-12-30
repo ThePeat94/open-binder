@@ -7,7 +7,7 @@ export const t = defineMessages({
     clearSearch: 'Clear search',
     forExample: 'For example',
     examples: [
-      { label: 'Goblins', query: 't:goblin' },
+      { label: 'Goblins and elves', query: 't:goblin or t:elf' },
       { label: 'Red creatures for up to 2 mana', query: 't:creature c=r mv<=2' },
       { label: 'Cards that draw cards', query: 'o:"draw a card"' },
       { label: 'My rare cards', query: 'is:owned r:rare,mythic' },
@@ -110,7 +110,7 @@ export const t = defineMessages({
     clearSearch: 'Suche leeren',
     forExample: 'Zum Beispiel',
     examples: [
-      { label: 'Goblins', query: 't:goblin' },
+      { label: 'Goblins und Elfen', query: 't:goblin or t:elf' },
       { label: 'Rote Kreaturen bis 2 Mana', query: 't:creature c=r mv<=2' },
       { label: 'Karten zum Nachziehen', query: 'o:"draw a card"' },
       { label: 'Meine seltenen Karten', query: 'is:owned r:rare,mythic' },

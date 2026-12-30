@@ -35,8 +35,8 @@ shows the real card pictures.
 - **Complete sets.** The app shows what you own from every set and which cards are missing, also as a binder.
 - **Bring your cards along** from ManaBox, Moxfield, Archidekt and other apps. Binders become collections, importing the
   same file again adds only what is missing, and one tap takes it back. Export as CSV.
-- **Search** all 111,000 printings with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text,
-  so they never disagree.
+- **Search** all 111,000 printings with Scryfall syntax (`c:r (t:goblin or t:elf)`) or with filters. Both edit the same
+  text, so they never disagree.
 - **Build decks on the side,** from any card, whether you own it or not: rule checks per format, statistics, and lists
   from Arena, Moxfield and MTGO. If you want, the app compares them with your collection and lists what is missing.
 - **Install it** on the phone as an app.

@@ -81,6 +81,10 @@
     text-wrap: pretty;
   }
 
+  + p {
+    margin-top: 14px;
+  }
+
   /* Short names stay beside their meaning, also on phones. */
   &[data-compact] {
     gap: 6px;

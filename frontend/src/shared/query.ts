@@ -120,6 +120,44 @@ const KEYS: Record<string, TermKind> = {
   collection: 'collection',
 }
 
+/** The fields that only Scryfall has. */
+const MISSING = [
+  'keyword',
+  'kw',
+  'produces',
+  'flavor',
+  'ft',
+  'watermark',
+  'wm',
+  'border',
+  'frame',
+  'stamp',
+  'st',
+  'block',
+  'b',
+  'group',
+  'g',
+  'cube',
+  'otag',
+  'oracletag',
+  'function',
+  'atag',
+  'arttag',
+  'art',
+  'language',
+  'lang',
+  'game',
+  'usd',
+  'tix',
+  'edhrec',
+  'edhrecrank',
+  'new',
+  'has',
+  'artists',
+  'illustrations',
+  'cheapest',
+]
+
 /** The kinds with values that can be larger or smaller. For the others, != is the same as a minus. */
 const COMPARED: Term['kind'][] = [
   'color',
@@ -256,7 +294,7 @@ function readTerm(match: RegExpExecArray): Term {
   }
   const problem: Message | undefined =
     kind === 'unknown'
-      ? { id: 'unknownField', key }
+      ? { id: MISSING.includes(key.toLowerCase()) ? 'missingField' : 'unknownField', key }
       : isOrdering(term) && !isCompared
         ? { id: 'onlyEquals', key }
         : findProblem(term)

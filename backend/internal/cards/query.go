@@ -94,6 +94,13 @@ var kinds = map[string]Kind{
 	"collection": kindCollection, "col": kindCollection,
 }
 
+// missingFields are the ones that only Scryfall has.
+var missingFields = []string{
+	"keyword", "kw", "produces", "flavor", "ft", "watermark", "wm", "border", "frame", "stamp", "st", "block", "b",
+	"group", "g", "cube", "otag", "oracletag", "function", "atag", "arttag", "art", "language", "lang", "game",
+	"usd", "tix", "edhrec", "edhrecrank", "new", "has", "artists", "illustrations", "cheapest",
+}
+
 // comparedKinds are the kinds with values that can be larger or smaller. For the others, != is the same as a minus.
 var comparedKinds = []Kind{
 	kindColor, kindIdentity, kindManaCost, kindDevotion, kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty,
@@ -205,7 +212,11 @@ func readTerm(token []string) Term {
 		term.Kind, term.Operator = kinds[strings.ToLower(key)], operator
 	}
 	if term.Kind == "" {
-		term.Kind, term.Problem = kindUnknown, new(apperr.NewMessage("unknownField", apperr.Params{"key": key}))
+		id := "unknownField"
+		if slices.Contains(missingFields, strings.ToLower(key)) {
+			id = "missingField"
+		}
+		term.Kind, term.Problem = kindUnknown, new(apperr.NewMessage(id, apperr.Params{"key": key}))
 		return term
 	}
 	if strings.EqualFold(key, "not") {

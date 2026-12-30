@@ -75,6 +75,7 @@ const en = {
     `“${card}” does not fit the color identity of the ${leader}: ${listColors('en', colors)}.`,
 
   unknownField: ({ key }: { key: string }) => `“${key}” is not a search field.`,
+  missingField: ({ key }: { key: string }) => `“${key}” is not available here yet, only on Scryfall.`,
   notAColor: ({ value }: Typed) => `“${value}” is not a color. Use w, u, b, r, g, c or m.`,
   notAManaCost: ({ value }: Typed) => `“${value}” is not a mana cost. Write it like 2WW or {2}{W/U}.`,
   notADevotion: ({ value }: Typed) => `“${value}” is not a devotion. Write it like UU or {U/B}{U/B}.`,
@@ -164,6 +165,7 @@ const de: Catalog = {
     `„${card}“ passt nicht zur Farbidentität des ${leader}s: ${listColors('de', colors)}.`,
 
   unknownField: ({ key }) => `„${key}“ ist kein Suchfeld.`,
+  missingField: ({ key }) => `„${key}“ gibt es hier noch nicht, nur bei Scryfall.`,
   notAColor: ({ value }) => `„${value}“ ist keine Farbe. Nutze w, u, b, r, g, c oder m.`,
   notAManaCost: ({ value }) => `„${value}“ sind keine Manakosten. Schreib sie wie 2WW oder {2}{W/U}.`,
   notADevotion: ({ value }) => `„${value}“ ist keine Hingabe. Schreib sie wie UU oder {U/B}{U/B}.`,

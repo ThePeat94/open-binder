@@ -73,6 +73,8 @@
     { "query": "in:lea -in:rare in!=ltr,ltc", "terms": ["printed:lea", "-printed:rare", "-printed=ltr,ltc"] },
     { "query": "a ) b", "terms": ["name:a", "name:b"], "problem": { "id": "loneBracket" } },
     { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
+    { "query": "KW:flying", "terms": ["unknown:flying"], "problem": { "id": "missingField", "key": "KW" } },
+    { "query": "edhrec<=100", "terms": ["unknown<=100"], "problem": { "id": "missingField", "key": "edhrec" } },
     { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
     { "query": "id:\"\"", "terms": ["identity:"], "problem": { "id": "notAColor", "value": "" } },
     { "query": "mv>x", "terms": ["mv>x"], "problem": { "id": "notAManaValue", "value": "x" } },
