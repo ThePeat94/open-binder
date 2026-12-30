@@ -144,7 +144,8 @@ jobs:
           done
 
   notify:
-    if: failure() && github.event_name == 'push'
+    # Not failure(), because the next push cancels this run and the message would be lost.
+    if: always() && contains(needs.*.result, 'failure') && github.event_name == 'push'
     needs: [backend, interface, browser, image, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
