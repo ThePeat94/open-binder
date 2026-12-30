@@ -2,8 +2,6 @@
 *
 !LICENSE
 !backend
-!deploy/nginx-app.conf
-!deploy/nginx-docker.conf
 !frontend
 frontend/bench
 frontend/e2e

@@ -62,6 +62,7 @@ export function createApp({ address, phoneAddress, stop }: Program, scryfall: Re
     address,
     phoneAddress,
     stop,
+    stopProgram: stop,
     scryfall,
     loadCards,
 

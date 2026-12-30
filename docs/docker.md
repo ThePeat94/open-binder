@@ -1,6 +1,6 @@
 # With Docker
 
-The app runs in three containers, at home or on a server: `web` delivers the interface with nginx and passes requests
+The app runs in three containers, at home or on a server: `web` delivers the interface with Caddy and passes requests
 for data on to `api`, the program, which keeps everything in `db`. You need nothing but Docker. GitHub builds the images
 for Intel, AMD and ARM after every change that passes all tests, so there is nothing to clone or to build.
 

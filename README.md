@@ -154,8 +154,8 @@ corrected the course. The five parts of the app date from 23 December 2026, the 
 | `make measure`         | Measure the scanner with computer-made photos, takes a few minutes                   |
 
 `make` lists all commands. They start PostgreSQL in Docker on port 5460 when they need it. The same checks run on GitHub
-for every change. There, the browser tests use nginx with the rules of the image instead of Vite, as
-`NGINX_PATH=/usr/sbin/nginx make e2e` does on Linux.
+for every change. There, the browser tests use Caddy with the rules of the image instead of Vite, as
+`CADDY_PATH=$(which caddy) make e2e` does.
 
 `backend/internal/config` lists the environment variables of the program. Only `DATABASE_URL` is required. Only this
 computer can reach the program. `LISTEN_ADDRESS` changes that for `serve --hosted`, which always asks for the access
@@ -168,7 +168,6 @@ key.
   - `e2e/`: Playwright tests
   - `bench/scan/`: computer-made cards and photos for measuring the scanner
 - `examples/`: examples that the tests of both sides read
-- `deploy/`: the rules for nginx in the image
 
 To change the database, add a file to `backend/internal/store/migrations/` and never edit an existing one.
 

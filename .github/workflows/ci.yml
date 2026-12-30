@@ -69,10 +69,11 @@ jobs:
         with: *node
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: docker cp "$(docker create caddy:2-alpine)":/usr/bin/caddy /tmp/caddy
       - run: npm run e2e
         env:
           E2E_DATABASE_URL: *address
-          NGINX_PATH: /usr/sbin/nginx
+          CADDY_PATH: /tmp/caddy
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

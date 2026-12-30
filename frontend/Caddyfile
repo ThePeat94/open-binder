@@ -1,0 +1,63 @@
+# Delivers the interface and passes requests for data on to the program.
+{
+	admin off
+	auto_https off
+	persist_config off
+
+	# Older links that connect a device have the key in the address.
+	log {
+		format filter {
+			request>uri query {
+				delete key
+			}
+			request>headers delete
+		}
+	}
+}
+
+:8080 {
+	root /srv
+	encode
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy same-origin
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		X-Robots-Tag noindex
+		# The text recognition needs WebAssembly, and errors.scryfall.com has the pictures for cards without one. The hash
+		# belongs to the script in offline.html. When it changes, the browser tests with Caddy fail and name the new one.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Ej4q05HdlFEMcUWUlOXk3lQbLERkvLfJPcEs1nRFpao='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.scryfall.io https://errors.scryfall.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+
+	# Without these, it depends on the system whether Caddy knows the types.
+	@manifest path *.webmanifest
+	header @manifest Content-Type application/manifest+json
+	@markdown path *.md
+	header @markdown Content-Type "text/markdown; charset=utf-8"
+	@font path *.woff2
+	header @font Content-Type font/woff2
+
+	handle /api/* {
+		reverse_proxy deck-tracker-api:4602
+	}
+
+	# The names of these files change with their content.
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle /ocr/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=604800"
+		file_server
+	}
+
+	handle {
+		try_files {path} /index.html
+		header Cache-Control "public, max-age=0"
+		file_server
+	}
+}

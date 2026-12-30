@@ -12,7 +12,7 @@ The app was first called Deck Tracker. The program, the database and the folders
 flowchart LR
   app["Browser app<br>React, image search, Tesseract"]
   subgraph host["Your computer or your server"]
-    web["Web server<br>nginx, at home Vite"]
+    web["Web server<br>Caddy, at home Vite"]
     files["Built interface"]
     server["Go program"]
     db[("PostgreSQL")]
@@ -146,7 +146,7 @@ browser calculates the sounds once when the scanner opens, so that playing them 
 | `make dev`          | Vite with live reload, port 4601              | port 4602                       | no                |
 | `make start`        | `vite preview`, port 4600                     | port 4602                       | no                |
 | `make phone`        | also for the home network, HTTPS on port 4643 | also port 4603                  | only on port 4643 |
-| `docker compose up` | nginx in a container, port 4600               | `serve --hosted` in a container | yes               |
+| `docker compose up` | Caddy in a container, port 4600               | `serve --hosted` in a container | yes               |
 
 Only the web server can be reached from outside. It passes `/api/` on to the program, which only listens on
 `127.0.0.1`, or with Docker in the network between the containers.
@@ -154,13 +154,13 @@ Only the web server can be reached from outside. It passes `/api/` on to the pro
 **At home,** the program creates its own certificate for phones (`backend/internal/phone`), and
 `vite.phone.config.ts` uses it.
 
-**With Docker,** `compose.yaml` starts an image with nginx and the interface, an image with the program, the database
-and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)). GitHub Actions publishes both
+**With Docker,** `compose.yaml` starts an image with Caddy and the interface, an image with the program, the database
+and, unless there is already a proxy, a second Caddy for HTTPS ([with Docker](docker.md)). GitHub Actions publishes both
 images after all checks on `main` have passed, with the commit as the version. `/api/version` and `/version.json` tell
 without a key which one runs.
 
-The rules for caching, compression, security headers and missing files are in `deploy/nginx-app.conf`. The browser
-tests can run with it too (`frontend/e2e/nginx.ts`), as they do on GitHub.
+The rules for caching, compression, security headers and missing files are in `frontend/Caddyfile`. The browser tests
+can run with it too (`frontend/e2e/caddy.ts`), as they do on GitHub.
 
 The key, typed or in the link, sets a cookie that is valid for a year. The server refuses changes that come from other
 sites. Without a key, the program only answers requests for `localhost` and `127.0.0.1`, not for other names of the
