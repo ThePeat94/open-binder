@@ -10,10 +10,10 @@ func TestBinderRoutes(t *testing.T) {
 	s := newShelf(t)
 	s.send("POST", "/api/collections", `{"name": "Box"}`)
 	s.expect("GET", "/api/collections/1/binder", "", 200, `{"columns":3,"rows":3,"order":[{"by":"color","desc":false},`+
-		`{"by":"cmc","desc":false},{"by":"name","desc":false}],"newPages":true,"eachCopy":false,"entries":[]}`)
+		`{"by":"cmc","desc":false},{"by":"name","desc":false}],"newPages":true,"eachCopy":false,"entries":[],"sets":{}}`)
 	settings := `{"columns":4,"rows":1,"order":[{"by":"price","desc":true}],"newPages":false,"eachCopy":true`
 	s.expect("PUT", "/api/collections/1/binder", settings+"}", 204, "")
-	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"entries":[]}`)
+	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"entries":[],"sets":{}}`)
 
 	s.send("POST", "/api/entries/add", `{"copies": [{"collectionId": 1, "cardId": "RING", "quantity": 2}]}`)
 	answer := s.names.Replace(s.send("GET", "/api/collections/1/binder", "").Body.String())

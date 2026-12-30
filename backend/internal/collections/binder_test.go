@@ -87,3 +87,26 @@ func TestBinderSortsWithinItsGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestBinderKnowsThePlacesInTheSets(t *testing.T) {
+	b := newBox(t)
+	id := b.create("Box")
+	card := func(set, number string) string {
+		added := cardtest.New(func(card *cards.ScryfallCard) {
+			card.Set, card.CollectorNumber, card.ReleasedAt = set, number, "2024-01-01"
+		})
+		b.insert(added)
+		return added.ID
+	}
+	ten, _, special, two := card("one", "10"), card("one", "1"), card("one", "2★"), card("one", "2")
+	other := card("two", "7")
+	card("three", "1")
+	for _, owned := range []string{ten, special, two, other} {
+		b.add(id, owned, 1)
+	}
+	b.add(id, two, 1, func(copy *collections.Copy) { copy.Finish = "foil" })
+	equal(t, must(collections.ReadBinder(t.Context(), b.db, id)).Sets, map[string]collections.BinderSet{
+		"one": {Cards: 4, Places: map[string]int{two: 2, special: 3, ten: 4}},
+		"two": {Cards: 1, Places: map[string]int{other: 1}},
+	})
+}

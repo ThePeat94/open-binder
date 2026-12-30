@@ -36,6 +36,14 @@ type BinderOrder struct {
 type Binder struct {
 	BinderSettings
 	Entries []ListedEntry `json:"entries"`
+	// Sets has every set in the binder by its code.
+	Sets map[string]BinderSet `json:"sets"`
+}
+
+type BinderSet struct {
+	Cards int `json:"cards"`
+	// Places has the cards in the binder by their ID. The card with the lowest number of the set has place 1.
+	Places map[string]int `json:"places"`
 }
 
 func usualBinder() BinderSettings {
@@ -54,7 +62,38 @@ func ReadBinder(ctx context.Context, db store.DB, collection int) (*Binder, erro
 	entries, err := listEntries(ctx, db, entryOrders[settings.Order[0].By].group,
 		"entries.collection_id = @collection ORDER BY "+orderBinder(settings.Order),
 		pgx.NamedArgs{"collection": collection})
-	return &Binder{settings, entries}, err
+	if err != nil {
+		return nil, err
+	}
+	sets, err := readBinderSets(ctx, db, collection)
+	return &Binder{settings, entries, sets}, err
+}
+
+func readBinderSets(ctx context.Context, db store.DB, collection int) (map[string]BinderSet, error) {
+	rows, err := db.Query(ctx, `
+		WITH owned AS (
+		  SELECT DISTINCT cards.id, cards.set_code FROM entries JOIN cards ON cards.id = entries.card_id
+		  WHERE entries.collection_id = $1
+		), placed AS (
+		  SELECT id, set_code, count(*) OVER (PARTITION BY set_code) AS cards,
+		    row_number() OVER (PARTITION BY set_code ORDER BY `+byNumber+`, id) AS place
+		  FROM cards WHERE set_code IN (SELECT set_code FROM owned)
+		)
+		SELECT set_code, cards, id, place FROM placed JOIN owned USING (id, set_code)`, collection)
+	if err != nil {
+		return nil, err
+	}
+	sets := map[string]BinderSet{}
+	var code, id string
+	var cards, place int
+	_, err = pgx.ForEachRow(rows, []any{&code, &cards, &id, &place}, func() error {
+		if _, isKnown := sets[code]; !isKnown {
+			sets[code] = BinderSet{cards, map[string]int{}}
+		}
+		sets[code].Places[id] = place
+		return nil
+	})
+	return sets, err
 }
 
 func SetUpBinder(ctx context.Context, db store.DB, collection int, settings BinderSettings) error {
