@@ -24,9 +24,12 @@ export function QuantityInput({ value, label, className, onDone }: Props) {
       onBlur={({ currentTarget }) =>
         onDone(currentTarget.value === '' ? value : Number(currentTarget.value), isByKey.current)
       }
-      onKeyDown={({ key, currentTarget }) => {
+      onKeyDown={(event) => {
+        const { key, currentTarget } = event
         if (key === 'Escape') currentTarget.value = ''
         if (key !== 'Escape' && key !== 'Enter') return
+        // Enter would also click the button that gets the focus now.
+        event.preventDefault()
         isByKey.current = true
         currentTarget.blur()
       }}

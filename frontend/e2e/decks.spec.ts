@@ -120,6 +120,7 @@ test('changes quantities and takes the last change back', async ({ page, app, is
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Main deck 22' })).toBeVisible()
   await expect(page.getByText('Added 17× Lightning Bolt')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Lightning Bolt: 20, enter a quantity' })).toBeFocused()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('heading', { name: 'Main deck 5' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden()
