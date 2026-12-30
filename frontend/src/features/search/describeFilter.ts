@@ -1,7 +1,7 @@
 import { CARD_TYPE_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import type { SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
-import { type Operator, parseColors, parseFormat, parseRarities, type Term } from '../../shared/query.ts'
+import { type Operator, parseColors, parseFormat, parseRarities, parseSets, type Term } from '../../shared/query.ts'
 import { MAIN_TYPES } from './filters.ts'
 import { t } from './messages.ts'
 
@@ -17,6 +17,7 @@ const SIGN: Record<Operator, string> = { ':': '=', '=': '=', '<': '<', '>': '>',
 export function describeFilter(term: Term, sets: SetInfo[] = []): FilterLabel {
   const { kind, negated, value } = term
   if (kind === 'is') return { text: negated ? t.missing : t.owned, mana: [] }
+  if (kind === 'collection' && negated) return { text: t.notInCollection(value), mana: [] }
   const text = describe(term, sets)
   return {
     text: negated ? t.without(text) : text,
@@ -40,7 +41,9 @@ function describe({ kind, operator, value }: Term, sets: SetInfo[]): string {
     case 'rarity':
       return (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
     case 'set':
-      return sets.find(({ code }) => code === value.toLowerCase())?.name ?? `${t.set} ${value}`
+      return parseSets(value)
+        .map((set) => sets.find(({ code }) => code === set.toLowerCase())?.name ?? `${t.set} ${set}`)
+        .join(t.or)
     case 'format': {
       const format = parseFormat(value)
       return `${t.legalIn} ${format ? FORMAT_LABEL[format] : value}`

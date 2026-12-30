@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
+  choose,
   clearFilters,
   listFilters,
+  listTerms,
   readColors,
   readManaValue,
   readOwnership,
   readRarities,
+  readSets,
   readTypes,
   removeTerms,
   writeColors,
   writeManaValue,
   writeOwnership,
   writeRarities,
+  writeSets,
   writeTypes,
 } from './filters.ts'
 
@@ -47,7 +51,48 @@ describe('mana value', () => {
 })
 
 it('combines rarities in one term', () => {
-  expect(writeRarities('r:c', [...readRarities('r:c'), 'mythic'])).toBe('r:common,mythic')
+  expect(writeRarities('r:c', [...readRarities('r:c'), 'mythic'], false)).toBe('r:common,mythic')
+  expect(writeRarities('-r:c -r:u', [...readRarities('-r:c -r:u'), 'mythic'], true)).toBe('-r:common,uncommon,mythic')
+})
+
+it.each([
+  ['r:c r:u -r:m', ['r:c', 'r:u']],
+  ['-r:m -r:c -r:scarce', ['-r:m', '-r:c']],
+  ['r:scarce', []],
+])('shows of %j only what one filter can mean', (query, expected) => {
+  expect(listTerms(query, 'rarity').map(({ start, end }) => query.slice(start, end))).toEqual(expected)
+})
+
+describe('sets', () => {
+  const CODES = ['ltr', 'ltc', 'dom', 'ala']
+  const add = (query: string, set: string, isWithout: boolean) => {
+    const chosen = readSets(query)
+    return writeSets(query, choose(chosen, [...chosen.map(({ value }) => value), set]), isWithout, CODES)
+  }
+  const turn = (query: string, isWithout: boolean) => writeSets(query, readSets(query), isWithout, CODES)
+
+  it.each([
+    ['bolt', false, 'bolt s=dom'],
+    ['s=ltr bolt', false, 'bolt s=ltr,dom'],
+    ['s:LTR,ltc', false, 's=ltr,ltc,dom'],
+    ['s:alara', false, 's:alara,dom'],
+    ['bolt', true, 'bolt -s=dom'],
+    ['-s:ltr', true, '-s:ltr -s=dom'],
+    ['-s:alara,ltc', true, '-s:alara -s:ltc -s=dom'],
+    ['s=ltr -s:ltc', false, '-s:ltc s=ltr,dom'],
+    ['s:alara s:reborn', false, 's:reborn s:alara,dom'],
+  ])('adds one to %j', (query, isWithout, expected) => {
+    expect(add(query, 'dom', isWithout)).toBe(expected)
+  })
+
+  it.each([
+    ['s=ltr,ltc', '-s=ltr -s=ltc'],
+    ['s:alara', '-s:alara'],
+    ['s:"warhammer 40,000"', '-s:"warhammer 40,000"'],
+  ])('turns %j around and back', (wanted, without) => {
+    expect(turn(wanted, true)).toBe(without)
+    expect(turn(without, false)).toBe(wanted)
+  })
 })
 
 it.each(['owned', 'missing', 'all'] as const)('switches the ownership filter to %s', (ownership) => {
@@ -61,13 +106,17 @@ describe('types', () => {
     ['t:goblin t:creature', { main: ['creature'], more: ['goblin'] }],
     ['t:artifact t:creature', { main: ['artifact'], more: ['creature'] }],
     ['t:goblin,elf -t:land', { main: [], more: ['goblin,elf'] }],
+    ['-t:creature -t:instant,land -t:goblin', { main: ['creature', 'instant', 'land'], more: ['goblin'] }],
   ])('reads %j', (query, expected) => {
     expect(readTypes(query)).toEqual(expected)
   })
 
   it('writes the types that a card can have one of as one term', () => {
-    expect(writeTypes('bolt t:goblin', { main: ['creature', 'land'], more: ['Legendary Elf'] })).toBe(
+    expect(writeTypes('bolt t:goblin', { main: ['creature', 'land'], more: ['Legendary Elf'] }, false)).toBe(
       'bolt t:creature,land t:"Legendary Elf"',
+    )
+    expect(writeTypes('t:creature t:goblin', { main: ['creature'], more: ['goblin'] }, true)).toBe(
+      '-t:creature -t:goblin',
     )
   })
 })

@@ -45,6 +45,75 @@ test('filter panel and search bar stay in sync', async ({ page, isMobile }) => {
   }
 })
 
+test('a filter shows only what is chosen or everything else', async ({ page, isMobile }) => {
+  await page.goto('/cards')
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filters = page.getByRole('region', { name: 'Filters' })
+  const exclude = (filter: string) => filters.getByRole('switch', { name: `Exclude: ${filter}` })
+  const type = (name: string) => filters.getByRole('button', { name })
+
+  await type('Creatures').click()
+  await expect(search(page)).toHaveValue('t:creature')
+  await exclude('Type').click()
+  await expect(search(page)).toHaveValue('-t:creature')
+  await expect(type('Creatures')).toHaveAttribute('aria-pressed', 'true')
+  await type('Instants').click()
+  await expect(search(page)).toHaveValue('-t:creature,instant')
+  if (isMobile) await expect(filters.getByRole('button', { name: 'Show 1 card' })).toBeVisible()
+  else await expect(inMain(page, '1 card')).toBeVisible()
+  await type('Creatures').click()
+  await type('Instants').click()
+  await expect(search(page)).toHaveValue('')
+  await expect(exclude('Type')).toBeChecked()
+  await type('Lands').click()
+  await expect(search(page)).toHaveValue('-t:land')
+  await exclude('Type').click()
+  await expect(search(page)).toHaveValue('t:land')
+
+  await exclude('Collection').click()
+  await expect(exclude('Collection')).toBeChecked()
+  await filters.getByRole('button', { name: 'Clear all' }).click()
+  await expect(search(page)).toHaveValue('')
+  await expect(exclude('Collection')).not.toBeChecked()
+})
+
+test('a filter follows the typed text and keeps what it cannot show', async ({ page, app, isMobile }) => {
+  await app.createCollection('Binder')
+  await app.createCollection('Trade box')
+  await page.goto('/cards?q=-s:lea r:rare -r:common')
+  const active = page.getByRole('list', { name: 'Active filters' })
+  await expect(active.getByRole('listitem')).toHaveText([
+    'Without Limited Edition Alpha',
+    'Rare',
+    'Without Common',
+    'Clear all',
+  ])
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filters = page.getByRole('region', { name: 'Filters' })
+  const exclude = (filter: string) => filters.getByRole('switch', { name: `Exclude: ${filter}` })
+  await expect(exclude('Set')).toBeChecked()
+  await expect(filters.getByText('Limited Edition Alpha (LEA)')).toBeVisible()
+  await expect(exclude('Rarity')).not.toBeChecked()
+  await filters.getByRole('button', { name: 'Mythic' }).click()
+  await expect(search(page)).toHaveValue('-s:lea -r:common r:rare,mythic')
+
+  await filters.getByRole('combobox', { name: 'Set' }).fill('alara')
+  await page.getByRole('option', { name: 'Alara Reborn (ARB)' }).click()
+  await page.keyboard.press('Escape')
+  await expect(search(page)).toHaveValue('-r:common r:rare,mythic -s:lea -s=arb')
+  await exclude('Set').click()
+  await expect(search(page)).toHaveValue('-r:common r:rare,mythic s=lea,arb')
+
+  await search(page).fill('-in=Binder')
+  await expect(exclude('Collection')).toBeChecked()
+  await filters.getByRole('combobox', { name: 'Collection' }).press('Space')
+  await page.getByRole('option', { name: 'Trade box' }).click()
+  await expect(search(page)).toHaveValue('-in=Binder -in="Trade box"')
+  await page.keyboard.press('Escape')
+  await exclude('Collection').click()
+  await expect(search(page)).toHaveValue('in=Binder in="Trade box"')
+})
+
 test('a filter clicked right after typing keeps the typed text', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the filters cover the search')
   await page.goto('/cards')

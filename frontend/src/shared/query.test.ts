@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import examples from '../../../examples/queries.json' with { type: 'json' }
-import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, setTerms } from './query.ts'
+import { findTerms, parseColors, parseFormat, parseQuery, parseRarities, parseSets, setTerms } from './query.ts'
 
 const brief = (query: string) =>
   parseQuery(query).map(({ kind, operator, value, negated }) => `${negated ? '-' : ''}${kind}${operator}${value}`)
@@ -27,6 +27,10 @@ describe('values', () => {
 
   it.each(examples.rarities)('reads the rarities $value', ({ value, rarities }) => {
     expect(parseRarities(value)).toEqual(rarities)
+  })
+
+  it.each(examples.sets)('reads the sets $value', ({ value, sets }) => {
+    expect(parseSets(value)).toEqual(sets)
   })
 
   it.each(examples.formats)('reads the format $value', ({ value, format }) => {

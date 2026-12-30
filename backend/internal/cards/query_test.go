@@ -24,6 +24,10 @@ type queryExamples struct {
 		Value    string
 		Rarities []string
 	}
+	Sets []struct {
+		Value string
+		Sets  []string
+	}
 	Formats []struct {
 		Value  string
 		Format *string
@@ -79,6 +83,11 @@ func TestParseValues(t *testing.T) {
 		rarities, ok := cards.ParseRarities(example.Value)
 		if ok != (example.Rarities != nil) || !slices.Equal(rarities, example.Rarities) {
 			t.Errorf("the rarities %q: got %q, %t", example.Value, rarities, ok)
+		}
+	}
+	for _, example := range examples.Sets {
+		if sets := cards.ParseSets(example.Value); !slices.Equal(sets, example.Sets) {
+			t.Errorf("the sets %q: got %q", example.Value, sets)
 		}
 	}
 	for _, example := range examples.Formats {

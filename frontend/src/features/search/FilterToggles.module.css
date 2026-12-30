@@ -38,6 +38,10 @@
   }
 }
 
+[data-without] .option[aria-pressed="true"] > :last-child {
+  text-decoration: line-through;
+}
+
 .icon {
   display: grid;
   flex: none;

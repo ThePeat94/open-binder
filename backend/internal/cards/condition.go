@@ -78,11 +78,16 @@ func (c *conditions) convert(term Term) string {
 		rarities, _ := ParseRarities(term.Value)
 		return fmt.Sprintf("(cards.rarity = ANY (%s))", c.add(rarities))
 	case kindSet:
-		isCode := fmt.Sprintf("cards.set_code = %s", c.add(strings.ToLower(term.Value)))
+		sets := ParseSets(strings.ToLower(term.Value))
+		isCode := fmt.Sprintf("cards.set_code = ANY (%s)", c.add(sets))
 		if term.Operator == "=" {
 			return "(" + isCode + ")"
 		}
-		return fmt.Sprintf("(%s OR cards.set_name ILIKE %s)", isCode, c.add(contains(term.Value)))
+		patterns := make([]string, len(sets))
+		for index, set := range sets {
+			patterns[index] = contains(set)
+		}
+		return fmt.Sprintf("(%s OR cards.set_name ILIKE ANY (%s))", isCode, c.add(patterns))
 	case kindFormat:
 		format, _ := ParseFormat(term.Value)
 		return fmt.Sprintf("(cards.legal_in & %d <> 0)", 1<<slices.Index(Formats, format))

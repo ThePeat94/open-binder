@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 )
@@ -157,6 +158,17 @@ func ParseRarities(value string) ([]string, bool) {
 		}
 	}
 	return rarities, true
+}
+
+// ParseSets reads "ltr,ltc" as two sets. Every code has a letter, so "Warhammer 40,000" is not a list.
+func ParseSets(value string) []string {
+	sets := strings.Split(value, ",")
+	for _, set := range sets {
+		if !strings.ContainsFunc(set, unicode.IsLetter) {
+			return []string{value}
+		}
+	}
+	return sets
 }
 
 func ParseFormat(value string) (string, bool) {

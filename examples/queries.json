@@ -27,6 +27,7 @@
     { "query": "o:\"", "terms": ["text:"] },
     { "query": "mv>=.5 mv:1e1 mv=\"\" mv>-1", "terms": ["mv>=.5", "mv:1e1", "mv=", "mv>-1"] },
     { "query": "r:C,mythic f:EDH f:Modern", "terms": ["rarity:C,mythic", "format:EDH", "format:Modern"] },
+    { "query": "-t:creature,land -s:ltr,LTC", "terms": ["-type:creature,land", "-set:ltr,LTC"] },
     { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
     { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
     { "query": "id:\"\"", "terms": ["identity:"], "problem": { "id": "notAColor", "value": "" } },
@@ -52,6 +53,12 @@
     { "value": "C,Uncommon,r", "rarities": ["common", "uncommon", "rare"] },
     { "value": "special,bonus", "rarities": ["special", "bonus"] },
     { "value": "common,", "rarities": null }
+  ],
+  "sets": [
+    { "value": "LTR", "sets": ["LTR"] },
+    { "value": "ltr,LTC,30a", "sets": ["ltr", "LTC", "30a"] },
+    { "value": "Warhammer 40,000", "sets": ["Warhammer 40,000"] },
+    { "value": "ltr,", "sets": ["ltr,"] }
   ],
   "formats": [
     { "value": "EDH", "format": "commander" },

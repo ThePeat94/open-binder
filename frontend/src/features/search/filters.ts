@@ -1,11 +1,14 @@
 import { COLORS, type Color, type Format, type Rarity } from '../../shared/api.ts'
 import type { CardType } from '../../shared/decks.ts'
 import {
+  addTerms,
   findTerms,
+  type NewTerm,
   parseColors,
   parseFormat,
   parseQuery,
   parseRarities,
+  parseSets,
   setTerms,
   type Term,
 } from '../../shared/query.ts'
@@ -56,11 +59,48 @@ export function writeManaValue(query: string, [min, max]: [number, number]): str
   ])
 }
 
-export const readRarities = (query: string): Rarity[] =>
-  findTerms(query, 'rarity').flatMap((term) => parseRarities(term.value) ?? [])
+/** The filters that choose from a list. Each one shows only cards with the chosen values, or only cards without them. */
+export type ListKind = 'type' | 'rarity' | 'set' | 'collection' | 'tag'
 
-export const writeRarities = (query: string, rarities: Rarity[]) =>
-  setTerms(query, 'rarity', rarities.length ? [{ value: rarities.join(',') }] : [])
+/** What such a filter can show and change. The other terms of its kind stay as typed. */
+export function listTerms(query: string, kind: ListKind): Term[] {
+  const terms = parseQuery(query).filter((term) => term.kind === kind && !term.problem)
+  const wanted = terms.filter(({ negated }) => !negated)
+  if (!wanted.length) return terms
+  // The filter means one set or another, but a second term means both at once.
+  return kind === 'set' ? wanted.slice(0, 1) : wanted
+}
+
+export const writeList = (query: string, kind: ListKind, terms: NewTerm[], negated: boolean) =>
+  addTerms(
+    removeTerms(query, listTerms(query, kind)),
+    kind,
+    terms.map((term) => ({ ...term, negated })),
+  )
+
+export const readRarities = (query: string): Rarity[] =>
+  listTerms(query, 'rarity').flatMap((term) => parseRarities(term.value) ?? [])
+
+export const writeRarities = (query: string, rarities: Rarity[], negated: boolean) =>
+  writeList(query, 'rarity', rarities.length ? [{ value: rarities.join(',') }] : [], negated)
+
+export type Choice = Required<Pick<NewTerm, 'operator' | 'value'>>
+
+/** What stays chosen keeps the operator that somebody typed. */
+export const choose = (chosen: Choice[], values: string[]): Choice[] =>
+  values.map((value) => chosen.find((choice) => choice.value === value) ?? { operator: '=', value })
+
+export const readSets = (query: string): Choice[] =>
+  listTerms(query, 'set').flatMap(({ operator, value }) =>
+    parseSets(value.toLowerCase()).map((set) => ({ operator, value: set })),
+  )
+
+/** The one term for several sets has one operator, and only ":" also finds a part of a name. */
+export function writeSets(query: string, sets: Choice[], negated: boolean, codes: string[]): string {
+  if (negated || sets.length < 2) return writeList(query, 'set', sets, negated)
+  const operator = sets.every(({ value }) => codes.includes(value)) ? '=' : ':'
+  return writeList(query, 'set', [{ operator, value: sets.map(({ value }) => value).join(',') }], negated)
+}
 
 /** The most common ones first. */
 export const MAIN_TYPES = [
@@ -83,17 +123,20 @@ type TypeFilter = {
 }
 
 export function readTypes(query: string): TypeFilter {
-  const values = findTerms(query, 'type').map(({ value }) => value)
-  const asMain = (value: string) => value.toLowerCase().split(',') as MainType[]
-  const position = values.findIndex((value) => asMain(value).every((type) => MAIN_TYPES.includes(type)))
-  return { main: asMain(values[position] ?? '').filter(Boolean), more: values.filter((_, index) => index !== position) }
+  const terms = listTerms(query, 'type')
+  const asMain = ({ value }: Term) => value.toLowerCase().split(',') as MainType[]
+  const main = terms.filter((term) => asMain(term).every((type) => MAIN_TYPES.includes(type)))
+  // -t:creature -t:land leaves out both like -t:creature,land, but t:creature t:land asks for a card that is both.
+  const shown = main.filter(({ negated }, index) => negated || index === 0)
+  return { main: shown.flatMap(asMain), more: terms.filter((term) => !shown.includes(term)).map(({ value }) => value) }
 }
 
-export const writeTypes = (query: string, { main, more }: TypeFilter) =>
-  setTerms(
+export const writeTypes = (query: string, { main, more }: TypeFilter, negated: boolean) =>
+  writeList(
     query,
     'type',
     [main.join(','), ...more].filter(Boolean).map((value) => ({ value })),
+    negated,
   )
 
 export const readFormat = (query: string): Format | null => {

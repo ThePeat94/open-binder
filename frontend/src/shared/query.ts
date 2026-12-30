@@ -168,13 +168,19 @@ export function parseRarities(value: string): Rarity[] | null {
   return rarities.every((rarity): rarity is Rarity => RARITIES.includes(rarity as Rarity)) ? rarities : null
 }
 
+/** Reads "ltr,ltc" as two sets. Every code has a letter, so "Warhammer 40,000" is not a list. */
+export function parseSets(value: string): string[] {
+  const sets = value.split(',')
+  return sets.every((set) => /\p{L}/u.test(set)) ? sets : [value]
+}
+
 export function parseFormat(value: string): Format | null {
   const lower = value.toLowerCase()
   if (lower === 'edh') return 'commander'
   return FORMATS.find((format) => format === lower) ?? null
 }
 
-type NewTerm = { operator?: Operator; value: string; negated?: boolean }
+export type NewTerm = { operator?: Operator; value: string; negated?: boolean }
 
 /** Replaces all non-negated terms of one kind (for `is` also the negated ones) and keeps the rest as typed. */
 export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
@@ -183,11 +189,15 @@ export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): strin
     if (term.kind === kind && (kind === 'is' || !term.negated))
       rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
   }
+  return addTerms(rest, kind, terms)
+}
+
+export function addTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
   const added = terms.map(({ operator = ':', value, negated }) => {
     const quoted = /[\s"]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value
     return `${negated ? '-' : ''}${SHORT_KEY[kind]}${operator}${quoted}`
   })
-  return [rest.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
+  return [query.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
 }
 
 export function findTerms(query: string, kind: TermKind): Term[] {

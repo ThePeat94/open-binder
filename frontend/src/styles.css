@@ -168,6 +168,11 @@ body:has([data-selection-bar]) {
     min-width: 40px;
   }
 
+  .mantine-Input-input .mantine-Pill-root {
+    --pill-height-sm: 28px;
+    --pill-fz-sm: 14px;
+  }
+
   .mantine-SegmentedControl-label {
     align-content: center;
     min-height: 40px;

@@ -101,6 +101,17 @@ not been tested yet: [decision 0003](decisions/0003-card-scanner.md).
 
 If you open a card on the page of a collection, it is added to that collection.
 
+## Search and filter
+
+- The filters and the search field show the same search. What you choose in a filter is added to the text, and what you
+  type is chosen in the filters. The help lists everything you can type.
+- With **Exclude** beside a filter you see everything except what you choose there, for example all cards that are not
+  from one or several sets. If something is already chosen, the switch turns it around. In the text this is a minus:
+  `-s:ltr`.
+- The search under **Cards** lists each card once. With a set excluded, it still shows cards that are in another set as
+  well. **Every printing** leaves out exactly the printings from that set.
+- You can choose several sets, also without **Exclude**. In the text they are separated by commas: `s:ltr,ltc`.
+
 ## Organize your collections
 
 - **New collection** asks for a name and a color. The menu with the three dots on a collection has **Edit** for the

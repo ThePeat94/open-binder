@@ -1,5 +1,6 @@
 import { Button, Checkbox, MultiSelect, SegmentedControl, Select, Stack, TagsInput, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
+import { useId, useState } from 'react'
 import { tagsQuery } from '../../api/tags.ts'
 import { CARD_TYPE_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import { FORMATS, type Rarity } from '../../shared/api.ts'
@@ -11,6 +12,7 @@ import { FilterToggles } from './FilterToggles.tsx'
 import {
   clearFilters,
   listFilters,
+  listTerms,
   MAIN_TYPES,
   type Ownership,
   readFormat,
@@ -18,11 +20,13 @@ import {
   readOwnership,
   readRarities,
   readTypes,
+  writeList,
   writeManaValue,
   writeOwnership,
   writeRarities,
   writeTypes,
 } from './filters.ts'
+import { ListFilter } from './ListFilter.tsx'
 import { ManaValueFilter } from './ManaValueFilter.tsx'
 import { t } from './messages.ts'
 import { RulesTextFilter } from './RulesTextFilter.tsx'
@@ -70,11 +74,15 @@ type Props = {
 
 export function FilterPanel({ query, onQueryChange, within, prints = false, onPrintsChange }: Props) {
   const { data: tags = [] } = useQuery(tagsQuery)
-  const selectedTags = findTerms(query, 'tag').map((term) => term.value)
+  const selectedTags = listTerms(query, 'tag').map((term) => term.value)
+  const tagsId = useId()
   const types = readTypes(query)
+  const list = { query, onQueryChange }
+  // A new key also turns "Exclude" off where nothing is chosen yet.
+  const [clears, setClears] = useState(0)
 
   return (
-    <Stack gap={18}>
+    <Stack key={clears} gap={18}>
       <div className={classes.heading}>
         <Title order={2} size="h4">
           {t.filters}
@@ -84,6 +92,7 @@ export function FilterPanel({ query, onQueryChange, within, prints = false, onPr
             variant="subtle"
             size="compact-md"
             onClick={() => {
+              setClears(clears + 1)
               onQueryChange(clearFilters(query))
               if (prints) onPrintsChange?.(false)
             }}
@@ -109,54 +118,61 @@ export function FilterPanel({ query, onQueryChange, within, prints = false, onPr
 
       <ColorFilter query={query} onQueryChange={onQueryChange} />
 
-      <div>
-        <FilterToggles
-          label={t.type}
-          options={TYPE_OPTIONS}
-          value={types.main}
-          onChange={(main) => onQueryChange(writeTypes(query, { ...types, main }))}
-        />
-        <TagsInput
-          mt="sm"
-          aria-label={t.subtype}
-          placeholder={types.more.length ? undefined : t.subtypeExample}
-          data={SUBTYPES}
-          value={types.more}
-          onChange={(more) => onQueryChange(writeTypes(query, { ...types, more }))}
-        />
-      </div>
+      <ListFilter kind="type" label={t.type} {...list} value={types} write={writeTypes}>
+        {(change) => (
+          <>
+            <FilterToggles options={TYPE_OPTIONS} value={types.main} onChange={(main) => change({ ...types, main })} />
+            <TagsInput
+              mt="sm"
+              aria-label={t.subtype}
+              placeholder={types.more.length ? undefined : t.subtypeExample}
+              data={SUBTYPES}
+              value={types.more}
+              onChange={(more) => change({ ...types, more })}
+            />
+          </>
+        )}
+      </ListFilter>
 
       <ManaValueFilter value={readManaValue(query)} onChange={(range) => onQueryChange(writeManaValue(query, range))} />
 
-      <FilterToggles
-        label={t.rarity}
-        options={RARITY_OPTIONS}
-        value={readRarities(query)}
-        onChange={(rarities) => onQueryChange(writeRarities(query, rarities))}
-      />
+      <ListFilter kind="rarity" label={t.rarity} {...list} value={readRarities(query)} write={writeRarities}>
+        {(change) => <FilterToggles options={RARITY_OPTIONS} value={readRarities(query)} onChange={change} />}
+      </ListFilter>
 
       <SetFilter query={query} onQueryChange={onQueryChange} within={within} />
 
       {!within && <CollectionFilter query={query} onQueryChange={onQueryChange} />}
 
       {(tags.length > 0 || selectedTags.length > 0) && (
-        <MultiSelect
+        <ListFilter
+          kind="tag"
           label={t.tags}
-          placeholder={selectedTags.length ? undefined : t.allTags}
-          searchable
-          clearable
-          data={[...new Set([...tags.map((tag) => tag.name), ...selectedTags])]}
+          fieldId={tagsId}
+          {...list}
           value={selectedTags}
-          onChange={(values) =>
-            onQueryChange(
-              setTerms(
-                query,
-                'tag',
-                values.map((value) => ({ value })),
-              ),
+          write={(query, values, isWithout) =>
+            writeList(
+              query,
+              'tag',
+              values.map((value) => ({ value })),
+              isWithout,
             )
           }
-        />
+        >
+          {(change, isWithout) => (
+            <MultiSelect
+              id={tagsId}
+              aria-label={t.tags}
+              placeholder={selectedTags.length ? undefined : isWithout ? t.choose : t.allTags}
+              searchable
+              clearable
+              data={[...new Set([...tags.map((tag) => tag.name), ...selectedTags])]}
+              value={selectedTags}
+              onChange={change}
+            />
+          )}
+        </ListFilter>
       )}
 
       <Select
