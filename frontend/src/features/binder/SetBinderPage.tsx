@@ -3,7 +3,7 @@ import { IconArrowLeft } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { cardsOfSetQuery } from '../../api/binder.ts'
+import { cardsOfSetQuery, entriesOfSetQuery } from '../../api/binder.ts'
 import { setsQuery } from '../../api/cards.ts'
 import { LoadError } from '../../components/LoadError.tsx'
 import { useStored } from '../../useStored.ts'
@@ -12,6 +12,7 @@ import { BinderFrame } from './BinderFrame.tsx'
 import { BinderView } from './BinderView.tsx'
 import { t } from './messages.ts'
 import { type PocketCount, PocketSetup } from './PocketSetup.tsx'
+import { fillGaps, toPockets } from './pockets.ts'
 
 const route = getRouteApi('/sets/$code/binder')
 
@@ -21,19 +22,18 @@ export function SetBinderPage() {
   const sets = useQuery(setsQuery)
   const set = sets.data?.find((candidate) => candidate.code === code)
   const cards = useQuery(cardsOfSetQuery(code))
+  const entries = useQuery(entriesOfSetQuery(code))
   const [pockets, setPockets] = useStored<PocketCount>('set-binder-pockets', { columns: 3, rows: 3 })
-  const groups = useMemo(
-    () => [
-      {
-        label: '',
-        cards: (cards.data ?? []).map((card) => ({ card, count: card.owned, isMissing: card.owned === 0 })),
-      },
-    ],
-    [cards.data],
-  )
+  const groups = useMemo(() => {
+    const all = (cards.data ?? []).map((card) => ({ card, isMissing: true }))
+    const places = new Map(all.map(({ card }, index) => [card.id, index + 1]))
+    const owned = toPockets(entries.data ?? [], false)
+    const gapAt = (place: number) => all[place - 1] ?? { code, place }
+    return [{ key: code, label: '', cards: fillGaps(owned, all.length, (id) => places.get(id), gapAt) }]
+  }, [code, cards.data, entries.data])
   const { selectedId, open, panel } = useCardPanel(cards.data?.map((card) => card.id) ?? [])
 
-  const error = sets.error ?? cards.error
+  const error = sets.error ?? cards.error ?? entries.error
   return (
     <BinderFrame
       name={set?.name}
@@ -46,10 +46,14 @@ export function SetBinderPage() {
       setup={<PocketSetup pockets={pockets} onChange={setPockets} />}
     >
       {error ? (
-        <LoadError error={error} onRetry={() => void Promise.all([sets.refetch(), cards.refetch()])} />
+        <LoadError
+          error={error}
+          onRetry={() => void Promise.all([sets, cards, entries].map((query) => query.refetch()))}
+        />
       ) : (
         set &&
-        cards.data && (
+        cards.data &&
+        entries.data && (
           <BinderView
             name={set.name}
             color="gray"

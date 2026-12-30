@@ -3,7 +3,7 @@ import classes from './Dividers.module.css'
 import { t } from './messages.ts'
 
 type Props = {
-  groups: { label: string; color?: string | undefined; page: number }[]
+  groups: { label: string; color?: string | undefined; progress?: string | undefined; page: number }[]
   /** The last page that is open. */
   lastPage: number
   onChoose: (page: number) => void
@@ -18,7 +18,7 @@ export function Dividers({ groups, lastPage, onChoose }: Props) {
   }, [current])
   return (
     <nav ref={list} className={classes.dividers} aria-label={t.groups}>
-      {groups.map(({ label, color, page }, index) => (
+      {groups.map(({ label, color, progress, page }, index) => (
         <button
           key={label}
           type="button"
@@ -27,6 +27,7 @@ export function Dividers({ groups, lastPage, onChoose }: Props) {
         >
           {color && <span className={classes.mark} style={{ background: color }} />}
           {label}
+          {progress && <span className={`${classes.progress} numbers`}>{progress}</span>}
         </button>
       ))}
     </nav>

@@ -9,11 +9,13 @@ import (
 func TestBinderRoutes(t *testing.T) {
 	s := newShelf(t)
 	s.send("POST", "/api/collections", `{"name": "Box"}`)
-	s.expect("GET", "/api/collections/1/binder", "", 200, `{"columns":3,"rows":3,"order":[{"by":"color","desc":false},`+
-		`{"by":"cmc","desc":false},{"by":"name","desc":false}],"newPages":true,"eachCopy":false,"entries":[],"sets":{}}`)
+	s.expect("GET", "/api/collections/1/binder", "", 200, `{"columns":3,"rows":3,"order":[{"by":"set","desc":false},`+
+		`{"by":"number","desc":false}],"newPages":true,"eachCopy":false,"gaps":true,"emptyPages":false,"entries":[],"sets":{}}`)
 	settings := `{"columns":4,"rows":1,"order":[{"by":"price","desc":true}],"newPages":false,"eachCopy":true`
 	s.expect("PUT", "/api/collections/1/binder", settings+"}", 204, "")
-	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"entries":[],"sets":{}}`)
+	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"gaps":true,"emptyPages":false,"entries":[],"sets":{}}`)
+	s.expect("PUT", "/api/collections/1/binder", settings+`,"gaps":false,"emptyPages":true}`, 204, "")
+	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"gaps":false,"emptyPages":true,"entries":[],"sets":{}}`)
 
 	s.send("POST", "/api/entries/add", `{"copies": [{"collectionId": 1, "cardId": "RING", "quantity": 2}]}`)
 	answer := s.names.Replace(s.send("GET", "/api/collections/1/binder", "").Body.String())
@@ -37,6 +39,7 @@ func TestBinderRoutesRefuseInvalidInput(t *testing.T) {
 		body("3", "2.5", "["+byName+"]"), body("3", "3", "[]"), body("3", "3", "null"), body("3", "3", "[null]"),
 		body("3", "3", `[{"by":"nope","desc":false}]`), body("3", "3", `[{"by":"name"}]`),
 		body("3", "3", "["+strings.Repeat(byName+",", 3)+byName+"]"),
-		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true}`)
+		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true}`,
+		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true,"eachCopy":true,"gaps":null}`)
 	s.refuses("GET", "/api/collections/x/binder", "")
 }

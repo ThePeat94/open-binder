@@ -24,8 +24,12 @@ type BinderSettings struct {
 	Order []BinderOrder `json:"order"`
 	// NewPages says that every group starts on a new page.
 	NewPages bool `json:"newPages"`
-	// EachCopy says that every copy has a pocket of its own. Otherwise equal ones share it.
+	// EachCopy says that every copy has a pocket of its own. Otherwise only the best one of each card is in the binder.
 	EachCopy bool `json:"eachCopy"`
+	// Gaps says that missing cards keep their pocket free. It only counts in the order of the numbers.
+	Gaps bool `json:"gaps"`
+	// EmptyPages says that the gaps also fill pages on which every card is missing.
+	EmptyPages bool `json:"emptyPages"`
 }
 
 type BinderOrder struct {
@@ -47,7 +51,7 @@ type BinderSet struct {
 }
 
 func usualBinder() BinderSettings {
-	return BinderSettings{Columns: 3, Rows: 3, Order: []BinderOrder{{By: "color"}, {By: "cmc"}, {By: "name"}}, NewPages: true}
+	return BinderSettings{Columns: 3, Rows: 3, Order: []BinderOrder{{By: "set"}, {By: "number"}}, NewPages: true, Gaps: true}
 }
 
 func ReadBinder(ctx context.Context, db store.DB, collection int) (*Binder, error) {

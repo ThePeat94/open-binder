@@ -79,7 +79,7 @@
   }
 }
 
-.count,
+.bulk,
 .number {
   position: absolute;
   z-index: 1;
@@ -89,9 +89,10 @@
   font-weight: 700;
   font-size: clamp(12px, calc(var(--card) / 9), 16px);
   line-height: 1;
+  white-space: nowrap;
 }
 
-.count {
+.bulk {
   right: 6%;
   bottom: 5%;
   padding: 5px 7px;

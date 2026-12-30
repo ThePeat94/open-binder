@@ -1,6 +1,5 @@
 import { useElementSize } from '@mantine/hooks'
 import { useEffect, useMemo } from 'react'
-import type { CardSummary } from '../../shared/api.ts'
 import type { CollectionColor } from '../../shared/collections.ts'
 import classes from './BinderView.module.css'
 import { Dividers } from './Dividers.tsx'
@@ -9,17 +8,17 @@ import { OpenBinder } from './OpenBinder.tsx'
 import { PageSlider } from './PageSlider.tsx'
 import { PocketPage } from './PocketPage.tsx'
 import { fitPages, layPages } from './pages.ts'
+import { cardIn, type Pocket, type UnknownGap } from './pockets.ts'
 import { useLeafing } from './useLeafing.ts'
 
-export type PocketCard = {
-  card: CardSummary
-  count: number
-  /** What is special about the copy, for example that it is a foil. */
-  note?: string
-  isFoil?: boolean
-  isMissing?: boolean
+export type Group = {
+  key: string
+  label: string
+  color?: string | undefined
+  /** How complete the group is. */
+  progress?: string | undefined
+  cards: Pocket[]
 }
-export type Group = { label: string; color?: string | undefined; cards: PocketCard[] }
 
 type Props = {
   name: string
@@ -34,10 +33,12 @@ type Props = {
   placeKey: string
   selectedId: string
   onOpen: (cardId: string) => void
+  /** Learns the unknown gaps on the open pages and on those after the next turn. */
+  onNear?: (gaps: UnknownGap[]) => void
 }
 
 export function BinderView(props: Props) {
-  const { name, color, facts, groups, columns, rows, newPages, placeKey, selectedId, onOpen } = props
+  const { name, color, facts, groups, columns, rows, newPages, placeKey, selectedId, onOpen, onNear } = props
   const { ref, width, height } = useElementSize()
   const { card, isSpread } = fitPages({ width, height }, columns, rows)
   const { pages, starts } = useMemo(() => {
@@ -58,7 +59,7 @@ export function BinderView(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: turning the page must not lead back to the open card
   useEffect(() => {
     if (!selectedId) return
-    const has = (page: number) => pages[page - 1]?.some((pocket) => pocket?.card.id === selectedId)
+    const has = (page: number) => pages[page - 1]?.some((pocket) => cardIn(pocket)?.card.id === selectedId)
     if (!shown.some(has)) {
       const page = pages.findIndex((_, index) => has(index + 1))
       if (page >= 0) goToPage(page + 1)
@@ -68,8 +69,15 @@ export function BinderView(props: Props) {
   const [first = 0, last = first] = shown
   useEffect(() => {
     for (const page of [first - 2, first - 1, last + 1, last + 2]) {
-      for (const pocket of pages[page - 1] ?? []) if (pocket?.card.image) new Image().src = pocket.card.image
+      for (const image of (pages[page - 1] ?? []).map((pocket) => cardIn(pocket)?.card.image))
+        if (image) new Image().src = image
     }
+  }, [pages, first, last])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when other pockets are near
+  useEffect(() => {
+    const near = pages.slice(Math.max(first - 3, 0), last + 2).flat()
+    onNear?.(near.flatMap((pocket) => (pocket && !('card' in pocket) ? pocket : [])))
   }, [pages, first, last])
 
   return (

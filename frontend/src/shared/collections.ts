@@ -129,12 +129,22 @@ export type BinderSettings = {
   order: BinderOrder[]
   /** Every group starts on a new page. */
   newPages: boolean
-  /** Every copy has a pocket of its own. Otherwise equal ones share it. */
+  /** Every copy has a pocket of its own. Otherwise only the best one of each card is in the binder. */
   eachCopy: boolean
+  /** Missing cards keep their pocket free. Only counts when the cards are in the order of their numbers. */
+  gaps: boolean
+  /** The gaps also fill pages on which every card is missing. */
+  emptyPages: boolean
 }
 
 /** The cards come in the order of the binder. */
-export type Binder = BinderSettings & { entries: EntryPage['entries'] }
+export type Binder = BinderSettings & {
+  entries: EntryPage['entries']
+  /** Every set in the binder by its code. */
+  sets: Record<string, BinderSet>
+}
+/** The places are by the ID of the card. The card with the lowest number of the set has place 1. */
+export type BinderSet = { cards: number; places: Record<string, number> }
 
 /** How many cards there were at the end of each day until today. It starts with the day before the first card. */
 export type Growth = { days: string[]; cards: number[] }

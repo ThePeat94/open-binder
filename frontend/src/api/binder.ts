@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CardPage, CardSummary } from '../shared/api.ts'
-import type { Binder, BinderSettings } from '../shared/collections.ts'
+import type { Binder, BinderSettings, EntryPage } from '../shared/collections.ts'
 import { nextOffset, request, send, showError, toParams } from './request.ts'
 
 export const binderQuery = (collection: number) =>
@@ -15,12 +15,12 @@ export function useSetUpBinder(collection: number) {
   const { queryKey } = binderQuery(collection)
   return useMutation({
     scope: { id: queryKey.join() },
-    mutationFn: ({ columns, rows, order, newPages, eachCopy }: BinderSettings) =>
-      send('PUT', `/api/collections/${collection}/binder`, { columns, rows, order, newPages, eachCopy }),
-    onSuccess: (_result, { columns, rows, order, newPages, eachCopy }) => {
+    mutationFn: (binder: BinderSettings) => send('PUT', `/api/collections/${collection}/binder`, settingsOf(binder)),
+    onSuccess: (_result, binder) => {
+      const settings = settingsOf(binder)
       const before = client.getQueryData(queryKey)
-      if (before && JSON.stringify(before.order) === JSON.stringify(order)) {
-        client.setQueryData(queryKey, { ...before, columns, rows, newPages, eachCopy })
+      if (before && JSON.stringify(before.order) === JSON.stringify(settings.order)) {
+        client.setQueryData(queryKey, { ...before, ...settings })
       } else {
         return client.invalidateQueries({ queryKey })
       }
@@ -29,21 +29,70 @@ export function useSetUpBinder(collection: number) {
   })
 }
 
+const settingsOf = ({ columns, rows, order, newPages, eachCopy, gaps, emptyPages }: BinderSettings) => ({
+  columns,
+  rows,
+  order,
+  newPages,
+  eachCopy,
+  gaps,
+  emptyPages,
+})
+
 const LARGEST_PAGE = 200
 
 /** Every card of a set in the order of the numbers. */
 export const cardsOfSetQuery = (code: string) =>
   queryOptions({
     queryKey: ['cards', 'set', code],
-    async queryFn({ signal }) {
-      const search = { q: `s=${code} include:extras`, sort: 'number', desc: false, prints: true, limit: LARGEST_PAGE }
-      const cards: CardSummary[] = []
-      let offset: number | undefined = 0
-      while (offset !== undefined) {
-        const page: CardPage = await request(`/api/cards?${toParams({ ...search, offset })}`, { signal })
-        cards.push(...page.cards)
-        offset = nextOffset(offset, page.cards.length, page.total)
-      }
-      return cards
-    },
+    queryFn: ({ signal }) =>
+      readEveryPage<CardSummary>(async (offset) => {
+        const page = await readCardsOfSet(code, offset, signal)
+        return { items: page.cards, total: page.total }
+      }),
   })
+
+/** The card with the lowest number of a set has place 1. */
+export const partWith = (place: number) => Math.floor((place - 1) / LARGEST_PAGE)
+export const placeInPart = (place: number) => (place - 1) % LARGEST_PAGE
+
+/** The set in parts, because some have thousands of cards. The parts count from 0. */
+export const partOfSetQuery = (code: string, part: number) =>
+  queryOptions({
+    queryKey: ['cards', 'set', code, part],
+    queryFn: async ({ signal }) => ({
+      code,
+      part,
+      cards: (await readCardsOfSet(code, part * LARGEST_PAGE, signal)).cards,
+    }),
+  })
+
+function readCardsOfSet(code: string, offset: number, signal: AbortSignal) {
+  const search = { q: `s=${code} include:extras`, sort: 'number', desc: false, prints: true }
+  return request<CardPage>(`/api/cards?${toParams({ ...search, offset, limit: LARGEST_PAGE })}`, { signal })
+}
+
+/** What the user has from a set, in all collections together. */
+export const entriesOfSetQuery = (code: string) =>
+  queryOptions({
+    queryKey: ['entries', 'set', code],
+    queryFn: ({ signal }) =>
+      readEveryPage<EntryPage['entries'][number]>(async (offset) => {
+        const search = { q: `s=${code}`, sort: 'number', desc: false }
+        const page = await request<EntryPage>(`/api/entries?${toParams({ ...search, offset, limit: LARGEST_PAGE })}`, {
+          signal,
+        })
+        return { items: page.entries, total: page.total }
+      }),
+  })
+
+async function readEveryPage<Item>(read: (offset: number) => Promise<{ items: Item[]; total: number }>) {
+  const all: Item[] = []
+  let offset: number | undefined = 0
+  while (offset !== undefined) {
+    const { items, total } = await read(offset)
+    all.push(...items)
+    offset = nextOffset(offset, items.length, total)
+  }
+  return all
+}

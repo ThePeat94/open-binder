@@ -11,7 +11,7 @@ import (
 )
 
 func binderBy(orders ...string) collections.BinderSettings {
-	settings := collections.BinderSettings{Columns: 4, Rows: 3, EachCopy: true}
+	settings := collections.BinderSettings{Columns: 4, Rows: 3, EachCopy: true, Gaps: true}
 	for _, order := range orders {
 		by, isDesc := strings.CutPrefix(order, "-")
 		settings.Order = append(settings.Order, collections.BinderOrder{By: by, Desc: isDesc})
@@ -23,7 +23,9 @@ func TestBinderRemembersItsSettings(t *testing.T) {
 	b := newBox(t)
 	id := b.create("Box")
 	usual := must(collections.ReadBinder(t.Context(), b.db, id))
-	equal(t, []int{usual.Columns, usual.Rows, len(usual.Order), len(usual.Entries)}, []int{3, 3, 3, 0})
+	equal(t, usual, &collections.Binder{BinderSettings: collections.BinderSettings{
+		Columns: 3, Rows: 3, Order: []collections.BinderOrder{{By: "set"}, {By: "number"}}, NewPages: true, Gaps: true,
+	}, Entries: []collections.ListedEntry{}, Sets: map[string]collections.BinderSet{}})
 
 	for _, settings := range []collections.BinderSettings{binderBy("set", "number"), binderBy("-price")} {
 		if err := collections.SetUpBinder(t.Context(), b.db, id, settings); err != nil {

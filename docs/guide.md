@@ -123,12 +123,15 @@ If you open a card on the page of a collection, it is added to that collection.
   swipe or the slider. The dividers at the top lead to the first page of a group. The app remembers the open page.
 - **Set up** makes it look like your real binder: 4, 9, 12 or 16 pockets per page, or any number up to 6 side by side
   and 6 on top of each other. Every collection keeps its own settings, on all your devices.
-- The order has up to three steps, for example by color, then by mana value, then by name. The first one also makes the
-  groups. So you see where a card belongs before you put it into the real binder.
-- **Every group starts on a new page** leaves room for new cards. **A pocket for every copy** is for binders in which
-  you do not put equal cards behind each other.
-- **Binder** on the page of a set has a pocket for every card in the order of the numbers. Cards you do not own yet are
-  gray and show their number.
+- At first the cards are in the order of the sets, and within a set by their number. Every number has its pocket, so you
+  see the gaps: the cards you do not own yet are gray and show their number. The dividers count how many you have.
+- Each card is there only once. The foil comes first, otherwise the copy in the best condition. **+3** means that you
+  have three more copies for the bulk box. **A pocket for every copy** puts all of them into the binder.
+- A page of a set on which you have no card is left out. **Also pages without your cards** shows the whole set, and
+  without **Gaps for missing cards** your cards follow each other directly.
+- You can choose another order with up to three steps, for example by color, then by mana value, then by name. The first
+  one also makes the groups. **Every group starts on a new page** leaves room for new cards.
+- **Binder** on the page of a set always shows the whole set, with your cards from all collections.
 
 ## Move, copy, tag or remove many cards at once
 

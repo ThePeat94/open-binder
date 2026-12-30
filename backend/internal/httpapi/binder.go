@@ -25,6 +25,9 @@ type binderInput struct {
 	Order    field[[]binderOrderInput] `json:"order"`
 	NewPages field[bool]               `json:"newPages"`
 	EachCopy field[bool]               `json:"eachCopy"`
+	// Gaps and EmptyPages are not sent by an interface from before 30 December 2026.
+	Gaps       field[bool] `json:"gaps"`
+	EmptyPages field[bool] `json:"emptyPages"`
 }
 
 type binderOrderInput struct {
@@ -53,6 +56,7 @@ func (s *server) setUpBinder(w http.ResponseWriter, r *http.Request) error {
 	}
 	settings := collections.BinderSettings{
 		Columns: body.Columns.value, Rows: body.Rows.value, NewPages: body.NewPages.value, EachCopy: body.EachCopy.value,
+		Gaps: body.Gaps.or(true), EmptyPages: body.EmptyPages.or(false),
 	}
 	for _, order := range body.Order.value {
 		settings.Order = append(settings.Order, collections.BinderOrder{By: order.By.value, Desc: order.Desc.value})

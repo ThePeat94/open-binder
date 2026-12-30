@@ -60,3 +60,9 @@
   height: 11px;
   border-radius: 50%;
 }
+
+.progress {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}

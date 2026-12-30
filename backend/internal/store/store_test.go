@@ -65,3 +65,28 @@ func TestCardsFromBeforeCountFromTheirDate(t *testing.T) {
 		t.Errorf("got %s, want %s", days, want)
 	}
 }
+
+func TestBindersFollowTheNewUsualOrder(t *testing.T) {
+	db, address := openOld(t, 3)
+	const usual = `[{"by":"color","desc":false},{"by":"cmc","desc":false},{"by":"name","desc":false}]`
+	if _, err := db.ExecContext(t.Context(), `INSERT INTO binders (collection_id, settings) VALUES
+		(1, '{"columns":4,"rows":3,"order":`+usual+`,"newPages":true,"eachCopy":false}'),
+		(2, '{"columns":3,"rows":3,"order":[{"by":"price","desc":true}],"newPages":false,"eachCopy":true}')`); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := store.Open(t.Context(), address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var settings string
+	if err := pool.QueryRow(t.Context(), `
+		SELECT string_agg(concat_ws(' ', settings -> 'columns', settings -> 'gaps', settings #> '{order,0,by}',
+		  settings #> '{order,1,by}'), ', ' ORDER BY collection_id) FROM binders`,
+	).Scan(&settings); err != nil {
+		t.Fatal(err)
+	}
+	if want := `4 true "set" "number", 3 true "price"`; settings != want {
+		t.Errorf("got %s, want %s", settings, want)
+	}
+}
