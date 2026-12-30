@@ -55,6 +55,7 @@ test('ticks at once for every card and tells the value when the number is read',
   await show(OTHER)
   await expect(latest(page)).toContainText('€0.50')
   expect(await played(page)).toEqual(['scan', 'better', 'scan'])
+  await expect(page.getByRole('list', { name: 'Cards before that' }).getByRole('listitem')).toContainText('€6.00')
 })
 
 test('claims no value for a guessed printing and knocks when it has a question', async ({ page, app, show }) => {

@@ -81,9 +81,10 @@ You do not have to look at the screen while a pile passes under the camera, beca
 | Two knocks on wood                  | The app asks which card it is            |
 
 The strikes only come when the app knows the printing, usually a moment after the tick. In a fast pile they can mean one
-of the two cards before, which still have their bars on the screen. If the number is not readable, there is only the
-tick. The speaker icon at the top turns the sounds off and on, and the app remembers it on this device. If you hear
-nothing, turn up the volume for media on the phone and tap the screen once, because browsers allow no sound before that.
+of the two cards before, which still have their bars on the screen, with the price from €1. If the number is not
+readable, there is only the tick. The speaker icon at the top turns the sounds off and on, and the app remembers it on
+this device. If you hear nothing, turn up the volume for media on the phone and tap the screen once, because browsers
+allow no sound before that.
 
 The number on the card decides which printing it is. If it is not readable, the app takes the most likely printing and the
 list shows “Printing?” beside the card, so you can choose another one. If the app is unsure about the card itself, it

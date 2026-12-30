@@ -33,17 +33,25 @@
   width: 28px;
 }
 
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
 .name {
   display: -webkit-box;
-  flex: 1;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  min-width: 0;
   font-weight: 600;
-  font-size: 13.5px;
-  line-height: 1.25;
   overflow-wrap: anywhere;
+
+  &:not(:only-child) {
+    -webkit-line-clamp: 1;
+  }
 }
 
 @media (max-height: 720px) {
