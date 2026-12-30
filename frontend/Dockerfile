@@ -19,11 +19,11 @@ ARG VERSION=local
 LABEL org.opencontainers.image.version=$VERSION
 COPY --from=interface /caddy /
 COPY --from=interface /src/dist /srv
-COPY --chmod=644 frontend/Caddyfile /etc/caddy/
+COPY --chmod=644 frontend/Caddyfile /etc/
 COPY LICENSE /
 USER 1000:1000
 # The only folder that can be written to.
 ENV XDG_DATA_HOME=/tmp
 EXPOSE 8080
 HEALTHCHECK --timeout=5s CMD ["wget", "-q", "--spider", "http://127.0.0.1:8080/"]
-CMD ["/caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+CMD ["/caddy", "run", "--config", "/etc/Caddyfile"]
