@@ -11,7 +11,7 @@ import { useAddDefaults } from '../card/useAddDefaults.ts'
 import { AddToCollection } from './AddToCollection.tsx'
 import classes from './CollectionMat.module.css'
 import { CollectionMenu } from './CollectionMenu.tsx'
-import { CoverStrip } from './CoverStrip.tsx'
+import { coversOf } from './coversOf.ts'
 import { ImportDialog } from './ImportDialog.tsx'
 import { t } from './messages.tsx'
 
@@ -21,14 +21,9 @@ type Props = { collection: Collection | undefined; collections: Collection[] }
 export function CollectionMat({ collection, collections }: Props) {
   const navigate = useNavigate()
   const { cards, value } = collection ?? sumCollections(collections)
-  const artist = collection?.cover?.artist
+  const covers = collection ? [collection.cover] : coversOf(collections)
   return (
-    <Mat color={collection?.color ?? 'teal'} cover={collection?.cover ?? null}>
-      {!collection && (
-        <div className={classes.covers}>
-          <CoverStrip collections={collections} />
-        </div>
-      )}
+    <Mat color={collection?.color ?? 'teal'} covers={covers}>
       <div className={classes.content}>
         <div className={classes.title}>
           <ActionIcon component={Link} to="/collections" className={classes.back} aria-label={t.backToCollections}>
@@ -62,7 +57,6 @@ export function CollectionMat({ collection, collections }: Props) {
             <AddCards collection={collection} />
           )}
         </div>
-        {artist && <small className={classes.credit}>{t.artBy(artist)}</small>}
       </div>
     </Mat>
   )

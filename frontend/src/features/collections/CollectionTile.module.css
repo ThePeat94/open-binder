@@ -13,15 +13,6 @@
   color: #ffffff;
   text-decoration: none;
 
-  &::before {
-    position: absolute;
-    z-index: -1;
-    /* Wider than the tile, or the art shines through at the edge. */
-    inset: 0 -1px;
-    background: linear-gradient(transparent 24%, var(--mat) 64%);
-    content: "";
-  }
-
   &:hover {
     --zoom: 1.04;
   }
@@ -41,6 +32,21 @@
   position: absolute;
   z-index: -2;
   inset: 0 0 32%;
+}
+
+/* The art fades out above the text, however many lines it has. */
+.text {
+  position: relative;
+
+  &::before {
+    --fade: 60px;
+
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--fade)) -17px -14px;
+    background: linear-gradient(transparent, var(--mat) var(--fade));
+    content: "";
+  }
 }
 
 .pin {

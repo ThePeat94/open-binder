@@ -85,18 +85,3 @@
     display: none;
   }
 }
-
-/* Lies on the art, whose brightness is unknown. */
-.artist {
-  flex: 0 1 auto;
-  align-self: flex-end;
-  overflow: hidden;
-  max-width: 100%;
-  margin: 0 -8px -10px auto;
-  padding: 1px 8px;
-  border-radius: 8px;
-  background: rgb(10 14 14 / 55%);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

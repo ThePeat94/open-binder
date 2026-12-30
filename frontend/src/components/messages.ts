@@ -25,6 +25,7 @@ export const t = defineMessages({
     stillToAdd: (cards: string) => `${cards} not in a collection yet`,
 
     cover: 'Cover',
+    artBy: (artists: string) => `Art: ${artists}`,
 
     undo: 'Undo',
     tryAgain: 'Try again',
@@ -71,6 +72,7 @@ export const t = defineMessages({
     stillToAdd: (cards) => `${cards} noch in keiner Kollektion`,
 
     cover: 'Titelbild',
+    artBy: (artists) => `Bild: ${artists}`,
 
     undo: 'Rückgängig',
     tryAgain: 'Noch einmal versuchen',

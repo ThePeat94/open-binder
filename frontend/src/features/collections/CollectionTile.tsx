@@ -18,10 +18,12 @@ export function CollectionTile({ collection }: { collection: Collection }) {
         <CoverArt cover={cover} />
       </span>
       {pinned && <IconPinFilled className={classes.pin} size={17} aria-hidden />}
-      <span className={classes.name}>{collectionName(collection)}</span>
-      <span className={classes.details}>
-        <span>{formatCards(cards)}</span>
-        <span>{formatPrice(value)}</span>
+      <span className={classes.text}>
+        <span className={classes.name}>{collectionName(collection)}</span>
+        <span className={classes.details}>
+          <span>{formatCards(cards)}</span>
+          <span>{formatPrice(value)}</span>
+        </span>
       </span>
     </Link>
   )

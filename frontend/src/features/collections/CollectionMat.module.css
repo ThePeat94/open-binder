@@ -1,14 +1,6 @@
-.covers {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 auto;
-  width: min(62%, 640px);
-  mask-image: linear-gradient(90deg, transparent, #000 70%);
-}
-
 .content {
   display: grid;
-  grid-template: "title menu" "numbers numbers" "note note" "actions actions" "credit credit" / minmax(0, 1fr) auto;
+  grid-template: "title menu" "numbers numbers" "note note" "actions actions" / minmax(0, 1fr) auto;
   gap: 0 12px;
   align-items: center;
   /* The filters and an open card take room from the mat, so its own width decides about the sizes. */
@@ -112,20 +104,6 @@
     gap: 8px;
     margin-top: 12px;
   }
-}
-
-.credit {
-  grid-area: credit;
-  justify-self: end;
-  overflow: hidden;
-  max-width: 100%;
-  margin: 8px 0 -12px;
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: rgb(12 16 17 / 45%);
-  font-size: 12.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .short {

@@ -11,7 +11,7 @@ import { SetProgress } from './SetProgress.tsx'
 export function SetHeading({ set }: { set: SetInfo }) {
   const missing = set.cards - set.owned
   return (
-    <Mat color="gray" cover={set.cover}>
+    <Mat color="gray" covers={[set.cover]}>
       <div className={classes.heading}>
         <ActionIcon component={Link} to="/sets" className={classes.back} aria-label={t.backToSets}>
           <IconArrowLeft size={22} />

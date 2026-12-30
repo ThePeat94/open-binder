@@ -17,7 +17,7 @@ export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void
   const startsWithCommander = deck.list.length === 0 && needsCommander(format)
   const [color, ...others] = matColors(colors)
   return (
-    <Mat color={color} others={others} cover={cover}>
+    <Mat color={color} others={others} covers={[cover]}>
       <h1 className={classes.name}>{name}</h1>
       <div className={classes.facts}>
         {colors.length > 0 && (
@@ -68,7 +68,6 @@ export function DeckMat({ deck, onEdit }: { deck: DeckDetail; onEdit: () => void
           <IconPencil size={18} aria-hidden />
           <span className={classes.label}>{t.edit}</span>
         </Button>
-        {cover?.artist && <span className={classes.artist}>{t.art(cover.artist)}</span>}
       </div>
     </Mat>
   )

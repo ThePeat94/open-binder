@@ -34,7 +34,6 @@ export const t = defineMessages({
     add: (cards: string) => `Add ${cards}`,
 
     backToCollections: 'Back to your collections',
-    artBy: (artist: string) => `Art: ${artist}`,
     showWholeNote: 'Show the whole note',
     showLess: 'Show less',
     scanCards: 'Scan cards',
@@ -206,7 +205,6 @@ export const t = defineMessages({
     add: (cards) => `${cards} hinzufügen`,
 
     backToCollections: 'Zur Übersicht',
-    artBy: (artist) => `Bild: ${artist}`,
     showWholeNote: 'Ganze Notiz zeigen',
     showLess: 'Weniger zeigen',
     scanCards: 'Karten scannen',

@@ -1,19 +1,25 @@
 .mat {
+  --block: 26px;
+  --inline: 24px;
+
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 26px 24px;
+  /* The filters and an open card take room from the mat, so its own width decides where the art is. */
+  container-type: inline-size;
+  padding: var(--block) var(--inline);
   border-radius: 20px;
   background: radial-gradient(
     120% 160% at 12% 0%,
-    color-mix(in oklab, var(--mat), white 14%) 0,
+    color-mix(in oklab, var(--mat), white 10%) 0,
     var(--mat) 46%,
     color-mix(in oklab, var(--mat), black 34%) 100%
   );
   color: #f6f8f6;
 
   @media (min-width: 48em) {
-    padding: 32px 36px;
+    --block: 32px;
+    --inline: 36px;
   }
 
   /* The fibers of the felt. */
@@ -53,15 +59,51 @@
 }
 
 .art {
-  position: absolute;
+  position: relative;
   z-index: -1;
-  inset: 0 0 0 auto;
-  width: min(62%, 640px);
-  mask-image: linear-gradient(90deg, transparent, #000 70%);
+  height: 100px;
+  margin: calc(-1 * var(--block)) calc(-1 * var(--inline)) 0;
+  mask-image: linear-gradient(#000 30%, transparent 90%);
 
-  /* On phones the text lies on it. */
-  @media (max-width: 48em) {
-    filter: brightness(62%) saturate(115%);
-    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 60%) 55%, #000);
+  @container (min-width: 36rem) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(62%, 640px);
+    height: auto;
+    margin: 0;
+    mask-image: linear-gradient(90deg, transparent, #000 70%);
+  }
+}
+
+/* Lies on the art, which can be white. */
+.artists {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  max-width: calc(100% - 32px);
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgb(12 16 17 / 68%);
+  font-size: 12.5px;
+  text-align: right;
+
+  /* On a phone several names would hide the art. */
+  &[data-several] {
+    @container (max-width: 36rem) {
+      position: static;
+      display: block;
+      max-width: none;
+      margin: 18px -6px 0;
+      padding: 0;
+      background: none;
+      text-align: left;
+    }
+  }
+
+  @container (min-width: 36rem) {
+    top: auto;
+    right: 20px;
+    bottom: 18px;
+    max-width: 28%;
   }
 }
