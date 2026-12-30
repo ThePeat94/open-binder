@@ -19,6 +19,21 @@ test('leads to the first cards and then shows what is there', async ({ page }) =
   await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
 })
 
+test('does not cut off the cards on the mat', async ({ page, app }) => {
+  for (const name of ['Lightning Bolt', 'Sol Ring', 'Bloodbraid Elf', 'Goblin', 'Lim-Dûl the Necromancer'])
+    await app.add(name)
+  await page.goto('/')
+  const mat = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your collection' }) })
+  const card = mat.locator('[style*="--place"]').last()
+  await expect(card).toBeVisible()
+  // They spread out first.
+  await card.evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)))
+  const [inner, outer] = [await card.boundingBox(), await mat.boundingBox()]
+  if (!inner || !outer) throw new Error('The mat has no cards.')
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height)
+})
+
 test('shows what is pinned beside the pages', async ({ page, app, isMobile }) => {
   test.skip(isMobile, 'phones have no room for it')
   const id = await app.createCollection('Binder', { pinned: true })

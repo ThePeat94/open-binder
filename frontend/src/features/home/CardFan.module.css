@@ -1,44 +1,43 @@
+/* Small enough that the mat cuts off no card. */
 .fan {
+  --card: 68px;
+  --step: 10px;
+  --turn: 6deg;
+
   position: absolute;
   z-index: -1;
   top: 34px;
-  right: 24px;
-  bottom: 0;
-  width: 46%;
-  max-width: 500px;
+  right: 88px;
 
-  @media (max-width: 48em) {
-    top: 30px;
-    right: 0;
-    width: 104px;
-
-    /* The words need the room. */
-    &[data-blank] {
-      display: none;
-    }
+  /* The words need the room. */
+  &[data-blank] {
+    display: none;
   }
 
-  @media (max-width: 24em) {
-    right: -16px;
+  @container (min-width: 40rem) {
+    --card: 150px;
+    --step: 62px;
+    --turn: 7deg;
+
+    right: 276px;
+
+    &[data-blank] {
+      display: block;
+    }
   }
 }
 
 .card {
   position: absolute;
-  left: 50%;
-  width: 178px;
-  margin-left: -89px;
+  width: var(--card);
+  margin-left: calc(var(--card) / -2);
   border-radius: 4.75% / 3.4%;
   box-shadow: 0 8px 22px rgb(0 0 0 / 42%);
-  transform: translateX(calc(var(--place) * 62px)) rotate(calc(var(--place) * 7deg));
+  transform: translateX(calc(var(--place) * var(--step))) rotate(calc(var(--place) * var(--turn)));
   transform-origin: 50% 130%;
 
-  @media (max-width: 48em) {
-    width: 92px;
-    margin-left: -46px;
-    transform: translateX(calc(var(--place) * 15px)) rotate(calc(var(--place) * 9deg));
-
-    /* Next to the numbers there is only room for three. */
+  /* Next to the numbers there is only room for three. */
+  @container (max-width: 56rem) {
     &:nth-last-child(n + 4) {
       display: none;
     }

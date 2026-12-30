@@ -16,12 +16,8 @@
 
 .numbers {
   /* Beside the cards. */
-  @media (max-width: 48em) {
-    max-width: calc(100% - 78px);
-  }
-
-  @media (max-width: 24em) {
-    max-width: calc(100% - 62px);
+  @container (max-width: 40rem) {
+    max-width: calc(100% - 104px);
   }
 }
 
@@ -33,7 +29,7 @@
 
 .count {
   font-weight: 700;
-  font-size: clamp(34px, 9vw, 56px);
+  font-size: clamp(29px, 8.4vw, 56px);
   font-family: var(--heading-font);
   line-height: 1.1;
   letter-spacing: -0.015em;
