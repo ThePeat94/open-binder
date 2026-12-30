@@ -78,7 +78,7 @@ type match struct {
 }
 
 func findMatches(ctx context.Context, db store.DB, search Search) ([]match, error) {
-	condition, args := Condition(search.Query, search.IsForPrints)
+	condition, args := Condition(search.Query, Scope{IsForPrints: search.IsForPrints})
 	args["deck"], args["limit"], args["offset"] = search.Deck, search.Limit, search.Offset
 	order, direction := orders[search.Sort], "ASC"
 	if search.IsDescending {

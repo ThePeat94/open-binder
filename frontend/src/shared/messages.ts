@@ -80,6 +80,8 @@ const en = {
   notARarity: ({ value }: Typed) => `“${value}” is not a rarity.`,
   notAFormat: ({ value }: Typed) => `“${value}” is not a format.`,
   notAQuantity: ({ value }: Typed) => `“${value}” is not a quantity.`,
+  loneBracket: 'There is no “(” for this “)”.',
+  tooManyTerms: 'This search has too many parts or brackets.',
   onlyIsOwned: 'Only is:owned is possible.',
   onlyIncludeExtras: 'Only include:extras is possible.',
 }
@@ -159,6 +161,8 @@ const de: Catalog = {
   notARarity: ({ value }) => `„${value}“ ist keine Seltenheit.`,
   notAFormat: ({ value }) => `„${value}“ ist kein Format.`,
   notAQuantity: ({ value }) => `„${value}“ ist keine Anzahl.`,
+  loneBracket: 'Zu dieser „)“ fehlt die „(“.',
+  tooManyTerms: 'Diese Suche hat zu viele Teile oder Klammern.',
   onlyIsOwned: 'Möglich ist nur is:owned.',
   onlyIncludeExtras: 'Möglich ist nur include:extras.',
 }

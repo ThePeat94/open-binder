@@ -3,6 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { cardsQuery } from '../../api/cards.ts'
 import type { Format } from '../../shared/api.ts'
 import type { DeckDetail } from '../../shared/decks.ts'
+import { joinQueries } from '../../shared/query.ts'
 import { commanderQuery, fitQuery } from './fitQuery.ts'
 
 const route = getRouteApi('/decks/$deckId')
@@ -28,7 +29,7 @@ export function useDeckSearch(deck: DeckDetail | undefined) {
   const { tab, q, sort, desc, all, to } = useDeckUrl()
   const fit = deck ? fitQuery(deck, to) : ''
   const results = useInfiniteQuery({
-    ...cardsQuery({ q: all ? q : `${fit} ${q}`.trim(), sort, desc, prints: false, deck: deck?.id }),
+    ...cardsQuery({ q: all ? q : joinQueries(fit, q), sort, desc, prints: false, deck: deck?.id }),
     enabled: deck !== undefined && tab === 'search',
   })
   const cards = results.data?.pages.flatMap((page) => page.cards) ?? []

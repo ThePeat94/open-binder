@@ -3,6 +3,7 @@ import type { Message } from './messages.ts'
 
 type TermKind =
   | 'name'
+  | 'exact'
   | 'type'
   | 'text'
   | 'color'
@@ -16,17 +17,31 @@ type TermKind =
   | 'owned'
   | 'tag'
   | 'collection'
-export type Operator = ':' | '=' | '<' | '>' | '<=' | '>='
+export type Operator = ':' | '=' | '!=' | '<' | '>' | '<=' | '>='
 
+/** One part of a search text, or a group of them in brackets. */
 export type Term = {
-  kind: TermKind | 'unknown'
+  kind: TermKind | 'group' | 'unknown'
   operator: Operator
   value: string
   negated: boolean
+  /** Only in a group. A card has to match all terms of at least one of them. */
+  alternatives: Term[][]
+  start: number
+  /** As typed, with the quote at the end that may still be missing. */
+  text: string
+  problem?: Message
+}
+
+/** A piece of the text as the search bar colors it. */
+type Token = {
+  kind: Term['kind'] | '(' | ')' | 'or'
   start: number
   end: number
-  /** Where the value begins, so the search bar can color key and value differently. */
+  /** Where the value begins, which has another color than its key. */
   valueStart: number
+  /** What a bracket or an "or" does not have. */
+  term?: Term
   problem?: Message
 }
 
@@ -53,12 +68,16 @@ const KEYS: Record<string, TermKind> = {
   f: 'format',
   include: 'include',
   is: 'is',
+  not: 'is',
   owned: 'owned',
   tag: 'tag',
   in: 'collection',
 }
 
-const SHORT_KEY: Record<TermKind, string> = {
+/** The kinds with values that can be larger or smaller. For the others, != is the same as a minus. */
+const COMPARED: Term['kind'][] = ['color', 'identity', 'mv', 'owned']
+
+const SHORT_KEY: Record<Exclude<TermKind, 'exact'>, string> = {
   name: 'name',
   type: 't',
   text: 'o',
@@ -107,26 +126,86 @@ const COLOR_NAMES: Record<string, string> = {
 
 const RARITY_LETTERS: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' }
 
-const TERM = /(-?)(?:([a-z]+)(<=|>=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s"]+)/gi
+const TOKEN = /(-?)([()])|(-?)(?:(!)|([a-z]+)(<=|>=|!=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s"()]+)/gi
+const MAX_TERMS = 100
+const MAX_DEPTH = 10
 
-export function parseQuery(query: string): Term[] {
-  return [...query.matchAll(TERM)].map((match) => {
-    const [whole, minus = '', key, operator, raw = ''] = match
+export function readTokens(query: string): Token[] {
+  let depth = 0
+  let terms = 0
+  return [...query.matchAll(TOKEN)].map((match) => {
+    const [whole, , bracket, , , , , raw = ''] = match
     const start = match.index
-    const kind = key ? (KEYS[key.toLowerCase()] ?? 'unknown') : 'name'
-    const term: Term = {
-      kind,
-      operator: (operator as Operator | undefined) ?? ':',
-      value: raw.startsWith('"') ? raw.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1') : raw,
-      negated: minus === '-',
-      start,
-      end: start + whole.length,
-      valueStart: start + whole.length - raw.length,
-    }
-    const problem: Message | undefined = kind === 'unknown' ? { id: 'unknownField', key: key ?? '' } : findProblem(term)
-    return problem ? { ...term, problem } : term
+    const end = start + whole.length
+    const isOr = whole.toLowerCase() === 'or'
+    let problem: Message | undefined
+    if (bracket === ')' && depth === 0) problem = { id: 'loneBracket' }
+    else if (bracket) depth += bracket === '(' ? 1 : -1
+    else if (!isOr) terms += 1
+    if (depth > MAX_DEPTH || terms > MAX_TERMS) problem = { id: 'tooManyTerms' }
+    if (bracket || isOr)
+      return { kind: isOr ? 'or' : bracket === '(' ? '(' : ')', start, end, valueStart: end, problem }
+    const term = readTerm(match)
+    return { kind: term.kind, start, end, valueStart: end - raw.length, term, problem: problem ?? term.problem }
   })
 }
+
+function readTerm(match: RegExpExecArray): Term {
+  const [text, , , minus, mark, key = '', typed = ':', raw = ''] = match
+  const isQuoted = raw.startsWith('"')
+  const isOpen = isQuoted && !/^"(\\.|[^"\\])*"$/.test(raw)
+  const kind = key ? (KEYS[key.toLowerCase()] ?? 'unknown') : mark ? 'exact' : 'name'
+  const isOpposite = typed === '!=' && kind !== 'unknown' && !COMPARED.includes(kind)
+  const term: Term = {
+    kind,
+    operator: isOpposite ? '=' : (typed as Operator),
+    value: isQuoted ? raw.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1') : raw,
+    negated: [minus === '-', isOpposite, key.toLowerCase() === 'not'].filter(Boolean).length % 2 === 1,
+    alternatives: [],
+    start: match.index,
+    text: isOpen ? `${text}"` : text,
+  }
+  const problem: Message | undefined = kind === 'unknown' ? { id: 'unknownField', key } : findProblem(term)
+  return problem ? { ...term, problem } : term
+}
+
+/** Answers what a card has to match. An "or" outside of brackets makes one group of the whole text. */
+export function parseQuery(query: string): Term[] {
+  const newGroup = (start: number, negated: boolean): Term => ({
+    kind: 'group',
+    operator: ':',
+    value: '',
+    negated,
+    alternatives: [[]],
+    start,
+    text: '',
+  })
+  const whole = newGroup(0, false)
+  const open = [whole]
+  for (const { kind, start, term, problem } of readTokens(query)) {
+    const inner = open.at(-1) ?? whole
+    if (kind === '(') {
+      // What is too deep goes into the group around it.
+      const group = problem ? inner : newGroup(start, query[start] === '-')
+      if (group !== inner) inner.alternatives.at(-1)?.push(group)
+      open.push(group)
+    } else if (kind === ')' && open.length > 1) open.pop()
+    else if (kind === 'or') inner.alternatives.push([])
+    else if (term) inner.alternatives.at(-1)?.push(term)
+  }
+  const alternatives = withoutGaps(whole.alternatives)
+  return alternatives.length > 1 ? [{ ...whole, alternatives }] : (alternatives[0] ?? [])
+}
+
+/** Ignores an "or" with nothing on one of its sides, as while somebody is typing. */
+const withoutGaps = (alternatives: Term[][]): Term[][] =>
+  alternatives
+    .map((terms) =>
+      terms
+        .map((term) => (term.kind === 'group' ? { ...term, alternatives: withoutGaps(term.alternatives) } : term))
+        .filter((term) => term.kind !== 'group' || term.alternatives.length > 0),
+    )
+    .filter((terms) => terms.length > 0)
 
 function findProblem({ kind, value }: Term): Message | undefined {
   switch (kind) {
@@ -180,26 +259,43 @@ export function parseFormat(value: string): Format | null {
   return FORMATS.find((format) => format === lower) ?? null
 }
 
-export type NewTerm = { operator?: Operator; value: string; negated?: boolean }
+const joinAlternatives = (alternatives: Term[][]): string =>
+  alternatives.map((terms) => terms.map(textOf).join(' ')).join(' or ')
 
-/** Replaces all non-negated terms of one kind (for `is` also the negated ones) and keeps the rest as typed. */
-export function setTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
-  let rest = query
-  for (const term of parseQuery(query).reverse()) {
-    if (term.kind === kind && (kind === 'is' || !term.negated))
-      rest = `${rest.slice(0, term.start)}${rest.slice(term.end)}`
-  }
-  return addTerms(rest, kind, terms)
+const textOf = ({ kind, negated, alternatives, text }: Term): string =>
+  kind === 'group' ? `${negated ? '-' : ''}(${joinAlternatives(alternatives)})` : text
+
+function writeQuery(terms: Term[]): string {
+  const [only, ...others] = terms
+  // Brackets around everything say nothing.
+  if (only?.kind === 'group' && !only.negated && !others.length) return joinAlternatives(only.alternatives)
+  return terms.map(textOf).join(' ')
 }
 
-export function addTerms(query: string, kind: TermKind, terms: NewTerm[]): string {
+/** Finds only what matches both searches. */
+export const joinQueries = (first: string, second: string): string =>
+  writeQuery([...parseQuery(first), ...parseQuery(second)])
+
+export type NewTerm = { operator?: Operator; value: string; negated?: boolean }
+type WritableKind = keyof typeof SHORT_KEY
+
+/** Replaces all non-negated terms of one kind and keeps the rest as typed. */
+export const setTerms = (query: string, kind: WritableKind, terms: NewTerm[]): string =>
+  addTerms(writeQuery(parseQuery(query).filter((term) => term.kind !== kind || term.negated)), kind, terms)
+
+export function addTerms(query: string, kind: WritableKind, terms: NewTerm[]): string {
   const added = terms.map(({ operator = ':', value, negated }) => {
-    const quoted = /[\s"]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value
+    const quoted = /[\s"()]/.test(value) ? `"${value.replace(/["\\]/g, '\\$&')}"` : value
     return `${negated ? '-' : ''}${SHORT_KEY[kind]}${operator}${quoted}`
   })
-  return [query.replace(/\s+/g, ' ').trim(), ...added].filter(Boolean).join(' ')
+  return joinQueries(query, added.join(' '))
 }
 
-export function findTerms(query: string, kind: TermKind): Term[] {
-  return parseQuery(query).filter((term) => term.kind === kind && !term.negated && !term.problem)
-}
+export const removeTerms = (query: string, terms: Pick<Term, 'start'>[]): string =>
+  writeQuery(parseQuery(query).filter(({ start }) => !terms.some((term) => term.start === start)))
+
+export const findTerms = (query: string, kind: TermKind): Term[] =>
+  parseQuery(query).filter((term) => term.kind === kind && !term.negated && !term.problem)
+
+export const findQueryProblem = (query: string): Message | undefined =>
+  readTokens(query).find(({ problem }) => problem)?.problem

@@ -28,6 +28,18 @@
     { "query": "mv>=.5 mv:1e1 mv=\"\" mv>-1", "terms": ["mv>=.5", "mv:1e1", "mv=", "mv>-1"] },
     { "query": "r:C,mythic f:EDH f:Modern", "terms": ["rarity:C,mythic", "format:EDH", "format:Modern"] },
     { "query": "-t:creature,land -s:ltr,LTC", "terms": ["-type:creature,land", "-set:ltr,LTC"] },
+    { "query": "t:goblin OR t:elf c:r", "terms": [{ "group": [["type:goblin"], ["type:elf", "color:r"]] }] },
+    {
+      "query": "t:legendary (t:goblin or(t:elf -s:lea))or",
+      "terms": ["type:legendary", { "group": [["type:goblin"], [{ "group": [["type:elf", "-set:lea"]] }]] }]
+    },
+    { "query": "-(a or b", "terms": [{ "-group": [["name:a"], ["name:b"]] }] },
+    { "query": "or a or or () -( or ) or", "terms": ["name:a"] },
+    { "query": "\"or\" -or t:or for", "terms": ["name:or", "-name:or", "type:or", "name:for"] },
+    { "query": "!fire -!\"Fire // Ice\" !", "terms": ["exact:fire", "-exact:Fire // Ice", "name:!"] },
+    { "query": "not:owned -not:owned", "terms": ["-is:owned", "is:owned"] },
+    { "query": "s!=lea -t!=elf mv!=3", "terms": ["-set=lea", "type=elf", "mv!=3"] },
+    { "query": "a ) b", "terms": ["name:a", "name:b"], "problem": { "id": "loneBracket" } },
     { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
     { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
     { "query": "id:\"\"", "terms": ["identity:"], "problem": { "id": "notAColor", "value": "" } },
@@ -39,6 +51,7 @@
     { "query": "is:foil", "terms": ["is:foil"], "problem": { "id": "onlyIsOwned" } },
     { "query": "include:tokens", "terms": ["include:tokens"], "problem": { "id": "onlyIncludeExtras" } }
   ],
+  "limits": { "terms": 100, "depth": 10 },
   "colors": [
     { "value": "gr", "letters": "RG" },
     { "value": "Izzet", "letters": "UR" },

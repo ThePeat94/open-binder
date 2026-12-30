@@ -26,6 +26,11 @@ func NormalizeName(name string) string {
 	return strings.TrimSpace(notInNames.ReplaceAllString(apostrophes.Replace(strings.ToLower(plain)), " "))
 }
 
+// normalizedSides does the same in PostgreSQL and answers "fire | ice" for a card with two sides.
+const normalizedSides = `trim(regexp_replace(lower(replace(replace(regexp_replace(
+	normalize(replace(%s, ' // ', ' | '), NFD), '[\u0300-\u036f''’]', '', 'g'), 'Æ', 'ae'), 'æ', 'ae')),
+	'[^a-z0-9|]+', ' ', 'g'))`
+
 type nameIndex struct {
 	inOrder []string
 	cards   map[string][]string

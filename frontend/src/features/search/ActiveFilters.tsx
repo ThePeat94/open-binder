@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { setsQuery } from '../../api/cards.ts'
 import { ManaSymbol } from '../../components/Mana.tsx'
-import { MANA_LABEL } from '../../format.ts'
+import { removeTerms } from '../../shared/query.ts'
 import classes from './ActiveFilters.module.css'
-import { describeFilter } from './describeFilter.ts'
-import { clearFilters, listFilters, removeTerms } from './filters.ts'
+import { describeFilter, nameOf } from './describeFilter.ts'
+import { clearFilters, listFilters } from './filters.ts'
 import { t } from './messages.ts'
 
 type Props = {
@@ -30,15 +30,11 @@ export function ActiveFilters({ query, onQueryChange, prints = false, onPrintsCh
   return (
     <ul className={classes.filters} aria-label={t.activeFilters}>
       {filters.map((term) => {
-        const { text, mana } = describeFilter(term, sets)
+        const label = describeFilter(term, sets)
         return (
-          <Filter
-            key={term.start}
-            name={[text, ...mana.map((symbol) => MANA_LABEL[symbol])].join(' ')}
-            onRemove={() => onQueryChange(removeTerms(query, [term]))}
-          >
-            <span className={classes.text}>{text}</span>
-            {mana.map((symbol) => (
+          <Filter key={term.start} name={nameOf(label)} onRemove={() => onQueryChange(removeTerms(query, [term]))}>
+            <span className={classes.text}>{label.text}</span>
+            {label.mana.map((symbol) => (
               <ManaSymbol key={symbol} symbol={symbol} />
             ))}
           </Filter>

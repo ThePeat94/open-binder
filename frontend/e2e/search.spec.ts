@@ -114,6 +114,26 @@ test('a filter follows the typed text and keeps what it cannot show', async ({ p
   await expect(search(page)).toHaveValue('in=Binder in="Trade box"')
 })
 
+test('a filter narrows all alternatives, and a click removes them together', async ({ page, isMobile }) => {
+  await page.goto('/cards')
+  await search(page).fill('t:elf or t:instant')
+  await expect(inMain(page, '2 cards')).toBeVisible()
+  const active = page.getByRole('list', { name: 'Active filters' })
+  await expect(active.getByRole('listitem')).toHaveText(['Type elf or Instants', 'Clear all'])
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filters = page.getByRole('region', { name: 'Filters' })
+  await filters.getByRole('button', { name: 'Common', exact: true }).click()
+  await expect(search(page)).toHaveValue('(t:elf or t:instant) r:common')
+  if (isMobile) await filters.getByRole('button', { name: 'Show 1 card' }).click()
+  await expect(inMain(page, '1 card')).toBeVisible()
+  await active.getByRole('button', { name: 'Remove filter: Type elf or Instants' }).click()
+  await expect(search(page)).toHaveValue('r:common')
+
+  await search(page).fill('t:elf or t:instant)')
+  await expect(page.getByText('There is no “(” for this “)”.')).toBeVisible()
+  await expect(inMain(page, '0 cards')).toBeVisible()
+})
+
 test('a filter clicked right after typing keeps the typed text', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the filters cover the search')
   await page.goto('/cards')

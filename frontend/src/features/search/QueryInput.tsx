@@ -2,7 +2,7 @@ import { ActionIcon, Kbd } from '@mantine/core'
 import { IconSearch, IconX } from '@tabler/icons-react'
 import { type ReactNode, useRef } from 'react'
 import { textOf } from '../../i18n.ts'
-import { parseQuery } from '../../shared/query.ts'
+import { findQueryProblem, readTokens } from '../../shared/query.ts'
 import { useDraft } from '../../useDraft.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
 import { t } from './messages.ts'
@@ -17,7 +17,7 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
 
   useShortcuts({ '/': () => inputRef.current?.focus() })
 
-  const problem = parseQuery(draft).find((term) => term.problem)?.problem
+  const problem = findQueryProblem(draft)
 
   const syncScroll = () => {
     if (highlightRef.current && inputRef.current) highlightRef.current.scrollLeft = inputRef.current.scrollLeft
@@ -79,20 +79,15 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
 function highlight(query: string): ReactNode[] {
   const parts: ReactNode[] = []
   let position = 0
-  for (const term of parseQuery(query)) {
-    parts.push(query.slice(position, term.start))
+  for (const { kind, start, valueStart, end, problem } of readTokens(query)) {
+    parts.push(query.slice(position, start))
     parts.push(
-      <span
-        key={term.start}
-        className={classes.term}
-        data-kind={term.kind}
-        data-problem={term.problem ? '' : undefined}
-      >
-        <span className={classes.key}>{query.slice(term.start, term.valueStart)}</span>
-        {query.slice(term.valueStart, term.end)}
+      <span key={start} className={classes.term} data-kind={kind} data-problem={problem ? '' : undefined}>
+        <span className={classes.key}>{query.slice(start, valueStart)}</span>
+        {query.slice(valueStart, end)}
       </span>,
     )
-    position = term.end
+    position = end
   }
   parts.push(query.slice(position))
   return parts

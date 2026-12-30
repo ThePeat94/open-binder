@@ -23,7 +23,7 @@ const (
 // find answers the values of a column for the printings that match.
 func find(t *testing.T, db store.DB, column, search string, isForPrints bool) []string {
 	t.Helper()
-	condition, args := cards.Condition(search, isForPrints)
+	condition, args := cards.Condition(search, cards.Scope{IsForPrints: isForPrints})
 	rows, err := db.Query(t.Context(), "SELECT DISTINCT "+column+" FROM cards WHERE "+condition+" ORDER BY "+column, args)
 	if err != nil {
 		t.Fatalf("%q: %v", search, err)
@@ -87,10 +87,63 @@ func TestCondition(t *testing.T) {
 		"o:\xff":                {},
 		"-o:_":                  all,
 		"t:artifact,creature t:\"legendary creature\"": {limDul},
+
+		"t:instant or t:artifact":          {bolt, ring},
+		"t:creature mv<2 or t:instant":     {delver, bolt},
+		"t:creature (mv<2 or c:b)":         {delver, limDul},
+		"t:creature -(mv<2 or c:b)":        {elf},
+		"-(t:creature c:r)":                {delver, bolt, limDul, ring},
+		"-(-(t:instant))":                  {bolt},
+		"t:creature (mv<2 or (c:r mv=4":    {elf, delver},
+		"t:instant or":                     {bolt},
+		"or t:instant or or ()":            {bolt},
+		"-() -(or) (":                      all,
+		"t:instant or c:pink":              {bolt},
+		"t:instant or (c:pink)":            {bolt},
+		"t:instant or -c:pink":             {bolt},
+		"t:instant or - or -(\"\" c:pink)": {bolt},
+		"-(t:creature c:pink)":             {bolt, ring},
+		"t:instant or include:extras":      {bolt},
+		"goblin or (bolt include:extras)":  {goblin, bolt},
+		"goblin or t:instant":              {bolt},
+		"t:instant)":                       {},
+		"t:instant or t:artifact) c:r":     {},
+		"-is:owned or t:instant":           all,
+		"not:owned t:instant":              {bolt},
+		"mv!=1":                            {elf, limDul},
+		"-mv!=1":                           {delver, bolt, ring},
+		"s!=lea t!=creature":               {bolt, ring},
+		"c!=r":                             {elf, delver, limDul, ring},
+		"id!=c":                            {elf, delver, bolt, limDul},
 	} {
 		if names := find(t, db, "name", search, false); !slices.Equal(names, want) {
 			t.Errorf("%q: got %q, want %q", search, names, want)
 		}
+	}
+}
+
+func TestConditionForExactNames(t *testing.T) {
+	db := storetest.New(t)
+	kaboom := cardtest.Named("Kaboom! // Æther-Bûrst’s End")
+	kaboom.FlavorName = new("Godzilla, King // “Boom”")
+	cardtest.Insert(t, db, cardtest.Named("Fire // Ice"), cardtest.Named("Fire"), cardtest.Named("Fire Ice Storm"), kaboom)
+	for search, want := range map[string][]string{
+		"!fire":                 {"Fire", "Fire // Ice"},
+		"!ICE":                  {"Fire // Ice"},
+		`!"fire // ice"`:        {"Fire // Ice"},
+		`!"fire ice storm"`:     {"Fire Ice Storm"},
+		"!storm":                {},
+		"!fi":                   {},
+		"-!fire":                {"Fire Ice Storm", kaboom.Name},
+		"!fire ice":             {"Fire // Ice"},
+		"!kaboom":               {kaboom.Name},
+		`!"aether burst's end"`: {kaboom.Name},
+		`!"godzilla king"`:      {kaboom.Name},
+		"!boom":                 {kaboom.Name},
+		"!king":                 {},
+		`!"" fire -ice`:         {"Fire"},
+	} {
+		expect(t, search, find(t, db, "name", search, false), want)
 	}
 }
 

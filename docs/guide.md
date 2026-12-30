@@ -117,6 +117,11 @@ If you open a card on the page of a collection, it is added to that collection.
 - The search under **Cards** lists each card once. With a set excluded, it still shows cards that are in another set as
   well. **Every printing** leaves out exactly the printings from that set.
 - You can choose several sets, also without **Exclude**. In the text they are separated by commas: `s:ltr,ltc`.
+- `or` finds cards for which one side is true, and brackets keep parts together: `c:r (t:goblin or t:elf)`. A minus also
+  works before brackets. The filters do not show such a group, but it stands above the results, where you can remove it.
+  What you choose in a filter then applies to the whole group.
+- `!fire` finds only cards with exactly this name, also when it is on one side of a card, like “Fire // Ice”. A name of
+  several words needs quotes: `!"lightning bolt"`.
 
 ## Organize your collections
 

@@ -76,6 +76,25 @@ func TestAddCopies(t *testing.T) {
 	equal(t, b.copies(&box, ""), pile)
 }
 
+func TestListCopiesStaysInTheCollection(t *testing.T) {
+	b := newBox(t)
+	box := b.create("Box")
+	token := cardtest.New(func(card *cards.ScryfallCard) { card.Name, card.Layout = "Clue", "token" })
+	b.insert(token)
+	for _, id := range []string{b.bolt, b.ring, b.elf, token.ID} {
+		b.add(box, id, 1)
+		b.add(unsorted, id, 1)
+	}
+	for search, want := range map[string][]collections.Copy{
+		"t:instant or clue":    {copyOf(box, b.bolt, 1), copyOf(box, token.ID, 1)},
+		"-(t:instant or clue)": {copyOf(box, b.ring, 1), copyOf(box, b.elf, 1)},
+		"t:instant or c:pink":  {copyOf(box, b.bolt, 1)},
+		"t:instant) or clue":   {},
+	} {
+		equal(t, b.copies(&box, search), want)
+	}
+}
+
 func TestMoveAndBack(t *testing.T) {
 	b := newBox(t)
 	box := b.create("Box")

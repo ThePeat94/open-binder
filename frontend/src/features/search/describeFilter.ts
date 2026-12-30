@@ -1,8 +1,8 @@
-import { CARD_TYPE_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
+import { CARD_TYPE_LABEL, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
 import type { SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
 import { type Operator, parseColors, parseFormat, parseRarities, parseSets, type Term } from '../../shared/query.ts'
-import { MAIN_TYPES } from './filters.ts'
+import { hasEffect, MAIN_TYPES } from './filters.ts'
 import { t } from './messages.ts'
 
 type FilterLabel = {
@@ -11,7 +11,10 @@ type FilterLabel = {
   mana: Mana[]
 }
 
-const SIGN: Record<Operator, string> = { ':': '=', '=': '=', '<': '<', '>': '>', '<=': '≤', '>=': '≥' }
+const SIGN: Record<Operator, string> = { ':': '=', '=': '=', '!=': '≠', '<': '<', '>': '>', '<=': '≤', '>=': '≥' }
+
+/** With the names of the colors, for a place that cannot show symbols. */
+export const nameOf = ({ text, mana }: FilterLabel) => [text, ...mana.map((symbol) => MANA_LABEL[symbol])].join(' ')
 
 /** What one part of the search means, in the words of the filters. */
 export function describeFilter(term: Term, sets: SetInfo[] = []): FilterLabel {
@@ -20,13 +23,28 @@ export function describeFilter(term: Term, sets: SetInfo[] = []): FilterLabel {
   if (kind === 'collection' && negated) return { text: t.notInCollection(value), mana: [] }
   const text = describe(term, sets)
   return {
-    text: negated ? t.without(text) : text,
+    text: negated ? t.without(kind === 'group' && text.includes(t.and) ? `(${text})` : text) : text,
     mana: kind === 'color' || kind === 'identity' ? readMana(value) : [],
   }
 }
 
-function describe({ kind, operator, value }: Term, sets: SetInfo[]): string {
+/** For example "Type goblin or (Type elf and Rare)". */
+function describeGroup(alternatives: Term[][], sets: SetInfo[]): string {
+  const join = (texts: string[], word: string, other: string) =>
+    texts.length > 1 ? texts.map((text) => (text.includes(other) ? `(${text})` : text)).join(word) : texts.join('')
+  const either = alternatives
+    .map((terms) => terms.filter(hasEffect).map((term) => nameOf(describeFilter(term, sets))))
+    .filter((texts) => texts.length > 0)
+    .map((texts) => join(texts, t.and, t.or))
+  return join(either, t.or, t.and)
+}
+
+function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]): string {
   switch (kind) {
+    case 'group':
+      return describeGroup(alternatives, sets)
+    case 'exact':
+      return t.exactName(value)
     case 'type':
       return value.split(',').map(describeType).join(t.or)
     case 'text':

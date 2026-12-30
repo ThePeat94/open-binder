@@ -9,7 +9,7 @@ import {
   parseQuery,
   parseRarities,
   parseSets,
-  setTerms,
+  removeTerms,
   type Term,
 } from '../../shared/query.ts'
 
@@ -19,29 +19,36 @@ export type ColorMode = 'includes' | 'exactly' | 'commander'
 
 type ColorFilter = { colors: Color[]; colorless: boolean; mode: ColorMode }
 
+/** What the filter for colors can show and change. The other terms stay as typed. */
+const colorTerms = (query: string): Term[] => [
+  ...findTerms(query, 'identity').filter(({ operator }) => operator === ':' || operator === '<='),
+  ...findTerms(query, 'color').filter(({ operator }) => operator === ':' || operator === '>=' || operator === '='),
+]
+
 export function readColors(query: string): ColorFilter {
-  const identity = findTerms(query, 'identity')[0]
-  const term = identity ?? findTerms(query, 'color')[0]
+  const [term] = colorTerms(query)
   const letters = term ? (parseColors(term.value) ?? '') : ''
   return {
     colors: COLORS.filter((color) => letters.includes(color)),
     colorless: term !== undefined && letters === '',
-    mode: identity ? 'commander' : term?.operator === '=' ? 'exactly' : 'includes',
+    mode: term?.kind === 'identity' ? 'commander' : term?.operator === '=' ? 'exactly' : 'includes',
   }
 }
 
 export function writeColors(query: string, { colors, colorless, mode }: ColorFilter): string {
-  const cleared = setTerms(setTerms(query, 'color', []), 'identity', [])
+  const cleared = removeTerms(query, colorTerms(query))
   const value = colorless ? 'c' : colors.join('').toLowerCase()
   if (!value) return cleared
-  if (mode === 'commander') return setTerms(cleared, 'identity', [{ value }])
-  return setTerms(cleared, 'color', [{ operator: mode === 'exactly' ? '=' : ':', value }])
+  if (mode === 'commander') return addTerms(cleared, 'identity', [{ value }])
+  return addTerms(cleared, 'color', [{ operator: mode === 'exactly' ? '=' : ':', value }])
 }
+
+const manaValueTerms = (query: string) => findTerms(query, 'mv').filter(({ operator }) => operator !== '!=')
 
 export function readManaValue(query: string): [number, number] {
   let min = 0
   let max = MV_MAX
-  for (const { operator, value } of findTerms(query, 'mv')) {
+  for (const { operator, value } of manaValueTerms(query)) {
     const number = Number(value)
     if (operator === '>=' || operator === '=' || operator === ':') min = Math.max(min, number)
     if (operator === '>') min = Math.max(min, number + 1)
@@ -52,8 +59,9 @@ export function readManaValue(query: string): [number, number] {
 }
 
 export function writeManaValue(query: string, [min, max]: [number, number]): string {
-  if (min === max && max < MV_MAX) return setTerms(query, 'mv', [{ operator: '=', value: String(min) }])
-  return setTerms(query, 'mv', [
+  const cleared = removeTerms(query, manaValueTerms(query))
+  if (min === max && max < MV_MAX) return addTerms(cleared, 'mv', [{ operator: '=', value: String(min) }])
+  return addTerms(cleared, 'mv', [
     ...(min > 0 ? [{ operator: '>=' as const, value: String(min) }] : []),
     ...(max < MV_MAX ? [{ operator: '<=' as const, value: String(max) }] : []),
   ])
@@ -146,27 +154,33 @@ export const readFormat = (query: string): Format | null => {
 
 export type Ownership = 'all' | 'owned' | 'missing'
 
+const isOwnership = ({ kind, value }: Term) => kind === 'is' && value.toLowerCase() === 'owned'
+
 export function readOwnership(query: string): Ownership {
-  const term = parseQuery(query).find(({ kind, problem }) => kind === 'is' && !problem)
+  const term = parseQuery(query).find(isOwnership)
   if (!term) return 'all'
   return term.negated ? 'missing' : 'owned'
 }
 
 export const writeOwnership = (query: string, ownership: Ownership) =>
-  setTerms(query, 'is', ownership === 'all' ? [] : [{ value: 'owned', negated: ownership === 'missing' }])
+  addTerms(
+    removeTerms(query, parseQuery(query).filter(isOwnership)),
+    'is',
+    ownership === 'all' ? [] : [{ value: 'owned', negated: ownership === 'missing' }],
+  )
+
+const isNamed = ({ kind, negated, alternatives }: Term): boolean =>
+  !negated && (kind === 'name' || kind === 'exact' || (kind === 'group' && alternatives.flat().every(isNamed)))
+
+/** The server leaves out what has a problem. */
+export const hasEffect = ({ kind, problem, alternatives }: Term): boolean =>
+  kind === 'group' ? alternatives.flat().some(hasEffect) : !problem
 
 /** For the mark on the button of the filters. It also counts a filter with a problem, which `listFilters` leaves out. */
-export const hasFilters = (query: string): boolean => parseQuery(query).some(({ kind }) => kind !== 'name')
+export const hasFilters = (query: string): boolean => parseQuery(query).some((term) => !isNamed(term))
 
 /** Names stay in the search field, and everything else has a label of its own above the results. */
 export const listFilters = (query: string): Term[] =>
-  parseQuery(query).filter(({ kind, negated, problem }) => !problem && (kind !== 'name' || negated))
-
-export const removeTerms = (query: string, terms: Pick<Term, 'start' | 'end'>[]) =>
-  terms
-    .toSorted((a, b) => b.start - a.start)
-    .reduce((rest, { start, end }) => rest.slice(0, start) + rest.slice(end), query)
-    .replace(/\s+/g, ' ')
-    .trim()
+  parseQuery(query).filter((term) => hasEffect(term) && !isNamed(term))
 
 export const clearFilters = (query: string) => removeTerms(query, listFilters(query))

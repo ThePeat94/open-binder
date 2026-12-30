@@ -30,6 +30,14 @@ it.each([
   ['-in="Red binder"', 'Not in “Red binder”'],
   ['-bolt', 'Without bolt'],
   ['include:extras', 'Tokens and extras'],
+  ['mv!=2', 'Mana value ≠ 2'],
+  ['-!fire', 'Without “fire”'],
+  ['t:goblin or t:elf c:r', 'Type goblin or (Type elf and Color Red)'],
+  ['(t:goblin or bolt) ', 'Type goblin or bolt'],
+  ['(t:goblin or bolt c:pink or c:pink)', 'Type goblin or bolt'],
+  ['(a (r:c,u or b) or c)', '(a and (Common or Uncommon or b)) or c'],
+  ['-(t:elf or t:goblin)', 'Without Type elf or Type goblin'],
+  ['-(t:elf -is:owned)', 'Without (Type elf and Missing)'],
 ])('describes %j', (query, text, mana = '') => {
   const [term] = parseQuery(query)
   const label = term && describeFilter(term, SETS)

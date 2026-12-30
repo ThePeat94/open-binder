@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strconv"
@@ -10,12 +11,14 @@ import (
 	"github.com/ThePeat94/open-binder/internal/apperr"
 )
 
-// Term is one part of a search text, for example -t:creature.
+// Term is one part of a search text, for example -t:creature, or a group of them in brackets.
 type Term struct {
 	Kind      Kind
 	Operator  string
 	Value     string
 	IsNegated bool
+	// Alternatives are only in a group. A card has to match all terms of at least one of them.
+	Alternatives [][]Term
 	// Problem tells why this part finds nothing. The search leaves it out.
 	Problem *apperr.Message
 }
@@ -23,7 +26,9 @@ type Term struct {
 type Kind string
 
 const (
+	kindGroup      Kind = "group"
 	kindName       Kind = "name"
+	kindExactName  Kind = "exact"
 	kindType       Kind = "type"
 	kindText       Kind = "text"
 	kindColor      Kind = "color"
@@ -51,11 +56,14 @@ var kinds = map[string]Kind{
 	"set": kindSet, "s": kindSet, "e": kindSet,
 	"format": kindFormat, "f": kindFormat,
 	"include": kindInclude,
-	"is":      kindIs,
-	"owned":   kindOwned,
-	"tag":     kindTag,
-	"in":      kindCollection,
+	"is":      kindIs, "not": kindIs,
+	"owned": kindOwned,
+	"tag":   kindTag,
+	"in":    kindCollection,
 }
+
+// comparedKinds are the kinds with values that can be larger or smaller. For the others, != is the same as a minus.
+var comparedKinds = []Kind{kindColor, kindIdentity, kindManaValue, kindOwned}
 
 var colorNames = map[string]string{
 	"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G", "colorless": "", "c": "",
@@ -68,32 +76,99 @@ var colorNames = map[string]string{
 var rarityLetters = map[string]string{"c": "common", "u": "uncommon", "r": "rare", "m": "mythic"}
 
 var (
-	termPattern    = regexp.MustCompile(`(-?)(?:([a-zA-Z]+)(<=|>=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s\v\pZ\x{feff}"]+)`)
+	tokenPattern = regexp.MustCompile(
+		`(-?)([()])|(-?)(?:(!)|([a-zA-Z]+)(<=|>=|!=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s\v\pZ\x{feff}"()]+)`)
 	escapedPattern = regexp.MustCompile(`\\(.)`)
 	numberPattern  = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 )
 
-// ParseQuery follows the same rules as frontend/src/shared/query.ts, see examples/queries.json.
-func ParseQuery(search string) []Term {
-	matches := termPattern.FindAllStringSubmatch(search, -1)
-	terms := make([]Term, 0, len(matches))
-	for _, match := range matches {
-		minus, key, operator, value := match[1], match[2], match[3], match[4]
-		if quoted, ok := strings.CutPrefix(value, `"`); ok {
-			value = escapedPattern.ReplaceAllString(strings.TrimSuffix(quoted, `"`), "$1")
+// Anybody may send a search, so one alone must not keep the database busy.
+const (
+	maxTerms = 100
+	maxDepth = 10
+)
+
+// ParseQuery answers the whole text as one group. It has a problem when nobody can tell what belongs together. The
+// rules are the same as in frontend/src/shared/query.ts, see examples/queries.json.
+func ParseQuery(search string) Term {
+	groups := []Term{newGroup(false)}
+	terms := 0
+	var problem *apperr.Message
+	for _, token := range tokenPattern.FindAllStringSubmatch(search, -1) {
+		inner := &groups[len(groups)-1]
+		switch {
+		case token[2] == "(":
+			groups = append(groups, newGroup(token[1] != ""))
+		case token[2] == ")" && len(groups) > 1:
+			groups = closeGroup(groups)
+		case token[2] == ")":
+			problem = cmp.Or(problem, new(apperr.NewMessage("loneBracket", nil)))
+		case strings.EqualFold(token[0], "or"):
+			inner.Alternatives = append(inner.Alternatives, nil)
+		default:
+			terms++
+			inner.add(readTerm(token))
 		}
-		term := Term{Kind: kindName, Operator: ":", Value: value, IsNegated: minus != ""}
-		if key != "" {
-			term.Kind, term.Operator = kinds[strings.ToLower(key)], operator
+		if terms > maxTerms || len(groups)-1 > maxDepth {
+			problem = cmp.Or(problem, new(apperr.NewMessage("tooManyTerms", nil)))
 		}
-		if term.Kind == "" {
-			term.Kind, term.Problem = kindUnknown, new(apperr.NewMessage("unknownField", apperr.Params{"key": key}))
-		} else {
-			term.Problem = term.findProblem()
-		}
-		terms = append(terms, term)
 	}
-	return terms
+	for len(groups) > 1 {
+		groups = closeGroup(groups)
+	}
+	query := groups[0].withoutGaps()
+	query.Problem = problem
+	return query
+}
+
+func newGroup(isNegated bool) Term {
+	return Term{Kind: kindGroup, IsNegated: isNegated, Alternatives: [][]Term{nil}}
+}
+
+func (t *Term) add(term Term) {
+	last := &t.Alternatives[len(t.Alternatives)-1]
+	*last = append(*last, term)
+}
+
+// closeGroup puts the last group into the one around it, unless there is nothing in it.
+func closeGroup(groups []Term) []Term {
+	outer, group := groups[:len(groups)-1], groups[len(groups)-1].withoutGaps()
+	if len(group.Alternatives) > 0 {
+		outer[len(outer)-1].add(group)
+	}
+	return outer
+}
+
+// withoutGaps ignores an "or" with nothing on one of its sides, as while somebody is typing.
+func (t Term) withoutGaps() Term {
+	t.Alternatives = slices.DeleteFunc(t.Alternatives, func(terms []Term) bool { return len(terms) == 0 })
+	return t
+}
+
+func readTerm(token []string) Term {
+	key, operator, value := token[5], token[6], token[7]
+	if quoted, ok := strings.CutPrefix(value, `"`); ok {
+		value = escapedPattern.ReplaceAllString(strings.TrimSuffix(quoted, `"`), "$1")
+	}
+	term := Term{Kind: kindName, Operator: ":", Value: value, IsNegated: token[3] != ""}
+	if token[4] != "" {
+		term.Kind = kindExactName
+	}
+	if key != "" {
+		term.Kind, term.Operator = kinds[strings.ToLower(key)], operator
+	}
+	if term.Kind == "" {
+		term.Kind, term.Problem = kindUnknown, new(apperr.NewMessage("unknownField", apperr.Params{"key": key}))
+		return term
+	}
+	if strings.EqualFold(key, "not") {
+		term.IsNegated = !term.IsNegated
+	}
+	if operator == "!=" && !slices.Contains(comparedKinds, term.Kind) {
+		term.IsNegated, term.Operator = !term.IsNegated, "="
+	}
+	term.Problem = term.findProblem()
+	return term
 }
 
 func (t Term) findProblem() *apperr.Message {

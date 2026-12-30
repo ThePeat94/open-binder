@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -13,37 +14,34 @@ const unsortedNames = "Unsorted / Ohne Kollektion"
 
 var likeSpecials = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+// Scope says what a search is for.
+type Scope struct {
+	// IsForPrints decides whether owning counts for the exact printing or for the card in any printing.
+	IsForPrints bool
+	// WithExtras also finds tokens and other extras when the search text does not ask for them.
+	WithExtras bool
+}
+
 // Condition turns a search text into the condition for a query on the table cards. Its arguments have names that start
-// with "q". IsForPrints decides whether owning counts for the exact printing or for the card in any printing.
-func Condition(search string, isForPrints bool) (string, pgx.NamedArgs) {
+// with "q".
+func Condition(search string, scope Scope) (string, pgx.NamedArgs) {
 	// PostgreSQL refuses other texts.
 	search = strings.ReplaceAll(strings.ToValidUTF8(search, "\uFFFD"), "\x00", "\uFFFD")
-	c := &conditions{args: pgx.NamedArgs{}, isForPrints: isForPrints}
-	withExtras := false
-	for _, term := range ParseQuery(search) {
-		if term.Problem != nil {
-			continue
-		}
-		withExtras = withExtras || term.Kind == kindInclude
-		if sql := c.convert(term); sql != "" && term.IsNegated {
-			c.all = append(c.all, "NOT "+sql)
-		} else if sql != "" {
-			c.all = append(c.all, sql)
-		}
+	c := &conditions{args: pgx.NamedArgs{}, scope: scope}
+	query := ParseQuery(search)
+	if query.Problem != nil {
+		return "false", c.args
 	}
-	if !withExtras {
-		c.all = append(c.all, "NOT cards.is_extra")
+	all := []string{cmp.Or(c.convert(query), "true")}
+	if !c.scope.WithExtras {
+		all = append(all, "NOT cards.is_extra")
 	}
-	if len(c.all) == 0 {
-		return "true", c.args
-	}
-	return strings.Join(c.all, " AND "), c.args
+	return strings.Join(all, " AND "), c.args
 }
 
 type conditions struct {
-	all         []string
-	args        pgx.NamedArgs
-	isForPrints bool
+	args  pgx.NamedArgs
+	scope Scope
 }
 
 // add keeps a value and answers its place in the query.
@@ -53,9 +51,41 @@ func (c *conditions) add(value any) string {
 	return "@" + name
 }
 
+// anyOf leaves out terms with a problem or without a value, and alternatives in which nothing else is left. Otherwise
+// "t:elf or c:pink" would find every card.
+func (c *conditions) anyOf(alternatives [][]Term) string {
+	var either []string
+	for _, terms := range alternatives {
+		var all []string
+		for _, term := range terms {
+			sql := c.convert(term)
+			if sql != "" && term.IsNegated {
+				sql = "NOT " + sql
+			}
+			if sql != "" {
+				all = append(all, sql)
+			}
+		}
+		if len(all) > 0 {
+			either = append(either, strings.Join(all, " AND "))
+		}
+	}
+	if len(either) == 0 {
+		return ""
+	}
+	return "(" + strings.Join(either, " OR ") + ")"
+}
+
 // convert answers an empty string for a term that does not limit the search.
 func (c *conditions) convert(term Term) string {
+	if term.Problem != nil {
+		return ""
+	}
 	switch term.Kind {
+	case kindGroup:
+		return c.anyOf(term.Alternatives)
+	case kindInclude:
+		c.scope.WithExtras = true
 	case kindName:
 		name := NormalizeName(term.Value)
 		if name == "" {
@@ -63,6 +93,12 @@ func (c *conditions) convert(term Term) string {
 		}
 		pattern := c.add("%" + name + "%")
 		return fmt.Sprintf("(cards.search_name LIKE %[1]s OR cards.search_flavor LIKE %[1]s)", pattern)
+	case kindExactName:
+		name := NormalizeName(term.Value)
+		if name == "" {
+			return ""
+		}
+		return fmt.Sprintf("(%s OR %s)", c.hasName("name", name), c.hasName("flavor_name", name))
 	case kindType:
 		return c.anyType(term.Value)
 	case kindText:
@@ -113,6 +149,13 @@ func (c *conditions) convert(term Term) string {
 	return ""
 }
 
+// hasName compares the name on both sides together, and on each of them.
+func (c *conditions) hasName(column, name string) string {
+	search := map[string]string{"name": "search_name", "flavor_name": "search_flavor"}[column]
+	return fmt.Sprintf(`cards.%[1]s LIKE %[2]s AND (cards.%[1]s = %[3]s OR %[3]s = ANY (string_to_array(%[4]s, ' | ')))`,
+		search, c.add("%"+name+"%"), c.add(name), fmt.Sprintf(normalizedSides, "cards."+column))
+}
+
 // anyType takes "legendary creature,instant" for legendary creatures and instants.
 func (c *conditions) anyType(value string) string {
 	var types []string
@@ -131,28 +174,42 @@ func (c *conditions) anyType(value string) string {
 	return "(" + strings.Join(types, " OR ") + ")"
 }
 
+// compareColors looks for the combinations of colors that fit, because there are only 32 of them.
 func (c *conditions) compareColors(column string, term Term, usual string) string {
 	letters, _ := ParseColors(term.Value)
-	mask := ColorMask(strings.Split(letters, ""))
-	if mask == 0 {
-		return fmt.Sprintf("(%s = 0)", column)
+	wanted := ColorMask(strings.Split(letters, ""))
+	if wanted == 0 {
+		usual = "="
 	}
-	switch operatorOf(term, usual) {
+	fitting := []int{}
+	for mask := range 1 << len(Colors) {
+		if compareMasks(mask, operatorOf(term, usual), wanted) {
+			fitting = append(fitting, mask)
+		}
+	}
+	return fmt.Sprintf("(%s = ANY (%s))", column, c.add(fitting))
+}
+
+func compareMasks(mask int, operator string, wanted int) bool {
+	hasAll, hasOthers := mask&wanted == wanted, mask&^wanted != 0
+	switch operator {
 	case ">=":
-		return fmt.Sprintf("(%s & %d = %d)", column, mask, mask)
+		return hasAll
 	case ">":
-		return fmt.Sprintf("(%s & %d = %d AND %s <> %d)", column, mask, mask, column, mask)
+		return hasAll && hasOthers
 	case "<=":
-		return fmt.Sprintf("(%s & ~%d = 0)", column, mask)
+		return !hasOthers
 	case "<":
-		return fmt.Sprintf("(%s & ~%d = 0 AND %s <> %d)", column, mask, column, mask)
+		return !hasOthers && !hasAll
+	case "!=":
+		return mask != wanted
 	}
-	return fmt.Sprintf("(%s = %d)", column, mask)
+	return mask == wanted
 }
 
 func (c *conditions) owned(operator string, quantity float64) string {
 	column, key, view := "cards.oracle_id", "oracle_id", "owned_cards"
-	if c.isForPrints {
+	if c.scope.IsForPrints {
 		column, key, view = "cards.id", "card_id", "owned_prints"
 	}
 	// Cards without copies are not in the view.

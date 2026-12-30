@@ -71,7 +71,7 @@ type ListedEntry struct {
 }
 
 func entryCondition(collection *int, search string) (string, pgx.NamedArgs) {
-	condition, args := cards.Condition("include:extras "+search, true)
+	condition, args := cards.Condition(search, cards.Scope{IsForPrints: true, WithExtras: true})
 	if collection != nil {
 		condition += " AND entries.collection_id = @collection"
 		args["collection"] = *collection

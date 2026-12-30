@@ -1,21 +1,23 @@
 package cards_test
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
-	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/cards"
 )
 
 type queryExamples struct {
 	Queries []struct {
 		Query   string
-		Terms   []string
+		Terms   []any
 		Problem map[string]any
 	}
+	Limits struct{ Terms, Depth int }
 	Colors []struct {
 		Value   string
 		Letters *string
@@ -47,26 +49,66 @@ func readQueryExamples(t *testing.T) queryExamples {
 	return examples
 }
 
+// brief writes a term as in the examples.
+func brief(term cards.Term) any {
+	minus := ""
+	if term.IsNegated {
+		minus = "-"
+	}
+	if term.Kind != "group" {
+		return minus + string(term.Kind) + term.Operator + term.Value
+	}
+	alternatives := []any{}
+	for _, terms := range term.Alternatives {
+		alternatives = append(alternatives, briefly(terms))
+	}
+	return map[string]any{minus + "group": alternatives}
+}
+
+func briefly(terms []cards.Term) []any {
+	all := []any{}
+	for _, term := range terms {
+		all = append(all, brief(term))
+	}
+	return all
+}
+
+func topLevel(query cards.Term) []cards.Term {
+	switch len(query.Alternatives) {
+	case 0:
+		return nil
+	case 1:
+		return query.Alternatives[0]
+	}
+	return []cards.Term{query}
+}
+
 func TestParseQuery(t *testing.T) {
 	for _, example := range readQueryExamples(t).Queries {
-		terms := []string{}
-		var problem *apperr.Message
-		for _, term := range cards.ParseQuery(example.Query) {
-			minus := ""
-			if term.IsNegated {
-				minus = "-"
-			}
-			terms = append(terms, minus+string(term.Kind)+term.Operator+term.Value)
-			if problem == nil {
-				problem = term.Problem
-			}
+		query := cards.ParseQuery(example.Query)
+		problem := query.Problem
+		for _, term := range topLevel(query) {
+			problem = cmp.Or(problem, term.Problem)
 		}
-		if !slices.Equal(terms, example.Terms) {
-			t.Errorf("%q: got %q, want %q", example.Query, terms, example.Terms)
+		got, _ := json.Marshal(briefly(topLevel(query)))
+		if want, _ := json.Marshal(example.Terms); string(got) != string(want) {
+			t.Errorf("%q: got %s, want %s", example.Query, got, want)
 		}
-		got, _ := json.Marshal(problem)
+		got, _ = json.Marshal(problem)
 		if want, _ := json.Marshal(example.Problem); string(got) != string(want) {
 			t.Errorf("%q: got the problem %s, want %s", example.Query, got, want)
+		}
+	}
+}
+
+func TestParseQueryHasLimits(t *testing.T) {
+	limits := readQueryExamples(t).Limits
+	for part, limit := range map[string]int{"(": limits.Depth, "a ": limits.Terms} {
+		if problem := cards.ParseQuery(strings.Repeat(part, limit)).Problem; problem != nil {
+			t.Errorf("%d times %q: got %s", limit, part, problem.ID)
+		}
+		if problem := cards.ParseQuery(strings.Repeat(part, limit+1)).Problem; problem == nil || problem.ID != "tooManyTerms" {
+			t.Errorf("%d times %q: got %v", limit+1, part, problem)
 		}
 	}
 }

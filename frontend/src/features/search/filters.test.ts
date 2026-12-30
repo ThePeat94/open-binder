@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { removeTerms } from '../../shared/query.ts'
 import {
   choose,
   clearFilters,
@@ -10,7 +11,6 @@ import {
   readRarities,
   readSets,
   readTypes,
-  removeTerms,
   writeColors,
   writeManaValue,
   writeOwnership,
@@ -60,7 +60,7 @@ it.each([
   ['-r:m -r:c -r:scarce', ['-r:m', '-r:c']],
   ['r:scarce', []],
 ])('shows of %j only what one filter can mean', (query, expected) => {
-  expect(listTerms(query, 'rarity').map(({ start, end }) => query.slice(start, end))).toEqual(expected)
+  expect(listTerms(query, 'rarity').map(({ text }) => text)).toEqual(expected)
 })
 
 describe('sets', () => {
@@ -119,6 +119,22 @@ describe('types', () => {
       '-t:creature -t:goblin',
     )
   })
+})
+
+it('leaves alone what a filter cannot show', () => {
+  expect(writeColors('c!=r c<=wu', { ...readColors('c!=r c<=wu'), colors: ['G'] })).toBe('c!=r c<=wu c:g')
+  expect(readManaValue('mv!=3')).toEqual([0, 10])
+  expect(writeManaValue('mv!=3 mv<5', [0, 6])).toBe('mv!=3 mv<=6')
+  expect(readOwnership('is:owned or bolt')).toBe('all')
+})
+
+it('lists alternatives as one filter, but names stay in the search field', () => {
+  const list = (query: string) => listFilters(query).map(({ kind }) => kind)
+  expect(list('t:elf or bolt')).toEqual(['group'])
+  expect(list('(t:elf or bolt) c:r -(a b)')).toEqual(['group', 'color', 'group'])
+  expect(list('bolt or (!fire ring)')).toEqual([])
+  expect(list('c:pink or c:purple')).toEqual([])
+  expect(clearFilters('(bolt or ring) t:elf (mv=3 or r:c)')).toBe('bolt or ring')
 })
 
 it('lists everything but names as a filter and takes any of them away', () => {
