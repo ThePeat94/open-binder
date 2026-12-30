@@ -76,12 +76,11 @@ the server turns it into SQL.
 
 ## Changing the API
 
-The two parts can have different versions for a while. On a server they are updated one after the other, and an app that
-is open keeps the old interface until it is loaded again. So the program always has to understand the interface from
-before:
+The two parts can have different versions for a while, because an app that is open keeps the old interface until it is
+loaded again. So the program always has to understand the interface from before:
 
-- **Add first:** new addresses and fields come with the program, which `make deploy` updates first. An interface that
-  does not know them ignores them. A new field in a request is optional at first.
+- **Add first:** an interface that does not know a new address or field ignores it. A new field in a request is optional
+  at first.
 - **Remove later:** what the interface no longer uses stays in the API for at least one more version. Renaming is adding
   and removing.
 - **Never change a meaning:** a field with another unit or type gets a new name.
@@ -109,7 +108,7 @@ All card data and personal data is in one PostgreSQL database.
 - **Number of cards over time:** `collection_days` has the change per collection and day (in UTC, like the prices). A
   trigger counts every change of `entries` on the day it happens, so no code can forget it. Only an import with dates
   moves its cards to an earlier day. Rows of deleted collections stay, because their cards were part of the total.
-- **Backups** are made with `pg_dump` while the app is running, on a server also every night by themselves.
+- **Backups** are made with `pg_dump` while the app is running ([how](docker.md#save-the-collection-and-bring-it-back)).
 
 Collections and decks are independent. A deck lists cards by name and printing, whether they are in a collection or not,
 and only the count of owned and missing cards connects the two. A cover is a printing chosen by the user. Without one,
@@ -147,7 +146,6 @@ browser calculates the sounds once when the scanner opens, so that playing them 
 | `make dev`          | Vite with live reload, port 4601              | port 4602                       | no                |
 | `make start`        | `vite preview`, port 4600                     | port 4602                       | no                |
 | `make phone`        | also for the home network, HTTPS on port 4643 | also port 4603                  | only on port 4643 |
-| Server with nginx   | nginx, HTTPS                                  | `serve --hosted`, port 4600     | yes               |
 | `docker compose up` | nginx in a container, port 4600               | `serve --hosted` in a container | yes               |
 
 Only the web server can be reached from outside. It passes `/api/` on to the program, which only listens on
@@ -156,20 +154,13 @@ Only the web server can be reached from outside. It passes `/api/` on to the pro
 **At home,** the program creates its own certificate for phones (`backend/internal/phone`), and
 `vite.phone.config.ts` uses it.
 
-**With nginx,** the rules for caching, compression, security headers and missing files are in `deploy/nginx-app.conf`,
-the same file on a server and in Docker. The browser tests can run with it too (`frontend/e2e/nginx.ts`), as they do on
-GitHub.
-
-**On a server,** `deploy/server.sh` builds on your computer and sends the result over SSH. `make deploy-web` replaces
-only the interface, `make deploy-api` only the program and `make deploy` both. `deploy/remote.sh` sets up PostgreSQL,
-nginx, a certificate from Let's Encrypt and the services for systemd. If a new program does not start, the previous one
-runs again. The files of the previous interface stay available, because an open app may still ask for them. [On your own
-server](server.md) has the steps.
-
 **With Docker,** `compose.yaml` starts an image with nginx and the interface, an image with the program, the database
-and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)). GitHub Actions publishes both images
-after all checks on `main` have passed, with the commit as the version. `/api/version` and `/version.json` tell without
-a key which one runs.
+and, unless there is already a proxy, Caddy for HTTPS ([with Docker](docker.md)). GitHub Actions publishes both
+images after all checks on `main` have passed, with the commit as the version. `/api/version` and `/version.json` tell
+without a key which one runs.
+
+The rules for caching, compression, security headers and missing files are in `deploy/nginx-app.conf`. The browser
+tests can run with it too (`frontend/e2e/nginx.ts`), as they do on GitHub.
 
 The key, typed or in the link, sets a cookie that is valid for a year. The server refuses changes that come from other
 sites. Without a key, the program only answers requests for `localhost` and `127.0.0.1`, not for other names of the

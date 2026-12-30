@@ -79,13 +79,6 @@ jobs:
           name: browser-test-results
           path: frontend/test-results
 
-  scripts:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - run: shellcheck --severity=warning deploy/*.sh
-
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -127,7 +120,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' && github.repository == 'ThePeat94/open-binder'
-    needs: [backend, interface, browser, scripts, image]
+    needs: [backend, interface, browser, image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

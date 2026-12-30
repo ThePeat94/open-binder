@@ -69,12 +69,6 @@ make start    # on this computer: http://localhost:4600
 make phone    # on the phone too: scan the QR code in the terminal
 ```
 
-**On a server with nginx**, next to other sites. Your computer does the work over SSH. [All steps](docs/server.md)
-
-```sh
-make setup host=name@server domain=cards.example.com
-```
-
 Then click **Load all cards** once to download the card data. For the scanner, click **Read card pictures** once on the
 scan page.
 
@@ -119,7 +113,7 @@ No wrong card was added.
 - **Few moving parts.** The backend is one Go program with the standard library for HTTP and plain SQL for PostgreSQL.
   It replaced a Node server with SQLite. [Decision 0006](docs/decisions/0006-go-and-postgresql.md)
 - **Interface and backend apart.** A web server delivers the interface, and the Go program only answers requests for
-  data. Each has its own image and its own deploy command, and an interface that is updated never restarts the backend.
+  data. Each has its own image.
 - **Same examples for both sides.** The browser and the server both read the search text and calculate fingerprints of
   pictures. The tests in TypeScript and in Go use the same examples from `examples/`, so that the two versions
   cannot drift apart.
@@ -160,7 +154,7 @@ corrected the course. The five parts of the app date from 23 December 2026, the 
 | `make measure`         | Measure the scanner with computer-made photos, takes a few minutes                   |
 
 `make` lists all commands. They start PostgreSQL in Docker on port 5460 when they need it. The same checks run on GitHub
-for every change. There, the browser tests use nginx with the rules of the server instead of Vite, as
+for every change. There, the browser tests use nginx with the rules of the image instead of Vite, as
 `NGINX_PATH=/usr/sbin/nginx make e2e` does on Linux.
 
 `backend/internal/config` lists the environment variables of the program. Only `DATABASE_URL` is required. Only this
@@ -174,7 +168,7 @@ key.
   - `e2e/`: Playwright tests
   - `bench/scan/`: computer-made cards and photos for measuring the scanner
 - `examples/`: examples that the tests of both sides read
-- `deploy/`: scripts for a server and the rules for nginx
+- `deploy/`: the rules for nginx in the image
 
 To change the database, add a file to `backend/internal/store/migrations/` and never edit an existing one.
 

@@ -1,7 +1,7 @@
 # Concept: accounts and profiles
 
 As of 24 December 2026. Two things are decided: the app is for a circle of friends with invitations, and it runs on its
-own server. Running it on a server without accounts is built ([guide](../server.md)). Accounts and profiles are not.
+own server. Running it on a server without accounts is built ([guide](../docker.md)). Accounts and profiles are not.
 
 **Changed on 29 December 2026:** the backend is now written in Go and uses PostgreSQL
 ([decision](../decisions/0006-go-and-postgresql.md)). This page is up to date with that.
@@ -155,12 +155,12 @@ The existing addresses stay and always mean the person who is signed in.
 
 ## Server and database
 
-- **Operation:** a small server in the EU with its own domain, behind nginx with Let's Encrypt. This also removes the
+- **Operation:** a small server in the EU with its own domain and a certificate from Let's Encrypt. This also removes the
   need for the certificate on the phone, and the installed app works everywhere, not only in your own Wi-Fi.
 - **Changes** to the data run one after the other today. With accounts, only the changes of one person have to wait for
   each other.
-- **Backup:** the one from every night also goes to a second place, with a practice restore once a month. That one does
-  not need the fingerprints, because they can be calculated again.
+- **Backup:** one every night that also goes to a second place, with a practice restore once a month. That one does not
+  need the fingerprints, because they can be calculated again.
 - **Scanner:** Today the server looks for the matching fingerprint for every camera image. That is several requests per
   second for each phone. All 62,731 fingerprints together are only 2 MB. It would be better if the phone loaded them
   once and searched by itself. Scanning would then cost the server almost nothing.
@@ -183,7 +183,7 @@ The migration creates an account and gives it everything that is already there. 
 
 Each step can be released on its own.
 
-1. **Server without accounts** (built, [guide](../server.md)): one person, access with the key in the link.
+1. **Server without accounts** (built, [guide](../docker.md)): one person, access with the key in the link.
 2. **Owners in the database:** `user_id`, counting per person, the test with two accounts.
 3. **Sign-in:** passkey, sessions, recovery codes, invitations, list of devices. Also backups in a second place, because
    from here on the server also holds other people's cards.

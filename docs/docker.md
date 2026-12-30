@@ -43,8 +43,8 @@ Set-Content .env "POSTGRES_PASSWORD=<password>"
 ## On a server
 
 You need a server with Docker and a domain. Without a domain, there is no HTTPS, and without HTTPS, browsers do not let
-the scanner use the camera. [Caddy](https://caddyserver.com) runs in a container of its own, gets a certificate and
-takes care of HTTPS. If you already have a reverse proxy, leave Caddy out.
+the scanner use the camera. A fourth container with [Caddy](https://caddyserver.com) gets a certificate and takes care
+of HTTPS. If you already have a reverse proxy, you do not need it.
 
 1. At the provider of your domain, create an **A record**, for example `cards.example.com`, that points to the IP
    address of the server. The ports 80 and 443 of the server must be free and open to the internet.
@@ -69,16 +69,11 @@ Leave out `COMPOSE_PROFILES` in `.env`. The app can then only be reached from th
   the key out of every log.
 - Allow requests of up to 20 MB, because exports of other apps can be large.
 
-For nginx, this goes into the `server` block of the domain:
+With Caddy, this is all it takes:
 
-```nginx
-access_log off;
-client_max_body_size 20m;
-
-location / {
-    proxy_pass http://127.0.0.1:4600;
-    proxy_set_header Host $host;
-    proxy_read_timeout 5m;
+```
+cards.example.com {
+	reverse_proxy 127.0.0.1:4600
 }
 ```
 
@@ -139,8 +134,7 @@ docker compose exec -T db dropdb -U deck-tracker --if-exists next &&
   docker compose up -d --wait
 ```
 
-Backups do not happen by themselves, and a backup on the same server does not help when the server is gone. Files from
-`make backup` work here too.
+Backups do not happen by themselves, and a backup on the same server does not help when the server is gone.
 
 ## Good to know
 
@@ -163,38 +157,6 @@ If you have changed the code, start the app from your clone like this:
 ```sh
 docker compose up -d --build --wait
 ```
-
-## Move from the setup without Docker
-
-For an app that `make setup` has [set up on a server](server.md). These steps only read from it, so it keeps running and
-is the way back. Changes that you make there after the first command do not come along.
-
-1. On the server, make a folder with `compose.yaml` and `.env` as above. Port 4600 is still in use, so add another one,
-   for example `PORT=4610`, and your domain as `DOMAIN`.
-2. Save the database and start the app with Docker:
-
-   ```sh
-   sudo -u deck-tracker pg_dump --format=custom deck-tracker > backup.dump
-   docker compose up -d --wait
-   ```
-
-3. [Bring the backup back](#save-the-collection-and-bring-it-back) into the new app. Then replace its key with yours, so
-   that all devices stay connected:
-
-   ```sh
-   sudo cat /var/lib/deck-tracker/access-key.txt | docker run --rm -i --user 1000:1000 -v deck-tracker_data:/data postgres:16-alpine sh -c 'cat > /data/access-key.txt'
-   docker compose restart api
-   ```
-
-4. Compare the number of cards. Both commands have to show the same:
-
-   ```sh
-   sudo -u deck-tracker psql -Atc "SELECT sum(quantity) FROM entries" deck-tracker
-   docker compose exec -T db psql -U deck-tracker -Atc "SELECT sum(quantity) FROM entries"
-   ```
-
-5. Let your web server pass the domain on to the new port, see [above](#behind-your-own-reverse-proxy). When everything
-   works, stop the old program with `sudo systemctl disable --now deck-tracker deck-tracker-backup.timer`.
 
 ## Remove it again
 
