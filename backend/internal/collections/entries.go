@@ -102,23 +102,33 @@ func SearchEntries(ctx context.Context, db store.DB, search EntrySearch) (*Entry
 	}
 
 	args["limit"], args["offset"] = search.Limit, search.Offset
-	rows, err = db.Query(ctx, "SELECT "+entryColumns+", collections.color, "+order.group+from+
-		" ORDER BY "+order.by(search.Desc)+", entries.id LIMIT @limit OFFSET @offset", args)
+	page.Entries, err = listEntries(ctx, db, order.group,
+		condition+" ORDER BY "+order.by(search.Desc)+", entries.id LIMIT @limit OFFSET @offset", args)
+	return page, err
+}
+
+// listEntries puts the condition behind WHERE, together with the order.
+func listEntries(
+	ctx context.Context, db store.DB, group, condition string, args pgx.NamedArgs,
+) ([]ListedEntry, error) {
+	rows, err := db.Query(ctx, "SELECT "+entryColumns+", collections.color, "+group+" FROM "+entryTables+
+		" WHERE "+condition, args)
 	if err != nil {
 		return nil, err
 	}
-	if page.Entries, err = pgx.CollectRows(rows, pgx.RowToStructByPos[ListedEntry]); err != nil {
+	entries, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ListedEntry])
+	if err != nil {
 		return nil, err
 	}
-	cardIDs := make([]string, len(page.Entries))
-	for index, entry := range page.Entries {
+	cardIDs := make([]string, len(entries))
+	for index, entry := range entries {
 		cardIDs[index] = entry.CardID
 	}
 	summaries, err := cards.ReadSummaries(ctx, db, cardIDs)
-	for index := range page.Entries {
-		page.Entries[index].Card = summaries[page.Entries[index].CardID]
+	for index := range entries {
+		entries[index].Card = summaries[entries[index].CardID]
 	}
-	return page, err
+	return entries, err
 }
 
 // CardEntries answers all entries with a printing of this card.

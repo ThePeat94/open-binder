@@ -1,0 +1,89 @@
+package collections_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/cardtest"
+	"github.com/ThePeat94/open-binder/internal/collections"
+)
+
+func binderBy(orders ...string) collections.BinderSettings {
+	settings := collections.BinderSettings{Columns: 4, Rows: 3, EachCopy: true}
+	for _, order := range orders {
+		by, isDesc := strings.CutPrefix(order, "-")
+		settings.Order = append(settings.Order, collections.BinderOrder{By: by, Desc: isDesc})
+	}
+	return settings
+}
+
+func TestBinderRemembersItsSettings(t *testing.T) {
+	b := newBox(t)
+	id := b.create("Box")
+	usual := must(collections.ReadBinder(t.Context(), b.db, id))
+	equal(t, []int{usual.Columns, usual.Rows, len(usual.Order), len(usual.Entries)}, []int{3, 3, 3, 0})
+
+	for _, settings := range []collections.BinderSettings{binderBy("set", "number"), binderBy("-price")} {
+		if err := collections.SetUpBinder(t.Context(), b.db, id, settings); err != nil {
+			t.Fatal(err)
+		}
+		equal(t, must(collections.ReadBinder(t.Context(), b.db, id)).BinderSettings, settings)
+	}
+
+	deleted := b.deleteCollection(id, false)
+	_, err := collections.ReadBinder(t.Context(), b.db, id)
+	fails(t, err, "collectionGone")
+	fails(t, collections.SetUpBinder(t.Context(), b.db, id, usual.BinderSettings), "collectionGone")
+	if err := collections.Restore(t.Context(), b.db, deleted); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, must(collections.ReadBinder(t.Context(), b.db, id)).BinderSettings, binderBy("-price"))
+
+	_, err = collections.ReadBinder(t.Context(), b.db, unsorted)
+	fails(t, err, "unsortedIsFixed")
+}
+
+func TestBinderSortsWithinItsGroups(t *testing.T) {
+	b := newBox(t)
+	id := b.create("Box")
+	card := func(name, color, set, number string, manaValue float64) {
+		added := cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.Colors, card.CMC = name, []string{color}, &manaValue
+			card.Set, card.CollectorNumber, card.ReleasedAt = set, number, "2024-01-01"
+		})
+		b.insert(added)
+		b.add(id, added.ID, 2)
+	}
+	card("Ash", "R", "two", "3", 5)
+	card("Bat", "R", "one", "20", 1)
+	card("Cat", "R", "two", "1", 5)
+	card("Dew", "U", "one", "4", 2)
+	b.add(unsorted, b.bolt, 1)
+
+	for order, want := range map[string]string{
+		"color,cmc,name":  "U Dew, R Bat, R Ash, R Cat",
+		"color,-cmc,name": "U Dew, R Ash, R Cat, R Bat",
+		"-color,-name":    "R Cat, R Bat, R Ash, U Dew",
+		"set,number":      "one Dew, one Bat, two Cat, two Ash",
+		"set,-name":       "one Dew, one Bat, two Cat, two Ash",
+		"-name":           "- Dew, - Cat, - Bat, - Ash",
+		"added":           "- Ash, - Bat, - Cat, - Dew",
+	} {
+		if err := collections.SetUpBinder(t.Context(), b.db, id, binderBy(strings.Split(order, ",")...)); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, entry := range must(collections.ReadBinder(t.Context(), b.db, id)).Entries {
+			group := "-"
+			if entry.Group != nil {
+				group = *entry.Group
+			}
+			got = append(got, fmt.Sprint(group, " ", entry.Card.Name))
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s: got %s, want %s", order, strings.Join(got, ", "), want)
+		}
+	}
+}

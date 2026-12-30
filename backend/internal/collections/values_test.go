@@ -12,8 +12,9 @@ import (
 
 func TestValuesAreTheSameInTheInterface(t *testing.T) {
 	var examples struct {
-		Finishes, Languages, Conditions, CollectionColors []string
-		NextColors                                        []struct {
+		Finishes, Languages, Conditions, CollectionColors, BinderSorts []string
+		MaxPockets                                                     int
+		NextColors                                                     []struct {
 			Used []string
 			Next string
 		}
@@ -25,6 +26,8 @@ func TestValuesAreTheSameInTheInterface(t *testing.T) {
 	equal(t, cards.Languages, examples.Languages)
 	equal(t, collections.Conditions, examples.Conditions)
 	equal(t, collections.Colors, examples.CollectionColors)
+	equal(t, collections.EntrySorts, examples.BinderSorts)
+	equal(t, collections.MaxPockets, examples.MaxPockets)
 
 	for _, example := range examples.NextColors {
 		b := newBox(t)

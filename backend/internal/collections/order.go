@@ -42,18 +42,20 @@ var entryOrders = map[string]entryOrder{
 	"cmc":      {"cards.cmc", manaValueGroup, byName},
 	"rarity":   {placeIn(rarityOrder, "cards.rarity"), "cards.rarity", byName},
 	"set":      {"cards.set_day", "cards.set_code", byNumber},
+	"number":   {"cards.number", "NULL", byNumber},
 }
 
 // manaValueGroup is for example 2.0 or 0.5.
 const manaValueGroup = `CASE WHEN cards.cmc = trunc(cards.cmc) THEN cards.cmc::bigint || '.0'
 	ELSE cards.cmc::text END`
 
-func (o entryOrder) by(desc bool) string {
-	direction := "ASC"
+func (o entryOrder) by(desc bool) string { return o.column + direction(desc) + ", " + o.then }
+
+func direction(desc bool) string {
 	if desc {
-		direction = "DESC"
+		return " DESC NULLS LAST"
 	}
-	return o.column + " " + direction + " NULLS LAST, " + o.then
+	return " ASC NULLS LAST"
 }
 
 func placeIn(groups []string, group string) string {

@@ -114,6 +114,28 @@ export type EntryPage = {
   entries: (Entry & { collectionColor: CollectionColor; card: CardSummary; group: string | null })[]
 }
 
+export const BINDER_SORTS = [...ENTRY_SORTS, 'number'] as const
+export type BinderSort = (typeof BINDER_SORTS)[number]
+export type BinderOrder = { by: BinderSort; desc: boolean }
+
+/** For one row and for one column of a page. */
+export const MAX_POCKETS = 6
+
+/** How the cards of a collection are spread over the pages of a binder. */
+export type BinderSettings = {
+  columns: number
+  rows: number
+  /** Up to three that follow each other, for example by color, and within a color by price. The first makes the groups. */
+  order: BinderOrder[]
+  /** Every group starts on a new page. */
+  newPages: boolean
+  /** Every copy has a pocket of its own. Otherwise equal ones share it. */
+  eachCopy: boolean
+}
+
+/** The cards come in the order of the binder. */
+export type Binder = BinderSettings & { entries: EntryPage['entries'] }
+
 /** How many cards there were at the end of each day until today. It starts with the day before the first card. */
 export type Growth = { days: string[]; cards: number[] }
 

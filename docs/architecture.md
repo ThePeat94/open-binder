@@ -90,10 +90,10 @@ before:
 
 All card data and personal data is in one PostgreSQL database.
 
-| Kind             | Tables                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta` |
-| Personal data    | `collections`, `entries`, `collection_days`, `tags`, `card_tags`, `decks`, `deck_cards` |
+| Kind             | Tables                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta`            |
+| Personal data    | `collections`, `entries`, `collection_days`, `binders`, `tags`, `card_tags`, `decks`, `deck_cards` |
 
 - **Migrations** are SQL files in `backend/internal/store/migrations` and run when the program starts. New ones are
   added and existing ones are never edited, because the database remembers which files have run.

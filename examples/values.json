@@ -3,6 +3,8 @@
   "languages": ["en", "de", "fr", "it", "es", "pt", "ja", "ko", "ru", "zhs", "zht"],
   "conditions": ["mint", "near_mint", "excellent", "good", "light_played", "played", "poor"],
   "collectionColors": ["teal", "amber", "blue", "orange", "red", "green", "violet", "pink", "gray"],
+  "binderSorts": ["added", "cmc", "color", "name", "number", "price", "quantity", "rarity", "released", "set", "type"],
+  "maxPockets": 6,
   "nextColors": [
     { "used": [], "next": "teal" },
     { "used": ["teal", "blue", "gray"], "next": "amber" },

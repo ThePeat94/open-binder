@@ -16,6 +16,8 @@ func (s *server) collectionRoutes(mux *http.ServeMux) {
 	mux.Handle("DELETE /api/collections/{id}", s.handle(s.deleteCollection))
 	mux.Handle("POST /api/collections/restore", s.handle(s.restoreCollection))
 	mux.Handle("POST /api/collections/{id}/move", s.handle(s.moveCollection))
+	mux.Handle("GET /api/collections/{id}/binder", s.handle(s.readBinder))
+	mux.Handle("PUT /api/collections/{id}/binder", s.handle(s.setUpBinder))
 }
 
 func (s *server) listCollections(w http.ResponseWriter, r *http.Request) error {
