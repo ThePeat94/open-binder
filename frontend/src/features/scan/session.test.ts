@@ -45,16 +45,30 @@ describe('the list that is stored on the device', () => {
     texts: ['14?'],
   }
 
-  /** Reads the list like the app does after a start and answers what it writes back. */
-  async function readAndWrite(stored: string) {
+  /** Holds as many characters as there is space for. */
+  function stubStorage(stored?: string, space = Number.POSITIVE_INFINITY) {
+    const items = new Map(stored === undefined ? [] : [['scanned-cards', stored]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem(key: string, value: string) {
+        if (value.length > space) throw new DOMException('', 'QuotaExceededError')
+        items.set(key, value)
+      },
+    })
+    return () => JSON.parse(items.get('scanned-cards') ?? 'null')
+  }
+  /** Like the app after a start, or in another window. */
+  async function openWindow() {
     vi.resetModules()
-    const setItem = vi.fn()
-    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'scanned-cards' ? stored : null), setItem })
     const { updateSession } = await import('./session.ts')
-    updateSession(() => ({}))
-    const [key, value] = setItem.mock.lastCall as [string, string]
-    expect(key).toBe('scanned-cards')
-    return JSON.parse(value)
+    return (...rows: object[]) =>
+      updateSession((session) => ({ rows: [...(rows as typeof session.rows), ...session.rows] }))
+  }
+  /** Reads the list and answers what the app writes back. */
+  async function readAndWrite(stored: string) {
+    const read = stubStorage(stored)
+    await (await openWindow())()
+    return read()
   }
   afterEach(() => vi.unstubAllGlobals())
 
@@ -73,5 +87,35 @@ describe('the list that is stored on the device', () => {
 
   it('is empty when it cannot be read', async () => {
     expect(await readAndWrite('{"rows":')).toEqual({ rows: [], questions: [] })
+  })
+
+  it('keeps what two windows add at the same time', async () => {
+    const read = stubStorage()
+    const windows = [await openWindow(), await openWindow()]
+    const ids = [1, 2, 3]
+    await Promise.all(ids.flatMap((id) => windows.map((add, window) => add({ ...inPile, id: 10 * window + id }))))
+    expect(read().rows.map(({ id }: { id: number }) => id)).toEqual([13, 3, 12, 2, 11, 1])
+  })
+
+  it('does not count what there is no space for, and keeps everything else', async () => {
+    const stored = JSON.stringify({ rows: [inPile], questions: [] })
+    const read = stubStorage(stored, stored.length + 10)
+    const add = await openWindow()
+    expect(await add({ ...inPile, id: 1 })).toBeNull()
+    expect((await add())?.rows).toEqual([inPile])
+    expect(read().rows).toEqual([inPile])
+  })
+
+  it('lasts until the window is closed when the browser stores nothing', async () => {
+    vi.stubGlobal('localStorage', undefined)
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('', 'SecurityError')
+      },
+    })
+    const add = await openWindow()
+    await add({ ...inPile, id: 1 })
+    expect((await add({ ...inPile, id: 2 }))?.rows).toMatchObject([{ id: 2 }, { id: 1 }])
   })
 })

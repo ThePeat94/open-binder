@@ -1,3 +1,4 @@
+import { notifications } from '@mantine/notifications'
 import { useRef } from 'react'
 import { useAddCopies } from '../../api/entries.ts'
 import { LONG_VISIBLE_MS, showUndo } from '../../components/undo.tsx'
@@ -11,6 +12,7 @@ import { decide, type FoundCard, improveGuess } from './decide.ts'
 import { t } from './messages.ts'
 import {
   addScan,
+  addToQuantity,
   finishReading,
   forgetScan,
   type OwnKind,
@@ -22,7 +24,6 @@ import {
   type SessionRow,
   setKind,
   setPrinting,
-  setQuantity,
   stopReading,
   toRow,
   totalsOf,
@@ -35,6 +36,18 @@ import { useLocalNames } from './useLocalNames.ts'
 
 const FOUND_VIBRATION = 60
 const QUESTION_VIBRATION = [40, 80, 40]
+/** Long enough for somebody who looks at the cards. */
+const NO_SPACE_VISIBLE_MS = 15_000
+
+/** Answers null when the change could not be stored, after telling the person. */
+async function update(change: Parameters<typeof updateSession>[0]) {
+  const next = await updateSession(change)
+  if (!next) notifications.show({ id: 'no space', color: 'red', message: t.noSpace, autoClose: NO_SPACE_VISIBLE_MS })
+  return next
+}
+
+const changeRows = async (change: (rows: SessionRow[]) => SessionRow[]) =>
+  (await update(({ rows }) => ({ rows: change(rows) })))?.rows
 
 export type ScanResults = ReturnType<typeof useScanResults>
 
@@ -49,16 +62,22 @@ export function useScanResults() {
   const [earlierLanguages, rememberLanguages] = useStored<Language[]>('scan-languages', [])
   const usualLanguages: Language[] = ['en', locale, language, ...earlierLanguages]
 
-  const changeRows = (change: (rows: SessionRow[]) => SessionRow[]) =>
-    updateSession((session) => ({ rows: change(session.rows) })).rows
-  const remove = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
   const putBack = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
   const addCopies = useAddCopies()
   const sounds = useSounds()
-  const count = (toRowAmong: (others: SessionRow[]) => SessionRow) => {
-    const [row] = changeRows((all) => addScan(all, toRowAmong(all)))
+  /** Whoever answers a question counts its card only once, even with two quick taps or in two windows. */
+  const count = async (toRowAmong: (others: SessionRow[]) => SessionRow, question?: Question) => {
+    let latest: SessionRow | undefined
+    const isStored = await update(({ rows, questions }) => {
+      if (question && !questions.some(({ id }) => id === question.id)) return {}
+      const next = addScan(rows, toRowAmong(rows))
+      latest = next[0]
+      return { rows: next, questions: questions.filter(({ id }) => id !== question?.id) }
+    })
+    if (!isStored || !latest) return
+    navigator.vibrate?.(FOUND_VIBRATION)
     sounds.play('scan')
-    if (row) sounds.ring(valueSoundOf(row))
+    sounds.ring(valueSoundOf(latest))
   }
 
   const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
@@ -71,7 +90,7 @@ export function useScanResults() {
   const kinds = useRef(new Map<number, CopyKind>())
   const lastCardAt = useRef(Number.NEGATIVE_INFINITY)
   const close = (question: Question) =>
-    updateSession((session) => ({ questions: session.questions.filter(({ id }) => id !== question.id) }))
+    update(({ questions }) => ({ questions: questions.filter(({ id }) => id !== question.id) }))
 
   return {
     rows,
@@ -80,17 +99,16 @@ export function useScanResults() {
     sounds,
     changeKind: (patch: Partial<CopyKind>) => setDefaults((defaults) => ({ ...defaults, ...patch })),
     onCard(id: number, card: FoundCard, answered: Question | null) {
-      navigator.vibrate?.(FOUND_VIBRATION)
       lastCardAt.current = performance.now()
-      if (answered) close(answered)
+      if (answered) void close(answered)
       kinds.current.set(id, kind)
-      count((all) => toRow(improve(card, kind, all), kind, { id, isReading: true }))
+      void count((all) => toRow(improve(card, kind, all), kind, { id, isReading: true }))
     },
-    onRead(id: number, card: FoundCard) {
+    async onRead(id: number, card: FoundCard) {
       const before = kinds.current.get(id) ?? kind
       kinds.current.delete(id)
       let sound: ValueSound | null = null
-      changeRows((all) => {
+      const isStored = await changeRows((all) => {
         const chosen = all.find((row) => row.id === id)?.chosen
         const wanted = { ...before, ...chosen }
         const others = all.filter((row) => row.id !== id)
@@ -99,35 +117,36 @@ export function useScanResults() {
         sound = valueSoundAfterReading(all, read)
         return finishReading(all, read)
       })
-      sounds.ring(sound)
+      if (isStored) sounds.ring(sound)
     },
     onForget: (id: number) => changeRows((all) => forgetScan(all, id)),
     onQuestion(question: Question) {
       navigator.vibrate?.(QUESTION_VIBRATION)
       sounds.play('question')
-      updateSession((session) => ({ questions: [...session.questions, question] }))
+      void update(({ questions }) => ({ questions: [...questions, question] }))
     },
     close,
     answer(question: Question, candidate: ScanCandidate) {
-      close(question)
-      count((all) => toRow(improve(decide(candidate, question.texts), kind, all), kind))
+      void count((all) => toRow(improve(decide(candidate, question.texts), kind, all), kind), question)
     },
     /** For the bars over the camera image, which move up with every new card. */
     meant: (row: SessionRow) => rowMeant(rows, row, performance.now() - lastCardAt.current),
-    undo: ({ id, quantity }: SessionRow) => changeRows((all) => setQuantity(all, id, quantity - 1)),
+    undo: ({ id }: SessionRow) => changeRows((all) => addToQuantity(all, id, -1)),
     /** Without a `quantity` only one copy, because the others may be different. */
     changeCopies({ id }: SessionRow, change: Partial<OwnKind>, quantity = 1) {
       const { language: chosen } = change
       if (chosen) rememberLanguages((before) => [chosen, ...before.filter((other) => other !== chosen)])
-      changeRows((all) => setKind(all, id, change, quantity))
+      void changeRows((all) => setKind(all, id, change, quantity))
     },
     languagesFor: (row: SessionRow, count = 3) => quickLanguages(rows, row, usualLanguages, count),
-    changeQuantity: ({ id }: SessionRow, quantity: number) => changeRows((all) => setQuantity(all, id, quantity)),
+    changeQuantity: ({ id, quantity: shown }: SessionRow, quantity: number) =>
+      changeRows((all) => addToQuantity(all, id, quantity - shown)),
     /** `quantity` is the number of copies that are this printing. */
     choosePrinting: ({ id }: SessionRow, card: ScannedCard, quantity: number) =>
       changeRows((all) => setPrinting(all, id, card, quantity)),
-    addTo(to: Collection) {
-      const all = changeRows(stopReading)
+    async addTo(to: Collection) {
+      const all = await changeRows((rows) => stopReading(rows))
+      if (!all?.length) return
       const copies = all.map(({ card, finish, language, condition, quantity }) => ({
         cardId: card.id,
         collectionId: to.id,
@@ -136,12 +155,21 @@ export function useScanResults() {
         condition,
         quantity,
       }))
-      addCopies.mutate({ to, copies, onAdded: () => remove(all), onUndone: () => putBack(all) })
+      addCopies.mutate({
+        to,
+        copies,
+        onAdded: () => changeRows((rows) => removeRows(rows, all)),
+        onUndone: () => putBack(all),
+      })
     },
     isAdding: addCopies.isPending,
-    discard() {
-      const all = changeRows(stopReading)
-      remove(all)
+    async discard() {
+      let all: SessionRow[] = []
+      await changeRows((rows) => {
+        all = stopReading(rows)
+        return []
+      })
+      if (!all.length) return
       showUndo(t.discarded(formatCards(totalsOf(all).cards)), () => putBack(all), LONG_VISIBLE_MS)
     },
   }

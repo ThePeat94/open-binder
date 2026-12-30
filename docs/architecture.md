@@ -132,6 +132,9 @@ Finding the card runs in a web worker, so the camera image does not stutter. Onl
 never the photo. The files for Tesseract belong to the interface, under `/ocr/`. [Decision
 0003](decisions/0003-card-scanner.md) has the thresholds and measurements.
 
+`session.ts` keeps the list of scanned cards in the storage of the browser (`localStorage`). A lock (Web Locks) lets the
+windows of the app change it one after the other, and a card only counts when it could be stored.
+
 The sounds of the scanner are in `frontend/src/features/scan/sounds/`. `choice.ts` has the ranges of value and decides
 which sound a card gets, `sounds.ts` and `materials.ts` describe how each one is struck. There are no sound files: the
 browser calculates the sounds once when the scanner opens, so that playing them takes no time from the camera.

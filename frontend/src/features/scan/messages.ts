@@ -21,6 +21,9 @@ export const t = defineMessages({
     emptyListFor: (collection: string) =>
       `The cards you scan show up here. When you are done, you can add all of them to “${collection}”.`,
     notAddedYet: 'These cards are in no collection yet.',
+    notStored: 'This browser does not let the app store anything, so your list is gone when you close the page.',
+    noSpace:
+      'This device has no space left for more scanned cards, so the last change does not count. Add the cards to a collection first.',
     discardAll: 'Discard all',
     discarded: (cards: string) => `Discarded ${cards}`,
     addToCollection: 'Add to a collection',
@@ -107,6 +110,10 @@ export const t = defineMessages({
     emptyListFor: (collection) =>
       `Hier stehen die Karten, die du gescannt hast. Zum Schluss kannst du sie alle zu „${collection}“ hinzufügen.`,
     notAddedYet: 'Diese Karten sind noch in keiner Kollektion.',
+    notStored:
+      'Dieser Browser lässt die App nichts speichern. Deine Liste ist deshalb weg, sobald du die Seite schließt.',
+    noSpace:
+      'Auf diesem Gerät ist kein Platz mehr für weitere gescannte Karten, die letzte Änderung zählt deshalb nicht. Füge die Karten zuerst zu einer Kollektion hinzu.',
     discardAll: 'Alle verwerfen',
     discarded: (cards) => `${cards} verworfen`,
     addToCollection: 'Zu Kollektion hinzufügen',

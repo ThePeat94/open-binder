@@ -15,6 +15,7 @@ import { QuestionBox } from './QuestionBox.tsx'
 import { ScanBar } from './ScanBar.tsx'
 import type { Sheet } from './Scanning.tsx'
 import { SessionList } from './SessionList.tsx'
+import { hasStorage } from './session.ts'
 import type { Camera } from './useCamera.ts'
 import { useCardScanner } from './useCardScanner.ts'
 import type { ScanResults } from './useScanResults.ts'
@@ -68,7 +69,8 @@ export function CameraScreen({ camera, artworks, results, cardPanel, sheet, onOp
   const isEmpty = !question && !rows.length
   const isBeginning = useIsBeginning(camera.state === 'running')
   const progress = artworks.state === 'running' ? t.stillReading(formatPercent(artworks.percent)) : null
-  const notice = error ?? (looksAgain ? t.scanningAgain : progress) ?? (isBeginning && isEmpty ? t.hint : null)
+  const hint = isBeginning && isEmpty ? t.hint : null
+  const notice = error ?? (looksAgain ? t.scanningAgain : progress) ?? (hasStorage() ? hint : t.notStored)
   const list = cardPanel.panel ?? (
     <SessionList
       results={results}

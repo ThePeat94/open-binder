@@ -5,7 +5,14 @@ const KEY = 'locale'
 
 export const LOCALE_NAME: Record<Locale, string> = { en: 'English', de: 'Deutsch' }
 
-const readLocale = () => globalThis.localStorage?.getItem(KEY)
+function readLocale(): string | null | undefined {
+  try {
+    return globalThis.localStorage?.getItem(KEY)
+  } catch {
+    // Some browsers can forbid pages to store anything.
+    return null
+  }
+}
 
 export const locale: Locale = LOCALES.find((candidate) => candidate === readLocale()) ?? 'en'
 

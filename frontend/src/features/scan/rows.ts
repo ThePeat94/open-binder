@@ -108,13 +108,20 @@ export function finishReading(rows: SessionRow[], read: SessionRow): SessionRow[
   )
 }
 
-/** Nobody waits for their small print any more. */
-export const stopReading = (rows: SessionRow[]): SessionRow[] =>
-  rows.reduce((all, row) => finishReading(all, { ...row, isReading: false, chosen: undefined }), rows)
-
-export const setQuantity = (rows: SessionRow[], id: number, quantity: number): SessionRow[] =>
+/** Nobody waits for their small print any more. With `before`, only for that of the cards from before this time. */
+export const stopReading = (rows: SessionRow[], before = Number.POSITIVE_INFINITY): SessionRow[] =>
   rows
-    .map((row) => (row.id === id ? { ...row, quantity, scans: row.scans?.slice(0, quantity) } : row))
+    .filter(({ id }) => id < before)
+    .reduce((all, row) => finishReading(all, { ...row, isReading: false, chosen: undefined }), rows)
+
+/** `more` can be negative. The list may have changed since the person has seen the number of copies. */
+export const addToQuantity = (rows: SessionRow[], id: number, more: number): SessionRow[] =>
+  rows
+    .map((row) => {
+      if (row.id !== id) return row
+      const quantity = Math.max(0, row.quantity + more)
+      return { ...row, quantity, scans: row.scans?.slice(0, quantity) }
+    })
     .filter((row) => row.quantity > 0)
 
 /** The copy that the scanner found under this number goes, wherever it is by now. */

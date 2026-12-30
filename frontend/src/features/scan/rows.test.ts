@@ -3,6 +3,7 @@ import type { Finish } from '../../shared/collections.ts'
 import type { ScanPrinting } from '../../shared/scan/api.ts'
 import {
   addScan,
+  addToQuantity,
   finishReading,
   forgetScan,
   putBackRows,
@@ -13,7 +14,6 @@ import {
   type SessionRow,
   setKind,
   setPrinting,
-  setQuantity,
   stopReading,
   toRow,
   totalsOf,
@@ -95,8 +95,8 @@ describe('a row whose number is still being read', () => {
 
 it('changes the number of copies, and a row without any is gone', () => {
   const rows = pile(row('Bolt'), row('Ring'))
-  expect(summary(setQuantity(rows, idOf(rows, 'Bolt'), 5))).toEqual(['1 Ring nonfoil', '5 Bolt nonfoil'])
-  expect(summary(setQuantity(rows, idOf(rows, 'Bolt'), 0))).toEqual(['1 Ring nonfoil'])
+  expect(summary(addToQuantity(rows, idOf(rows, 'Bolt'), 4))).toEqual(['1 Ring nonfoil', '5 Bolt nonfoil'])
+  expect(summary(addToQuantity(rows, idOf(rows, 'Bolt'), -2))).toEqual(['1 Ring nonfoil'])
 })
 
 it('moves copies to the printing that the person chose and keeps their place in the list', () => {
@@ -168,7 +168,7 @@ describe('a copy that is scanned again', () => {
     const foil = setKind(rows, idOf(rows, 'Bolt'), { finish: 'foil' }, 1)
     expect(summary(forgetScan(foil, 2))).toEqual(['1 Bolt nonfoil'])
     expect(summary(forgetScan(foil, 1))).toEqual(['1 Bolt foil'])
-    expect(summary(forgetScan(setQuantity(rows, idOf(rows, 'Bolt'), 1), 2))).toEqual(['1 Bolt nonfoil'])
+    expect(summary(forgetScan(addToQuantity(rows, idOf(rows, 'Bolt'), -1), 2))).toEqual(['1 Bolt nonfoil'])
   })
 
   it('is not taken from what was scanned since the others went to a collection', () => {

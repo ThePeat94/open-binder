@@ -10,7 +10,10 @@ type Session = {
 
 const STORAGE_KEY = 'scanned-cards'
 const EMPTY: Session = { rows: [], questions: [] }
+/** The numbers of the rows follow the clock. Nobody reads the small print of those from before any more. */
+const startedAt = Date.now()
 
+/** What is shown. Another window may have stored something newer. */
 let current: Session | undefined
 const listeners = new Set<() => void>()
 
@@ -18,19 +21,42 @@ const listeners = new Set<() => void>()
 export const useSession = () => useSyncExternalStore(subscribe, session)
 
 function session(): Session {
-  current ??= load()
+  current ??= load() ?? EMPTY
   return current
 }
 
-export function updateSession(change: (session: Session) => Partial<Session>): Session {
-  current = { ...session(), ...change(session()) }
+/**
+ * Windows change the list one after the other, and each begins with what the one before has stored. Answers null when
+ * there is no space for the change. Then the list stays as it was.
+ */
+export const updateSession = (change: (session: Session) => Partial<Session>): Promise<Session | null> =>
+  navigator.locks.request(STORAGE_KEY, () => {
+    const before = load() ?? session()
+    const next = { ...before, ...change(before) }
+    if (!store(next)) return null
+    current = next
+    tellAll()
+    return next
+  })
+
+/** Without storage, the list lasts until the page is closed. */
+export const hasStorage = () => storage() !== null
+
+function storage(): Storage | null {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
+    return localStorage
   } catch {
-    // Without storage the list only lasts until the page is reloaded.
+    return null
   }
-  tellAll()
-  return session()
+}
+
+function store(next: Session): boolean {
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(next))
+    return true
+  } catch {
+    return false
+  }
 }
 
 function tellAll(): void {
@@ -53,10 +79,13 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-function load(): Session {
+/** Null without storage. */
+function load(): Session | null {
+  const stored = storage()
+  if (!stored) return null
   try {
-    const { rows = [], questions = [] } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>
-    return { rows: stopReading(rows), questions }
+    const { rows = [], questions = [] } = JSON.parse(stored.getItem(STORAGE_KEY) ?? '{}') as Partial<Session>
+    return { rows: stopReading(rows, startedAt), questions }
   } catch {
     return EMPTY
   }

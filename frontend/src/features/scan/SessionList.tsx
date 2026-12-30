@@ -13,6 +13,7 @@ import { EditRow } from './EditRow.tsx'
 import { t } from './messages.ts'
 import { isPrintingOpen, priceOf, type SessionRow, totalsOf } from './rows.ts'
 import classes from './SessionList.module.css'
+import { hasStorage } from './session.ts'
 import type { ScanResults } from './useScanResults.ts'
 
 type Props = {
@@ -54,7 +55,7 @@ export function SessionList({ results, cardPanel, onAdd, onClose }: Props) {
       {rows.length > 0 && (
         <div className={classes.add}>
           <Text c="dimmed" size="sm">
-            {t.notAddedYet}
+            {t.notAddedYet} {!hasStorage() && t.notStored}
           </Text>
           {target && (
             <Button

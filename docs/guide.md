@@ -65,7 +65,9 @@ delete this folder, all devices have to connect again and trust the new certific
    one tap. **Choose another collection** is below it.
 
 Scanned cards are in no collection until you add them. Until then the list stays on this device, also when you close the
-app, and the number on **Scan** reminds you of it. **Discard all** empties the list without adding anything.
+app, and the number on **Scan** reminds you of it. If the app is open twice, both windows show the same list. When the
+device has no space left for another card, the app says so and does not count it. **Discard all** empties the list without
+adding anything.
 
 Some cards are printed with another name than the one in the rules. The app then shows the name on the card first, for
 example “Newfound Adventure (Farseek)”. The search and the import of lists know both names.
