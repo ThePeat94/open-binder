@@ -1,0 +1,58 @@
+import { formatCards } from '../../format.ts'
+import { defineMessages } from '../../i18n.ts'
+
+export const t = defineMessages({
+  en: {
+    putAway: 'Put away',
+    putAwayIn: (collection: string) => `Put away: ${collection}`,
+    backTo: (collection: string) => `Back to “${collection}”`,
+    waiting: (cards: string) => `${cards} still have to go into the binder.`,
+    waitingOne: 'One card still has to go into the binder.',
+    progress: (done: string, cards: string) => `${done} of ${cards} put away`,
+    markAll: 'Check everything off',
+    markPart: (name: string) => `Everything: ${name}`,
+    bulk: 'Straight into the bulk',
+    pocket: (pocket: number) => `Pocket ${pocket}`,
+    pocketsFrom: (pocket: number) => `From pocket ${pocket} on`,
+    swap: (copy: string) => `Goes out into the bulk: ${copy}`,
+    spare: (cards: number) => `${cards} more for the bulk`,
+    showInBinder: (page: string) => `Show ${page} in the binder`,
+    shift: (cards: number, card: string, from: string, to: string) =>
+      `${formatCards(cards)} in the binder ${cards === 1 ? 'moves' : 'move'} on, because new ones come in between. It starts with ${card}, from ${from} to ${to}.`,
+    allDone: 'Everything is in its place',
+    nothingToDo: 'Cards that you scan, add or move into this collection show up here, in the order of the binder.',
+    noSheets: 'How thick is your binder?',
+    noSheetsHint: 'When you set the number of sheets, the app tells you in which pocket every new card belongs.',
+    setUpBinder: 'Set up the binder',
+    toBinder: 'To the binder',
+    collectionGone: 'This collection does not exist any more.',
+    toCollections: 'To the collections',
+  },
+  de: {
+    putAway: 'Einsortieren',
+    putAwayIn: (collection) => `Einsortieren: ${collection}`,
+    backTo: (collection) => `Zurück zu „${collection}“`,
+    waiting: (cards) => `${cards} müssen noch in den Binder.`,
+    waitingOne: 'Eine Karte muss noch in den Binder.',
+    progress: (done, cards) => `${done} von ${cards} einsortiert`,
+    markAll: 'Alles abhaken',
+    markPart: (name) => `Alles: ${name}`,
+    bulk: 'Direkt in den Bulk',
+    pocket: (pocket) => `Fach ${pocket}`,
+    pocketsFrom: (pocket) => `Ab Fach ${pocket}`,
+    swap: (copy) => `Kommt raus in den Bulk: ${copy}`,
+    spare: (cards) => `${cards} weitere für den Bulk`,
+    showInBinder: (page) => `${page} im Binder zeigen`,
+    shift: (cards, card, from, to) =>
+      `${formatCards(cards)} im Binder ${cards === 1 ? 'rückt' : 'rücken'} weiter, weil neue dazwischenkommen. Es beginnt mit ${card}, von ${from} nach ${to}.`,
+    allDone: 'Alles ist an seinem Platz',
+    nothingToDo:
+      'Karten, die du scannst, hinzufügst oder in diese Kollektion verschiebst, stehen dann hier, in der Reihenfolge des Binders.',
+    noSheets: 'Wie dick ist dein Binder?',
+    noSheetsHint: 'Wenn du die Zahl der Blätter einstellst, sagt dir die App, in welches Fach jede neue Karte gehört.',
+    setUpBinder: 'Binder einrichten',
+    toBinder: 'Zum Binder',
+    collectionGone: 'Diese Kollektion gibt es nicht mehr.',
+    toCollections: 'Zu den Kollektionen',
+  },
+})

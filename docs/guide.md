@@ -138,6 +138,22 @@ If you open a card on the page of a collection, it is added to that collection.
   one also makes the groups. **Every group starts on a new page** leaves room for new cards.
 - **Binder** on the page of a set always shows the whole set, with your cards from all collections.
 
+## Put new cards away
+
+Tell the app how many sheets your binder has (**Binder**, then **Set up**). From then on, it knows which cards you have
+scanned, added or moved into this collection and still have to put into the binder.
+
+1. Tap **Put away** in the message after you have added a scanned pile or moved cards, or later on the page of the
+   collection.
+2. Start with **Straight into the bulk**: the pocket already has a copy that is at least as good.
+3. Go on from page to page. The small picture shows the pocket. When a new card is better than the one in the pocket, for
+   example because it is a foil, the list says which one goes out into the bulk.
+4. Check off what is done, one card, a whole page or everything. You can stop at any time, the rest waits for you.
+
+When new cards need pages between others, the list says first how many cards in the binder move on and where it starts.
+Cards that were in the collection before you set the number of sheets count as put away. So do imported cards and copies
+that you add with **+** beside the quantity.
+
 ## Move, copy, tag or remove many cards at once
 
 1. Open a collection and hold a card until it is marked. On a computer you can also click **Select**.

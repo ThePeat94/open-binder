@@ -10,8 +10,11 @@ export const LONG_VISIBLE_MS = 30_000
 let timer: ReturnType<typeof setTimeout> | undefined
 let undoLatest: (() => void) | undefined
 
+/** What can come next after the change. */
+export type NextStep = { label: string; run: () => void }
+
 /** There is only one offer at a time. The next change replaces its text in place. */
-export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_MS) {
+export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_MS, next?: NextStep) {
   clearTimeout(timer)
   timer = setTimeout(hideUndo, visibleMs)
   undoLatest = undo
@@ -23,10 +26,17 @@ export function showUndo(message: string, undo: () => void, visibleMs = VISIBLE_
     },
     message: (
       <span className={classes.undo}>
-        {message}
-        <Button size="xs" variant="default" className={classes.button} onClick={runUndo}>
-          {t.undo}
-        </Button>
+        <span>{message}</span>
+        <span className={classes.buttons}>
+          {next && (
+            <Button size="xs" onClick={next.run}>
+              {next.label}
+            </Button>
+          )}
+          <Button size="xs" variant="default" onClick={runUndo}>
+            {t.undo}
+          </Button>
+        </span>
       </span>
     ),
   }

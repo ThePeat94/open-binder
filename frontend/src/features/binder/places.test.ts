@@ -32,7 +32,7 @@ function binderWith(cards: [name: string, quantity?: number, finish?: Finish][],
   return { ...settings, entries, sets, ...change }
 }
 const placesIn = (binder: Binder) =>
-  [...findPlaces(binder).values()].map((place) => (place === 'bulk' ? place : describePlace(place)))
+  [...findPlaces(binder).values()].map((places) => places.map(describePlace).join(' and ') || 'bulk')
 
 describe('findPlaces', () => {
   it('counts the gaps and the pages of every set', () => {
@@ -70,7 +70,7 @@ describe('findPlaces', () => {
     const binder = binderWith([['a1', 3], ['a1', 1, 'foil'], ['a2']])
     expect(placesIn(binder)).toEqual(['bulk', 'Sheet 1 front, pocket 1', 'Sheet 1 front, pocket 2'])
     expect(placesIn({ ...binder, eachCopy: true })).toEqual([
-      'Sheet 1 front, pocket 1',
+      'Sheet 1 front, pocket 1 and Sheet 1 front, pocket 2 and Sheet 1 back, pocket 1',
       'Sheet 1 back, pocket 2',
       'Sheet 2 front, pocket 1',
     ])

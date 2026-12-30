@@ -41,7 +41,7 @@ export function nextOffset(offset: number, received: number, total: number): num
 
 /** What no change of the user affects. */
 const FIXED: unknown[] = ['import', 'artworks', 'local names']
-const isUserData = ([area]: QueryKey) => !FIXED.includes(area)
+export const isUserData = ([area]: QueryKey) => !FIXED.includes(area)
 
 /** Most changes affect counts and values in many places, so all data is reloaded afterwards. */
 export function useChange<Input, Result>(

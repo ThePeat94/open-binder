@@ -1,14 +1,45 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CardPage, CardSummary } from '../shared/api.ts'
-import type { Binder, BinderSettings, EntryPage } from '../shared/collections.ts'
+import type { Binder, BinderSettings, Copy, Entry, EntryPage } from '../shared/collections.ts'
 import { collectionsQuery } from './collections.ts'
-import { nextOffset, request, send, showError, toParams } from './request.ts'
+import { isUserData, nextOffset, request, send, showError, toParams } from './request.ts'
 
 export const binderQuery = (collection: number) =>
   queryOptions({
     queryKey: ['binder', collection],
     queryFn: () => request<Binder>(`/api/collections/${collection}/binder`),
   })
+
+/** What still has to go into the binder. The list stays as it is while the user works through it. */
+export const sortingQuery = (collection: number) =>
+  queryOptions({ ...binderQuery(collection), queryKey: ['sorting', collection], staleTime: Infinity, gcTime: 0 })
+
+type Marking = { entries: Entry[]; isSorted: boolean; onFailed: () => void }
+
+/** Notes that all copies of these entries are in their place, or that they are not there yet. */
+export function useMarkSorted() {
+  const client = useQueryClient()
+  return useMutation({
+    scope: { id: 'mark sorted' },
+    mutationFn: ({ entries, isSorted }: Marking) =>
+      send('POST', '/api/entries/sorted', { copies: entries.map(toSortedCopies), isSorted }),
+    onSuccess: () =>
+      void client.invalidateQueries({ predicate: ({ queryKey }) => isUserData(queryKey) && queryKey[0] !== 'sorting' }),
+    onError: (error, { onFailed }) => {
+      showError(error)
+      onFailed()
+    },
+  })
+}
+
+const toSortedCopies = ({ collectionId, cardId, finish, language, condition, toSort }: Entry): Copy => ({
+  collectionId,
+  cardId,
+  finish,
+  language,
+  condition,
+  quantity: toSort,
+})
 
 /** It is pending until the cards have the new order too. */
 export function useSetUpBinder(collection: number) {

@@ -13,8 +13,10 @@ const toPlaces = (binder: Binder) => ({ places: findPlaces(binder), eachCopy: bi
 export function EntryPlace({ entry }: { entry: Entry }) {
   const { data, isError } = useQuery({ ...binderQuery(entry.collectionId), select: toPlaces })
   if (isError) return null
-  const place = data?.places.get(entry.id)
-  if (!place || place === 'bulk') return <span className={classes.place}>{place && t.onlyForBulk}</span>
+  const places = data?.places.get(entry.id)
+  const [place] = places ?? []
+  const isInHand = entry.toSort === entry.quantity
+  if (!place) return <span className={classes.place}>{places && t.onlyForBulk}</span>
   const more = data?.eachCopy ? 0 : entry.quantity - 1
   return (
     <span className={classes.place}>
@@ -27,7 +29,12 @@ export function EntryPlace({ entry }: { entry: Entry }) {
         >
           {describePlace(place)}
         </Link>
-        {more > 0 && `, ${t.forBulk(more)}`}
+        {isInHand && ` (${t.notThereYet})`}
+        {more > 0 && (
+          <>
+            , <span className={classes.more}>{t.forBulk(more)}</span>
+          </>
+        )}
       </span>
     </span>
   )

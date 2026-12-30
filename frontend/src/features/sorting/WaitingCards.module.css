@@ -1,0 +1,20 @@
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--raised);
+
+  p {
+    flex: 1 1 140px;
+    margin: 0;
+  }
+
+  > :last-child {
+    margin-left: auto;
+  }
+}

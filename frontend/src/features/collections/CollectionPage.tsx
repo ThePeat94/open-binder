@@ -18,6 +18,7 @@ import { ActiveFilters } from '../search/ActiveFilters.tsx'
 import { FilterPanel } from '../search/FilterPanel.tsx'
 import { hasFilters } from '../search/filters.ts'
 import { QueryInput } from '../search/QueryInput.tsx'
+import { WaitingCards } from '../sorting/WaitingCards.tsx'
 import { CollectionMat } from './CollectionMat.tsx'
 import classes from './CollectionPage.module.css'
 import { EntryGrid } from './EntryGrid.tsx'
@@ -98,6 +99,7 @@ export function CollectionPage() {
       ) : !collections.data ? null : (
         <>
           <CollectionMat collection={collection} collections={collections.data} />
+          {collection && <WaitingCards collection={collection} />}
           <div className={classes.list}>
             <ActiveFilters query={q} onQueryChange={(next) => update({ q: next })} />
             {hasCards && (

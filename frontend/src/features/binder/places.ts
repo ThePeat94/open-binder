@@ -20,20 +20,18 @@ export const describePage = ({ binder, sheet, isBack }: PagePlace) =>
   isBack ? t.backSide(sheet, binder) : t.frontSide(sheet, binder)
 export const describePlace = (place: Place) => t.pocket(describePage(place), place.pocket)
 
-/** Where every entry of the binder is, by its ID. It is the first pocket when its copies have several. */
-export function findPlaces(binder: Binder): Map<number, Place | 'bulk'> {
+/** The pockets of every entry of the binder, by its ID. An entry without a pocket is in the bulk. */
+export function findPlaces(binder: Binder): Map<number, Place[]> {
   const { columns, rows, sheets, newPages, eachCopy, entries } = binder
   const groups = addGaps(toGroups(binder, eachCopy), binder, binder, () => undefined)
   const cards = groups.map((group) => group.cards)
   const { pages } = layPages(cards, columns * rows, newPages)
   const pagesPerBinder = sheets ? 2 * sheets : pages.length
-  const places = new Map<number, Place | 'bulk'>(entries.map(({ id }) => [id, 'bulk']))
+  const places = new Map(entries.map(({ id }): [number, Place[]] => [id, []]))
   for (const [index, page] of pages.entries()) {
     const binderNumber = Math.floor(index / pagesPerBinder) + 1
     for (const [at, pocket] of page.entries()) {
-      const id = cardIn(pocket)?.entryId
-      if (id === undefined || places.get(id) !== 'bulk') continue
-      places.set(id, {
+      places.get(cardIn(pocket)?.entryId ?? 0)?.push({
         ...(pages.length > pagesPerBinder && { binder: binderNumber }),
         ...sheetOf((index % pagesPerBinder) + 1),
         page: index + 1,

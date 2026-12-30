@@ -1,0 +1,165 @@
+.progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  margin-bottom: 20px;
+
+  p {
+    margin: 0;
+    font-weight: 700;
+    font-size: 19px;
+    font-family: var(--heading-font);
+  }
+}
+
+.bar {
+  grid-column: 1 / -1;
+}
+
+.done {
+  margin-bottom: 24px;
+}
+
+.shift {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+
+  svg {
+    flex: none;
+    color: var(--muted);
+  }
+}
+
+.part {
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: var(--raised);
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 14px;
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+
+.group {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.show {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -4px -8px -4px auto;
+  border-radius: 10px;
+  color: var(--muted);
+
+  &:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+
+.name {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.step {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &[data-done] {
+    > :not(:first-child) {
+      opacity: 0.45;
+    }
+
+    .name {
+      text-decoration: line-through;
+    }
+  }
+}
+
+.part li:last-child .step {
+  border-radius: 0 0 14px 14px;
+}
+
+.thumb {
+  flex: none;
+  width: 44px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.details {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.swap {
+  display: flex;
+  gap: 5px;
+  color: var(--missing);
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.35;
+
+  svg {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.pocket {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  min-width: 52px;
+  font-weight: 600;
+  font-size: 13px;
+}

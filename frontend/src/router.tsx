@@ -94,6 +94,13 @@ const binderRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/binder/BinderPage.tsx'), 'BinderPage'),
 })
 
+const sortRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/collections/$collectionId/sort',
+  remountDeps: ({ params }) => params,
+  component: lazyRouteComponent(() => import('./features/sorting/SortPage.tsx'), 'SortPage'),
+})
+
 const tagsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections/tags',
@@ -191,6 +198,7 @@ export const router = createRouter({
     collectionsRoute,
     collectionRoute,
     binderRoute,
+    sortRoute,
     tagsRoute,
     decksRoute,
     deckRoute,

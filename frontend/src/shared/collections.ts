@@ -55,6 +55,8 @@ export type Collection = {
   lastAddedAt: string | null
   /** How many each real binder has. Zero when the user has not told, and then the app cannot know where the cards are. */
   binderSheets: number
+  /** How many cards still have to go to their place in this binder. */
+  toSort: number
 }
 
 export const sumCollections = (collections: Collection[]) => ({
@@ -77,7 +79,8 @@ export type Copy = {
   condition: Condition
   quantity: number
 }
-export type DatedCopy = Copy & { addedAt: string }
+/** `toSort` of the copies still have to go to their place in the binder. */
+export type DatedCopy = Copy & { addedAt: string; toSort?: number }
 
 /** `keepCards` says that the cards are now unsorted. */
 export type DeletedCollection = {
@@ -86,8 +89,11 @@ export type DeletedCollection = {
   keepCards: boolean
 }
 
-/** `quantity` copies go from one collection to another and keep their date. `addedAt` is for moving them back. */
-export type Move = Copy & { to: number; addedAt?: string }
+/**
+ * `quantity` copies go from one collection to another and keep their date. `addedAt` and `toSort` are for moving them
+ * back.
+ */
+export type Move = Copy & { to: number; addedAt?: string; toSort?: number }
 
 /**
  * One plain English copy in near mint unless told otherwise. Without a collection the card goes into the first one, or
@@ -102,7 +108,13 @@ export type EntryPatch = Partial<Omit<Copy, 'cardId'>> & {
 
 export type CopySearch = { collection?: number; q: string }
 
-export type Entry = Copy & { id: number; collectionName: string; price: number | null }
+export type Entry = Copy & {
+  id: number
+  collectionName: string
+  price: number | null
+  /** How many of the copies still have to go to their place in the binder. */
+  toSort: number
+}
 
 export type EntryPage = {
   /** Number of entries, while `cards` counts every copy. */

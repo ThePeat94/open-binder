@@ -24,17 +24,17 @@ export const cardIn = (pocket: Pocket | null | undefined) => (pocket && 'card' i
 /** A pocket for every printing in the order of the entries. It gets the foil, otherwise the copy in the best condition. */
 export function toPockets(entries: ListedEntry[], eachCopy: boolean): PocketCard[] {
   if (eachCopy) return entries.flatMap((entry) => Array<PocketCard>(entry.quantity).fill(toPocket(entry)))
-  const best = new Map<string, ListedEntry>()
-  const copies = new Map<string, number>()
-  for (const entry of entries) {
-    const other = best.get(entry.cardId)
-    if (!other || isBetter(entry, other)) best.set(entry.cardId, entry)
-    copies.set(entry.cardId, (copies.get(entry.cardId) ?? 0) + entry.quantity)
-  }
-  return entries
-    .filter((entry) => best.get(entry.cardId) === entry)
-    .map((entry) => ({ ...toPocket(entry), bulk: (copies.get(entry.cardId) ?? 1) - 1 }))
+  const cards = Map.groupBy(entries, ({ cardId }) => cardId)
+  return entries.flatMap((entry) => {
+    const copies = cards.get(entry.cardId) ?? []
+    const bulk = copies.reduce((sum, { quantity }) => sum + quantity, -1)
+    return entry === pickBest(copies) ? { ...toPocket(entry), bulk } : []
+  })
 }
+
+/** The copy for the binder. Of equally good ones it is the first. */
+export const pickBest = (copies: ListedEntry[]): ListedEntry | undefined =>
+  copies.reduce<ListedEntry | undefined>((best, entry) => (best && !isBetter(entry, best) ? best : entry), undefined)
 
 const toPocket = (entry: ListedEntry): PocketCard => ({
   card: entry.card,
@@ -44,7 +44,7 @@ const toPocket = (entry: ListedEntry): PocketCard => ({
 })
 
 const isFoil = ({ finish }: ListedEntry) => finish !== 'nonfoil'
-const isBetter = (one: ListedEntry, other: ListedEntry) =>
+export const isBetter = (one: ListedEntry, other: ListedEntry) =>
   isFoil(one) === isFoil(other) ? CONDITIONS.indexOf(one.condition) < CONDITIONS.indexOf(other.condition) : isFoil(one)
 
 /** Whether every card has a fixed place, so that a missing one leaves a gap. */

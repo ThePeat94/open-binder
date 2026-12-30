@@ -25,6 +25,7 @@ export const t = defineMessages({
     missing: 'missing',
     forBulk: (copies: number) => `${formatCount(copies)} more for the bulk`,
     onlyForBulk: 'For the bulk',
+    notThereYet: 'not put away yet',
     size: (sheets: number, pockets: number) =>
       `${formatCount(sheets)} ${sheets === 1 ? 'sheet' : 'sheets'}, ${pockets} ${pockets === 1 ? 'pocket' : 'pockets'} per page`,
     empty: 'This binder is still empty.',
@@ -95,6 +96,7 @@ export const t = defineMessages({
     missing: 'fehlt',
     forBulk: (copies) => `${formatCount(copies)} weitere für den Bulk`,
     onlyForBulk: 'Für den Bulk',
+    notThereYet: 'noch nicht einsortiert',
     size: (sheets, pockets) =>
       `${formatCount(sheets)} ${sheets === 1 ? 'Blatt' : 'Blätter'}, ${pockets} ${pockets === 1 ? 'Fach' : 'Fächer'} pro Seite`,
     empty: 'Dieser Binder ist noch leer.',

@@ -1,6 +1,7 @@
 import { notifications } from '@mantine/notifications'
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useMutation } from '@tanstack/react-query'
-import { LONG_VISIBLE_MS, showUndo, showUndoWithRetry } from '../components/undo.tsx'
+import { useNavigate } from '@tanstack/react-router'
+import { LONG_VISIBLE_MS, type NextStep, showUndo, showUndoWithRetry } from '../components/undo.tsx'
 import { formatCards } from '../format.ts'
 import { textOf } from '../i18n.ts'
 import { t } from '../messages.ts'
@@ -115,10 +116,21 @@ export function useRemoveCopies(onRemoved?: () => void) {
   )
 }
 
+/** New cards in a real binder have a place there, and the message leads to the list of them. */
+function usePutAway() {
+  const navigate = useNavigate()
+  return ({ id, binderSheets }: Collection): NextStep | undefined => {
+    const params = { collectionId: String(id) }
+    const run = () => void navigate({ to: '/collections/$collectionId/sort', params })
+    return binderSheets > 0 ? { label: t.putAway, run } : undefined
+  }
+}
+
 type Addition = { to: Collection; copies: Copy[]; onAdded: () => void; onUndone: () => void }
 
 /** Adds copies that were in no collection before. The message offers to take exactly these out again. */
 export function useAddCopies() {
+  const putAway = usePutAway()
   const undo = useChange(
     ({ copies }: Addition) => send('POST', '/api/entries/remove', { copies }),
     (_removed, { onUndone }) => onUndone(),
@@ -128,7 +140,8 @@ export function useAddCopies() {
     (_added, addition) => {
       addition.onAdded()
       const cards = formatCards(countCards(addition.copies))
-      showUndo(t.addedTo(cards, addition.to.name), () => undo.mutate(addition), LONG_VISIBLE_MS)
+      const message = t.addedTo(cards, addition.to.name)
+      showUndo(message, () => undo.mutate(addition), LONG_VISIBLE_MS, putAway(addition.to))
     },
   )
 }
@@ -149,12 +162,13 @@ function useMove<Input extends MoveInput>(
   { onMoved, describe = t.addedTo, visibleMs }: MoveOptions<Input> = {},
 ) {
   const undo = useChange(moveCopies)
+  const putAway = usePutAway()
   return useChange(move, (moves, input) => {
     onMoved?.(input)
     if (!moves.length) return showEntryGone()
     const back = moves.map((copy) => ({ ...copy, collectionId: copy.to, to: copy.collectionId }))
     const message = describe(formatCards(countCards(moves)), input.to.name)
-    showUndo(message, () => undo.mutate(back), visibleMs)
+    showUndo(message, () => undo.mutate(back), visibleMs, putAway(input.to))
   })
 }
 
