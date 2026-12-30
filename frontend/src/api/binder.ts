@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import type { CardPage, CardSummary } from '../shared/api.ts'
 import type { Binder, BinderSettings } from '../shared/collections.ts'
-import { request, send, showError } from './request.ts'
+import { nextOffset, request, send, showError, toParams } from './request.ts'
 
 export const binderQuery = (collection: number) =>
   queryOptions({
@@ -27,3 +28,22 @@ export function useSetUpBinder(collection: number) {
     onError: showError,
   })
 }
+
+const LARGEST_PAGE = 200
+
+/** Every card of a set in the order of the numbers. */
+export const cardsOfSetQuery = (code: string) =>
+  queryOptions({
+    queryKey: ['cards', 'set', code],
+    async queryFn({ signal }) {
+      const search = { q: `s=${code} include:extras`, sort: 'number', desc: false, prints: true, limit: LARGEST_PAGE }
+      const cards: CardSummary[] = []
+      let offset: number | undefined = 0
+      while (offset !== undefined) {
+        const page: CardPage = await request(`/api/cards?${toParams({ ...search, offset })}`, { signal })
+        cards.push(...page.cards)
+        offset = nextOffset(offset, page.cards.length, page.total)
+      }
+      return cards
+    },
+  })

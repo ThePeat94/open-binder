@@ -26,11 +26,13 @@ const Pockets = memo(function Pockets({ page, pockets, selectedId, onOpen }: Pro
               type="button"
               className={classes.card}
               data-card={pocket.card.id}
+              data-missing={pocket.isMissing || undefined}
               aria-current={pocket.card.id === selectedId ? 'true' : undefined}
               aria-label={`${t.pocket(page, index + 1)}: ${describe(pocket)}`}
               onClick={() => onOpen(pocket.card.id)}
             >
               <CardImage src={pocket.card.image} card={pocket.card} />
+              {pocket.isMissing && <span className={`${classes.number} numbers`}>{pocket.card.collectorNumber}</span>}
               {pocket.count > 1 && <span className={`${classes.count} numbers`}>{pocket.count}×</span>}
             </button>
           )}
@@ -40,5 +42,5 @@ const Pockets = memo(function Pockets({ page, pockets, selectedId, onOpen }: Pro
   )
 })
 
-const describe = ({ card, count, note }: PocketCard) =>
-  [`${count > 1 ? `${count}× ` : ''}${fullName(card)}`, note].filter(Boolean).join(', ')
+const describe = ({ card, count, note, isMissing }: PocketCard) =>
+  [`${count > 1 ? `${count}× ` : ''}${fullName(card)}`, note, isMissing && t.missing].filter(Boolean).join(', ')

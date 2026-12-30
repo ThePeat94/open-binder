@@ -81,6 +81,24 @@ test('follows how the user sorts the cards', async ({ page, app }) => {
   await expect(pageOf(page, 1).getByRole('listitem')).toHaveCount(6)
 })
 
+test('keeps a pocket free for every card that is missing from a set', async ({ page, app }) => {
+  const cards = Array.from({ length: 11 }, (_, index) =>
+    scryfallCard({ name: `Card ${index + 1}`, set: 'bnd', set_name: 'Bound', collector_number: String(index + 1) }),
+  )
+  await app.addCards(cards)
+  await app.add(cards[1] ?? drake, { quantity: 3 })
+  await page.goto('/sets/bnd')
+  await page.getByRole('link', { name: 'Binder', exact: true }).click()
+  await expect(pocket(page, 'Page 1, pocket 1: Card 1, missing')).toHaveText(/1$/)
+  await expect(pocket(page, 'Page 1, pocket 2: 3× Card 2')).toBeVisible()
+  await next(page).click()
+  await expect(pocket(page, 'Page 2, pocket 2: Card 11, missing')).toBeVisible()
+  await pocket(page, 'Page 2, pocket 2: Card 11, missing').click()
+  await panel(page).getByRole('button', { name: 'Add to your collection' }).click()
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await expect(pocket(page, 'Page 2, pocket 2: Card 11')).toBeVisible()
+})
+
 test('shows an empty binder and one that does not exist', async ({ page, app }) => {
   await page.goto(`/collections/${await app.createCollection('New binder')}/binder`)
   await expect(pageOf(page, 1).getByRole('listitem')).toHaveCount(9)

@@ -14,11 +14,13 @@ export const t = defineMessages({
     previous: 'Turn back',
     next: 'Turn the page',
     pocket: (page: number, pocket: number) => `Page ${page}, pocket ${pocket}`,
+    missing: 'missing',
     size: (pages: number, pockets: number) =>
       `${formatCount(pages)} ${pages === 1 ? 'page' : 'pages'} with ${pockets} ${pockets === 1 ? 'pocket' : 'pockets'} each`,
     empty: 'This binder is still empty.',
     collectionGone: 'This collection does not exist any more.',
     toCollections: 'To the collections',
+    progress: (owned: number, cards: number) => `${formatCount(owned)} of ${formatCount(cards)} cards`,
 
     setUp: 'Set up',
     setUpBinder: 'Set up the binder',
@@ -62,11 +64,13 @@ export const t = defineMessages({
     previous: 'Zurückblättern',
     next: 'Weiterblättern',
     pocket: (page, pocket) => `Seite ${page}, Fach ${pocket}`,
+    missing: 'fehlt',
     size: (pages, pockets) =>
       `${formatCount(pages)} ${pages === 1 ? 'Seite' : 'Seiten'} mit je ${pockets} ${pockets === 1 ? 'Fach' : 'Fächern'}`,
     empty: 'Dieser Binder ist noch leer.',
     collectionGone: 'Diese Kollektion gibt es nicht mehr.',
     toCollections: 'Zu den Kollektionen',
+    progress: (owned, cards) => `${formatCount(owned)} von ${formatCount(cards)} Karten`,
 
     setUp: 'Einrichten',
     setUpBinder: 'Binder einrichten',

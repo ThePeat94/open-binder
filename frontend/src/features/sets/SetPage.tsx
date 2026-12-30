@@ -1,4 +1,5 @@
 import { Button, SegmentedControl, Stack, Text } from '@mantine/core'
+import { IconNotebook } from '@tabler/icons-react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { cardsQuery, setsQuery } from '../../api/cards.ts'
@@ -74,6 +75,13 @@ export function SetPage() {
                     { value: 'missing', label: `${t.missing} (${formatCount(set.cards - set.owned)})` },
                   ]}
                 />
+                <Button
+                  variant="default"
+                  leftSection={<IconNotebook size={19} />}
+                  renderRoot={(props) => <Link {...props} to="/sets/$code/binder" params={{ code }} />}
+                >
+                  {t.binder}
+                </Button>
                 <AddTarget />
               </div>
               {results.isSuccess && cards.length === 0 && (

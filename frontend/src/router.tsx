@@ -152,6 +152,15 @@ const setRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/sets/SetPage.tsx'), 'SetPage'),
 })
 
+const setBinderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sets/$code/binder',
+  remountDeps: ({ params }) => params,
+  validateSearch: z.object({ card }),
+  search: { middlewares: [stripSearchParams({ card: '' })] },
+  component: lazyRouteComponent(() => import('./features/binder/SetBinderPage.tsx'), 'SetBinderPage'),
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -186,6 +195,7 @@ export const router = createRouter({
     deckRoute,
     setsRoute,
     setRoute,
+    setBinderRoute,
     settingsRoute,
     installRoute,
     unknownRoute,

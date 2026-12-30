@@ -17,6 +17,7 @@ export type PocketCard = {
   /** What is special about the copy, for example that it is a foil. */
   note?: string
   isFoil?: boolean
+  isMissing?: boolean
 }
 export type Group = { label: string; color?: string | undefined; cards: PocketCard[] }
 
