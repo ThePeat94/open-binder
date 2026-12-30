@@ -1,5 +1,5 @@
-import { CARD_TYPE_LABEL, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
-import type { SetInfo } from '../../shared/api.ts'
+import { CARD_TYPE_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
+import { SEARCH_FORMAT_LABEL, type SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
 import {
   isColorCount,
@@ -138,7 +138,7 @@ function describeColorCount(operator: Operator, value: string): string {
 
 function nameOfFormat(value: string): string {
   const format = parseFormat(value)
-  return format ? FORMAT_LABEL[format] : value
+  return format ? SEARCH_FORMAT_LABEL[format] : value
 }
 
 function describeStat(stat: Stat, operator: Operator, value: string): string {

@@ -37,6 +37,22 @@ export const FORMAT_LABEL: Record<Format, string> = {
   premodern: 'Premodern',
   oldschool: 'Old School',
 }
+/** The search also knows the other formats of Scryfall. Decks do not have them. */
+export const SEARCH_FORMAT_LABEL = {
+  ...FORMAT_LABEL,
+  future: 'Future Standard',
+  historic: 'Historic',
+  timeless: 'Timeless',
+  gladiator: 'Gladiator',
+  penny: 'Penny Dreadful',
+  standardbrawl: 'Standard Brawl',
+  competitivebrawl: 'Competitive Brawl',
+  alchemy: 'Alchemy',
+  duel: 'Duel Commander',
+  predh: 'PreDH',
+  tlr: 'Tiny Leaders: Reborn',
+}
+export type SearchFormat = keyof typeof SEARCH_FORMAT_LABEL
 
 export const SORTS = ['name', 'cmc', 'price', 'released', 'number'] as const
 export type Sort = (typeof SORTS)[number]

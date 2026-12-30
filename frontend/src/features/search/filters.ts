@@ -1,4 +1,4 @@
-import { COLORS, type Color, type Format, type Rarity } from '../../shared/api.ts'
+import { COLORS, type Color, FORMATS, type Format, type Rarity } from '../../shared/api.ts'
 import type { CardType } from '../../shared/decks.ts'
 import {
   addTerms,
@@ -153,10 +153,13 @@ export const writeTypes = (query: string, { main, more }: TypeFilter, negated: b
     negated,
   )
 
-export const readFormat = (query: string): Format | null => {
-  const term = findTerms(query, 'format')[0]
-  return term ? parseFormat(term.value) : null
-}
+const formatOf = ({ value }: Term): Format | null => FORMATS.find((format) => format === parseFormat(value)) ?? null
+const formatTerms = (query: string) => findTerms(query, 'format').filter(formatOf)
+
+export const readFormat = (query: string): Format | null => formatTerms(query).map(formatOf)[0] ?? null
+
+export const writeFormat = (query: string, format: string | null) =>
+  addTerms(removeTerms(query, formatTerms(query)), 'format', format ? [{ value: format }] : [])
 
 export type Ownership = 'all' | 'owned' | 'missing'
 

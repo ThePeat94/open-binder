@@ -6,12 +6,14 @@ import {
   listFilters,
   listTerms,
   readColors,
+  readFormat,
   readManaValue,
   readOwnership,
   readRarities,
   readSets,
   readTypes,
   writeColors,
+  writeFormat,
   writeManaValue,
   writeOwnership,
   writeRarities,
@@ -130,6 +132,8 @@ it('leaves alone what a filter cannot show', () => {
   expect(readColors('c:m id:2')).toEqual({ colors: [], colorless: false, mode: 'includes' })
   expect(writeRarities('r>=r r!=c r:u', ['common'], false)).toBe('r>=r r!=c r:common')
   expect(writeOwnership('is:foil -is:owned', 'owned')).toBe('is:foil is:owned')
+  expect(readFormat('f:historic f:EDH')).toBe('commander')
+  expect(writeFormat('f:historic f:edh', 'modern')).toBe('f:historic f:modern')
 })
 
 it('lists alternatives as one filter, but names stay in the search field', () => {

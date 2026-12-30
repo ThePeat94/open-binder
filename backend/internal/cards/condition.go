@@ -168,7 +168,10 @@ func (c *conditions) convert(term Term) string {
 		return fmt.Sprintf("(%s OR cards.set_name ILIKE ANY (%s))", isCode, c.add(patterns))
 	case kindFormat:
 		format, _ := ParseFormat(term.Value)
-		return fmt.Sprintf("(cards.legal_in & %d <> 0)", 1<<slices.Index(Formats, format))
+		if index := slices.Index(Formats, format); index >= 0 {
+			return fmt.Sprintf("(cards.legal_in & %d <> 0)", 1<<index)
+		}
+		return fmt.Sprintf("((cards.legalities ->> %s IN ('legal', 'restricted')) IS TRUE)", c.add(format))
 	case kindPrinted:
 		return c.wasPrintedIn(term)
 	case kindBanned, kindRestricted:

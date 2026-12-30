@@ -22,6 +22,8 @@ it.each([
   ['s:alara', 'Set alara'],
   ['-s=blb,ltr', 'Without Bloomburrow or Set ltr'],
   ['f:edh', 'Legal in Commander'],
+  ['f:PreDH', 'Legal in PreDH'],
+  ['banned:duel', 'Banned in Duel Commander'],
   ['is:owned', 'Owned'],
   ['-is:owned', 'Missing'],
   ['owned>=4', 'Owned ≥ 4'],

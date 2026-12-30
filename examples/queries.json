@@ -130,6 +130,8 @@
   "formats": [
     { "value": "EDH", "format": "commander" },
     { "value": "Pauper", "format": "pauper" },
+    { "value": "PreDH", "format": "predh" },
+    { "value": "constructor", "format": null },
     { "value": "extended", "format": null }
   ]
 }

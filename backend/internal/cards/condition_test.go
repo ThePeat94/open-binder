@@ -434,13 +434,26 @@ func TestConditionForExtras(t *testing.T) {
 
 func TestConditionForEachFormat(t *testing.T) {
 	db := storetest.New(t)
-	for _, format := range cards.Formats {
+	formats := append(slices.Clone(cards.Formats), "future", "historic", "timeless", "gladiator", "penny", "standardbrawl",
+		"competitivebrawl", "alchemy", "duel", "predh", "tlr")
+	for _, format := range formats {
 		cardtest.Insert(t, db, cardtest.New(func(card *cards.ScryfallCard) {
 			card.Name, card.Legalities = format, cardtest.Legal(format)
 		}))
 	}
-	for _, format := range cards.Formats {
-		expect(t, format, find(t, db, "name", "f:"+format, false), []string{format})
+	cardtest.Insert(t, db, cardtest.New(func(card *cards.ScryfallCard) {
+		card.Name = "Tibalt's Trickery"
+		card.Legalities = map[string]string{"historic": "banned", "duel": "restricted", "timeless": "not_legal"}
+	}))
+	for _, format := range formats {
+		want := []string{format}
+		if format == "duel" {
+			want = []string{"Tibalt's Trickery", format}
+		}
+		expect(t, format, find(t, db, "name", "f:"+format, false), want)
+	}
+	for _, search := range []string{"banned:Historic", "restricted:duel", "-f:timeless f:DUEL -restricted:historic -f:brawl r:c !\"Tibalt's trickery\""} {
+		expect(t, search, find(t, db, "name", search, false), []string{"Tibalt's Trickery"})
 	}
 }
 

@@ -339,12 +339,18 @@ func ParseSets(value string) []string {
 	return sets
 }
 
+// otherFormats are the ones of Scryfall that only the search knows. Decks do not have them.
+var otherFormats = []string{
+	"future", "historic", "timeless", "gladiator", "penny", "standardbrawl", "competitivebrawl", "alchemy", "duel", "predh",
+	"tlr",
+}
+
 func ParseFormat(value string) (string, bool) {
 	lower := strings.ToLower(value)
 	if lower == "edh" {
 		return "commander", true
 	}
-	return lower, slices.Contains(Formats, lower)
+	return lower, slices.Contains(Formats, lower) || slices.Contains(otherFormats, lower)
 }
 
 // parseStat counts "*" as 0, like the columns with these numbers.

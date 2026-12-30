@@ -1,4 +1,4 @@
-import { COLORS, FORMATS, type Format, RARITIES, type Rarity } from './api.ts'
+import { COLORS, RARITIES, type Rarity, SEARCH_FORMAT_LABEL, type SearchFormat } from './api.ts'
 import type { Message } from './messages.ts'
 
 type TermKind =
@@ -432,10 +432,10 @@ export const isOldCollection = ({ kind, value }: Term, sets: string[]): boolean 
   !parseRarities(value) &&
   !parseSets(value.toLowerCase()).some((set) => sets.includes(set))
 
-export function parseFormat(value: string): Format | null {
+export function parseFormat(value: string): SearchFormat | null {
   const lower = value.toLowerCase()
   if (lower === 'edh') return 'commander'
-  return FORMATS.find((format) => format === lower) ?? null
+  return Object.hasOwn(SEARCH_FORMAT_LABEL, lower) ? (lower as SearchFormat) : null
 }
 
 const joinAlternatives = (alternatives: Term[][]): string =>

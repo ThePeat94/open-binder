@@ -20,6 +20,7 @@ import {
   readOwnership,
   readRarities,
   readTypes,
+  writeFormat,
   writeList,
   writeManaValue,
   writeOwnership,
@@ -181,7 +182,7 @@ export function FilterPanel({ query, onQueryChange, within, prints = false, onPr
         clearable
         data={FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] }))}
         value={readFormat(query)}
-        onChange={(value) => onQueryChange(setTerms(query, 'format', value ? [{ value }] : []))}
+        onChange={(value) => onQueryChange(writeFormat(query, value))}
       />
 
       <RulesTextFilter

@@ -133,7 +133,7 @@ If you open a card on the page of a collection, it is added to that collection.
   `m:{W/U}`. `devotion:uu` finds permanents that count for a devotion of two or more.
 - `a:avon` finds an artist, `cn:12` a number in the set, `year:2025` and `date>=2025-08-01` when a printing came out,
   `eur<1` a price, `prints=1` and `sets>5` how often a card was printed, `banned:legacy` and `restricted:vintage` what a
-  format forbids.
+  format forbids. These two and `f:` also know the formats that decks here do not have, such as `f:historic`.
 - `in:lea` and `in:common` find cards that were ever printed in this set or with this rarity, also when you see another
   printing. Your own words are `is:owned`, `owned>=4`, `tag:trade` and `col:binder` for the collections with “binder” in
   their name, or `col="Red binder"` for only this one. Until December 2026 this was `in:`. If a collection has the name
