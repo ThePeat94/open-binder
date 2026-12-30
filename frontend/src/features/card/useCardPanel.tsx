@@ -55,9 +55,9 @@ export function useCardPanel(ids: string[], { deck, collectionId, onClose }: Opt
     })
 
   useShortcuts({
-    ArrowLeft: () => previousId && open(previousId),
-    ArrowRight: () => nextId && open(nextId),
-    Escape: () => selectedId && close(),
+    ...(previousId && { ArrowLeft: () => open(previousId) }),
+    ...(nextId && { ArrowRight: () => open(nextId) }),
+    ...(selectedId && { Escape: close }),
   })
 
   const panel = selectedId ? (
