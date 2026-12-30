@@ -11,3 +11,14 @@
   background: currentColor;
   transform: rotate(45deg);
 }
+
+.set {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  justify-content: space-between;
+
+  > span {
+    color: var(--muted);
+  }
+}

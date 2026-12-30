@@ -86,7 +86,7 @@ export function CollectionPage() {
           <ViewToggle view={view} onChange={(next) => update({ view: next })} />
         </>
       }
-      filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} isInCollection />}
+      filters={<FilterPanel query={q} onQueryChange={(next) => update({ q: next })} within={{ collection: id }} />}
       filtersActive={hasFilters(q)}
       showResults={t.showCards(formatCards(summary?.cards ?? 0))}
       aside={panel}

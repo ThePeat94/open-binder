@@ -111,6 +111,7 @@ If you open a card on the page of a collection, it is added to that collection.
   **Undo** brings the collection and its cards back for 30 seconds.
 - Sort a collection by color, card type, mana value, rarity or set to see it in groups with headings. Every card is in
   one group only: an artifact creature counts as a creature, for example.
+- The **Set** filter of a collection offers only the sets that are in it, with the number of their cards.
 - The curve under **Over time** shows the value or, with **Cards**, how many cards you had on each day. Under
   **Collections** it covers all cards, and on the page of a collection the button **Over time** shows it for that one.
 - Tags work across all collections, for example for cards you want to sell or have lent to somebody. You can add them

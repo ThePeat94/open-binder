@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { UNSORTED } from '../src/shared/collections.ts'
 import { scryfallCard } from './cards.ts'
 import { expect, goTo, inMain, panel, search, test } from './fixtures.ts'
 
@@ -500,4 +501,37 @@ test('renames, joins and deletes tags', async ({ page, app }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Delete tag' }).click()
   await page.getByRole('link', { name: 'Go to your cards' }).click()
   await expect(page.getByRole('main').getByText(/^4 cards/)).toBeVisible()
+})
+
+test('offers only the sets that are in the collection', async ({ page, app, isMobile }) => {
+  const cardOf = (name: string, set: string, color: string) =>
+    scryfallCard({ name, set, set_name: `${name} set`, colors: [color] })
+  const [ant, bee, cat] = [cardOf('Ant', 'aaa', 'R'), cardOf('Bee', 'bbb', 'G'), cardOf('Cat', 'ccc', 'R')]
+  await app.addCards([ant, bee, cat])
+  const collectionId = await app.createCollection('Box')
+  await app.add(ant, { collectionId, quantity: 3 })
+  await app.add(bee, { collectionId })
+  await app.add(cat, { collectionId: UNSORTED })
+
+  await page.goto(`/collections/${collectionId}`)
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filters = page.getByRole('region', { name: 'Filters' })
+  const sets = filters.getByRole('combobox', { name: 'Set' })
+  await sets.click()
+  await expect(page.getByRole('option')).toHaveText(['Ant set (AAA)3', 'Bee set (BBB)1'])
+  await page.keyboard.press('Escape')
+  await filters.getByRole('button', { name: 'Green' }).click()
+  await sets.click()
+  await expect(page.getByRole('option')).toHaveText(['Bee set (BBB)1'])
+  await page.getByRole('option').click()
+  await filters.getByRole('button', { name: 'Green' }).click()
+  await sets.click()
+  await expect(page.getByRole('option')).toHaveText(['Ant set (AAA)3', 'Bee set (BBB)1'])
+  await page.getByRole('option', { name: /Ant/ }).click()
+  await expect(page).toHaveURL(/q=s(et)?%3Daaa/)
+
+  await page.goto('/cards?q=ant')
+  if (isMobile) await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  await sets.click()
+  await expect(page.getByRole('option', { name: 'Cat set (CCC)', exact: true })).toBeVisible()
 })

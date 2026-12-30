@@ -31,6 +31,19 @@ export function entriesQuery(search: { collection?: number; q: string; sort: Ent
   })
 }
 
+/** How many cards there are from each set. The keys are the codes of the sets. */
+export const ownSetsQuery = (search: { collection: number | undefined; q: string }) =>
+  queryOptions({
+    queryKey: ['entries', 'sets', search],
+    queryFn: async ({ signal }) => {
+      const page = await request<EntryPage>(`/api/entries?${toParams({ ...search, sort: 'set', limit: 1 })}`, {
+        signal,
+      })
+      return page.groups
+    },
+    placeholderData: keepPreviousData,
+  })
+
 const LATEST = 12
 
 export const latestEntriesQuery = queryOptions({

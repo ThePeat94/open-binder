@@ -1,6 +1,5 @@
 import { Button, Checkbox, MultiSelect, SegmentedControl, Select, Stack, TagsInput, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { setsQuery } from '../../api/cards.ts'
 import { tagsQuery } from '../../api/tags.ts'
 import { CARD_TYPE_LABEL, FORMAT_LABEL, RARITY_LABEL } from '../../format.ts'
 import { FORMATS, type Rarity } from '../../shared/api.ts'
@@ -27,6 +26,7 @@ import {
 import { ManaValueFilter } from './ManaValueFilter.tsx'
 import { t } from './messages.ts'
 import { RulesTextFilter } from './RulesTextFilter.tsx'
+import { SetFilter } from './SetFilter.tsx'
 
 const SUBTYPES = [
   'Legendary',
@@ -61,15 +61,14 @@ const RARITY_OPTIONS = MAIN_RARITIES.map((rarity) => ({
 type Props = {
   query: string
   onQueryChange: (query: string) => void
-  /** On the page of a collection there is no question about owning the cards or where they are. */
-  isInCollection?: boolean
+  /** On the page of a collection, or of all cards that the user has, nobody asks who has them or where they are. */
+  within?: { collection: number | undefined }
   /** Only for the search over all cards. */
   prints?: boolean
   onPrintsChange?: (prints: boolean) => void
 }
 
-export function FilterPanel({ query, onQueryChange, isInCollection, prints = false, onPrintsChange }: Props) {
-  const { data: sets = [] } = useQuery(setsQuery)
+export function FilterPanel({ query, onQueryChange, within, prints = false, onPrintsChange }: Props) {
   const { data: tags = [] } = useQuery(tagsQuery)
   const selectedTags = findTerms(query, 'tag').map((term) => term.value)
   const types = readTypes(query)
@@ -94,7 +93,7 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         )}
       </div>
 
-      {!isInCollection && (
+      {!within && (
         <SegmentedControl
           fullWidth
           aria-label={t.ownership}
@@ -136,19 +135,9 @@ export function FilterPanel({ query, onQueryChange, isInCollection, prints = fal
         onChange={(rarities) => onQueryChange(writeRarities(query, rarities))}
       />
 
-      <Select
-        label={t.set}
-        placeholder={t.allSets}
-        searchable
-        clearable
-        limit={60}
-        nothingFoundMessage={t.noSetFound}
-        data={sets.map((set) => ({ value: set.code, label: `${set.name} (${set.code.toUpperCase()})` }))}
-        value={findTerms(query, 'set')[0]?.value.toLowerCase() ?? null}
-        onChange={(value) => onQueryChange(setTerms(query, 'set', value ? [{ operator: '=', value }] : []))}
-      />
+      <SetFilter query={query} onQueryChange={onQueryChange} within={within} />
 
-      {!isInCollection && <CollectionFilter query={query} onQueryChange={onQueryChange} />}
+      {!within && <CollectionFilter query={query} onQueryChange={onQueryChange} />}
 
       {(tags.length > 0 || selectedTags.length > 0) && (
         <MultiSelect
