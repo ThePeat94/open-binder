@@ -129,6 +129,10 @@ If you open a card on the page of a collection, it is added to that collection.
 - `a:avon` finds an artist, `cn:12` a number in the set, `year:2025` and `date>=2025-08-01` when a printing came out,
   `eur<1` a price, `prints=1` and `sets>5` how often a card was printed, `banned:legacy` and `restricted:vintage` what a
   format forbids.
+- `in:lea` and `in:common` find cards that were ever printed in this set or with this rarity, also when you see another
+  printing. Your own words are `is:owned`, `owned>=4`, `tag:trade` and `col:binder` for the collections with “binder” in
+  their name, or `col="Red binder"` for only this one. Until December 2026 this was `in:`. If a collection has the name
+  of a set code, `in:` now means the set.
 - `is:foil`, `is:nonfoil` and `is:etched` find printings that exist like this, not only the ones you own.
   `is:permanent`, `is:spell` and `is:historic` find kinds of cards. `not:foil` is the same as `-is:foil`.
 - `!fire` finds only cards with exactly this name, also when it is on one side of a card, like “Fire // Ice”. A name of

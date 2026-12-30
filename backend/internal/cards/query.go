@@ -52,6 +52,7 @@ const (
 	kindPrice      Kind = "price"
 	kindPrints     Kind = "prints"
 	kindSets       Kind = "sets"
+	kindPrinted    Kind = "printed"
 	kindInclude    Kind = "include"
 	kindIs         Kind = "is"
 	kindOwned      Kind = "owned"
@@ -85,11 +86,12 @@ var kinds = map[string]Kind{
 	"eur":    kindPrice,
 	"prints": kindPrints, "paperprints": kindPrints,
 	"sets": kindSets, "papersets": kindSets,
+	"in":      kindPrinted,
 	"include": kindInclude,
 	"is":      kindIs, "not": kindIs,
-	"owned": kindOwned,
-	"tag":   kindTag,
-	"in":    kindCollection,
+	"owned":      kindOwned,
+	"tag":        kindTag,
+	"collection": kindCollection, "col": kindCollection,
 }
 
 // comparedKinds are the kinds with values that can be larger or smaller. For the others, != is the same as a minus.
@@ -127,7 +129,7 @@ const (
 )
 
 // costlyKinds go through all cards once more, so one of them counts like costlyTerms others.
-var costlyKinds = []Kind{kindManaCost, kindDevotion, kindArtist, kindPrints, kindSets}
+var costlyKinds = []Kind{kindManaCost, kindDevotion, kindArtist, kindPrints, kindSets, kindPrinted}
 
 // ParseQuery answers the whole text as one group. It has a problem when nobody can tell what belongs together. The
 // rules are the same as in frontend/src/shared/query.ts, see examples/queries.json.

@@ -311,12 +311,17 @@ func TestConditionForPrintings(t *testing.T) {
 		return cardtest.New(func(card *cards.ScryfallCard) {
 			card.Name, card.Set, card.CollectorNumber, card.ReleasedAt, card.Artist = "Wall", set, number, day, &artist
 			card.Finishes = finishes
+			if set == "new" {
+				card.Rarity = "mythic"
+			}
 		})
 	}
 	cardtest.Insert(t, db, card("old", "5", "1994-06-01", "Véronique Meignaud", "nonfoil"),
 		card("mid", "12a", "2015-07-17", "Jason A. Engle", "nonfoil", "foil"),
 		card("new", "GR8", "2015-11-13", "田中", "foil"), card("fut", "100", "9000-01-02", "Phil & Kaja Foglio", "etched"),
-		cardtest.New(func(card *cards.ScryfallCard) { card.Set, card.ReleasedAt = "one", "2020-02-02" }))
+		cardtest.New(func(card *cards.ScryfallCard) {
+			card.Set, card.ReleasedAt, card.Rarity = "one", "2020-02-02", "rare"
+		}))
 	for search, want := range map[string][]string{
 		"wall cn:5":                     {"old"},
 		"wall cn:12A":                   {"mid"},
@@ -339,6 +344,15 @@ func TestConditionForPrintings(t *testing.T) {
 		`artist:"jason a engle"`:        {"mid"},
 		"a:中":                           {"new"},
 		"a:foglio a:phil":               {"fut"},
+		"in:mid":                        {"fut", "mid", "new", "old"},
+		"in:ONE":                        {"one"},
+		"in:one,old":                    {"fut", "mid", "new", "old", "one"},
+		"in=mid -s:mid":                 {"fut", "new", "old"},
+		"-in:mid":                       {"one"},
+		"in:mythic":                     {"fut", "mid", "new", "old"},
+		"in:r":                          {"one"},
+		"in:c,m":                        {"fut", "mid", "new", "old"},
+		"in:nowhere":                    {},
 		"is:foil":                       {"mid", "new", "one"},
 		"is:foil is:nonfoil":            {"mid", "one"},
 		"wall not:foil":                 {"fut", "old"},
@@ -391,9 +405,10 @@ func TestConditionForOwnData(t *testing.T) {
 	sample := cardtest.Sample()
 	cardtest.Insert(t, db, sample...)
 	alpha, dul := sample[cardtest.AlphaBolt], sample[cardtest.LimDul]
-	change(t, db, "INSERT INTO collections (id, name) VALUES (1, 'Trade 100%')")
+	change(t, db, "INSERT INTO collections (id, name) VALUES (1, 'Trade 100%'), (2, 'TSP')")
 	change(t, db, `INSERT INTO entries (collection_id, card_id, finish, language, condition, quantity)
-		VALUES (1, $1, 'nonfoil', 'en', 'good', 3), (0, $2, 'foil', 'en', 'good', 1)`, alpha.ID, dul.ID)
+		VALUES (1, $1, 'nonfoil', 'en', 'good', 2), (0, $2, 'foil', 'en', 'good', 1), (2, $1, 'foil', 'en', 'good', 1)`,
+		alpha.ID, dul.ID)
 	change(t, db, "INSERT INTO tags (id, name) VALUES (1, 'Ärger 1')")
 	change(t, db, "INSERT INTO card_tags (oracle_id, tag_id) VALUES ($1, 1)", alpha.OracleID)
 
@@ -417,13 +432,19 @@ func TestConditionForOwnData(t *testing.T) {
 		{`tag:"Ärger 1"`, false, []string{"clu", "lea"}},
 		{`tag:"ÄRGER 1"`, false, []string{"clu", "lea"}},
 		{"tag:Ärger", false, []string{}},
+		{"col:trade", false, []string{"lea"}},
+		{"col:100%", false, []string{"lea"}},
+		{"col=trade", false, []string{}},
+		{`col="trade 100%"`, false, []string{"lea"}},
+		{"col:unsorted", false, []string{"tsp"}},
+		{`col:"ohne kollektion"`, false, []string{"tsp"}},
+		{"-col:trade -col:unsorted", false, []string{"arb", "blc", "clu", "isd"}},
+		{"collection:trade", false, []string{"lea"}},
 		{"in:trade", false, []string{"lea"}},
-		{"in:100%", false, []string{"lea"}},
 		{"in=trade", false, []string{}},
-		{`in="trade 100%"`, false, []string{"lea"}},
-		{"in:unsorted", false, []string{"tsp"}},
-		{`in:"ohne kollektion"`, false, []string{"tsp"}},
-		{"-in:trade -in:unsorted", false, []string{"arb", "blc", "clu", "isd"}},
+		{`-in="Trade 100%"`, false, []string{"arb", "blc", "clu", "isd", "tsp"}},
+		{"in:tsp", false, []string{"tsp"}},
+		{"col:tsp", false, []string{"lea"}},
 	} {
 		if got := find(t, db, "set_code", test.search, test.isForPrints); !slices.Equal(got, test.want) {
 			t.Errorf("%q for prints %t: got %q, want %q", test.search, test.isForPrints, got, test.want)

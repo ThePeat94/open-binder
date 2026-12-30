@@ -104,14 +104,14 @@ test('a filter follows the typed text and keeps what it cannot show', async ({ p
   await exclude('Set').click()
   await expect(search(page)).toHaveValue('-r:common r:rare,mythic s=lea,arb')
 
-  await search(page).fill('-in=Binder')
+  await search(page).fill('-col=Binder')
   await expect(exclude('Collection')).toBeChecked()
   await filters.getByRole('combobox', { name: 'Collection' }).press('Space')
   await page.getByRole('option', { name: 'Trade box' }).click()
-  await expect(search(page)).toHaveValue('-in=Binder -in="Trade box"')
+  await expect(search(page)).toHaveValue('-col=Binder -col="Trade box"')
   await page.keyboard.press('Escape')
   await exclude('Collection').click()
-  await expect(search(page)).toHaveValue('in=Binder in="Trade box"')
+  await expect(search(page)).toHaveValue('col=Binder col="Trade box"')
 })
 
 test('a filter narrows all alternatives, and a click removes them together', async ({ page, isMobile }) => {
@@ -132,6 +132,18 @@ test('a filter narrows all alternatives, and a click removes them together', asy
   await search(page).fill('t:elf or t:instant)')
   await expect(page.getByText('There is no “(” for this “)”.')).toBeVisible()
   await expect(inMain(page, '0 cards')).toBeVisible()
+})
+
+test('an old link to a collection still works and says how to write it now', async ({ page, app }) => {
+  const collection = await app.createCollection('Trade')
+  await app.add('Lightning Bolt', { collectionId: collection })
+  await page.goto('/cards?q=in%3DTrade')
+  await expect(inMain(page, '1 card')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Active filters' })).toContainText('In “Trade”')
+  await expect(page.getByText('use “col:” instead of “in:”')).toBeVisible()
+  await search(page).fill('col=Trade in:lea')
+  await expect(inMain(page, '1 card')).toBeVisible()
+  await expect(page.getByText('use “col:” instead of “in:”')).toBeHidden()
 })
 
 test('a filter clicked right after typing keeps the typed text', async ({ page, isMobile }) => {

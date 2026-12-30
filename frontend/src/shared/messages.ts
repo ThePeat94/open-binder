@@ -84,6 +84,8 @@ const en = {
   notARarity: ({ value }: Typed) => `“${value}” is not a rarity.`,
   notAFormat: ({ value }: Typed) => `“${value}” is not a format.`,
   notAQuantity: ({ value }: Typed) => `“${value}” is not a quantity.`,
+  collectionsAreCol: ({ value }: Typed) =>
+    `“${value}” is not a set or a rarity. For your collections, use “col:” instead of “in:”.`,
   loneBracket: 'There is no “(” for this “)”.',
   tooManyTerms: 'This search has too many parts or brackets.',
   notAnIs: ({ value }: Typed) =>
@@ -171,6 +173,8 @@ const de: Catalog = {
   notARarity: ({ value }) => `„${value}“ ist keine Seltenheit.`,
   notAFormat: ({ value }) => `„${value}“ ist kein Format.`,
   notAQuantity: ({ value }) => `„${value}“ ist keine Anzahl.`,
+  collectionsAreCol: ({ value }) =>
+    `„${value}“ ist kein Set und keine Seltenheit. Für deine Kollektionen nimm „col:“ statt „in:“.`,
   loneBracket: 'Zu dieser „)“ fehlt die „(“.',
   tooManyTerms: 'Diese Suche hat zu viele Teile oder Klammern.',
   notAnIs: ({ value }) =>

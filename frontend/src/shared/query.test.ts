@@ -56,6 +56,13 @@ it('knows which part of the text the search bar has to color', () => {
   ])
 })
 
+it('says that "in:" does not search in collections any more', () => {
+  const sets = ['lea', 'ltr']
+  expect(findQueryProblem('in:LEA in:r,m in:ltr,xyz col:Trade', sets)).toBeUndefined()
+  expect(findQueryProblem('-in="Red binder"', sets)).toEqual({ id: 'collectionsAreCol', value: 'Red binder' })
+  expect(findQueryProblem('in:Trade')).toBeUndefined()
+})
+
 describe('values', () => {
   it.each(examples.colors)('reads the colors $value', ({ value, letters }) => {
     expect(parseColors(value)).toBe(letters)

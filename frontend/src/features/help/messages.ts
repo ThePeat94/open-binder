@@ -45,8 +45,9 @@ export const t = defineMessages({
       ['is:owned', 'In your collection'],
       ['owned>=4', 'You have at least four copies'],
       ['tag:trade', 'With your tag “trade”'],
-      ['in:binder', 'In a collection with “binder” in its name'],
-      ['in="Red binder"', 'In the collection “Red binder”'],
+      ['col:binder', 'In a collection with “binder” in its name'],
+      ['col="Red binder"', 'In the collection “Red binder”'],
+      ['in:lea', 'Ever printed in the set LEA, also in:common'],
     ],
 
     decks: 'Decks',
@@ -144,8 +145,9 @@ export const t = defineMessages({
       ['is:owned', 'hast du in deiner Sammlung'],
       ['owned>=4', 'hast du mindestens viermal'],
       ['tag:trade', 'mit deinem Tag „trade“'],
-      ['in:ordner', 'liegt in einer Kollektion mit „ordner“ im Namen'],
-      ['in="Roter Ordner"', 'liegt in der Kollektion „Roter Ordner“'],
+      ['col:ordner', 'liegt in einer Kollektion mit „ordner“ im Namen'],
+      ['col="Roter Ordner"', 'liegt in der Kollektion „Roter Ordner“'],
+      ['in:lea', 'schon mal im Set LEA gedruckt, auch in:common'],
     ],
 
     decks: 'Decks',

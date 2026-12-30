@@ -1,6 +1,8 @@
 import { ActionIcon, Kbd } from '@mantine/core'
 import { IconSearch, IconX } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useRef } from 'react'
+import { setsQuery } from '../../api/cards.ts'
 import { textOf } from '../../i18n.ts'
 import { findQueryProblem, readTokens } from '../../shared/query.ts'
 import { useDraft } from '../../useDraft.ts'
@@ -17,7 +19,9 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
 
   useShortcuts({ '/': () => inputRef.current?.focus() })
 
-  const problem = findQueryProblem(draft)
+  const { data } = useQuery(setsQuery)
+  const sets = data?.map(({ code }) => code)
+  const problem = findQueryProblem(draft, sets)
 
   const syncScroll = () => {
     if (highlightRef.current && inputRef.current) highlightRef.current.scrollLeft = inputRef.current.scrollLeft
@@ -28,7 +32,7 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
       <IconSearch className={classes.icon} size={18} aria-hidden />
       <div className={classes.field}>
         <div ref={highlightRef} className={`${classes.highlight} mono`} aria-hidden>
-          {highlight(draft)}
+          {highlight(draft, sets)}
         </div>
         <input
           ref={inputRef}
@@ -76,10 +80,10 @@ export function QueryInput({ value, onChange, placeholder = t.searchExample }: P
   )
 }
 
-function highlight(query: string): ReactNode[] {
+function highlight(query: string, sets?: string[]): ReactNode[] {
   const parts: ReactNode[] = []
   let position = 0
-  for (const { kind, start, valueStart, end, problem } of readTokens(query)) {
+  for (const { kind, start, valueStart, end, problem } of readTokens(query, sets)) {
     parts.push(query.slice(position, start))
     parts.push(
       <span key={start} className={classes.term} data-kind={kind} data-problem={problem ? '' : undefined}>

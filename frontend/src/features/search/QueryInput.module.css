@@ -96,6 +96,7 @@
   }
   &[data-kind="set"],
   &[data-kind="sets"],
+  &[data-kind="printed"],
   &[data-kind="prints"],
   &[data-kind="number"],
   &[data-kind="date"],

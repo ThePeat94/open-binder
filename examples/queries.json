@@ -12,8 +12,8 @@
       "terms": ["name:bolt", "type:elf", "mv=3", "identity<=wu", "set=lea"]
     },
     {
-      "query": "is:owned owned>=4 include:extras in:Trade",
-      "terms": ["is:owned", "owned>=4", "include:extras", "collection:Trade"]
+      "query": "is:owned owned>=4 include:extras col:Trade collection=\"red binder\"",
+      "terms": ["is:owned", "owned>=4", "include:extras", "collection:Trade", "collection=red binder"]
     },
     {
       "query": "tag:\"the \\\"good\\\" box\" tag:\"back\\\\slash\"",
@@ -70,6 +70,7 @@
       "query": "is:Foil not:etched -is:nonfoil is!=spell is:permanent is:historic",
       "terms": ["is:Foil", "-is:etched", "-is:nonfoil", "-is=spell", "is:permanent", "is:historic"]
     },
+    { "query": "in:lea -in:rare in!=ltr,ltc", "terms": ["printed:lea", "-printed:rare", "-printed=ltr,ltc"] },
     { "query": "a ) b", "terms": ["name:a", "name:b"], "problem": { "id": "loneBracket" } },
     { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
     { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
@@ -99,7 +100,7 @@
     { "query": "is:promo", "terms": ["is:promo"], "problem": { "id": "notAnIs", "value": "promo" } },
     { "query": "include:tokens", "terms": ["include:tokens"], "problem": { "id": "onlyIncludeExtras" } }
   ],
-  "limits": { "a ": 100, "(": 10, "a:avon ": 10, "m:r (b) or -prints>2 ": 4 },
+  "limits": { "a ": 100, "(": 10, "a:avon ": 10, "m:r (b) or -in:lea ": 4 },
   "colors": [
     { "value": "gr", "letters": "RG" },
     { "value": "Izzet", "letters": "UR" },

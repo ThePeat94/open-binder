@@ -3,6 +3,7 @@ import type { SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
 import {
   isColorCount,
+  isOldCollection,
   type Operator,
   type Property,
   parseColors,
@@ -31,7 +32,10 @@ export const nameOf = ({ text, mana }: FilterLabel) => [text, ...mana.map((symbo
 export function describeFilter(term: Term, sets: SetInfo[] = []): FilterLabel {
   const { kind, negated, value } = term
   if (kind === 'is' && value.toLowerCase() === 'owned') return { text: negated ? t.missing : t.owned, mana: [] }
-  if (kind === 'collection' && negated) return { text: t.notInCollection(value), mana: [] }
+  const codes = sets.map(({ code }) => code)
+  if (kind === 'collection' || isOldCollection(term, codes))
+    return { text: negated ? t.notInCollection(value) : t.inCollection(value), mana: [] }
+  if (kind === 'printed') return { text: describePrinted(term, sets), mana: [] }
   const text = describe(term, sets)
   return {
     text: negated ? t.without(kind === 'group' && text.includes(t.and) ? `(${text})` : text) : text,
@@ -79,14 +83,11 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
     case 'powtou':
     case 'loyalty':
       return describeStat(kind, operator, value)
-    case 'rarity': {
-      const rarities = (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
-      return operator === ':' || operator === '=' ? rarities : `${t.rarity} ${SIGN[operator]} ${rarities}`
-    }
+    case 'rarity':
+      if (operator === ':' || operator === '=') return nameRarities(value)
+      return `${t.rarity} ${SIGN[operator]} ${nameRarities(value)}`
     case 'set':
-      return parseSets(value)
-        .map((set) => sets.find(({ code }) => code === set.toLowerCase())?.name ?? `${t.set} ${set}`)
-        .join(t.or)
+      return nameSets(value, sets)
     case 'format':
       return `${t.legalIn} ${nameOfFormat(value)}`
     case 'banned':
@@ -112,11 +113,21 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
       return `${t.owned} ${SIGN[operator]} ${value}`
     case 'tag':
       return `${t.tag} ${value}`
-    case 'collection':
-      return t.inCollection(value)
     default:
       return value
   }
+}
+
+const nameRarities = (value: string) => (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
+
+const nameSets = (value: string, sets: SetInfo[]) =>
+  parseSets(value)
+    .map((set) => sets.find(({ code }) => code === set.toLowerCase())?.name ?? `${t.set} ${set}`)
+    .join(t.or)
+
+function describePrinted({ negated, value }: Term, sets: SetInfo[]): string {
+  const where = parseRarities(value) ? t.asRarity(nameRarities(value)) : t.inSet(nameSets(value, sets))
+  return `${negated ? t.neverPrinted : t.everPrinted} ${where}`
 }
 
 function describeColorCount(operator: Operator, value: string): string {

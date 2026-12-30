@@ -165,6 +165,8 @@ func (c *conditions) convert(term Term) string {
 	case kindFormat:
 		format, _ := ParseFormat(term.Value)
 		return fmt.Sprintf("(cards.legal_in & %d <> 0)", 1<<slices.Index(Formats, format))
+	case kindPrinted:
+		return c.wasPrintedIn(term)
 	case kindBanned, kindRestricted:
 		format, _ := ParseFormat(term.Value)
 		return fmt.Sprintf("((cards.legalities ->> %s = '%s') IS TRUE)", c.add(format), term.Kind)
@@ -181,16 +183,32 @@ func (c *conditions) convert(term Term) string {
 			SELECT card_tags.oracle_id FROM card_tags JOIN tags ON tags.id = card_tags.tag_id
 			WHERE lower(tags.name) = lower(%s::text COLLATE "C")))`, c.add(term.Value))
 	case kindCollection:
-		pattern := contains(term.Value)
-		if term.Operator == "=" {
-			pattern = likeSpecials.Replace(term.Value)
-		}
-		return fmt.Sprintf(`(cards.id IN (
-			SELECT entries.card_id FROM entries JOIN collections ON collections.id = entries.collection_id
-			WHERE CASE WHEN collections.id = 0 THEN '%s' ELSE collections.name END ILIKE %s))`,
-			unsortedNames, c.add(pattern))
+		return c.isInCollection(term)
 	}
 	return ""
+}
+
+func (c *conditions) isInCollection(term Term) string {
+	pattern := contains(term.Value)
+	if term.Operator == "=" {
+		pattern = likeSpecials.Replace(term.Value)
+	}
+	return fmt.Sprintf(`(cards.id IN (
+		SELECT entries.card_id FROM entries JOIN collections ON collections.id = entries.collection_id
+		WHERE CASE WHEN collections.id = 0 THEN '%s' ELSE collections.name END ILIKE %s))`,
+		unsortedNames, c.add(pattern))
+}
+
+// wasPrintedIn takes rarities or codes of sets. Before "col:", the word was "in:" for collections too, and old links
+// still have it.
+func (c *conditions) wasPrintedIn(term Term) string {
+	const printed = "((cards.oracle_id IN (SELECT oracle_id FROM cards WHERE %s = ANY (%s))) IS TRUE)"
+	if rarities, ok := ParseRarities(term.Value); ok {
+		return fmt.Sprintf(printed, "rarity", c.add(rarities))
+	}
+	sets := c.add(ParseSets(strings.ToLower(term.Value)))
+	return fmt.Sprintf("("+printed+" OR NOT EXISTS (SELECT FROM cards WHERE set_code = ANY (%s)) AND %s)",
+		"set_code", sets, sets, c.isInCollection(term))
 }
 
 // hasName compares the name on both sides together, and on each of them.

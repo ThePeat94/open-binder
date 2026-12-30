@@ -27,6 +27,7 @@ type TermKind =
   | 'price'
   | 'prints'
   | 'sets'
+  | 'printed'
   | 'include'
   | 'is'
   | 'owned'
@@ -109,12 +110,14 @@ const KEYS: Record<string, TermKind> = {
   paperprints: 'prints',
   sets: 'sets',
   papersets: 'sets',
+  in: 'printed',
   include: 'include',
   is: 'is',
   not: 'is',
   owned: 'owned',
   tag: 'tag',
-  in: 'collection',
+  col: 'collection',
+  collection: 'collection',
 }
 
 /** The kinds with values that can be larger or smaller. For the others, != is the same as a minus. */
@@ -159,7 +162,7 @@ const SHORT_KEY = {
   is: 'is',
   owned: 'owned',
   tag: 'tag',
-  collection: 'in',
+  collection: 'col',
 } satisfies Partial<Record<TermKind, string>>
 
 const COLOR_NAMES: Record<string, string> = {
@@ -211,10 +214,11 @@ const DATE = /^(\d{4}(-\d{2}(-\d{2})?)?|now|today|[a-z0-9]{2,6})$/i
 const MAX_TERMS = 100
 const MAX_DEPTH = 10
 /** These go through all cards once more, so one of them counts like several others. */
-const COSTLY: Term['kind'][] = ['mana', 'devotion', 'artist', 'prints', 'sets']
+const COSTLY: Term['kind'][] = ['mana', 'devotion', 'artist', 'prints', 'sets', 'printed']
 const COSTLY_TERMS = 10
 
-export function readTokens(query: string): Token[] {
+/** With the codes of all sets, it also says that "in:Trade" is no set. */
+export function readTokens(query: string, sets: string[] = []): Token[] {
   let depth = 0
   let terms = 0
   return [...query.matchAll(TOKEN)].map((match) => {
@@ -227,6 +231,7 @@ export function readTokens(query: string): Token[] {
     else if (bracket) depth += bracket === '(' ? 1 : -1
     const term = bracket || isOr ? undefined : readTerm(match)
     if (term) terms += COSTLY.includes(term.kind) ? COSTLY_TERMS : 1
+    if (term && isOldCollection(term, sets)) problem = { id: 'collectionsAreCol', value: term.value }
     if (depth > MAX_DEPTH || terms > MAX_TERMS) problem = { id: 'tooManyTerms' }
     if (!term) return { kind: isOr ? 'or' : bracket === '(' ? '(' : ')', start, end, valueStart: end, problem }
     return { kind: term.kind, start, end, valueStart: end - raw.length, term, problem: problem ?? term.problem }
@@ -382,6 +387,13 @@ export function parseSets(value: string): string[] {
   return sets.every((set) => /\p{L}/u.test(set)) ? sets : [value]
 }
 
+/** Finds "in:Trade" from before, when "in:" searched the own collections. The server still takes it that way. */
+export const isOldCollection = ({ kind, value }: Term, sets: string[]): boolean =>
+  kind === 'printed' &&
+  sets.length > 0 &&
+  !parseRarities(value) &&
+  !parseSets(value.toLowerCase()).some((set) => sets.includes(set))
+
 export function parseFormat(value: string): Format | null {
   const lower = value.toLowerCase()
   if (lower === 'edh') return 'commander'
@@ -426,5 +438,5 @@ export const removeTerms = (query: string, terms: Pick<Term, 'start'>[]): string
 export const findTerms = (query: string, kind: TermKind): Term[] =>
   parseQuery(query).filter((term) => term.kind === kind && !term.negated && !term.problem)
 
-export const findQueryProblem = (query: string): Message | undefined =>
-  readTokens(query).find(({ problem }) => problem)?.problem
+export const findQueryProblem = (query: string, sets?: string[]): Message | undefined =>
+  readTokens(query, sets).find(({ problem }) => problem)?.problem
