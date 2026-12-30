@@ -281,6 +281,73 @@ test('moves a single card from its details', async ({ page, app }) => {
   expect((await app.copies()).map(({ quantity }) => quantity).toSorted()).toEqual([1, 3])
 })
 
+test('starts with the open printing in the open collection and moves exactly that', async ({ page, app }) => {
+  const oldBolt = SAMPLE_CARDS.find(({ set }) => set === 'lea') as ScryfallCard
+  const binder = await app.createCollection('Binder')
+  const box = await app.createCollection('Box')
+  const trade = await app.createCollection('Trade')
+  for (const collectionId of [binder, trade]) {
+    await app.add(oldBolt, { collectionId, quantity: 2 })
+    await app.add('Lightning Bolt', { collectionId })
+  }
+  const rows = (name: string) => panel(page).getByRole('list', { name }).getByRole('listitem')
+  const places = async () =>
+    (await app.copies())
+      .filter(({ cardId }) => cardId === oldBolt.id)
+      .map(({ collectionId, quantity }) => [collectionId, quantity])
+      .toSorted()
+
+  await page.goto(`/collections/${trade}?card=${oldBolt.id}`)
+  await expect(panel(page).getByText('6× in your collection')).toBeVisible()
+  await expect(rows('This printing')).toHaveText([/^TradeLEA/, /^BinderLEA/])
+  await expect(rows('Other printings')).toHaveText([/^TradeCLU/, /^BinderCLU/])
+
+  await panel(page).getByRole('button', { name: 'Choose finish, language and condition' }).click()
+  await page.getByRole('list', { name: 'Collection' }).getByRole('button', { name: 'Binder' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Add to “Binder”' })).toBeVisible()
+  await expect(rows('This printing')).toHaveText([/^TradeLEA/, /^BinderLEA/])
+
+  await rows('This printing').first().getByRole('button', { name: 'Move to another collection' }).click()
+  await page.getByRole('dialog', { name: 'Move 2 cards' }).getByRole('button', { name: /Box/ }).click()
+  await expect(rows('This printing')).toHaveText([/^BinderLEA/, /^BoxLEA/])
+  await expect(rows('Other printings')).toHaveText([/^TradeCLU/, /^BinderCLU/])
+  expect(await places()).toEqual([
+    [binder, 2],
+    [box, 2],
+  ])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(rows('This printing')).toHaveText([/^TradeLEA/, /^BinderLEA/])
+  expect(await places()).toEqual([
+    [binder, 2],
+    [trade, 2],
+  ])
+})
+
+test('keeps the fields of an entry on the screen when its row goes to another place', async ({ page, app }) => {
+  for (let box = 1; box <= 9; box++)
+    await app.add('Sol Ring', { collectionId: await app.createCollection(`Box ${box}`) })
+  const trade = await app.createCollection('Trade')
+  await app.createCollection('Unused')
+  const { cardId } = await app.add('Sol Ring', { collectionId: trade })
+  const rows = panel(page).getByRole('list', { name: 'This printing' }).getByRole('listitem')
+  const collection = page.getByRole('combobox', { name: 'Collection', exact: true })
+  const change = async (name: string) => {
+    await collection.click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+
+  await page.goto(`/collections/${trade}?card=${cardId}`)
+  await expect(rows.first()).toHaveText(/^Trade/)
+  await expect(panel(page).getByRole('heading', { name: 'Other printings' })).toBeHidden()
+  await rows.first().getByRole('button', { name: 'Edit entry' }).click()
+  await change('Unused')
+  await expect(rows.last()).toHaveText(/^Unused/)
+  await expect(collection).toBeInViewport({ ratio: 1 })
+  await change('Trade')
+  await expect(rows.first()).toHaveText(/^Trade/)
+  await expect(collection).toBeInViewport({ ratio: 1 })
+})
+
 test('moves only some copies of a card, and changes only some of them', async ({ page, app }) => {
   await app.createCollection('Binder')
   await app.add('Sol Ring', { quantity: 4, collectionId: UNSORTED })

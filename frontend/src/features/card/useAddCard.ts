@@ -15,7 +15,7 @@ export function useAddCard() {
   const [defaults, setDefaults] = useAddDefaults()
   const addEntry = useAddEntry()
   const here = useContext(HereContext)
-  const chosen = here ? here.collectionId : defaults.collectionId
+  const chosen = here ? here.targetId : defaults.collectionId
   const target = collections.find(({ id }) => id === chosen) ?? collections.find(({ id }) => id === UNSORTED)
   const choose = here?.choose ?? ((collectionId: number) => setDefaults({ ...defaults, collectionId }))
   const add = useStable(

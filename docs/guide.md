@@ -175,7 +175,8 @@ next one. It also stays after **Tag** and **Copy to deck**, so you can tag cards
 for all of its copies in that row. The number at the bottom counts these copies.
 
 For a single card it is quicker to open it: the folder beside its copies moves all or some of them to another collection,
-and the pencil changes some of them.
+and the pencil changes some of them. The copies of the open printing come first, starting with the collection you opened
+it from.
 
 ## Build and organize decks
 

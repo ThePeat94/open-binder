@@ -50,6 +50,8 @@ export const t = defineMessages({
 
     notOwned: 'Not in your collection yet',
     owned: (copies: string) => `${copies}× in your collection`,
+    thisPrinting: 'This printing',
+    otherPrintings: 'Other printings',
     addToCollection: 'Add to your collection',
     chooseCopy: 'Choose finish, language and condition',
     editEntry: 'Edit entry',
@@ -109,6 +111,8 @@ export const t = defineMessages({
 
     notOwned: 'Noch nicht in deiner Sammlung',
     owned: (copies) => `${copies}× in deiner Sammlung`,
+    thisPrinting: 'Dieser Druck',
+    otherPrintings: 'Andere Drucke',
     addToCollection: 'Zur Sammlung hinzufügen',
     chooseCopy: 'Ausführung, Sprache und Zustand wählen',
     editEntry: 'Eintrag bearbeiten',

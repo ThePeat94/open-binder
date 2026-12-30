@@ -1,6 +1,6 @@
 import { ActionIcon, Text, Title, Tooltip } from '@mantine/core'
 import { IconFolderShare } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { useMoveCopies, useSetQuantity } from '../../api/entries.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
@@ -10,12 +10,14 @@ import { type CollectionColor, type Entry, UNSORTED } from '../../shared/collect
 import { useShortcuts } from '../../useShortcuts.ts'
 import { EntryPlace } from '../binder/EntryPlace.tsx'
 import { MoveCopies } from '../collections/MoveCopies.tsx'
+import { HereContext } from './AddHere.tsx'
 import { AddOptions } from './AddOptions.tsx'
 import { EditCopies } from './EditCopies.tsx'
 import entryList from './entryList.module.css'
 import { t } from './messages.ts'
 import classes from './OwnedCopies.module.css'
 import { MoreButton, SplitButton } from './SplitButton.tsx'
+import { splitEntries } from './splitEntries.ts'
 import { useAddCard } from './useAddCard.ts'
 import { pickFinish } from './useAddDefaults.ts'
 
@@ -24,7 +26,22 @@ type Props = { card: CardDetail; variant: 'filled' | 'default' }
 export function OwnedCopies({ card, variant }: Props) {
   const { collections, target, defaults, add } = useAddCard()
   useShortcuts({ '+': () => add(card) })
+  const here = useContext(HereContext)
+  const othersId = useId()
+  const { thisPrinting, otherPrintings } = splitEntries(card.entries, card.id, here?.collectionId)
   const copies = card.entries.reduce((sum, entry) => sum + entry.quantity, 0)
+  const toRow = (entry: Entry) => {
+    const collection = collections.find(({ id }) => id === entry.collectionId)
+    return (
+      <EntryRow
+        key={entry.id}
+        entry={entry}
+        card={card}
+        color={collection?.color ?? 'gray'}
+        hasPlace={!!collection?.binderSheets}
+      />
+    )
+  }
   return (
     <section>
       <SplitButton
@@ -43,21 +60,20 @@ export function OwnedCopies({ card, variant }: Props) {
       <Title order={3} size="h5" mt="md">
         {copies === 0 ? t.notOwned : t.owned(formatCount(copies))}
       </Title>
-      {card.entries.length > 0 && (
-        <ul className={entryList.entries}>
-          {card.entries.map((entry) => {
-            const collection = collections.find(({ id }) => id === entry.collectionId)
-            return (
-              <EntryRow
-                key={entry.id}
-                entry={entry}
-                card={card}
-                color={collection?.color ?? 'gray'}
-                hasPlace={!!collection?.binderSheets}
-              />
-            )
-          })}
+      {thisPrinting.length > 0 && (
+        <ul className={entryList.entries} aria-label={t.thisPrinting}>
+          {thisPrinting.map(toRow)}
         </ul>
+      )}
+      {otherPrintings.length > 0 && (
+        <>
+          <Title order={4} size="sm" mt="xs" id={othersId}>
+            {t.otherPrintings}
+          </Title>
+          <ul className={entryList.entries} aria-labelledby={othersId}>
+            {otherPrintings.map(toRow)}
+          </ul>
+        </>
       )}
     </section>
   )
