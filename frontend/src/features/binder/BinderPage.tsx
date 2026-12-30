@@ -19,6 +19,11 @@ import { OrderSetup } from './OrderSetup.tsx'
 import { PocketSetup } from './PocketSetup.tsx'
 import { cardIn, fillGaps, isByNumber, type PocketCard, skipEmptyPages, toPockets, type UnknownGap } from './pockets.ts'
 import classes from './Setup.module.css'
+import { SheetSetup } from './SheetSetup.tsx'
+
+/** Up to this many sheets a binder also has the pages on which every card is missing. */
+const MAX_FULL_SHEETS = 30
+const isFull = (sheets: number) => sheets > 0 && sheets <= MAX_FULL_SHEETS
 
 const route = getRouteApi('/collections/$collectionId/binder')
 
@@ -58,6 +63,22 @@ export function BinderPage() {
         settings && (
           <>
             <PocketSetup pockets={settings} onChange={change} />
+            <SheetSetup
+              sheets={settings.sheets}
+              pocketsPerPage={settings.columns * settings.rows}
+              hint={
+                settings.sheets > MAX_FULL_SHEETS && !settings.emptyPages && settings.gaps
+                  ? t.thickHint(MAX_FULL_SHEETS)
+                  : undefined
+              }
+              onChange={(sheets) =>
+                change({
+                  sheets,
+                  // The user can still decide otherwise, and that stays until the binder gets another kind of size.
+                  ...(isFull(sheets) !== isFull(settings.sheets) && { emptyPages: isFull(sheets) }),
+                })
+              }
+            />
             <OrderSetup order={settings.order} onChange={(order) => change({ order })} />
             <div className={classes.switches}>
               <Switch
@@ -118,6 +139,7 @@ export function BinderPage() {
             onNear={loadGaps}
             columns={settings.columns}
             rows={settings.rows}
+            sheets={settings.sheets}
             newPages={settings.newPages}
             placeKey={`binder-page-${id}`}
             selectedId={selectedId}

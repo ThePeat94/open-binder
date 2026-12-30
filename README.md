@@ -27,7 +27,7 @@ shows the real card pictures.
 - **Organize your collection** in binders and boxes with colors, covers, notes and tags. Sort them by color, type or set,
   and move, tag or copy many cards in one go.
 - **Leaf through your binders** on the screen, by set and number with gaps for the cards you are missing, or in any
-  other order and with as many pockets per page as your real ones have.
+  other order. With as many pockets and sheets as your real ones, the app tells you where each card belongs.
 - **Watch it grow:** the number of cards and their value over time, for everything or for one binder, and the price of
   every printing, recorded once a day.
 - **Complete sets.** The app shows what you own from every set and which cards are missing, also as a binder.

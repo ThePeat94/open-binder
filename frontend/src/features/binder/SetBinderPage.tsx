@@ -13,6 +13,7 @@ import { BinderView } from './BinderView.tsx'
 import { t } from './messages.ts'
 import { type PocketCount, PocketSetup } from './PocketSetup.tsx'
 import { fillGaps, toPockets } from './pockets.ts'
+import { SheetSetup } from './SheetSetup.tsx'
 
 const route = getRouteApi('/sets/$code/binder')
 
@@ -23,7 +24,10 @@ export function SetBinderPage() {
   const set = sets.data?.find((candidate) => candidate.code === code)
   const cards = useQuery(cardsOfSetQuery(code))
   const entries = useQuery(entriesOfSetQuery(code))
-  const [pockets, setPockets] = useStored<PocketCount>('set-binder-pockets', { columns: 3, rows: 3 })
+  const [pockets, setPockets] = useStored<PocketCount & { sheets?: number }>('set-binder-pockets', {
+    columns: 3,
+    rows: 3,
+  })
   const groups = useMemo(() => {
     const all = (cards.data ?? []).map((card) => ({ card, isMissing: true }))
     const places = new Map(all.map(({ card }, index) => [card.id, index + 1]))
@@ -43,7 +47,16 @@ export function SetBinderPage() {
         </ActionIcon>
       }
       panel={panel}
-      setup={<PocketSetup pockets={pockets} onChange={setPockets} />}
+      setup={
+        <>
+          <PocketSetup pockets={pockets} onChange={(chosen) => setPockets({ ...pockets, ...chosen })} />
+          <SheetSetup
+            sheets={pockets.sheets ?? 0}
+            pocketsPerPage={pockets.columns * pockets.rows}
+            onChange={(sheets) => setPockets({ ...pockets, sheets })}
+          />
+        </>
+      }
     >
       {error ? (
         <LoadError
@@ -59,7 +72,9 @@ export function SetBinderPage() {
             color="gray"
             facts={[t.progress(set.owned, set.cards)]}
             groups={groups}
-            {...pockets}
+            columns={pockets.columns}
+            rows={pockets.rows}
+            sheets={pockets.sheets ?? 0}
             newPages={false}
             placeKey={`set-binder-page-${code}`}
             selectedId={selectedId}

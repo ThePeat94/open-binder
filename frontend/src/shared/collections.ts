@@ -120,11 +120,14 @@ export type BinderOrder = { by: BinderSort; desc: boolean }
 
 /** For one row and for one column of a page. */
 export const MAX_POCKETS = 6
+export const MAX_SHEETS = 100
 
 /** How the cards of a collection are spread over the pages of a binder. */
 export type BinderSettings = {
   columns: number
   rows: number
+  /** Each has a page on both sides. After them the next binder begins. Zero is a binder that is as thick as necessary. */
+  sheets: number
   /** Up to three that follow each other, for example by color, and within a color by price. The first makes the groups. */
   order: BinderOrder[]
   /** Every group starts on a new page. */

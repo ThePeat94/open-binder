@@ -9,7 +9,9 @@ import { pageAfter, pagesBeside, turnsTo } from './pages.ts'
 export type Turn = { lower: number[]; upper: number[]; from: number; to: number }
 
 type Options = {
+  /** In all binders together. */
   pages: number
+  pagesPerBinder: number
   isSpread: boolean
   /** How far a finger can move, in pixels. */
   width: number
@@ -18,13 +20,17 @@ type Options = {
   hasArrowKeys: boolean
 }
 
-/** Leads through the pages of the binder with buttons, arrow keys and fingers. */
-export function useLeafing({ pages, isSpread, width, placeKey, hasArrowKeys }: Options) {
-  const [place, setPlace] = useStored(placeKey, 0)
+/** Leads through the pages of the binders with buttons, arrow keys and fingers. Each binder counts its own turns. */
+export function useLeafing({ pages, pagesPerBinder, isSpread, width, placeKey, hasArrowKeys }: Options) {
+  const [stored, setPlace] = useStored(placeKey, 0)
   const [turn, setTurn] = useState<Turn | null>(null)
   const isCalm = useReducedMotion()
-  const last = turnsTo(pages, isSpread)
-  const current = Math.min(turnsTo(place, isSpread), last)
+  const place = Math.min(Math.max(stored, 1), pages)
+  const binder = Math.floor((place - 1) / pagesPerBinder)
+  const before = binder * pagesPerBinder
+  const pagesInBinder = Math.min(pagesPerBinder, pages - before)
+  const last = turnsTo(pagesInBinder, isSpread)
+  const current = turnsTo(place - before, isSpread)
   const pagesAfter = (turns: number) => pagesBeside(pageAfter(turns, isSpread), isSpread)
   const turnTo = (target: number, from: number, to: number): Turn => {
     const [lower, upper] = [Math.min(current, target), Math.max(current, target)]
@@ -35,22 +41,34 @@ export function useLeafing({ pages, isSpread, width, placeKey, hasArrowKeys }: O
     if (target === current) return
     const [from, to] = target > current ? [0, 1] : [1, 0]
     setTurn(isCalm ? null : turnTo(target, dragged?.from ?? from, to))
-    setPlace(pageAfter(target, isSpread))
+    setPlace(before + Math.max(pageAfter(target, isSpread), 1))
   }
-  const previous = current > 0 ? () => goTo(current - 1) : undefined
-  const next = current < last ? () => goTo(current + 1) : undefined
+  const goToPage = (page: number) => {
+    if (Math.floor((page - 1) / pagesPerBinder) === binder) return goTo(turnsTo(page - before, isSpread))
+    setTurn(null)
+    setPlace(page)
+  }
+  const toPrevious = () => (current > 0 ? goTo(current - 1) : goToPage(before))
+  const toNext = () => (current < last ? goTo(current + 1) : goToPage(before + pagesPerBinder + 1))
+  const previous = current > 0 || before > 0 ? toPrevious : undefined
+  const next = current < last || before + pagesPerBinder < pages ? toNext : undefined
   useShortcuts(hasArrowKeys ? { ...(previous && { ArrowLeft: previous }), ...(next && { ArrowRight: next }) } : {})
 
   const { offset, handlers } = useSwipe({ onPrevious: previous, onNext: next })
   const distance = Math.min(Math.abs(offset) / width, 1)
   const dragged =
-    offset < 0 && next
+    offset < 0 && current < last
       ? turnTo(current + 1, distance, distance)
-      : offset > 0 && previous
+      : offset > 0 && current > 0
         ? turnTo(current - 1, 1 - distance, 1 - distance)
         : null
 
   return {
+    /** The open binder. The first one is 0. */
+    binder,
+    /** How many pages are in the binders before the open one. */
+    before,
+    pagesInBinder,
     current,
     last,
     shown: pagesAfter(current),
@@ -59,7 +77,7 @@ export function useLeafing({ pages, isSpread, width, placeKey, hasArrowKeys }: O
     moving: dragged ?? turn,
     isDragged: dragged !== null,
     goTo,
-    goToPage: (page: number) => goTo(turnsTo(page, isSpread)),
+    goToPage,
     previous,
     next,
     handlers,

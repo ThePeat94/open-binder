@@ -26,6 +26,15 @@ export function layPages<Item>(groups: Item[][], pocketsPerPage: number, newPage
   return { pages, starts }
 }
 
+/** Adds empty pages until every binder has all its sheets. Without a number of sheets there is only one binder. */
+export function fillBinders<Item>(pages: Page<Item>[], pocketsPerPage: number, sheets: number): Page<Item>[] {
+  const wanted = sheets ? Math.max(Math.ceil(pages.length / (2 * sheets)), 1) * 2 * sheets : Math.max(pages.length, 1)
+  return [...pages, ...Array.from({ length: wanted - pages.length }, () => Array<null>(pocketsPerPage).fill(null))]
+}
+
+/** The first page is the front of the first sheet, the second page is its back. */
+export const sheetOf = (page: number) => ({ sheet: Math.ceil(page / 2), isBack: page % 2 === 0 })
+
 /** As in a real binder, the first page is on the right with the cover (page 0) beside it. */
 export const pagesBeside = (page: number, isSpread: boolean): number[] =>
   isSpread ? [page - (page % 2), page - (page % 2) + 1] : [Math.max(page, 1)]

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fitPages, layPages, pageAfter, pagesBeside, turnsTo } from './pages.ts'
+import { fillBinders, fitPages, layPages, pageAfter, pagesBeside, sheetOf, turnsTo } from './pages.ts'
 
 const groups = [
   ['a', 'b', 'c', 'd', 'e'],
@@ -34,6 +34,24 @@ it('adds no empty page after a full one', () => {
   ])
   expect(layPages([['a', 'b'], ['c']], 1, false).starts).toEqual([1, 3])
   expect(layPages([], 9, true)).toEqual({ pages: [], starts: [] })
+})
+
+it('gives every binder all its sheets', () => {
+  const sizes = [0, 1, 3, 4, 5].map((pages) => fillBinders(Array<null[]>(pages).fill([null]), 1, 2).length)
+  expect(sizes).toEqual([4, 4, 4, 4, 8])
+  expect([0, 1, 3].map((pages) => fillBinders(Array<null[]>(pages).fill([null]), 1, 0).length)).toEqual([1, 1, 3])
+  expect(fillBinders([['a', 'b']], 2, 1)).toEqual([
+    ['a', 'b'],
+    [null, null],
+  ])
+})
+
+it('counts the front and the back of every sheet', () => {
+  expect([1, 2, 3].map(sheetOf)).toEqual([
+    { sheet: 1, isBack: false },
+    { sheet: 1, isBack: true },
+    { sheet: 2, isBack: false },
+  ])
 })
 
 it('shows two pages like an open binder', () => {

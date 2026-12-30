@@ -127,8 +127,11 @@ If you open a card on the page of a collection, it is added to that collection.
   see the gaps: the cards you do not own yet are gray and show their number. The dividers count how many you have.
 - Each card is there only once. The foil comes first, otherwise the copy in the best condition. **+3** means that you
   have three more copies for the bulk box. **A pocket for every copy** puts all of them into the binder.
-- A page of a set on which you have no card is left out. **Also pages without your cards** shows the whole set, and
-  without **Gaps for missing cards** your cards follow each other directly.
+- **Sheets per binder** is how thick your real binder is. When all sheets are full, the next binder begins. Rest the
+  mouse on a card to see its place, for example binder 2, sheet 5 back, pocket 3.
+- With up to 30 sheets, your binders contain every card of their sets. In a thicker one, or without a number of sheets,
+  a page on which you have no card is left out. **Also pages without your cards** lets you decide otherwise.
+- Without **Gaps for missing cards** your cards follow each other directly.
 - You can choose another order with up to three steps, for example by color, then by mana value, then by name. The first
   one also makes the groups. **Every group starts on a new page** leaves room for new cards.
 - **Binder** on the page of a set always shows the whole set, with your cards from all collections.

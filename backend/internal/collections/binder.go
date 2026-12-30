@@ -12,6 +12,8 @@ import (
 const (
 	// MaxPockets is for one row and for one column of a page.
 	MaxPockets = 6
+	// MaxSheets is for one binder.
+	MaxSheets = 100
 	// MaxBinderOrders is how many orders can follow each other.
 	MaxBinderOrders = 3
 )
@@ -20,6 +22,9 @@ const (
 type BinderSettings struct {
 	Columns int `json:"columns"`
 	Rows    int `json:"rows"`
+	// Sheets is how many a binder has, each with a page on both sides. After them the next binder begins. Zero is a
+	// binder that is as thick as necessary.
+	Sheets int `json:"sheets"`
 	// Order is for example by color, and within a color by price. The first one also makes the groups.
 	Order []BinderOrder `json:"order"`
 	// NewPages says that every group starts on a new page.

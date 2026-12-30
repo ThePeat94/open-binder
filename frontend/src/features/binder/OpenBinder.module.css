@@ -55,6 +55,20 @@
   }
 }
 
+/* Another binder comes to the front. */
+@media (prefers-reduced-motion: no-preference) {
+  .cover {
+    animation: take 220ms ease-out;
+  }
+}
+
+@keyframes take {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 @keyframes turn {
   from {
     transform: rotateY(var(--from));

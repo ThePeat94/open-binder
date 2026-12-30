@@ -9,11 +9,12 @@ import (
 func TestBinderRoutes(t *testing.T) {
 	s := newShelf(t)
 	s.send("POST", "/api/collections", `{"name": "Box"}`)
-	s.expect("GET", "/api/collections/1/binder", "", 200, `{"columns":3,"rows":3,"order":[{"by":"set","desc":false},`+
+	s.expect("GET", "/api/collections/1/binder", "", 200, `{"columns":3,"rows":3,"sheets":0,"order":[{"by":"set","desc":false},`+
 		`{"by":"number","desc":false}],"newPages":true,"eachCopy":false,"gaps":true,"emptyPages":false,"entries":[],"sets":{}}`)
-	settings := `{"columns":4,"rows":1,"order":[{"by":"price","desc":true}],"newPages":false,"eachCopy":true`
-	s.expect("PUT", "/api/collections/1/binder", settings+"}", 204, "")
+	settings := `{"columns":4,"rows":1,"sheets":0,"order":[{"by":"price","desc":true}],"newPages":false,"eachCopy":true`
+	s.expect("PUT", "/api/collections/1/binder", strings.Replace(settings, `"sheets":0,`, "", 1)+"}", 204, "")
 	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"gaps":true,"emptyPages":false,"entries":[],"sets":{}}`)
+	settings = strings.Replace(settings, `"sheets":0`, `"sheets":20`, 1)
 	s.expect("PUT", "/api/collections/1/binder", settings+`,"gaps":false,"emptyPages":true}`, 204, "")
 	s.expect("GET", "/api/collections/1/binder", "", 200, settings+`,"gaps":false,"emptyPages":true,"entries":[],"sets":{}}`)
 
@@ -40,6 +41,8 @@ func TestBinderRoutesRefuseInvalidInput(t *testing.T) {
 		body("3", "3", `[{"by":"nope","desc":false}]`), body("3", "3", `[{"by":"name"}]`),
 		body("3", "3", "["+strings.Repeat(byName+",", 3)+byName+"]"),
 		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true}`,
-		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true,"eachCopy":true,"gaps":null}`)
+		`{"columns":3,"rows":3,"order":[`+byName+`],"newPages":true,"eachCopy":true,"gaps":null}`,
+		`{"columns":3,"rows":3,"sheets":101,"order":[`+byName+`],"newPages":true,"eachCopy":true}`,
+		`{"columns":3,"rows":3,"sheets":-1,"order":[`+byName+`],"newPages":true,"eachCopy":true}`)
 	s.refuses("GET", "/api/collections/x/binder", "")
 }

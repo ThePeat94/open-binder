@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { CollectionColor } from '../../shared/collections.ts'
-import { t } from './messages.ts'
 import classes from './OpenBinder.module.css'
 import { EDGE, GAP, MARGIN, SPINE } from './pages.ts'
 import type { Turn } from './useLeafing.ts'
@@ -12,6 +11,8 @@ type Props = {
   /** The width of a card in pixels. Everything else follows from it. */
   card: number
   isSpread: boolean
+  /** What a page is called, for example "Sheet 5 back". */
+  describe: (page: number) => string
   /** How many pages there are. Before and after them is the lining of the cover. */
   pages: number
   shown: number[]
@@ -24,7 +25,7 @@ type Props = {
 }
 
 export function OpenBinder(props: Props) {
-  const { color, columns, rows, card, isSpread, pages, shown, moving, isDragged, onTurned, title, renderPage } = props
+  const { color, columns, rows, card, isSpread, describe, pages, shown, moving, isDragged, onTurned, title } = props
   const sheets = moving ? [...moving.lower, ...moving.upper] : shown
   const front = moving?.lower.at(-1)
   const back = isSpread ? moving?.upper[0] : undefined
@@ -50,12 +51,12 @@ export function OpenBinder(props: Props) {
             key={page}
             className={classes.sheet}
             data-side={isSpread && index % 2 === 0 ? 'left' : 'right'}
-            aria-label={isPage ? t.page(page) : undefined}
+            aria-label={isPage ? describe(page) : undefined}
             onAnimationEnd={onTurned}
             {...(moving && page === front && turning(moving, 0, isDragged))}
             {...(moving && page === back && turning(moving, 180, isDragged))}
           >
-            {isPage ? renderPage(page) : <div className={classes.lining}>{page === 0 && title}</div>}
+            {isPage ? props.renderPage(page) : <div className={classes.lining}>{page === 0 && title}</div>}
           </section>
         )
       })}

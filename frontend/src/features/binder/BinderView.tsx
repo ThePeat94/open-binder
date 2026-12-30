@@ -1,5 +1,6 @@
+import { Select } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { CollectionColor } from '../../shared/collections.ts'
 import classes from './BinderView.module.css'
 import { Dividers } from './Dividers.tsx'
@@ -7,7 +8,7 @@ import { t } from './messages.ts'
 import { OpenBinder } from './OpenBinder.tsx'
 import { PageSlider } from './PageSlider.tsx'
 import { PocketPage } from './PocketPage.tsx'
-import { fitPages, layPages } from './pages.ts'
+import { fillBinders, fitPages, layPages, sheetOf } from './pages.ts'
 import { cardIn, type Pocket, type UnknownGap } from './pockets.ts'
 import { useLeafing } from './useLeafing.ts'
 
@@ -28,6 +29,8 @@ type Props = {
   groups: Group[]
   columns: number
   rows: number
+  /** How many each binder has. Zero is one binder that is as thick as necessary. */
+  sheets: number
   newPages: boolean
   /** Under this name the device remembers the open page. */
   placeKey: string
@@ -38,35 +41,46 @@ type Props = {
 }
 
 export function BinderView(props: Props) {
-  const { name, color, facts, groups, columns, rows, newPages, placeKey, selectedId, onOpen, onNear } = props
+  const { name, color, facts, groups, columns, rows, sheets, newPages, placeKey, selectedId, onOpen, onNear } = props
   const { ref, width, height } = useElementSize()
+  const chooser = useRef<HTMLInputElement>(null)
   const { card, isSpread } = fitPages({ width, height }, columns, rows)
   const { pages, starts } = useMemo(() => {
     const cards = groups.map((group) => group.cards)
     const laid = layPages(cards, columns * rows, newPages)
-    return laid.pages.length ? laid : { pages: [Array<null>(columns * rows).fill(null)], starts: [] }
-  }, [groups, columns, rows, newPages])
+    return { ...laid, pages: fillBinders(laid.pages, columns * rows, sheets) }
+  }, [groups, columns, rows, sheets, newPages])
+  const pagesPerBinder = sheets ? 2 * sheets : pages.length
+  const binders = pages.length / pagesPerBinder
 
-  const { shown, goToPage, ...leafing } = useLeafing({
+  const { shown, before, pagesInBinder, goToPage, ...leafing } = useLeafing({
     pages: pages.length,
+    pagesPerBinder,
     isSpread,
     width,
     placeKey,
     hasArrowKeys: !selectedId,
   })
 
+  const open = shown.filter((page) => page > 0 && page <= pagesInBinder).map((page) => before + page)
+  const number = binders > 1 ? leafing.binder + 1 : undefined
+  const describe = (page: number) => {
+    const { sheet, isBack } = sheetOf(page)
+    return isBack ? t.backSide(sheet, number) : t.frontSide(sheet, number)
+  }
+
   // Also when the arrow keys lead to the next card, or when the open card leaves room for only one page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: turning the page must not lead back to the open card
   useEffect(() => {
     if (!selectedId) return
     const has = (page: number) => pages[page - 1]?.some((pocket) => cardIn(pocket)?.card.id === selectedId)
-    if (!shown.some(has)) {
+    if (!open.some(has)) {
       const page = pages.findIndex((_, index) => has(index + 1))
       if (page >= 0) goToPage(page + 1)
     }
   }, [selectedId, isSpread, pages])
 
-  const [first = 0, last = first] = shown
+  const [first = 1, last = first] = open
   useEffect(() => {
     for (const page of [first - 2, first - 1, last + 1, last + 2]) {
       for (const image of (pages[page - 1] ?? []).map((pocket) => cardIn(pocket)?.card.image))
@@ -82,22 +96,44 @@ export function BinderView(props: Props) {
 
   return (
     <div className={classes.binder}>
-      {starts.length > 1 && (
-        <Dividers
-          groups={groups.flatMap((group, index) => (starts[index] ? { ...group, page: starts[index] } : []))}
-          lastPage={last}
-          onChoose={goToPage}
-        />
-      )}
+      <div className={classes.tabs}>
+        {number && (
+          <Select
+            className={classes.binders}
+            ref={chooser}
+            aria-label={t.chooseBinder}
+            data={Array.from({ length: binders }, (_, index) => ({
+              value: `${index}`,
+              label: t.binderNumber(index + 1),
+            }))}
+            value={`${leafing.binder}`}
+            allowDeselect={false}
+            onChange={(chosen) => {
+              goToPage(Number(chosen) * pagesPerBinder + 1)
+              // The arrow keys turn the pages again.
+              chooser.current?.blur()
+            }}
+          />
+        )}
+        {starts.length > 1 && (
+          <Dividers
+            groups={groups.flatMap((group, index) => (starts[index] ? { ...group, page: starts[index] } : []))}
+            lastPage={last}
+            onChoose={goToPage}
+          />
+        )}
+      </div>
       <div ref={ref} className={classes.table} {...leafing.handlers}>
         {width > 0 && (
           <OpenBinder
+            key={leafing.binder}
             color={color}
             columns={columns}
             rows={rows}
             card={card}
             isSpread={isSpread}
-            pages={pages.length}
+            describe={describe}
+            pages={pagesInBinder}
             shown={shown}
             moving={leafing.moving}
             isDragged={leafing.isDragged}
@@ -105,13 +141,22 @@ export function BinderView(props: Props) {
             title={
               <>
                 <h2>{name}</h2>
-                {[...facts, t.size(pages.length, columns * rows)].map((fact) => (
+                {[
+                  ...facts,
+                  ...(number ? [t.numberOf(number, binders)] : []),
+                  t.size(Math.ceil(pagesInBinder / 2), columns * rows),
+                ].map((fact) => (
                   <p key={fact}>{fact}</p>
                 ))}
               </>
             }
             renderPage={(page) => (
-              <PocketPage page={page} pockets={pages[page - 1] ?? []} selectedId={selectedId} onOpen={onOpen} />
+              <PocketPage
+                place={describe(page)}
+                pockets={pages[before + page - 1] ?? []}
+                selectedId={selectedId}
+                onOpen={onOpen}
+              />
             )}
           />
         )}
@@ -119,7 +164,7 @@ export function BinderView(props: Props) {
       <PageSlider
         turns={leafing.current}
         lastTurn={leafing.last}
-        describe={(turns) => describePages(leafing.pagesAfter(turns), pages.length)}
+        describe={(turns) => describePages(leafing.pagesAfter(turns), pagesInBinder)}
         onChange={leafing.goTo}
         previous={leafing.previous}
         next={leafing.next}
@@ -129,6 +174,9 @@ export function BinderView(props: Props) {
 }
 
 function describePages(beside: number[], pages: number): string {
-  const [first = 1, second = first] = beside.filter((page) => page > 0 && page <= pages)
-  return `${first === second ? t.page(first) : t.pages(first, second)} ${t.ofPages(pages)}`
+  const [first = 1, second] = beside.filter((page) => page > 0 && page <= pages)
+  const { sheet, isBack } = sheetOf(first)
+  const sheets = Math.ceil(pages / 2)
+  if (second) return t.sheetsOf(sheet, sheet + 1, sheets)
+  return isBack ? t.backOf(sheet, sheets) : t.frontOf(sheet, sheets)
 }

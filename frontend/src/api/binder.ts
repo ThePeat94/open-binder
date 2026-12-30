@@ -29,9 +29,10 @@ export function useSetUpBinder(collection: number) {
   })
 }
 
-const settingsOf = ({ columns, rows, order, newPages, eachCopy, gaps, emptyPages }: BinderSettings) => ({
+const settingsOf = ({ columns, rows, sheets, order, newPages, eachCopy, gaps, emptyPages }: BinderSettings) => ({
   columns,
   rows,
+  sheets,
   order,
   newPages,
   eachCopy,

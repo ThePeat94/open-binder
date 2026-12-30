@@ -1,3 +1,4 @@
+import { Tooltip } from '@mantine/core'
 import { memo } from 'react'
 import { CardImage } from '../../components/CardImage.tsx'
 import { fullName } from '../../format.ts'
@@ -7,7 +8,13 @@ import classes from './PocketPage.module.css'
 import type { Page } from './pages.ts'
 import { cardIn, type Pocket, type PocketCard } from './pockets.ts'
 
-type Props = { page: number; pockets: Page<Pocket>; selectedId: string; onOpen: (cardId: string) => void }
+type Props = {
+  /** Where the page is, for example "Sheet 5 back". */
+  place: string
+  pockets: Page<Pocket>
+  selectedId: string
+  onOpen: (cardId: string) => void
+}
 
 export function PocketPage({ onOpen, selectedId, ...props }: Props) {
   const open = useStable(onOpen)
@@ -15,26 +22,36 @@ export function PocketPage({ onOpen, selectedId, ...props }: Props) {
   return <Pockets {...props} selectedId={isHere ? selectedId : ''} onOpen={open} />
 }
 
-const Pockets = memo(function Pockets({ page, pockets, selectedId, onOpen }: Props) {
+const Pockets = memo(function Pockets({ place, pockets, selectedId, onOpen }: Props) {
   return (
     <ol className={classes.page}>
       {pockets.map(cardIn).map((pocket, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a pocket stays where it is
         <li key={index} className={classes.pocket} data-foil={pocket?.isFoil || undefined}>
           {pocket && (
-            <button
-              type="button"
-              className={classes.card}
-              data-card={pocket.card.id}
-              data-missing={pocket.isMissing || undefined}
-              aria-current={pocket.card.id === selectedId ? 'true' : undefined}
-              aria-label={`${t.pocket(page, index + 1)}: ${describe(pocket)}`}
-              onClick={() => onOpen(pocket.card.id)}
+            <Tooltip
+              label={
+                <>
+                  <strong>{t.pocket(place, index + 1)}</strong>
+                  <br />
+                  {describe(pocket)}
+                </>
+              }
             >
-              <CardImage src={pocket.card.image} card={pocket.card} />
-              {pocket.isMissing && <span className={`${classes.number} numbers`}>{pocket.card.collectorNumber}</span>}
-              {!!pocket.bulk && <span className={`${classes.bulk} numbers`}>+{pocket.bulk}</span>}
-            </button>
+              <button
+                type="button"
+                className={classes.card}
+                data-card={pocket.card.id}
+                data-missing={pocket.isMissing || undefined}
+                aria-current={pocket.card.id === selectedId ? 'true' : undefined}
+                aria-label={`${t.pocket(place, index + 1)}: ${describe(pocket)}`}
+                onClick={() => onOpen(pocket.card.id)}
+              >
+                <CardImage src={pocket.card.image} card={pocket.card} />
+                {pocket.isMissing && <span className={`${classes.number} numbers`}>{pocket.card.collectorNumber}</span>}
+                {!!pocket.bulk && <span className={`${classes.bulk} numbers`}>+{pocket.bulk}</span>}
+              </button>
+            </Tooltip>
           )}
         </li>
       ))}

@@ -25,9 +25,10 @@ type binderInput struct {
 	Order    field[[]binderOrderInput] `json:"order"`
 	NewPages field[bool]               `json:"newPages"`
 	EachCopy field[bool]               `json:"eachCopy"`
-	// Gaps and EmptyPages are not sent by an interface from before 30 December 2026.
+	// The others are not sent by an interface from before 30 December 2026.
 	Gaps       field[bool] `json:"gaps"`
 	EmptyPages field[bool] `json:"emptyPages"`
+	Sheets     field[int]  `json:"sheets"`
 }
 
 type binderOrderInput struct {
@@ -45,7 +46,7 @@ func (i *binderInput) IsValid() bool {
 	return i.Columns.isSet && isBetween(i.Columns, 1, collections.MaxPockets) &&
 		i.Rows.isSet && isBetween(i.Rows, 1, collections.MaxPockets) &&
 		0 < len(orders) && len(orders) <= collections.MaxBinderOrders && !slices.ContainsFunc(orders, isWrong) &&
-		i.NewPages.isSet && i.EachCopy.isSet
+		i.NewPages.isSet && i.EachCopy.isSet && isBetween(i.Sheets, 0, collections.MaxSheets)
 }
 
 func (s *server) setUpBinder(w http.ResponseWriter, r *http.Request) error {
@@ -56,7 +57,7 @@ func (s *server) setUpBinder(w http.ResponseWriter, r *http.Request) error {
 	}
 	settings := collections.BinderSettings{
 		Columns: body.Columns.value, Rows: body.Rows.value, NewPages: body.NewPages.value, EachCopy: body.EachCopy.value,
-		Gaps: body.Gaps.or(true), EmptyPages: body.EmptyPages.or(false),
+		Gaps: body.Gaps.or(true), EmptyPages: body.EmptyPages.or(false), Sheets: body.Sheets.or(0),
 	}
 	for _, order := range body.Order.value {
 		settings.Order = append(settings.Order, collections.BinderOrder{By: order.By.value, Desc: order.Desc.value})

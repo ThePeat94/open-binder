@@ -14,6 +14,27 @@
   }
 }
 
+.tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+
+  > nav {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.binders {
+  flex: none;
+  width: 132px;
+  margin: 8px 0 8px 16px;
+
+  @media (min-width: 62em) {
+    margin-left: 24px;
+  }
+}
+
 .table {
   display: grid;
   flex: 1;
