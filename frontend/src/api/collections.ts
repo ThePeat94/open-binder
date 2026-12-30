@@ -8,7 +8,7 @@ import type {
   DatedCopy,
   DeletedCollection,
 } from '../shared/collections.ts'
-import { request, send, toParams, useChange } from './request.ts'
+import { LONG_LIMIT, request, send, toParams, useChange } from './request.ts'
 
 export const collectionsQuery = queryOptions({
   queryKey: ['collections'],
@@ -23,11 +23,14 @@ export const useUpdateCollection = (id: number, onDone?: () => void) =>
 
 export function useDeleteCollection(collection: Collection, onDeleted: () => void, onRestored: () => void) {
   const restore = useChange(
-    (deleted: DeletedCollection) => send('POST', '/api/collections/restore', deleted),
+    (deleted: DeletedCollection) => send('POST', '/api/collections/restore', deleted, LONG_LIMIT),
     onRestored,
   )
   return useChange(
-    (keepCards: boolean) => send<DatedCopy[]>('DELETE', `/api/collections/${collection.id}?${toParams({ keepCards })}`),
+    (keepCards: boolean) => {
+      const url = `/api/collections/${collection.id}?${toParams({ keepCards })}`
+      return send<DatedCopy[]>('DELETE', url, undefined, LONG_LIMIT)
+    },
     (copies, keepCards) => {
       onDeleted()
       showUndoWithRetry(t.collectionDeleted(collection.name), () =>

@@ -39,6 +39,8 @@ default.
 - `src/features/` has one folder per feature. All pages except the start page load when they are needed.
 - `src/api/` holds all requests, built on TanStack Query. After a change, the data it can affect is loaded again, which
   is usually all of it, because counts and values appear in many places.
+  No request waits forever: `request.ts` ends it after 10 seconds, or later for files, whole collections and what waits
+  for Scryfall.
 - `src/components/` holds what several features use. Texts are in a `messages.ts` in each folder, in English and German
   ([decision 0004](decisions/0004-interface-languages.md)).
 - `src/styles.css` has all colors, and `src/theme.ts` the fonts and the defaults for Mantine

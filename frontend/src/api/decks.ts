@@ -17,7 +17,7 @@ import type {
   NewDeck,
 } from '../shared/decks.ts'
 import { formatDeckText } from '../shared/deckText.ts'
-import { request, send, useChange } from './request.ts'
+import { LONG_LIMIT, request, send, useChange } from './request.ts'
 
 export const decksQuery = queryOptions({ queryKey: ['decks'], queryFn: () => request<DeckSummary[]>('/api/decks') })
 
@@ -35,7 +35,7 @@ const useDeckChange = <Input, Result>(
 ) => useChange(change, onDone, isDeckData)
 
 export const useCreateDeck = (onCreated: (deck: Deck & DeckImportResult) => void) =>
-  useDeckChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck), onCreated)
+  useDeckChange((deck: NewDeck) => send<Deck & DeckImportResult>('POST', '/api/decks', deck, LONG_LIMIT), onCreated)
 
 export const useUpdateDeck = (id: number, onDone?: () => void) =>
   useDeckChange((patch: DeckPatch) => send<Deck>('PATCH', `/api/decks/${id}`, patch), onDone)
@@ -64,9 +64,12 @@ export function useCopyToDeck() {
   )
   return useDeckChange(
     ({ deck, copies }: { deck: Deck; copies: Copy[] }) =>
-      send<AddedCopies>('POST', `/api/decks/${deck.id}/copies`, {
-        copies: copies.map(({ cardId, quantity }) => ({ cardId, quantity })),
-      }),
+      send<AddedCopies>(
+        'POST',
+        `/api/decks/${deck.id}/copies`,
+        { copies: copies.map(({ cardId, quantity }) => ({ cardId, quantity })) },
+        LONG_LIMIT,
+      ),
     ({ added, leftOut, changes }, { deck: { id, name, format } }) => {
       const formatName = format ? FORMAT_LABEL[format] : ''
       if (!added) return void notifications.show({ message: t.deckIsFull(name, formatName) })
@@ -80,7 +83,7 @@ export function useCopyToDeck() {
 export function useImportDeckText(id: number, onDone: (result: DeckImportResult) => void) {
   const edit = useEditDeck(id)
   return useDeckChange(
-    (input: DeckImport) => send<DeckImportResult>('POST', `/api/decks/${id}/import`, input),
+    (input: DeckImport) => send<DeckImportResult>('POST', `/api/decks/${id}/import`, input, LONG_LIMIT),
     (result) => {
       if (result.changes.length) {
         showUndo(t.added(formatCards(result.added)), () => edit.mutate({ changes: negate(result.changes) }))

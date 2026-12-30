@@ -2,12 +2,12 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import type { CardPage, CardSummary } from '../shared/api.ts'
 import type { Binder, BinderSettings, Copy, Entry, EntryPage } from '../shared/collections.ts'
 import { collectionsQuery } from './collections.ts'
-import { isUserData, nextOffset, request, send, showError, toParams } from './request.ts'
+import { isUserData, LONG_LIMIT, nextOffset, request, send, showError, toParams } from './request.ts'
 
 export const binderQuery = (collection: number) =>
   queryOptions({
     queryKey: ['binder', collection],
-    queryFn: () => request<Binder>(`/api/collections/${collection}/binder`),
+    queryFn: () => request<Binder>(`/api/collections/${collection}/binder`, { limit: LONG_LIMIT }),
   })
 
 /** What still has to go into the binder. The list stays as it is while the user works through it. */
@@ -22,7 +22,7 @@ export function useMarkSorted() {
   return useMutation({
     scope: { id: 'mark sorted' },
     mutationFn: ({ entries, isSorted }: Marking) =>
-      send('POST', '/api/entries/sorted', { copies: entries.map(toSortedCopies), isSorted }),
+      send('POST', '/api/entries/sorted', { copies: entries.map(toSortedCopies), isSorted }, LONG_LIMIT),
     onSuccess: () =>
       void client.invalidateQueries({ predicate: ({ queryKey }) => isUserData(queryKey) && queryKey[0] !== 'sorting' }),
     onError: (error, { onFailed }) => {

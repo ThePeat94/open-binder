@@ -273,6 +273,37 @@ const chooseManaBoxFile = async (page: Page) => {
   await expect(importDialog(page).getByText('9 cards from ManaBox')).toBeVisible()
 }
 
+test('says that a change may be saved when no answer comes, and shows what the server has', async ({ page, app }) => {
+  await app.add('Lightning Bolt')
+  await page.clock.install()
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
+  await expect(panel(page).getByText('1× in your collection')).toBeVisible()
+  await page.route('**/api/entries/*', async (route) => {
+    await route.fetch({ headers: { ...route.request().headers(), 'sec-fetch-site': 'same-origin' } })
+  })
+  await panel(page).getByRole('button', { name: 'Lightning Bolt: one more' }).click()
+  await expect(async () => expect((await app.copies())[0]?.quantity).toBe(2)).toPass()
+  const message = page.getByText(/^The server does not answer.*Your change may have been saved anyway/)
+  await page.clock.fastForward(9000)
+  await expect(message).toBeHidden()
+  await page.clock.fastForward(1000)
+  await expect(message).toBeVisible()
+  await expect(panel(page).getByText('2× in your collection')).toBeVisible()
+})
+
+test('says at once when a change cannot be sent without a connection', async ({ page, app, context }) => {
+  await app.add('Lightning Bolt')
+  await page.goto('/cards?q=bolt')
+  await page.getByRole('button', { name: /^Lightning Bolt/ }).click()
+  await expect(panel(page).getByText('1× in your collection')).toBeVisible()
+  await context.setOffline(true)
+  await panel(page).getByRole('button', { name: 'Lightning Bolt: one more' }).click()
+  await expect(page.getByText(/^The server does not answer/)).toBeVisible()
+  await context.setOffline(false)
+  await expect(panel(page).getByText('1× in your collection')).toBeVisible()
+})
+
 test('finds, sorts and pins collections', async ({ page, app }) => {
   for (const [name, quantity] of [
     ['Commander box', 1],

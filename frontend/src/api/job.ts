@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import type { ImportStatus } from '../shared/api.ts'
-import { request, send } from './request.ts'
+import { request, send, showError } from './request.ts'
 
 type JobStatus = { state: 'idle' | 'running' | 'failed' }
 
@@ -16,6 +16,7 @@ export function useJob<Status extends JobStatus>(key: string, url: string, onEnd
   const start = useMutation({
     mutationFn: () => send<Status>('POST', url),
     onSuccess: (data) => client.setQueryData([key], data),
+    onError: showError,
   })
 
   const latest = useRef(onEnd)

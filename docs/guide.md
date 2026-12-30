@@ -250,3 +250,8 @@ The app recognizes files from ManaBox, Moxfield, Archidekt, Deckbox, Dragon Shie
 MTGGoldfish, TCGplayer and TopDecked. Only ManaBox has been tested with a real file. The other formats are based on
 descriptions on the web. Other CSV files work too if they have a column “Name” or “Scryfall ID”. Files from Cardmarket
 do not work, because they only contain product numbers.
+
+## When the server does not answer
+
+The app waits for 10 seconds, longer for files and whole collections, and then says so. Your change may have been saved
+anyway, because sometimes only the answer gets lost. So have a look before you try again.

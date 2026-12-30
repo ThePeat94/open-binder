@@ -22,7 +22,14 @@ import { theme } from './theme.ts'
 document.documentElement.lang = locale
 prepareInstall()
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } })
+/** At home, the server also answers without the internet. And nobody should wait for a connection without knowing it. */
+const networkMode = 'always'
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 60_000, retry: 1, networkMode, refetchOnReconnect: true },
+    mutations: { networkMode },
+  },
+})
 
 const App = () => (useIsConnected() ? <RouterProvider router={router} /> : <ConnectPage />)
 

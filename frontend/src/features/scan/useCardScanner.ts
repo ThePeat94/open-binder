@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { describeError } from '../../api/request.ts'
 import type { Point, Quad } from '../../shared/scan/geometry.ts'
 import { createCardTracker, createScanner, type ScannerEvents } from './scanner.ts'
 import { sensesOf } from './senses.ts'
@@ -49,7 +50,7 @@ export function useCardScanner({ video, state }: Camera, { isPaused, ...events }
           await scanner.step(start)
           setError(null)
         } catch (cause) {
-          if (isActive) setError((cause as Error).message)
+          if (isActive) setError(describeError(cause as Error))
           await wait(RETRY_AFTER)
         }
         await wait(Math.max(20, IMAGE_INTERVAL - (performance.now() - start)))

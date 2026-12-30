@@ -19,7 +19,7 @@ import {
   type NewEntry,
   UNSORTED,
 } from '../shared/collections.ts'
-import { nextOffset, PAGE_SIZE, request, send, showError, toParams, useChange } from './request.ts'
+import { LONG_LIMIT, nextOffset, PAGE_SIZE, request, send, showError, toParams, useChange } from './request.ts'
 
 export function entriesQuery(search: { collection?: number; q: string; sort: EntrySort; desc: boolean }) {
   return infiniteQueryOptions({
@@ -94,7 +94,8 @@ export function useSetQuantity() {
 /** Finds everything that matches a search, also what the page has not loaded yet. */
 export const useFindCopies = (onFound: (copies: Copy[]) => void) =>
   useMutation({
-    mutationFn: (search: CopySearch) => request<Copy[]>(`/api/entries/copies?${toParams(search)}`),
+    mutationFn: (search: CopySearch) =>
+      request<Copy[]>(`/api/entries/copies?${toParams(search)}`, { limit: LONG_LIMIT }),
     onSuccess: onFound,
     onError: showError,
   })
@@ -105,9 +106,9 @@ export const countCards = (copies: Pick<Copy, 'quantity'>[]) => copies.reduce((s
 const showEntryGone = () => void notifications.show({ message: textOf({ id: 'entryGone' }) })
 
 export function useRemoveCopies(onRemoved?: () => void) {
-  const restore = useChange((copies: DatedCopy[]) => send('POST', '/api/entries/restore', { copies }))
+  const restore = useChange((copies: DatedCopy[]) => send('POST', '/api/entries/restore', { copies }, LONG_LIMIT))
   return useChange(
-    (copies: Copy[]) => send<DatedCopy[]>('POST', '/api/entries/remove', { copies }),
+    (copies: Copy[]) => send<DatedCopy[]>('POST', '/api/entries/remove', { copies }, LONG_LIMIT),
     (removed) => {
       onRemoved?.()
       if (!removed.length) return showEntryGone()
@@ -148,7 +149,7 @@ export function useAddCopies() {
 
 type MoveInput = { to: Collection }
 
-const moveCopies = (moves: Move[]) => send<Move[]>('POST', '/api/entries/move', { moves })
+const moveCopies = (moves: Move[]) => send<Move[]>('POST', '/api/entries/move', { moves }, LONG_LIMIT)
 
 type MoveOptions<Input> = {
   onMoved?: (input: Input) => void
@@ -180,4 +181,4 @@ export const useMoveCopies = (onMoved?: () => void) =>
   )
 
 export const useAddAllToCollection = (from: number) =>
-  useMove(({ to }: MoveInput) => send<Move[]>('POST', `/api/collections/${from}/move`, { to: to.id }))
+  useMove(({ to }: MoveInput) => send<Move[]>('POST', `/api/collections/${from}/move`, { to: to.id }, LONG_LIMIT))
