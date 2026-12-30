@@ -62,7 +62,7 @@ func New(dependencies Dependencies) http.Handler {
 	mux.Handle("GET /api/version", s.handle(s.showVersion))
 	mux.Handle("POST /api/connection", s.handle(s.connect))
 	mux.Handle("/api/", s.requireAccessKey(data))
-	return keepOutOfCaches(s.refuseOtherSites(mux))
+	return s.observe(keepOutOfCaches(s.refuseOtherSites(mux)))
 }
 
 // showVersion lets an update check without the key that the new program runs.
@@ -90,7 +90,7 @@ func (s *server) handle(next handler) http.Handler {
 		known, ok := apperr.As(err)
 		if !ok {
 			s.Log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-			known = apperr.New(http.StatusInternalServerError, "unexpected", apperr.Params{"isHosted": s.IsHosted})
+			known = &apperr.Error{Status: http.StatusInternalServerError, Message: s.unexpected()}
 		}
 		_ = send(w, known.Status, map[string]any{"error": known.Message})
 	})
