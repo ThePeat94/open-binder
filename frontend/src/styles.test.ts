@@ -13,3 +13,9 @@ test('every class that a component takes from its CSS module exists there', () =
   })
   expect(missing).toEqual([])
 })
+
+test('no style changes the colors of card pictures, which Scryfall does not allow', () => {
+  const files = globSync('src/**/*.css')
+  expect(files.length).toBeGreaterThan(50)
+  expect(files.filter((file) => /[\s;{](filter|mix-blend-mode)\s*:/.test(readFileSync(file, 'utf8')))).toEqual([])
+})
