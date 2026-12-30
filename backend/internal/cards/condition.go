@@ -50,7 +50,7 @@ func Condition(search string, scope Scope) (string, pgx.NamedArgs) {
 	}
 	all := []string{cmp.Or(c.convert(query), "true")}
 	if !c.scope.WithExtras {
-		all = append(all, "NOT cards.is_extra")
+		all = append(all, "("+strings.Join(append([]string{"NOT cards.is_extra"}, c.extras...), " OR ")+")")
 	}
 	return strings.Join(all, " AND "), c.args
 }
@@ -58,6 +58,8 @@ func Condition(search string, scope Scope) (string, pgx.NamedArgs) {
 type conditions struct {
 	args  pgx.NamedArgs
 	scope Scope
+	// extras has a condition for each part of the search that asks for certain extras by their set or type.
+	extras []string
 }
 
 // add keeps a value and answers its place in the query.
@@ -74,9 +76,10 @@ func (c *conditions) anyOf(alternatives [][]Term) string {
 	for _, terms := range alternatives {
 		var all []string
 		for _, term := range terms {
+			extras := c.extras
 			sql := c.convert(term)
 			if sql != "" && term.IsNegated {
-				sql = "NOT " + sql
+				sql, c.extras = "NOT "+sql, extras
 			}
 			if sql != "" {
 				all = append(all, sql)
@@ -154,6 +157,7 @@ func (c *conditions) convert(term Term) string {
 	case kindSet:
 		sets := ParseSets(strings.ToLower(term.Value))
 		isCode := fmt.Sprintf("cards.set_code = ANY (%s)", c.add(sets))
+		c.extras = append(c.extras, isCode)
 		if term.Operator == "=" {
 			return "(" + isCode + ")"
 		}
@@ -230,13 +234,22 @@ func (c *conditions) hasArtist(value string) string {
 		SELECT artist FROM (SELECT DISTINCT artist FROM cards) artists WHERE %s ILIKE %s)) IS TRUE)`, artist, c.add(pattern))
 }
 
+// extraTypes are words that only extras have in their type.
+var extraTypes = []string{"token", "emblem", "card", "scheme", "plane", "phenomenon", "vanguard", "dungeon", "rank"}
+
 // anyType takes "legendary creature,instant" for legendary creatures and instants.
 func (c *conditions) anyType(value string) string {
 	var types []string
 	for words := range strings.SplitSeq(value, ",") {
 		var all []string
 		for word := range strings.FieldsSeq(words) {
-			all = append(all, "cards.type_line ILIKE "+c.add(contains(word)))
+			sql := "cards.type_line ILIKE " + c.add(contains(word))
+			if slices.Contains(extraTypes, strings.ToLower(word)) {
+				// Planes are not planeswalkers.
+				sql = "cards.type_line ~* " + c.add(`\m`+word+`\M`)
+				c.extras = append(c.extras, sql)
+			}
+			all = append(all, sql)
 		}
 		if len(all) > 0 {
 			types = append(types, "("+strings.Join(all, " AND ")+")")

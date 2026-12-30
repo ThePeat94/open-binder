@@ -388,6 +388,50 @@ func TestConditionForProperties(t *testing.T) {
 	}
 }
 
+func TestConditionForExtras(t *testing.T) {
+	db := storetest.New(t)
+	card := func(name, set, layout, typeLine string) cards.ScryfallCard {
+		return cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.Set, card.SetName, card.Layout, card.TypeLine = name, set, "Middle-earth", layout, typeLine
+		})
+	}
+	const guide, jace, spy, treasure, token, emblem, plane, scheme, art = "Guide", "Jace", "Spy", "Treasure", "Goblin Token",
+		"Jace Emblem", "Goblin Plane", "Scheme", "Guide Art"
+	cardtest.Insert(t, db,
+		card(guide, "ltr", "normal", "Creature — Goblin"), card(jace, "ltr", "normal", "Legendary Planeswalker — Jace"),
+		card(spy, "ltr", "normal", "Creature — Cardassian Spy"), card(treasure, "tltr", "token", "Token Artifact — Treasure"),
+		card(token, "tltr", "token", "Token Creature — Goblin"), card(emblem, "tltr", "emblem", "Emblem — Jace"),
+		card(plane, "opca", "planar", "Plane — Goblin"), card(scheme, "oarc", "scheme", "Ongoing Scheme"),
+		card("Jace Token", "tltr", "token", "Token Planeswalker — Jace"), card(art, "altr", "art_series", "Card // Card"),
+	)
+	for search, want := range map[string][]string{
+		"s:tltr":                       {token, emblem, "Jace Token", treasure},
+		"s=TLTR t:goblin":              {token},
+		"s:ltr,altr":                   {guide, art, jace, spy},
+		"s:middle":                     {guide, jace, spy},
+		"-s:ltr":                       {},
+		"in:tltr":                      {},
+		"t:token":                      {token, "Jace Token", treasure},
+		"t:Token t:goblin":             {token},
+		`t:"goblin token"`:             {token},
+		"t:token,emblem":               {token, emblem, "Jace Token", treasure},
+		"t:plane":                      {plane},
+		"t:planeswalker":               {jace},
+		"t:card":                       {art},
+		"t:goblin or t:scheme":         {guide, scheme},
+		"t:goblin (t:scheme or c:c)":   {guide},
+		"treasure t:artifact":          {},
+		"goblin":                       {},
+		"-t:token":                     {guide, jace, spy},
+		"-(t:scheme or t:goblin)":      {jace, spy},
+		"-t:emblem t:token t:artifact": {treasure},
+		"t:goblin -s:tltr t:plane":     {plane},
+		"-t:token include:extras -t:ongoing -s:altr -s:ltr": {plane, emblem},
+	} {
+		expect(t, search, find(t, db, "name", search, false), want)
+	}
+}
+
 func TestConditionForEachFormat(t *testing.T) {
 	db := storetest.New(t)
 	for _, format := range cards.Formats {

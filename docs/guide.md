@@ -119,6 +119,8 @@ If you open a card on the page of a collection, it is added to that collection.
   `-s:ltr`.
 - The search under **Cards** lists each card once. With a set excluded, it still shows cards that are in another set as
   well. **Every printing** leaves out exactly the printings from that set.
+- Tokens, emblems, schemes and other extras show up when you search for their type or their set: `t:token t:goblin`,
+  `s:tltr`. To find them with every search, add `include:extras`.
 - You can choose several sets, also without **Exclude**. In the text they are separated by commas: `s:ltr,ltc`.
 - `or` finds cards for which one side is true, and brackets keep parts together: `c:r (t:goblin or t:elf)`. A minus also
   works before brackets. The filters do not show such a group, but it stands above the results, where you can remove it.
