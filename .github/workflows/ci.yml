@@ -142,3 +142,24 @@ jobs:
           for image in ghcr.io/thepeat94/open-binder-{web,api}; do
             docker buildx imagetools create --tag "$image:latest" "$image:$OPEN_BINDER_VERSION"
           done
+
+  notify:
+    if: failure() && github.event_name == 'push' && github.repository == 'ThePeat94/open-binder'
+    needs: [backend, interface, browser, image, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Report the failure on Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          COMMIT: ${{ github.event.head_commit.message }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "The secret DISCORD_WEBHOOK is missing, so nobody gets a message."
+            exit
+          fi
+          jq --null-input --arg commit "${COMMIT%%$'\n'*}" --arg run "$RUN" \
+            '{content: "❌ **Open Binder**: build failed. “\($commit)” \($run)", allowed_mentions: {parse: []}}' |
+            curl --fail --silent --output /dev/null --json @- "$DISCORD_WEBHOOK"
