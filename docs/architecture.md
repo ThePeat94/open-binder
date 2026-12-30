@@ -127,6 +127,10 @@ Finding the card runs in a web worker, so the camera image does not stutter. Onl
 never the photo. The files for Tesseract belong to the interface, under `/ocr/`. [Decision
 0003](decisions/0003-card-scanner.md) has the thresholds and measurements.
 
+The sounds of the scanner are in `frontend/src/features/scan/sounds/`. `choice.ts` has the ranges of value and decides
+which sound a card gets, `sounds.ts` and `materials.ts` describe how each one is struck. There are no sound files: the
+browser calculates the sounds once when the scanner opens, so that playing them takes no time from the camera.
+
 ## Outside sources
 
 - **Scryfall:** one file with all cards and their current prices, loaded once a day, the list of sets that says which

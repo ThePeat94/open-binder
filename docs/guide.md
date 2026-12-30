@@ -70,6 +70,21 @@ app, and the number on **Scan** reminds you of it. **Discard all** empties the l
 Some cards are printed with another name than the one in the rules. The app then shows the name on the card first, for
 example “Newfound Adventure (Farseek)”. The search and the import of lists know both names.
 
+You do not have to look at the screen while a pile passes under the camera, because you can hear what happens:
+
+| Sound                               | Meaning                                  |
+| ----------------------------------- | ---------------------------------------- |
+| A soft tick like paper              | The card counts. Every card has this one |
+| The tick and one strike on glass    | It is worth €1 or more                   |
+| The tick and two strikes on a bell  | It is worth €5 or more                   |
+| The tick and three strikes on bells | It is worth €20 or more                  |
+| Two knocks on wood                  | The app asks which card it is            |
+
+The strikes only come when the app knows the printing, usually a moment after the tick. In a fast pile they can mean one
+of the two cards before, which still have their bars on the screen. If the number is not readable, there is only the
+tick. The speaker icon at the top turns the sounds off and on, and the app remembers it on this device. If you hear
+nothing, turn up the volume for media on the phone and tap the screen once, because browsers allow no sound before that.
+
 The number on the card decides which printing it is. If it is not readable, the app takes the most likely printing and the
 list shows “Printing?” beside the card, so you can choose another one. If the app is unsure about the card itself, it
 asks and adds nothing. The app has tips for good pictures behind the gear icon. How the recognition works and what has

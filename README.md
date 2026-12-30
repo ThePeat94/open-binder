@@ -23,7 +23,7 @@ shows the real card pictures.
 ## What it does
 
 - **Scan** cards with the phone camera, several at once and anywhere in the image. If the app is unsure, it asks instead
-  of guessing the card.
+  of guessing the card. A sound tells you when a card is worth more.
 - **Organize your collection** in binders and boxes with colors, covers, notes and tags. Sort them by color, type or set,
   and move, tag or copy many cards in one go.
 - **Leaf through your binders** on the screen, with as many pockets per page and in the same order as the real ones.

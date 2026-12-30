@@ -48,6 +48,10 @@ for letters. Everything runs in the browser and on your own server, and photos n
   foil. There is no switch for all cards, because it is wrong for every other card in a mixed pile and easily forgotten.
 - The bars of the last three cards stay on the screen, and a new card moves the others up. A tap within 0.3 seconds after
   that still counts for the card that was there before, because nobody reacts faster.
+- Every card that counts makes a tick at once. A sound for its value follows only when the printing is certain, because a
+  false alarm is worse than none. If other cards come before the number is read, the sound is still played for the last
+  three cards, which are the ones on the screen. Only one sound for a value rings at a time, and in its first half second
+  only a better one replaces it, so a fast pile does not turn into noise.
 - There is no frame to hold the card in. Instead, every card that was found gets an outline.
 - The camera image fills the screen and has no zoom. It could only enlarge the image and not move the lens, so it did not
   make the small print any clearer. For reading the small print, a card is scaled down to about 800 pixels at most.
