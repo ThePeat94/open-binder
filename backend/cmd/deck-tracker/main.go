@@ -19,6 +19,7 @@ import (
 	"github.com/ThePeat94/open-binder/internal/config"
 	"github.com/ThePeat94/open-binder/internal/download"
 	"github.com/ThePeat94/open-binder/internal/httpapi"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 	"github.com/ThePeat94/open-binder/internal/prices"
 	"github.com/ThePeat94/open-binder/internal/scan"
 	"github.com/ThePeat94/open-binder/internal/store"
@@ -105,6 +106,10 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 	servers.Go(func() error {
 		return listen(ctx, log, "address", net.JoinHostPort(host, strconv.Itoa(cfg.Port)), httpapi.New(dependencies))
 	})
+	if cfg.MetricsAddress != "" {
+		metrics.Pool(db)
+		servers.Go(func() error { return listen(ctx, log, "metricsAddress", cfg.MetricsAddress, metrics.Handler()) })
+	}
 	if *withPhone {
 		servers.Go(func() error { return servePhone(ctx, log, cfg, dependencies) })
 	}

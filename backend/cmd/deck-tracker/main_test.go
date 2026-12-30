@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/tls"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -113,6 +114,45 @@ func TestLoadsPricesWhenThePersonAsksForThem(t *testing.T) {
 	response.Body.Close()
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusAccepted {
 		t.Errorf("got %d", response.StatusCode)
+	}
+}
+
+func TestShowsMetricsOnlyAtTheirOwnAddress(t *testing.T) {
+	app := prepare(t, "serve")
+	app.Env = append(app.Env, "METRICS_ADDRESS=127.0.0.1:0")
+	app.run(t)
+	// Both servers start at the same time, so either line can be the first.
+	addresses := map[string]string{}
+	for len(addresses) < 2 && app.output.Scan() {
+		for _, name := range []string{"address", "metricsAddress"} {
+			if _, address, found := strings.Cut(app.output.Text(), " "+name+"="); found {
+				addresses[name] = address
+			}
+		}
+	}
+	if got, err := statusAt(addresses["address"] + "/api/version"); err != nil || got != http.StatusOK {
+		t.Errorf("got %d, %v from the app", got, err)
+	}
+	for _, path := range []string{"/metrics", "/api/metrics"} {
+		if got, err := statusAt(addresses["address"] + path); err != nil || got != http.StatusNotFound {
+			t.Errorf("got %d, %v for %s of the app", got, err, path)
+		}
+	}
+	response, err := http.Get(addresses["metricsAddress"] + "/metrics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	numbers, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`http_request_duration_seconds_count{route="GET /api/version",status="200"} 1`, "db_connections_max ", "go_goroutines ",
+	} {
+		if !strings.Contains(string(numbers), want) {
+			t.Errorf("%s is missing in\n%s", want, numbers)
+		}
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 )
 
 const (
@@ -14,8 +15,8 @@ const (
 	clientGone = 499
 )
 
-// observe writes requests into the log that broke the program or took very long. The log never gets a query, because
-// older links have the key in there.
+// observe counts every request. The log only gets those that broke the program or took very long. It never gets a
+// query, because older links have the key in there.
 func (s *server) observe(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		answer := &answer{ResponseWriter: w}
@@ -36,6 +37,7 @@ func (s *server) observe(next http.Handler) http.Handler {
 				status = http.StatusOK
 			}
 			took := time.Since(begin)
+			metrics.Request(r.Pattern, status, took)
 			if took >= slowRequest {
 				s.Log.Warn("request was slow", "route", r.Pattern, "status", status, "duration", took.Round(time.Millisecond))
 			}

@@ -15,6 +15,7 @@ import (
 	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/download"
 	"github.com/ThePeat94/open-binder/internal/job"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -100,6 +101,7 @@ func (i *Importer) Refresh(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	metrics.CardsFrom(from)
 	day := dayAt(from)
 	var isRecorded, isIncomplete, hasSets bool
 	err = i.db.QueryRow(ctx, `
@@ -211,6 +213,9 @@ func (i *Importer) loadCards(ctx context.Context) (int, error) {
 	})
 	if err != nil {
 		return 0, err
+	}
+	if from, err := time.Parse(time.RFC3339, bulk.UpdatedAt); err == nil {
+		metrics.CardsFrom(from)
 	}
 	// Without it, broad searches take twice as long. Parallel workers need more shared memory than Docker offers.
 	_, _ = i.db.Exec(ctx, "VACUUM (ANALYZE, PARALLEL 0) cards")

@@ -18,6 +18,8 @@ type Config struct {
 	ListenAddress string
 	// DataDir holds the access key and the certificates for phones.
 	DataDir string
+	// MetricsAddress is where Prometheus can fetch numbers about the program, without a key. Empty means nowhere.
+	MetricsAddress string
 	// UpstreamURL answers instead of Scryfall and MTGJSON in tests.
 	UpstreamURL string
 }
@@ -43,12 +45,13 @@ func Load(getenv func(string) string) (Config, error) {
 		return number
 	}
 	cfg := Config{
-		DatabaseURL:   text("DATABASE_URL", ""),
-		Port:          port("PORT", 4602),
-		PhonePort:     port("PHONE_PORT", 4603),
-		ListenAddress: text("LISTEN_ADDRESS", "127.0.0.1"),
-		DataDir:       text("DATA_DIR", "data"),
-		UpstreamURL:   text("UPSTREAM_URL", ""),
+		DatabaseURL:    text("DATABASE_URL", ""),
+		Port:           port("PORT", 4602),
+		PhonePort:      port("PHONE_PORT", 4603),
+		ListenAddress:  text("LISTEN_ADDRESS", "127.0.0.1"),
+		DataDir:        text("DATA_DIR", "data"),
+		MetricsAddress: text("METRICS_ADDRESS", ""),
+		UpstreamURL:    text("UPSTREAM_URL", ""),
 	}
 	if cfg.DatabaseURL == "" {
 		problems = append(problems, errors.New("DATABASE_URL is not set"))

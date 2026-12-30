@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 )
 
 // maxSilence is how long a service may send nothing until the connection counts as lost.
@@ -22,13 +23,13 @@ const maxSilence = 5 * time.Minute
 // to answer instead of Scryfall and MTGJSON: https://api.scryfall.com/sets becomes <upstreamURL>/api.scryfall.com/sets.
 func NewClient(upstreamURL string) (*http.Client, error) {
 	if upstreamURL == "" {
-		return &http.Client{}, nil
+		return &http.Client{Transport: metrics.Upstream(http.DefaultTransport)}, nil
 	}
 	upstream, err := url.Parse(upstreamURL)
 	if err != nil {
 		return nil, fmt.Errorf("UPSTREAM_URL: %w", err)
 	}
-	return &http.Client{Transport: redirect{upstream}}, nil
+	return &http.Client{Transport: metrics.Upstream(redirect{upstream})}, nil
 }
 
 type redirect struct{ upstream *url.URL }

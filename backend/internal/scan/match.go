@@ -8,6 +8,7 @@ import (
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 	"github.com/ThePeat94/open-binder/internal/cards"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 	"github.com/ThePeat94/open-binder/internal/store"
 	"github.com/jackc/pgx/v5"
 )
@@ -83,7 +84,15 @@ func (a *Artworks) Match(ctx context.Context, hashes []string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	return findCards(ctx, a.db, index.nearest(parsed, maxDistance, nearestArtworks))
+	result, err := findCards(ctx, a.db, index.nearest(parsed, maxDistance, nearestArtworks))
+	if err == nil {
+		distance := -1
+		if len(result.Candidates) > 0 {
+			distance = result.Candidates[0].Distance
+		}
+		metrics.Scan(string(result.Confidence), distance)
+	}
+	return result, err
 }
 
 // rate takes the distance of the closest card and that of the closest other card.

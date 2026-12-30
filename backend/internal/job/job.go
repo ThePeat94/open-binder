@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
+	"github.com/ThePeat94/open-binder/internal/metrics"
 )
 
 type State string
@@ -66,6 +67,7 @@ func (r *Runner) Start(work Work) <-chan struct{} {
 
 // report keeps quiet when nothing was new, because the app looks for news every hour.
 func (r *Runner) report(count int, err error, took time.Duration) {
+	metrics.Job(r.Name, err, took)
 	took = took.Round(time.Millisecond)
 	switch {
 	case err != nil:
