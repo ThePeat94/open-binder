@@ -97,11 +97,6 @@
   font-weight: 700;
 }
 
-.item[data-dimmed] :is(img, .button > span:first-child) {
-  filter: grayscale(1);
-  opacity: 0.35;
-}
-
 .action {
   position: absolute;
   right: 5px;

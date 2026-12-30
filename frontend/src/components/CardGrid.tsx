@@ -4,6 +4,7 @@ import { useStable } from '../useStable.ts'
 import classes from './CardGrid.module.css'
 import { CardImage } from './CardImage.tsx'
 import { CardName } from './CardName.tsx'
+import { EmptySleeve } from './EmptySleeve.tsx'
 import { Mark } from './Mark.tsx'
 
 export type GridItem = {
@@ -14,7 +15,7 @@ export type GridItem = {
   note: ReactNode
   /** A second line below the card. */
   below?: ReactNode
-  dimmed?: boolean
+  isMissing?: boolean
   /** A button beside the name. */
   action?: ReactNode
 }
@@ -61,13 +62,14 @@ type TileProps = {
 }
 
 const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) {
-  const { key, card, count, note, below, dimmed, action } = item
+  const { key, card, count, note, below, isMissing, action } = item
   const isMarking = isMarked !== undefined
+  const picture = <CardImage src={card.image} card={card} />
   const state = isMarking
     ? ({ role: 'checkbox', 'aria-checked': isMarked } as const)
     : ({ 'aria-current': isOpen ? 'true' : undefined } as const)
   return (
-    <li className={classes.item} data-key={key} data-dimmed={dimmed || undefined} data-action={action ? '' : undefined}>
+    <li className={classes.item} data-key={key} data-action={action ? '' : undefined}>
       <button
         type="button"
         {...state}
@@ -75,7 +77,7 @@ const Tile = memo(function Tile({ item, isOpen, isMarked, onPress }: TileProps) 
         data-card={card.id}
         onClick={(event) => onPress(item, event)}
       >
-        <CardImage src={card.image} card={card} />
+        {isMissing ? <EmptySleeve>{picture}</EmptySleeve> : picture}
         <span className={classes.caption}>
           {count > 0 && <span className={classes.count}>{count}×</span>}
           <span className={classes.name}>

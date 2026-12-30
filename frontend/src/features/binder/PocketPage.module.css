@@ -72,20 +72,10 @@
     outline: 3px solid #ffffff;
     outline-offset: 1px;
   }
-
-  &[data-missing] > :is(img, span:first-child) {
-    filter: grayscale(1);
-    opacity: 0.26;
-  }
 }
 
-.bulk,
-.number {
-  position: absolute;
-  z-index: 1;
-  border-radius: 6px;
-  background: rgb(12 16 17 / 82%);
-  color: #ffffff;
+.number,
+.bulk {
   font-weight: 700;
   font-size: clamp(12px, calc(var(--card) / 9), 16px);
   line-height: 1;
@@ -93,14 +83,12 @@
 }
 
 .bulk {
+  position: absolute;
+  z-index: 1;
   right: 6%;
   bottom: 5%;
   padding: 5px 7px;
-}
-
-.number {
-  top: 50%;
-  left: 50%;
-  padding: 6px 9px;
-  transform: translate(-50%, -50%);
+  border-radius: 6px;
+  background: rgb(12 16 17 / 82%);
+  color: #ffffff;
 }

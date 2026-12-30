@@ -98,7 +98,7 @@ export function SetPage() {
                   card,
                   count: card.owned,
                   note: `#${card.collectorNumber}`,
-                  dimmed: show === 'all' && card.owned === 0,
+                  isMissing: show === 'all' && card.owned === 0,
                   action: <AddButton label={t.add(fullName(card))} onClick={() => add(card)} />,
                 }))}
                 selectedId={selectedId}

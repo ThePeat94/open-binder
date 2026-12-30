@@ -136,8 +136,8 @@ If you open a card on the page of a collection, it is added to that collection.
 - **Set up** makes it look like your real binder: 4, 9, 12 or 16 pockets per page, or any number up to 6 side by side
   and 6 on top of each other. Every collection keeps its own settings, on all your devices.
 - At first the cards are in the order of the sets, and within a set by their number. Sets that came out together stay
-  together, the main set first. Every number has its pocket, so you see the gaps: the cards you do not own yet are gray
-  and show their number. The dividers count how many you have.
+  together, the main set first. Every number has its pocket, so you see the gaps: a card you do not own yet is small and
+  pale in a pocket with a dashed border, above its number. The dividers count how many you have.
 - Each card is there only once. The foil comes first, otherwise the copy in the best condition. **+3** means that you
   have three more copies for the bulk box. **A pocket for every copy** puts all of them into the binder.
 - **Sheets per binder** is how thick your real binder is. When all sheets are full, the next binder begins. Rest the

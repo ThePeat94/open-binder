@@ -1,0 +1,14 @@
+.sleeve {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  aspect-ratio: 488 / 680;
+  border: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 4.75% / 3.4%;
+}
+
+.card {
+  width: 82%;
+  opacity: 0.5;
+}

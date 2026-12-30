@@ -1,6 +1,7 @@
 import { Tooltip } from '@mantine/core'
 import { memo } from 'react'
 import { CardImage } from '../../components/CardImage.tsx'
+import { EmptySleeve } from '../../components/EmptySleeve.tsx'
 import { fullName } from '../../format.ts'
 import { useStable } from '../../useStable.ts'
 import { t } from './messages.ts'
@@ -42,13 +43,19 @@ const Pockets = memo(function Pockets({ place, pockets, selectedId, onOpen }: Pr
                 type="button"
                 className={classes.card}
                 data-card={pocket.card.id}
-                data-missing={pocket.isMissing || undefined}
                 aria-current={pocket.card.id === selectedId ? 'true' : undefined}
                 aria-label={`${t.pocket(place, index + 1)}: ${describe(pocket)}`}
                 onClick={() => onOpen(pocket.card.id)}
               >
-                <CardImage src={pocket.card.image} card={pocket.card} />
-                {pocket.isMissing && <span className={`${classes.number} numbers`}>{pocket.card.collectorNumber}</span>}
+                {pocket.isMissing ? (
+                  <EmptySleeve
+                    below={<span className={`${classes.number} numbers`}>{pocket.card.collectorNumber}</span>}
+                  >
+                    <CardImage src={pocket.card.image} card={pocket.card} />
+                  </EmptySleeve>
+                ) : (
+                  <CardImage src={pocket.card.image} card={pocket.card} />
+                )}
                 {!!pocket.bulk && <span className={`${classes.bulk} numbers`}>+{pocket.bulk}</span>}
               </button>
             </Tooltip>
