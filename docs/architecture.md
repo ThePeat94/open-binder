@@ -63,6 +63,9 @@ reading the card pictures (`internal/scan`). `POST` starts a job, `GET` returns 
 a second while it runs. The user starts the first import and the first reading of the pictures. After that, the server
 checks once an hour whether there is card data from a newer day, loads it and reads the pictures of new cards.
 
+`internal/metrics` counts requests, jobs and scans for monitoring tools. The log only has events that help to find a
+problem ([decision 0007](decisions/0007-logs-and-metrics.md)).
+
 ## Shared code
 
 `frontend/src/shared/` has what the interface knows about the server: the types of the API, the search parser, the

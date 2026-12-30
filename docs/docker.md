@@ -148,7 +148,11 @@ Backups do not happen by themselves, and a backup on the same server does not he
 - **Data:** the database is in the volume `deck-tracker_db`, the access key in `deck-tracker_data`, nothing in the
   image.
 - **Rights:** the app does not run as root and can only write to its data. Only the app can reach the database.
-- **Messages of the app:** `docker compose logs api`
+- **Messages of the app:** `docker compose logs api`. It only writes when something new was loaded or went wrong.
+- **Numbers for your own monitoring:** with `METRICS_ADDRESS=0.0.0.0:4604` in `.env`, Prometheus and similar tools can
+  fetch them at `http://deck-tracker-api:4604/metrics` when they are in the network `deck-tracker_default`. They need no
+  key, so do not open this port to the internet. [Decision 0007](decisions/0007-logs-and-metrics.md) lists what is
+  counted.
 
 ## Build it yourself
 
