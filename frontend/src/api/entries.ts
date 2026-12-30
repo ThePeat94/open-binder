@@ -158,11 +158,11 @@ function useMove<Input extends MoveInput>(
   })
 }
 
-export const useMoveCopies = (onMoved: () => void) =>
+export const useMoveCopies = (onMoved?: () => void) =>
   useMove(
     ({ to, copies }: MoveInput & { copies: Copy[] }) =>
       moveCopies(copies.filter((copy) => copy.collectionId !== to.id).map((copy) => ({ ...copy, to: to.id }))),
-    { onMoved, describe: t.movedTo, visibleMs: LONG_VISIBLE_MS },
+    { ...(onMoved && { onMoved }), describe: t.movedTo, visibleMs: LONG_VISIBLE_MS },
   )
 
 export const useAddAllToCollection = (from: number) =>

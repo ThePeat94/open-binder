@@ -262,6 +262,25 @@ test('moves cards to another collection and back', async ({ page, app }) => {
   expect(await app.removeAll()).toEqual(before)
 })
 
+test('moves a single card from its details', async ({ page, app }) => {
+  const binder = await app.createCollection('Binder')
+  await app.createCollection('Box')
+  await app.add('Sol Ring', { quantity: 3, collectionId: binder })
+  await app.add('Lightning Bolt', { collectionId: binder })
+  await page.goto(`/collections/${binder}`)
+  await card(page, /Sol Ring/).click()
+  await panel(page).getByRole('button', { name: 'Move to another collection' }).click()
+  const dialog = page.getByRole('dialog', { name: /^Move \d cards?$/ })
+  await expect(dialog.getByRole('button', { name: /Binder/ })).toBeHidden()
+  await dialog.getByRole('button', { name: 'Cards: one less' }).click()
+  await dialog.getByRole('button', { name: /Box/ }).click()
+  await expect(page.getByText('Moved 2 cards to “Box”')).toBeVisible()
+  await expect(panel(page).getByRole('button', { name: 'Move to another collection' })).toHaveCount(2)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(panel(page).getByRole('button', { name: 'Move to another collection' })).toHaveCount(1)
+  expect((await app.copies()).map(({ quantity }) => quantity).toSorted()).toEqual([1, 3])
+})
+
 test('moves only some copies of a card, and changes only some of them', async ({ page, app }) => {
   await app.createCollection('Binder')
   await app.add('Sol Ring', { quantity: 4, collectionId: UNSORTED })

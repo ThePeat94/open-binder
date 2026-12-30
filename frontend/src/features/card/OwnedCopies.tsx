@@ -1,11 +1,14 @@
-import { Text, Title } from '@mantine/core'
-import { useSetQuantity } from '../../api/entries.ts'
+import { ActionIcon, Text, Title, Tooltip } from '@mantine/core'
+import { IconFolderShare } from '@tabler/icons-react'
+import { useState } from 'react'
+import { useMoveCopies, useSetQuantity } from '../../api/entries.ts'
 import { CollectionMark } from '../../components/CollectionMark.tsx'
 import { QuantityStepper } from '../../components/QuantityStepper.tsx'
 import { collectionName, describeCopy, describeCopyShort, formatCount, fullName, printingCode } from '../../format.ts'
 import type { CardDetail } from '../../shared/api.ts'
 import { type CollectionColor, type Entry, UNSORTED } from '../../shared/collections.ts'
 import { useShortcuts } from '../../useShortcuts.ts'
+import { MoveCopies } from '../collections/MoveCopies.tsx'
 import { AddOptions } from './AddOptions.tsx'
 import { EditCopies } from './EditCopies.tsx'
 import entryList from './entryList.module.css'
@@ -59,6 +62,8 @@ type RowProps = { entry: Entry; card: CardDetail; color: CollectionColor }
 
 function EntryRow({ entry, card, color }: RowProps) {
   const setQuantity = useSetQuantity()
+  const move = useMoveCopies()
+  const [isMoving, setMoving] = useState(false)
   const printing = card.printings.find(({ id }) => id === entry.cardId)
   return (
     <li>
@@ -75,7 +80,18 @@ function EntryRow({ entry, card, color }: RowProps) {
         label={fullName(card)}
         onChange={(quantity) => setQuantity(entry, quantity)}
       />
+      <Tooltip label={t.moveEntry}>
+        <ActionIcon mr={-8} aria-label={t.moveEntry} onClick={() => setMoving(true)}>
+          <IconFolderShare size={18} />
+        </ActionIcon>
+      </Tooltip>
       <EditCopies entry={entry} finishes={printing?.finishes ?? []} />
+      <MoveCopies
+        opened={isMoving}
+        onClose={() => setMoving(false)}
+        copies={[entry]}
+        onMove={(to, copies) => move.mutate({ to, copies })}
+      />
     </li>
   )
 }

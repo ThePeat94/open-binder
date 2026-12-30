@@ -1,17 +1,14 @@
 import { ActionIcon, Button, Group, Modal, Text } from '@mantine/core'
 import { IconCards, IconFolderShare, IconTag, IconTrash, IconX } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { useState } from 'react'
-import { collectionsQuery } from '../../api/collections.ts'
 import { useCopyToDeck } from '../../api/decks.ts'
 import { countCards, useFindCopies, useMoveCopies, useRemoveCopies } from '../../api/entries.ts'
-import { HowMany } from '../../components/HowMany.tsx'
 import { formatCards } from '../../format.ts'
 import type { Copy, CopySearch } from '../../shared/collections.ts'
 import { ChooseDeck } from '../decks/ChooseDeck.tsx'
 import { TagCards } from '../tags/TagCards.tsx'
-import { ChooseCollection } from './ChooseCollection.tsx'
+import { MoveCopies } from './MoveCopies.tsx'
 import { t } from './messages.tsx'
 import classes from './SelectionBar.module.css'
 import type { Selection } from './useSelection.ts'
@@ -25,8 +22,6 @@ type Props = { copies: Copy[]; search: CopySearch; selection: Selection }
 export function SelectionBar({ copies, search, selection }: Props) {
   const { add, start, stop } = selection
   const [dialog, setDialog] = useState<'move' | 'copy' | 'tag' | 'remove'>()
-  const [quantity, setQuantity] = useState<number>()
-  const collections = useQuery(collectionsQuery).data ?? []
   const findAll = useFindCopies(add)
   const move = useMoveCopies(stop)
   const copy = useCopyToDeck()
@@ -34,10 +29,6 @@ export function SelectionBar({ copies, search, selection }: Props) {
   const cards = countCards(copies)
   const cannotAct = cards === 0 || move.isPending || copy.isPending || remove.isPending
   const close = () => setDialog(undefined)
-
-  const [first] = copies
-  const several = first && copies.length === 1 && first.quantity > 1 ? first : undefined
-  const moved = several ? [{ ...several, quantity: quantity ?? several.quantity }] : copies
 
   useBlocker({
     enableBeforeUnload: false,
@@ -77,10 +68,7 @@ export function SelectionBar({ copies, search, selection }: Props) {
             variant="default"
             leftSection={<IconFolderShare size={18} />}
             disabled={cannotAct}
-            onClick={() => {
-              setQuantity(undefined)
-              setDialog('move')
-            }}
+            onClick={() => setDialog('move')}
           >
             {t.move}
           </Button>
@@ -112,25 +100,12 @@ export function SelectionBar({ copies, search, selection }: Props) {
           </Button>
         </div>
       </div>
-      <ChooseCollection
+      <MoveCopies
         opened={dialog === 'move'}
         onClose={close}
-        title={t.moveCards(formatCards(countCards(moved)))}
-        createLabel={t.createAndMove}
-        collections={collections.filter(({ id }) => copies.some(({ collectionId }) => collectionId !== id))}
-        onChoose={(to) => move.mutate({ to, copies: moved })}
-      >
-        {several && (
-          <div className={classes.howMany}>
-            <HowMany
-              label={t.howMany}
-              value={quantity ?? several.quantity}
-              max={several.quantity}
-              onChange={setQuantity}
-            />
-          </div>
-        )}
-      </ChooseCollection>
+        copies={copies}
+        onMove={(to, moved) => move.mutate({ to, copies: moved })}
+      />
       <ChooseDeck
         opened={dialog === 'copy'}
         onClose={close}

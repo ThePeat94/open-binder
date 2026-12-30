@@ -157,7 +157,8 @@ The selection stays the same when you search, filter or sort. So you can search 
 next one. It also stays after **Tag** and **Copy to deck**, so you can tag cards and then move them. A marked card stands
 for all of its copies in that row. The number at the bottom counts these copies.
 
-To change only some copies of a card, open the card and click the pencil beside them.
+For a single card it is quicker to open it: the folder beside its copies moves all or some of them to another collection,
+and the pencil changes some of them.
 
 ## Build and organize decks
 
