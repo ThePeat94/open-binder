@@ -37,6 +37,7 @@ func TestCardsFromBeforeCountFromTheirDate(t *testing.T) {
 	// Bringing back an old backup only replaces the tables that are in it.
 	if _, err := db.ExecContext(t.Context(), `
 		CREATE TABLE collection_days ();
+		CREATE TABLE piles ();
 		CREATE FUNCTION count_cards() RETURNS integer LANGUAGE sql RETURN 1;
 		INSERT INTO cards (id, oracle_id, name, search_name, search_flavor, is_extra, set_code, set_name, collector_number,
 		  number, released_at, set_day, rarity, mana_cost, cmc, type_line, oracle_text, colors, color_identity, finishes,

@@ -92,15 +92,18 @@ loaded again. So the program always has to understand the interface from before:
 
 All card data and personal data is in one PostgreSQL database.
 
-| Kind             | Tables                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta`            |
-| Personal data    | `collections`, `entries`, `collection_days`, `binders`, `tags`, `card_tags`, `decks`, `deck_cards` |
+| Kind             | Tables                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| Common card data | `cards`, `sets`, `local_names`, `price_days`, `price_history`, `artwork_hashes`, `meta`                     |
+| Personal data    | `collections`, `entries`, `collection_days`, `binders`, `piles`, `tags`, `card_tags`, `decks`, `deck_cards` |
 
 - **Migrations** are SQL files in `backend/internal/store/migrations` and run when the program starts. New ones are
   added and existing ones are never edited, because the database remembers which files have run.
 - **Changes** by the user run one after the other, each in its own transaction (`store.Change`). So a change can read
   something and rely on it while it writes.
+- **Piles** are cards that a device adds together. It makes up an ID and sends them with `PUT /api/piles/{id}`. The
+  program stores the cards and the ID in one transaction, and a known ID adds nothing. So a device that got no answer can
+  send the same pile again. `DELETE` takes out these cards, also only once. The IDs are deleted after a year.
 - **Prepared columns:** the price of a card, its number and its rank among the printings of the same card are columns
   that are worked out when a card is stored. Searches then only compare them.
 - **Card updates** first go into a second table and are refused if they have fewer than half as many cards as before.

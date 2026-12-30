@@ -50,6 +50,7 @@ func New(dependencies Dependencies) http.Handler {
 	s.cardRoutes(data)
 	s.collectionRoutes(data)
 	s.entryRoutes(data)
+	s.pileRoutes(data)
 	s.listImportRoutes(data)
 	s.tagRoutes(data)
 	s.deckRoutes(data)
