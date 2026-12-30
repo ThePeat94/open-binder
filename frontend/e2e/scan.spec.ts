@@ -66,7 +66,7 @@ test('reads the card pictures once, then collects every card in front of the cam
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: '3 cards scanned' })).toBeVisible()
-  expect(await added()).toEqual([])
+  await expect.poll(added).toEqual([])
   if (isMobile) await page.getByRole('button', { name: '3 cards scanned' }).click()
   await list.getByText('Halosul Halnor').click()
   await expect(panel(page).getByRole('heading', { name: 'Halosul Halnor' })).toBeVisible()

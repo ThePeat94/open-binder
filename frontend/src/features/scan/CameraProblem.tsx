@@ -6,6 +6,7 @@ import type { CardPanelControl } from '../card/useCardPanel.tsx'
 import classes from './CameraProblem.module.css'
 import { t } from './messages.ts'
 import { SessionList } from './SessionList.tsx'
+import { countScanned } from './session.ts'
 import type { CameraProblem as Problem } from './useCamera.ts'
 import type { ScanResults } from './useScanResults.ts'
 
@@ -35,7 +36,7 @@ export function CameraProblem({ problem, onRetry, results, cardPanel }: Props) {
             </Button>
           </div>
         </section>
-        {results.rows.length > 0 && <SessionList results={results} cardPanel={cardPanel} />}
+        {countScanned(results) > 0 && <SessionList results={results} cardPanel={cardPanel} />}
       </div>
     </AppFrame>
   )

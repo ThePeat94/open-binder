@@ -13,6 +13,16 @@ export const LONG_LIMIT = 60_000
 /** For sending files. */
 export const FILE_LIMIT = 300_000
 
+/** The server has said why it did not do something. */
+export class Refusal extends Error {
+  readonly id: Message['id']
+
+  constructor(message: Message) {
+    super(textOf(message))
+    this.id = message.id
+  }
+}
+
 type Options = Omit<RequestInit, 'signal'> & { signal?: AbortSignal; limit?: number }
 
 export async function request<T>(url: string, { signal, limit = USUAL_LIMIT, ...init }: Options = {}): Promise<T> {
@@ -25,7 +35,7 @@ export async function request<T>(url: string, { signal, limit = USUAL_LIMIT, ...
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: Message } | null
       if (body?.error?.id === 'notConnected') setConnected(false)
-      throw new Error(body?.error?.id ? textOf(body.error) : t.serverStatus(response.status))
+      throw body?.error?.id ? new Refusal(body.error) : new Error(t.serverStatus(response.status))
     }
     return (response.status === 204 ? undefined : await response.json()) as T
   } finally {

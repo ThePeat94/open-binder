@@ -8,7 +8,6 @@ import {
   forgetScan,
   putBackRows,
   quickLanguages,
-  removeRows,
   rowMeant,
   type ScannedCard,
   type SessionRow,
@@ -173,7 +172,7 @@ describe('a copy that is scanned again', () => {
 
   it('is not taken from what was scanned since the others went to a collection', () => {
     const gone = pile(scan('Bolt', 1))
-    const rest = removeRows(addScan(gone, scan('Bolt', 2)), gone)
+    const rest = pile(scan('Bolt', 2))
     expect(summary(forgetScan(rest, 1))).toEqual(['1 Bolt nonfoil'])
     expect(summary(forgetScan(putBackRows(rest, gone), 1))).toEqual(['1 Bolt nonfoil'])
     expect(forgetScan(rest, 2)).toEqual([])
@@ -197,12 +196,10 @@ it('offers the most likely languages, always in the same order', () => {
   expect(quickLanguages([bolt], bolt, ['en', 'en', 'en'], 3)).toEqual(['en'])
 })
 
-it('keeps what is scanned while the others go to a collection, and takes those back', () => {
+it('takes back what was in a collection, beside what was scanned since', () => {
   const gone = pile(row('Bolt', { quantity: 2 }), row('Ring'))
-  const meanwhile = [row('Bolt'), row('Elf')].reduce(addScan, gone)
-  const rest = removeRows(meanwhile, gone)
-  expect(summary(rest)).toEqual(['1 Elf nonfoil', '1 Bolt nonfoil'])
-  expect(summary(putBackRows(rest, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
+  const since = [row('Bolt'), row('Elf')].reduce(addScan, [] as SessionRow[])
+  expect(summary(putBackRows(since, gone))).toEqual(['1 Elf nonfoil', '1 Ring nonfoil', '3 Bolt nonfoil'])
   const later = pile(row('Ring'))
   expect(summary(putBackRows(later, gone))).toEqual(['2 Ring nonfoil', '2 Bolt nonfoil'])
 })

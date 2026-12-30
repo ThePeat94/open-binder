@@ -118,33 +118,13 @@ export function useRemoveCopies(onRemoved?: () => void) {
 }
 
 /** New cards in a real binder have a place there, and the message leads to the list of them. */
-function usePutAway() {
+export function usePutAway() {
   const navigate = useNavigate()
-  return ({ id, binderSheets }: Collection): NextStep | undefined => {
+  return ({ id, binderSheets }: Pick<Collection, 'id' | 'binderSheets'>): NextStep | undefined => {
     const params = { collectionId: String(id) }
     const run = () => void navigate({ to: '/collections/$collectionId/sort', params })
     return binderSheets > 0 ? { label: t.putAway, run } : undefined
   }
-}
-
-type Addition = { to: Collection; copies: Copy[]; onAdded: () => void; onUndone: () => void }
-
-/** Adds copies that were in no collection before. The message offers to take exactly these out again. */
-export function useAddCopies() {
-  const putAway = usePutAway()
-  const undo = useChange(
-    ({ copies }: Addition) => send('POST', '/api/entries/remove', { copies }),
-    (_removed, { onUndone }) => onUndone(),
-  )
-  return useChange(
-    ({ copies }: Addition) => send('POST', '/api/entries/add', { copies }),
-    (_added, addition) => {
-      addition.onAdded()
-      const cards = formatCards(countCards(addition.copies))
-      const message = t.addedTo(cards, addition.to.name)
-      showUndo(message, () => undo.mutate(addition), LONG_VISIBLE_MS, putAway(addition.to))
-    },
-  )
 }
 
 type MoveInput = { to: Collection }

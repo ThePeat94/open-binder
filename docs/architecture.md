@@ -135,7 +135,10 @@ never the photo. The files for Tesseract belong to the interface, under `/ocr/`.
 0003](decisions/0003-card-scanner.md) has the thresholds and measurements.
 
 `session.ts` keeps the list of scanned cards in the storage of the browser (`localStorage`). A lock (Web Locks) lets the
-windows of the app change it one after the other, and a card only counts when it could be stored.
+windows of the app change it one after the other, and a card only counts when it could be stored. **Add to a
+collection** moves the cards from the list into a pile with a random ID, which is stored too and never changes any more.
+It is deleted when the server has answered. If the server refuses it, for example because the collection is gone, its
+cards return to the list. Undo works the same way in the other direction (`usePiles.ts`).
 
 The sounds of the scanner are in `frontend/src/features/scan/sounds/`. `choice.ts` has the ranges of value and decides
 which sound a card gets, `sounds.ts` and `materials.ts` describe how each one is struck. There are no sound files: the

@@ -15,6 +15,7 @@ import { isPrintingOpen, priceOf, type SessionRow, totalsOf } from './rows.ts'
 import classes from './SessionList.module.css'
 import { hasStorage } from './session.ts'
 import type { ScanResults } from './useScanResults.ts'
+import { WaitingPile } from './WaitingPile.tsx'
 
 type Props = {
   results: ScanResults
@@ -26,13 +27,13 @@ type Props = {
 }
 
 export function SessionList({ results, cardPanel, onAdd, onClose }: Props) {
-  const { rows, isAdding } = results
+  const { rows, piles } = results
   const { cards, value } = totalsOf(rows)
   const target = useAddTarget()
   const [openRow, setOpenRow] = useState<number | null>(null)
   const toggle = ({ id }: SessionRow) => setOpenRow(openRow === id ? null : id)
   const addTo = (collection: Collection) => {
-    results.addTo(collection)
+    void results.addTo(collection)
     onAdd?.()
   }
   return (
@@ -52,6 +53,14 @@ export function SessionList({ results, cardPanel, onAdd, onClose }: Props) {
           </ActionIcon>
         )}
       </div>
+      {piles.map((pile) => (
+        <WaitingPile
+          key={pile.id}
+          pile={pile}
+          isSending={results.sending.includes(pile.id)}
+          onSend={() => results.send(pile)}
+        />
+      ))}
       {rows.length > 0 && (
         <div className={classes.add}>
           <Text c="dimmed" size="sm">
@@ -61,19 +70,12 @@ export function SessionList({ results, cardPanel, onAdd, onClose }: Props) {
             <Button
               classNames={{ root: classes.addTo, label: classes.target }}
               leftSection={<IconFolderPlus size={18} />}
-              loading={isAdding}
               onClick={() => addTo(target)}
             >
               {t.addTo(target.name)}
             </Button>
           )}
-          <AddToCollection
-            variant={target ? 'subtle' : 'filled'}
-            except={target}
-            cards={cards}
-            loading={isAdding}
-            onChoose={addTo}
-          >
+          <AddToCollection variant={target ? 'subtle' : 'filled'} except={target} cards={cards} onChoose={addTo}>
             {target ? t.addToOther : t.addToCollection}
           </AddToCollection>
         </div>

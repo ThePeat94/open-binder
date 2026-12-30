@@ -24,6 +24,15 @@ export const t = defineMessages({
     notStored: 'This browser does not let the app store anything, so your list is gone when you close the page.',
     noSpace:
       'This device has no space left for more scanned cards, so the last change does not count. Add the cards to a collection first.',
+    onTheWay: (cards: string, collection: string) => `${cards} on the way to “${collection}” …`,
+    onTheWayBack: (cards: string, collection: string) => `Taking ${cards} out of “${collection}” …`,
+    hasItArrived: (cards: string, collection: string) => `It is not known whether ${cards} arrived in “${collection}”.`,
+    isItUndone: (cards: string, collection: string) =>
+      `It is not known whether undoing took ${cards} out of “${collection}”.`,
+    tryAgainHere: 'You can safely try again: no card counts twice.',
+    tryAgainInList: 'You can safely try again in the list of scanned cards: no card counts twice.',
+    tryAgain: 'Try again',
+    backInList: 'The cards are in the list again.',
     discardAll: 'Discard all',
     discarded: (cards: string) => `Discarded ${cards}`,
     addToCollection: 'Add to a collection',
@@ -114,6 +123,15 @@ export const t = defineMessages({
       'Dieser Browser lässt die App nichts speichern. Deine Liste ist deshalb weg, sobald du die Seite schließt.',
     noSpace:
       'Auf diesem Gerät ist kein Platz mehr für weitere gescannte Karten, die letzte Änderung zählt deshalb nicht. Füge die Karten zuerst zu einer Kollektion hinzu.',
+    onTheWay: (cards, collection) => `${cards} auf dem Weg nach „${collection}“ …`,
+    onTheWayBack: (cards, collection) => `${cards} auf dem Weg zurück aus „${collection}“ …`,
+    hasItArrived: (cards, collection) =>
+      `Es ist nicht bekannt, ob „${collection}“ die neuen Karten schon hat (${cards}).`,
+    isItUndone: (cards, collection) => `Es ist nicht bekannt, ob „${collection}“ die Karten noch hat (${cards}).`,
+    tryAgainHere: 'Versuch es ruhig noch einmal: Keine Karte zählt doppelt.',
+    tryAgainInList: 'Versuch es in der Liste der gescannten Karten ruhig noch einmal: Keine Karte zählt doppelt.',
+    tryAgain: 'Noch einmal versuchen',
+    backInList: 'Die Karten sind wieder in der Liste.',
     discardAll: 'Alle verwerfen',
     discarded: (cards) => `${cards} verworfen`,
     addToCollection: 'Zu Kollektion hinzufügen',

@@ -4,9 +4,9 @@ import { IconBulb, IconBulbFilled, IconCards, IconSettings, IconVolume, IconVolu
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
 import { t } from './messages.ts'
-import { totalsOf } from './rows.ts'
 import classes from './ScanBar.module.css'
 import type { Sheet } from './Scanning.tsx'
+import { countScanned } from './session.ts'
 import type { Camera } from './useCamera.ts'
 import type { ScanResults } from './useScanResults.ts'
 
@@ -21,8 +21,8 @@ type Props = {
 const showLightError = () => notifications.show({ color: 'red', message: t.lightFailed })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
-  const { rows, kind, changeKind, sounds } = results
-  const { cards } = totalsOf(rows)
+  const { kind, changeKind, sounds } = results
+  const cards = countScanned(results)
   const toggle = (next: Sheet) => () => (sheet === next ? onCloseSheet() : onOpen(next))
   return (
     <div className={classes.bar}>

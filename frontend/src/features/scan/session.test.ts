@@ -51,11 +51,13 @@ describe('the list that is stored on the device', () => {
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => items.get(key) ?? null,
       setItem(key: string, value: string) {
-        if (value.length > space) throw new DOMException('', 'QuotaExceededError')
+        const others = [...items].filter(([other]) => other !== key).map(([, text]) => text.length)
+        if (others.reduce((sum, length) => sum + length, value.length) > space)
+          throw new DOMException('', 'QuotaExceededError')
         items.set(key, value)
       },
     })
-    return () => JSON.parse(items.get('scanned-cards') ?? 'null')
+    return (key = 'scanned-cards') => JSON.parse(items.get(key) ?? 'null')
   }
   /** Like the app after a start, or in another window. */
   async function openWindow() {
@@ -104,6 +106,40 @@ describe('the list that is stored on the device', () => {
     expect(await add({ ...inPile, id: 1 })).toBeNull()
     expect((await add())?.rows).toEqual([inPile])
     expect(read().rows).toEqual([inPile])
+  })
+
+  describe('with cards on their way to a collection', () => {
+    const pile = { id: '0192', to: { id: 3, name: 'Red binder', binderSheets: null }, rows: [inPile] }
+
+    async function sendAll(stored: string, space?: number) {
+      const read = stubStorage(stored, space)
+      await openWindow()
+      const { updateSession } = await import('./session.ts')
+      const toPile = () => updateSession(() => ({ rows: [], piles: [pile as never] }), { mayUseReserve: true })
+      return { read, updateSession, wasSent: (await toPile()) !== null }
+    }
+
+    it('keeps them, even when an older version of the app stores its list', async () => {
+      const { read } = await sendAll(JSON.stringify({ rows: [inPile], questions: [] }))
+      expect(read()).toEqual({ rows: [], questions: [] })
+      localStorage.setItem('scanned-cards', JSON.stringify({ rows: [beingRead], questions: [] }))
+      await (await openWindow())()
+      expect(read('scanned-piles')).toEqual([pile])
+    })
+
+    it('has space for that when the storage is full', async () => {
+      const full = JSON.stringify({ rows: [inPile], questions: [] }) + ' '.repeat(1000)
+      const { read, wasSent } = await sendAll(full, full.length)
+      expect(wasSent).toBe(true)
+      expect([read().rows, read('scanned-piles')]).toEqual([[], [pile]])
+    })
+
+    it('changes nothing when there is only space for half of the change', async () => {
+      const list = JSON.stringify({ rows: [inPile], questions: [] })
+      const { read, wasSent } = await sendAll(list, list.length)
+      expect(wasSent).toBe(false)
+      expect([read().rows, read('scanned-piles')]).toEqual([[inPile], null])
+    })
   })
 
   it('lasts until the window is closed when the browser stores nothing', async () => {

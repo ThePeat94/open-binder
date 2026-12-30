@@ -132,13 +132,6 @@ export const forgetScan = (rows: SessionRow[], scan: number): SessionRow[] =>
     return [{ ...row, quantity: row.quantity - 1, scans: row.scans.filter((other) => other !== scan) }]
   })
 
-/** Leaves copies in the list that were scanned in the meantime. */
-export const removeRows = (rows: SessionRow[], gone: SessionRow[]): SessionRow[] =>
-  rows.flatMap((row) => {
-    const quantity = row.quantity - (gone.find(({ id }) => id === row.id)?.quantity ?? 0)
-    return quantity > 0 ? [{ ...row, quantity, scans: row.scans?.slice(-quantity) }] : []
-  })
-
 export function putBackRows(rows: SessionRow[], returned: SessionRow[]): SessionRow[] {
   const together = returned.map((row) => {
     const scannedSince = rows.find((other) => isEqual(other, row))

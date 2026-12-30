@@ -69,6 +69,10 @@ app, and the number on **Scan** reminds you of it. If the app is open twice, bot
 device has no space left for another card, the app says so and does not count it. **Discard all** empties the list without
 adding anything.
 
+If the server does not answer while you add a pile, the pile waits at the top of the list. Tap **Try again** there as
+often as you need, also after you have closed the app: its cards are added only once. You cannot change a waiting pile.
+Cards you scan meanwhile are a new pile, and you can already add it to any collection.
+
 Some cards are printed with another name than the one in the rules. The app then shows the name on the card first, for
 example “Newfound Adventure (Farseek)”. The search and the import of lists know both names.
 
@@ -254,4 +258,5 @@ do not work, because they only contain product numbers.
 ## When the server does not answer
 
 The app waits for 10 seconds, longer for files and whole collections, and then says so. Your change may have been saved
-anyway, because sometimes only the answer gets lost. So have a look before you try again.
+anyway, because sometimes only the answer gets lost. So have a look before you try again. Only a pile of scanned cards is
+safe to add again without looking, because the app recognises it.

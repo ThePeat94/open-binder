@@ -89,6 +89,7 @@ export function createApp({ address, phoneAddress, stop }: Program, scryfall: Re
       if (patch) await send('PATCH', `/api/collections/${id}`, patch)
       return id
     },
+    deleteCollection: (id: number) => send('DELETE', `/api/collections/${id}?keepCards=false`),
     async setUpBinder(collection: number, change: Partial<BinderSettings>) {
       const {
         entries: _entries,
