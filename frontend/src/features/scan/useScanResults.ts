@@ -77,6 +77,7 @@ export function useScanResults() {
     rows,
     questions,
     kind,
+    sounds,
     changeKind: (patch: Partial<CopyKind>) => setDefaults((defaults) => ({ ...defaults, ...patch })),
     onCard(id: number, card: FoundCard, answered: Question | null) {
       navigator.vibrate?.(FOUND_VIBRATION)

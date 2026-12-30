@@ -1,6 +1,6 @@
 import { Button, Popover, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconBulb, IconBulbFilled, IconCards, IconSettings } from '@tabler/icons-react'
+import { IconBulb, IconBulbFilled, IconCards, IconSettings, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { formatCards, formatCount } from '../../format.ts'
 import { EntryFields } from '../card/EntryFields.tsx'
 import { t } from './messages.ts'
@@ -21,7 +21,7 @@ type Props = {
 const showLightError = () => notifications.show({ color: 'red', message: t.lightFailed })
 
 export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) {
-  const { rows, kind, changeKind } = results
+  const { rows, kind, changeKind, sounds } = results
   const { cards } = totalsOf(rows)
   const toggle = (next: Sheet) => () => (sheet === next ? onCloseSheet() : onOpen(next))
   return (
@@ -36,6 +36,14 @@ export function ScanBar({ light, results, sheet, onOpen, onCloseSheet }: Props) 
           {light.isOn ? <IconBulbFilled size={22} /> : <IconBulb size={22} />}
         </UnstyledButton>
       )}
+      <UnstyledButton
+        className={classes.button}
+        aria-label={t.sounds}
+        aria-pressed={sounds.isOn}
+        onClick={sounds.toggle}
+      >
+        {sounds.isOn ? <IconVolume size={22} /> : <IconVolumeOff size={22} />}
+      </UnstyledButton>
       <Popover
         opened={sheet === 'settings'}
         onChange={(isOpen) => !isOpen && onCloseSheet()}
