@@ -29,6 +29,13 @@ type entryOrder struct {
 const (
 	byName   = "cards.search_name"
 	byNumber = "cards.set_code, cards.number, length(cards.collector_number), cards.collector_number"
+
+	// The sets of a release stay together as in cards.ListSets, the main set first. The number of cards does not count
+	// here, because the places in a real binder have to stay the same when a set grows.
+	releaseTables = ` LEFT JOIN sets ON sets.code = cards.set_code
+		LEFT JOIN sets AS releases ON releases.code = sets.release_code`
+	releaseDay = "coalesce(releases.released_at, cards.set_day)"
+	bySet      = "coalesce(releases.code, cards.set_code), releases.code <> cards.set_code, cards.set_code"
 )
 
 var entryOrders = map[string]entryOrder{
@@ -41,7 +48,7 @@ var entryOrders = map[string]entryOrder{
 	"type":     {placeIn(cards.Types, typeGroup()), typeGroup(), byName},
 	"cmc":      {"cards.cmc", manaValueGroup, byName},
 	"rarity":   {placeIn(rarityOrder, "cards.rarity"), "cards.rarity", byName},
-	"set":      {"cards.set_day", "cards.set_code", byNumber},
+	"set":      {releaseDay, "cards.set_code", bySet + ", " + byNumber},
 	"number":   {"cards.number", "NULL", byNumber},
 }
 

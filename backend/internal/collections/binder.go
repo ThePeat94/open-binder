@@ -136,7 +136,7 @@ func orderBinder(orders []BinderOrder) string {
 		columns = append(columns, entryOrders[order.By].column+direction(order.Desc))
 		if order.By == "set" {
 			// Several sets can come out on the same day.
-			columns = append(columns, "cards.set_code")
+			columns = append(columns, bySet)
 		}
 	}
 	last := entryOrders[orders[len(orders)-1].By]

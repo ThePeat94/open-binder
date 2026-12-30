@@ -171,6 +171,53 @@ func TestSortBySet(t *testing.T) {
 	equal(t, numbers(false), []string{"old 1", "new A-10", "new 12a", "new 12b", "new 100"})
 }
 
+func TestMainSetComesFirst(t *testing.T) {
+	b := newBox(t)
+	id := b.create("Box")
+	for _, set := range [][2]string{
+		{"new", "2026-04-01"}, {"ttmt", "2026-03-06"}, {"tmc", "2026-03-06"}, {"rel", "2026-03-06"}, {"old", "2020-01-01"},
+		{"tmt", "2026-03-06"}, {"pza", "2026-03-06"}, {"ptmt", "2026-05-01"}, {"arel", "2026-03-06"},
+	} {
+		card := cardtest.New(func(card *cards.ScryfallCard) { card.Set, card.ReleasedAt = set[0], set[1] })
+		b.insert(card)
+		b.add(id, card.ID, 1)
+	}
+	inList := func(desc bool) string {
+		var codes []string
+		for offset := 0; offset == len(codes); offset += 4 {
+			search := collections.EntrySearch{Collection: &id, Sort: "set", Desc: desc, Offset: offset, Limit: 4}
+			for _, entry := range must(collections.SearchEntries(t.Context(), b.db, search)).Entries {
+				codes = append(codes, *entry.Group)
+			}
+		}
+		return strings.Join(codes, " ")
+	}
+	inBinder := func(orders ...string) string {
+		if err := collections.SetUpBinder(t.Context(), b.db, id, binderBy(orders...)); err != nil {
+			t.Fatal(err)
+		}
+		var codes []string
+		for _, entry := range must(collections.ReadBinder(t.Context(), b.db, id)).Entries {
+			codes = append(codes, entry.Card.SetCode)
+		}
+		return strings.Join(codes, " ")
+	}
+	expect := func(ascending, descending string) {
+		t.Helper()
+		equal(t, []string{inList(false), inList(true)}, []string{ascending, descending})
+		equal(t, []string{inBinder("set", "number"), inBinder("-set", "number")}, []string{ascending, descending})
+		equal(t, []string{inBinder("set"), inBinder("color", "-set", "name")}, []string{ascending, descending})
+	}
+
+	expect("old arel pza rel tmc tmt ttmt new ptmt", "ptmt new arel pza rel tmc tmt ttmt old")
+	b.exec(`INSERT INTO sets (code, name, released_at, release_code) VALUES
+		('old', 'Old', '2020-01-01', 'old'), ('rel', 'Release', '2026-03-06', 'rel'), ('arel', 'Art', '2026-03-06', 'rel'),
+		('tmt', 'TMNT', '2026-03-06', 'tmt'), ('pza', 'Source Material', '2026-03-06', 'tmt'),
+		('tmc', 'Eternal', '2026-03-06', 'tmt'), ('ttmt', 'Tokens', '2026-03-06', 'tmt'),
+		('ptmt', 'Promos', '2026-05-01', 'tmt')`)
+	expect("old rel arel tmt ptmt pza tmc ttmt new", "new rel arel tmt ptmt pza tmc ttmt old")
+}
+
 func TestGroups(t *testing.T) {
 	b := newBox(t)
 	added := []cards.ScryfallCard{

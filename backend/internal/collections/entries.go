@@ -114,7 +114,7 @@ func listEntries(
 	ctx context.Context, db store.DB, group, condition string, args pgx.NamedArgs,
 ) ([]ListedEntry, error) {
 	rows, err := db.Query(ctx, "SELECT "+entryColumns+", collections.color, "+group+" FROM "+entryTables+
-		" WHERE "+condition, args)
+		releaseTables+" WHERE "+condition, args)
 	if err != nil {
 		return nil, err
 	}
