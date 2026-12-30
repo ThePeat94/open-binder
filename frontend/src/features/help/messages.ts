@@ -1,4 +1,7 @@
 import { defineMessages } from '../../i18n.ts'
+import { VALUE_SOUNDS } from '../scan/sounds/choice.ts'
+
+const [best, better, good] = VALUE_SOUNDS.map(({ from }) => from)
 
 export const t = defineMessages({
   en: {
@@ -67,6 +70,10 @@ export const t = defineMessages({
       [
         'Number not readable',
         'Then the app takes the most likely printing, and the list shows “Printing?” beside the card. Tap it to choose another one.',
+      ],
+      [
+        'Sounds',
+        `Every card makes a soft tick. If it is worth more, you also hear one strike from €${good}, two from €${better} and three from €${best}. The app needs a moment to read the number, so they can also mean one of the two cards before. Two knocks on wood: the app asks which card it is.`,
       ],
     ],
 
@@ -150,6 +157,10 @@ export const t = defineMessages({
       [
         'Nummer nicht lesbar',
         'Dann nimmt die App den wahrscheinlichsten Druck, und in der Liste steht „Druck?“ neben der Karte. Tipp darauf, um einen anderen zu wählen.',
+      ],
+      [
+        'Töne',
+        `Jede Karte tickt leise. Ist sie mehr wert, klingt es zusätzlich: einmal ab ${good} €, zweimal ab ${better} € und dreimal ab ${best} €. Die App braucht einen Moment, um die Nummer zu lesen. Deshalb kann auch eine der beiden Karten davor gemeint sein. Klopft es zweimal auf Holz, fragt die App, welche Karte es ist.`,
       ],
     ],
 
