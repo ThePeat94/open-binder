@@ -55,7 +55,12 @@ test('sorts by set and number, with one card in a pocket and gaps for the missin
   await expect(dividers.getByRole('button')).toHaveText(['Old1/2', 'Bound3/11'])
   await dividers.getByRole('button', { name: 'Bound' }).click()
   await expect(pocket(page, 'Sheet 1 back, pocket 1: Bound 1, missing')).toBeVisible()
-  await expect(pocket(page, 'Sheet 1 back, pocket 2: Bound 2, Foil, 3 more for the bulk')).toHaveText(/\+3$/)
+  const second = pocket(page, 'Sheet 1 back, pocket 2: Bound 2, Foil, 3 more for the bulk')
+  await expect(second).toHaveText(/\+3$/)
+  const [card, badge] = [await second.boundingBox(), await second.getByText('+3').boundingBox()]
+  expect(badge?.y, 'the lower half has the artist and the copyright').toBeLessThan(
+    (card?.y ?? 0) + (card?.height ?? 0) / 2,
+  )
   await expect(pocket(page, 'Sheet 1 back, pocket 3: Bound 3')).toBeVisible()
   await expect(dividers.locator('[aria-current]')).toHaveText(/^Bound/)
   await expect(pageOf(page, 1)).toBeHidden()

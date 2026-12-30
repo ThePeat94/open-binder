@@ -138,8 +138,9 @@ If you open a card on the page of a collection, it is added to that collection.
 - At first the cards are in the order of the sets, and within a set by their number. Sets that came out together stay
   together, the main set first. Every number has its pocket, so you see the gaps: a card you do not own yet is small and
   pale in a pocket with a dashed border, above its number. The dividers count how many you have.
-- Each card is there only once. The foil comes first, otherwise the copy in the best condition. **+3** means that you
-  have three more copies for the bulk box. **A pocket for every copy** puts all of them into the binder.
+- Each card is there only once. The foil comes first, otherwise the copy in the best condition. The pocket of a foil has
+  a rainbow border. **+3** means that you have three more copies for the bulk box. **A pocket for every copy** puts all of
+  them into the binder.
 - **Sheets per binder** is how thick your real binder is. When all sheets are full, the next binder begins. Rest the
   mouse on a card to see its place, for example binder 2, sheet 5 back, pocket 3.
 - With a number of sheets, the details of a card show this place everywhere in the app. Tap it to open the binder there.
