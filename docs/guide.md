@@ -123,6 +123,14 @@ If you open a card on the page of a collection, it is added to that collection.
 - `o:"draw a card"` searches the rules text without the reminders in brackets, `fo:` with them. `~` stands for the name
   of the card and for “this creature”, “this land” and so on: `o:"~ enters tapped"`.
 - `pow`, `tou`, `loy` and `mv` compare numbers, also with each other: `pow>tou`. A `*` counts as 0.
+- `c:2` finds cards with two colors and `c:m` cards with several. `r>=r` finds rare cards and everything rarer.
+- `m:2WW` finds costs with at least this mana, `m=2WW` only exactly this cost. Symbols with two halves need braces:
+  `m:{W/U}`. `devotion:uu` finds permanents that count for a devotion of two or more.
+- `a:avon` finds an artist, `cn:12` a number in the set, `year:2025` and `date>=2025-08-01` when a printing came out,
+  `eur<1` a price, `prints=1` and `sets>5` how often a card was printed, `banned:legacy` and `restricted:vintage` what a
+  format forbids.
+- `is:foil`, `is:nonfoil` and `is:etched` find printings that exist like this, not only the ones you own.
+  `is:permanent`, `is:spell` and `is:historic` find kinds of cards. `not:foil` is the same as `-is:foil`.
 - `!fire` finds only cards with exactly this name, also when it is on one side of a card, like “Fire // Ice”. A name of
   several words needs quotes: `!"lightning bolt"`.
 

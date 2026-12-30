@@ -29,10 +29,7 @@ describe('parseQuery', () => {
     expect(findQueryProblem(query)).toEqual(problem)
   })
 
-  it.each([
-    ['(', examples.limits.depth],
-    ['a ', examples.limits.terms],
-  ])('allows %j only %i times', (part, limit) => {
+  it.each(Object.entries(examples.limits))('allows %j only %i times', (part, limit) => {
     expect(findQueryProblem(part.repeat(limit))).toBeUndefined()
     expect(findQueryProblem(part.repeat(limit + 1))).toEqual({ id: 'tooManyTerms' })
   })

@@ -3,6 +3,7 @@ import type { CardType } from '../../shared/decks.ts'
 import {
   addTerms,
   findTerms,
+  isColorCount,
   isNumber,
   type NewTerm,
   parseColors,
@@ -21,10 +22,11 @@ export type ColorMode = 'includes' | 'exactly' | 'commander'
 type ColorFilter = { colors: Color[]; colorless: boolean; mode: ColorMode }
 
 /** What the filter for colors can show and change. The other terms stay as typed. */
-const colorTerms = (query: string): Term[] => [
-  ...findTerms(query, 'identity').filter(({ operator }) => operator === ':' || operator === '<='),
-  ...findTerms(query, 'color').filter(({ operator }) => operator === ':' || operator === '>=' || operator === '='),
-]
+const colorTerms = (query: string): Term[] =>
+  [
+    ...findTerms(query, 'identity').filter(({ operator }) => operator === ':' || operator === '<='),
+    ...findTerms(query, 'color').filter(({ operator }) => operator === ':' || operator === '>=' || operator === '='),
+  ].filter(({ value }) => !isColorCount(value))
 
 export function readColors(query: string): ColorFilter {
   const [term] = colorTerms(query)
@@ -74,7 +76,9 @@ export type ListKind = 'type' | 'rarity' | 'set' | 'collection' | 'tag'
 
 /** What such a filter can show and change. The other terms of its kind stay as typed. */
 export function listTerms(query: string, kind: ListKind): Term[] {
-  const terms = parseQuery(query).filter((term) => term.kind === kind && !term.problem)
+  const terms = parseQuery(query).filter(
+    (term) => term.kind === kind && !term.problem && (term.operator === ':' || term.operator === '='),
+  )
   const wanted = terms.filter(({ negated }) => !negated)
   if (!wanted.length) return terms
   // The filter means one set or another, but a second term means both at once.

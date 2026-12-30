@@ -14,6 +14,22 @@ const unsortedNames = "Unsorted / Ohne Kollektion"
 
 var likeSpecials = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+const (
+	permanentTypes = `'{%Artifact%,%Battle%,%Creature%,%Enchantment%,%Land%,%Planeswalker%}'`
+	frontType      = "split_part(cards.type_line, ' // ', 1)"
+)
+
+// properties are what "is:" can ask for, besides "owned".
+var properties = map[string]string{
+	"nonfoil":   "('nonfoil' = ANY (cards.finishes))",
+	"foil":      "('foil' = ANY (cards.finishes))",
+	"etched":    "('etched' = ANY (cards.finishes))",
+	"permanent": "(cards.type_line LIKE ANY (" + permanentTypes + "))",
+	"spell": "(cards.type_line LIKE ANY ('{%Instant%,%Sorcery%}') OR " + frontType + " LIKE ANY (" + permanentTypes + ") AND " +
+		frontType + " NOT LIKE ALL ('{%Land%,%Token%}'))",
+	"historic": "(cards.type_line LIKE ANY ('{%Artifact%,%Legendary%,%Saga%}'))",
+}
+
 // Scope says what a search is for.
 type Scope struct {
 	// IsForPrints decides whether owning counts for the exact printing or for the card in any printing.
@@ -114,11 +130,27 @@ func (c *conditions) convert(term Term) string {
 		return c.compareColors("cards.colors", term, ">=")
 	case kindIdentity:
 		return c.compareColors("cards.color_identity", term, "<=")
+	case kindManaCost:
+		return c.compareManaCosts(term)
+	case kindDevotion:
+		return c.compareDevotion(term)
 	case kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty:
 		return c.compareStats(term)
 	case kindRarity:
-		rarities, _ := ParseRarities(term.Value)
-		return fmt.Sprintf("(cards.rarity = ANY (%s))", c.add(rarities))
+		return c.compareRarities(term)
+	case kindArtist:
+		return c.hasArtist(term.Value)
+	case kindNumber:
+		return c.compareNumbers(term)
+	case kindDate:
+		return c.compareDates(term)
+	case kindPrice:
+		price, _ := parseNumber(term.Value)
+		return fmt.Sprintf("((cards.price %s %s::float8) IS TRUE)", operatorOf(term, "="), c.add(price))
+	case kindPrints:
+		return c.comparePrints("count(*)", term)
+	case kindSets:
+		return c.comparePrints("count(DISTINCT set_code)", term)
 	case kindSet:
 		sets := ParseSets(strings.ToLower(term.Value))
 		isCode := fmt.Sprintf("cards.set_code = ANY (%s)", c.add(sets))
@@ -133,7 +165,13 @@ func (c *conditions) convert(term Term) string {
 	case kindFormat:
 		format, _ := ParseFormat(term.Value)
 		return fmt.Sprintf("(cards.legal_in & %d <> 0)", 1<<slices.Index(Formats, format))
+	case kindBanned, kindRestricted:
+		format, _ := ParseFormat(term.Value)
+		return fmt.Sprintf("((cards.legalities ->> %s = '%s') IS TRUE)", c.add(format), term.Kind)
 	case kindIs:
+		if property := properties[strings.ToLower(term.Value)]; property != "" {
+			return property
+		}
 		return c.owned(">=", 1)
 	case kindOwned:
 		quantity, _ := parseNumber(term.Value)
@@ -158,8 +196,20 @@ func (c *conditions) convert(term Term) string {
 // hasName compares the name on both sides together, and on each of them.
 func (c *conditions) hasName(column, name string) string {
 	search := map[string]string{"name": "search_name", "flavor_name": "search_flavor"}[column]
-	return fmt.Sprintf(`cards.%[1]s LIKE %[2]s AND (cards.%[1]s = %[3]s OR %[3]s = ANY (string_to_array(%[4]s, ' | ')))`,
-		search, c.add("%"+name+"%"), c.add(name), fmt.Sprintf(normalizedSides, "cards."+column))
+	// Taking the name apart is slow, so this comes last.
+	return fmt.Sprintf(`cards.%[1]s LIKE %[2]s AND ' ' || cards.%[1]s || ' ' LIKE %[3]s
+		AND (cards.%[1]s = %[4]s OR %[4]s = ANY (string_to_array(%[5]s, ' | ')))`,
+		search, c.add("%"+name+"%"), c.add("% "+name+" %"), c.add(name), fmt.Sprintf(normalizedSides, "cards."+column))
+}
+
+// hasArtist ignores accents and punctuation. Names in other letters have nothing else.
+func (c *conditions) hasArtist(value string) string {
+	artist, pattern := "artist", contains(value)
+	if name := NormalizeName(value); name != "" {
+		artist, pattern = fmt.Sprintf(normalizedSides, "artist"), "%"+name+"%"
+	}
+	return fmt.Sprintf(`((cards.artist IN (
+		SELECT artist FROM (SELECT DISTINCT artist FROM cards) artists WHERE %s ILIKE %s)) IS TRUE)`, artist, c.add(pattern))
 }
 
 // anyType takes "legendary creature,instant" for legendary creatures and instants.
@@ -180,91 +230,18 @@ func (c *conditions) anyType(value string) string {
 	return "(" + strings.Join(types, " OR ") + ")"
 }
 
-// compareColors looks for the combinations of colors that fit, because there are only 32 of them.
-func (c *conditions) compareColors(column string, term Term, usual string) string {
-	letters, _ := ParseColors(term.Value)
-	wanted := ColorMask(strings.Split(letters, ""))
-	if wanted == 0 {
-		usual = "="
-	}
-	fitting := []int{}
-	for mask := range 1 << len(Colors) {
-		if compareMasks(mask, operatorOf(term, usual), wanted) {
-			fitting = append(fitting, mask)
-		}
-	}
-	return fmt.Sprintf("(%s = ANY (%s))", column, c.add(fitting))
-}
-
-func compareMasks(mask int, operator string, wanted int) bool {
-	hasAll, hasOthers := mask&wanted == wanted, mask&^wanted != 0
-	switch operator {
-	case ">=":
-		return hasAll
-	case ">":
-		return hasAll && hasOthers
-	case "<=":
-		return !hasOthers
-	case "<":
-		return !hasOthers && !hasAll
-	case "!=":
-		return mask != wanted
-	}
-	return mask == wanted
-}
-
-// stats are the numbers on a card, which can also be compared with each other.
-var stats = map[Kind]string{
-	kindManaValue: "cards.cmc",
-	kindPower:     "cards.power_value",
-	kindToughness: "cards.toughness_value",
-	kindPowTou:    "(cards.power_value + cards.toughness_value)",
-	kindLoyalty:   "cards.loyalty_value",
-}
-
-func (c *conditions) compareStats(term Term) string {
-	operator := operatorOf(term, "=")
-	switch strings.ToLower(term.Value) {
-	case "even":
-		return fmt.Sprintf("(cards.cmc::numeric %% 2 %s 0)", operator)
-	case "odd":
-		return fmt.Sprintf("(cards.cmc::numeric %% 2 %s 1)", operator)
-	}
-	value := stats[kinds[strings.ToLower(term.Value)]]
-	if value == "" {
-		number, _ := parseStat(term.Value)
-		value = c.add(number) + "::float8"
-	}
-	// Without the number the card does not match, and with a minus it does.
-	return fmt.Sprintf("((%s %s %s) IS TRUE)", stats[term.Kind], operator, value)
-}
-
 func (c *conditions) owned(operator string, quantity float64) string {
 	column, key, view := "cards.oracle_id", "oracle_id", "owned_cards"
 	if c.scope.IsForPrints {
 		column, key, view = "cards.id", "card_id", "owned_prints"
 	}
 	// Cards without copies are not in the view.
-	if holdsForNone(operator, quantity) {
+	if holds(0, operator, quantity) {
 		return fmt.Sprintf("(%s NOT IN (SELECT %s FROM %s WHERE NOT quantity %s %s::float8))",
 			column, key, view, operator, c.add(quantity))
 	}
 	return fmt.Sprintf("(%s IN (SELECT %s FROM %s WHERE quantity %s %s::float8))",
 		column, key, view, operator, c.add(quantity))
-}
-
-func holdsForNone(operator string, quantity float64) bool {
-	switch operator {
-	case "<":
-		return 0 < quantity
-	case ">":
-		return 0 > quantity
-	case "<=":
-		return 0 <= quantity
-	case ">=":
-		return 0 >= quantity
-	}
-	return quantity == 0
 }
 
 // operatorOf answers what a colon usually means for this kind of term.

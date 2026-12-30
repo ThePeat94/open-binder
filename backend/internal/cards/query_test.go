@@ -17,7 +17,7 @@ type queryExamples struct {
 		Terms   []any
 		Problem map[string]any
 	}
-	Limits struct{ Terms, Depth int }
+	Limits map[string]int
 	Colors []struct {
 		Value   string
 		Letters *string
@@ -102,8 +102,7 @@ func TestParseQuery(t *testing.T) {
 }
 
 func TestParseQueryHasLimits(t *testing.T) {
-	limits := readQueryExamples(t).Limits
-	for part, limit := range map[string]int{"(": limits.Depth, "a ": limits.Terms} {
+	for part, limit := range readQueryExamples(t).Limits {
 		if problem := cards.ParseQuery(strings.Repeat(part, limit)).Problem; problem != nil {
 			t.Errorf("%d times %q: got %s", limit, part, problem.ID)
 		}

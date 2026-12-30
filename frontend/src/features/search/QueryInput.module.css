@@ -71,21 +71,36 @@
   &[data-kind="type"] {
     color: var(--mana-g);
   }
-  &[data-kind="text"] {
+  &[data-kind="text"],
+  &[data-kind="fulltext"] {
     color: var(--mana-w);
   }
   &[data-kind="color"],
-  &[data-kind="identity"] {
+  &[data-kind="identity"],
+  &[data-kind="mana"],
+  &[data-kind="devotion"] {
     color: var(--mana-multi);
   }
-  &[data-kind="mv"] {
+  &[data-kind="mv"],
+  &[data-kind="power"],
+  &[data-kind="toughness"],
+  &[data-kind="powtou"],
+  &[data-kind="loyalty"] {
     color: var(--mana-u);
   }
   &[data-kind="rarity"],
-  &[data-kind="format"] {
+  &[data-kind="format"],
+  &[data-kind="banned"],
+  &[data-kind="restricted"] {
     color: var(--mana-r);
   }
   &[data-kind="set"],
+  &[data-kind="sets"],
+  &[data-kind="prints"],
+  &[data-kind="number"],
+  &[data-kind="date"],
+  &[data-kind="artist"],
+  &[data-kind="price"],
   &[data-kind="include"],
   &[data-kind="is"],
   &[data-kind="owned"],

@@ -9,6 +9,8 @@ type TermKind =
   | 'fulltext'
   | 'color'
   | 'identity'
+  | 'mana'
+  | 'devotion'
   | 'mv'
   | 'power'
   | 'toughness'
@@ -17,6 +19,14 @@ type TermKind =
   | 'rarity'
   | 'set'
   | 'format'
+  | 'banned'
+  | 'restricted'
+  | 'artist'
+  | 'number'
+  | 'date'
+  | 'price'
+  | 'prints'
+  | 'sets'
   | 'include'
   | 'is'
   | 'owned'
@@ -64,6 +74,9 @@ const KEYS: Record<string, TermKind> = {
   identity: 'identity',
   id: 'identity',
   ci: 'identity',
+  mana: 'mana',
+  m: 'mana',
+  devotion: 'devotion',
   manavalue: 'mv',
   mv: 'mv',
   cmc: 'mv',
@@ -79,9 +92,23 @@ const KEYS: Record<string, TermKind> = {
   r: 'rarity',
   set: 'set',
   s: 'set',
+  edition: 'set',
   e: 'set',
   format: 'format',
   f: 'format',
+  banned: 'banned',
+  restricted: 'restricted',
+  artist: 'artist',
+  a: 'artist',
+  number: 'number',
+  cn: 'number',
+  date: 'date',
+  year: 'date',
+  eur: 'price',
+  prints: 'prints',
+  paperprints: 'prints',
+  sets: 'sets',
+  papersets: 'sets',
   include: 'include',
   is: 'is',
   not: 'is',
@@ -91,11 +118,32 @@ const KEYS: Record<string, TermKind> = {
 }
 
 /** The kinds with values that can be larger or smaller. For the others, != is the same as a minus. */
-const COMPARED: Term['kind'][] = ['color', 'identity', 'mv', 'power', 'toughness', 'powtou', 'loyalty', 'owned']
+const COMPARED: Term['kind'][] = [
+  'color',
+  'identity',
+  'mana',
+  'devotion',
+  'mv',
+  'power',
+  'toughness',
+  'powtou',
+  'loyalty',
+  'rarity',
+  'number',
+  'date',
+  'price',
+  'prints',
+  'sets',
+  'owned',
+]
 
 /** The numbers on a card, which can also be compared with each other. */
 const STATS = ['mv', 'power', 'toughness', 'powtou', 'loyalty'] as const
 export type Stat = (typeof STATS)[number]
+
+/** What "is:" can ask for. */
+const PROPERTIES = ['owned', 'nonfoil', 'foil', 'etched', 'permanent', 'spell', 'historic'] as const
+export type Property = (typeof PROPERTIES)[number]
 
 /** The kinds that the filters write. */
 const SHORT_KEY = {
@@ -142,13 +190,29 @@ const COLOR_NAMES: Record<string, string> = {
   sultai: 'UBG',
   mardu: 'WBR',
   temur: 'URG',
+  silverquill: 'WB',
+  prismari: 'UR',
+  witherbloom: 'BG',
+  lorehold: 'WR',
+  quandrix: 'UG',
+  chaos: 'UBRG',
+  aggression: 'WBRG',
+  altruism: 'WURG',
+  growth: 'WUBG',
+  artifice: 'WUBR',
 }
 
 const RARITY_LETTERS: Record<string, Rarity> = { c: 'common', u: 'uncommon', r: 'rare', m: 'mythic' }
 
 const TOKEN = /(-?)([()])|(-?)(?:(!)|([a-z]+)(<=|>=|!=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s"()]+)/gi
+const MANA_COST = /^(\d{1,9}|[wubrgcsxyz]|\{(\d{1,9}|[wubrgcsxyz](\/[wubrg])?(\/p)?|2\/[wubrg])\})+$/i
+const DEVOTION = /^([wubrg]|\{[wubrg](\/[wubrg])?\})\1*$/i
+const DATE = /^(\d{4}(-\d{2}(-\d{2})?)?|now|today|[a-z0-9]{2,6})$/i
 const MAX_TERMS = 100
 const MAX_DEPTH = 10
+/** These go through all cards once more, so one of them counts like several others. */
+const COSTLY: Term['kind'][] = ['mana', 'devotion', 'artist', 'prints', 'sets']
+const COSTLY_TERMS = 10
 
 export function readTokens(query: string): Token[] {
   let depth = 0
@@ -161,11 +225,10 @@ export function readTokens(query: string): Token[] {
     let problem: Message | undefined
     if (bracket === ')' && depth === 0) problem = { id: 'loneBracket' }
     else if (bracket) depth += bracket === '(' ? 1 : -1
-    else if (!isOr) terms += 1
+    const term = bracket || isOr ? undefined : readTerm(match)
+    if (term) terms += COSTLY.includes(term.kind) ? COSTLY_TERMS : 1
     if (depth > MAX_DEPTH || terms > MAX_TERMS) problem = { id: 'tooManyTerms' }
-    if (bracket || isOr)
-      return { kind: isOr ? 'or' : bracket === '(' ? '(' : ')', start, end, valueStart: end, problem }
-    const term = readTerm(match)
+    if (!term) return { kind: isOr ? 'or' : bracket === '(' ? '(' : ')', start, end, valueStart: end, problem }
     return { kind: term.kind, start, end, valueStart: end - raw.length, term, problem: problem ?? term.problem }
   })
 }
@@ -175,7 +238,8 @@ function readTerm(match: RegExpExecArray): Term {
   const isQuoted = raw.startsWith('"')
   const isOpen = isQuoted && !/^"(\\.|[^"\\])*"$/.test(raw)
   const kind = key ? (KEYS[key.toLowerCase()] ?? 'unknown') : mark ? 'exact' : 'name'
-  const isOpposite = typed === '!=' && kind !== 'unknown' && !COMPARED.includes(kind)
+  const isCompared = kind === 'unknown' || COMPARED.includes(kind)
+  const isOpposite = typed === '!=' && !isCompared
   const term: Term = {
     kind,
     operator: isOpposite ? '=' : (typed as Operator),
@@ -185,7 +249,12 @@ function readTerm(match: RegExpExecArray): Term {
     start: match.index,
     text: isOpen ? `${text}"` : text,
   }
-  const problem: Message | undefined = kind === 'unknown' ? { id: 'unknownField', key } : findProblem(term)
+  const problem: Message | undefined =
+    kind === 'unknown'
+      ? { id: 'unknownField', key }
+      : isOrdering(term) && !isCompared
+        ? { id: 'onlyEquals', key }
+        : findProblem(term)
   return problem ? { ...term, problem } : term
 }
 
@@ -227,28 +296,45 @@ const withoutGaps = (alternatives: Term[][]): Term[][] =>
     )
     .filter((terms) => terms.length > 0)
 
-function findProblem({ kind, operator, value }: Term): Message | undefined {
+const isOrdering = ({ operator }: Pick<Term, 'operator'>) => /[<>]/.test(operator)
+
+function findProblem(term: Term): Message | undefined {
+  const { kind, value } = term
   switch (kind) {
     case 'color':
     case 'identity':
-      return parseColors(value) === null ? { id: 'notAColor', value } : undefined
+      return parseColors(value) === null && !isColorCount(value) ? { id: 'notAColor', value } : undefined
+    case 'mana':
+      return MANA_COST.test(value) ? undefined : { id: 'notAManaCost', value }
+    case 'devotion':
+      return DEVOTION.test(value) ? undefined : { id: 'notADevotion', value }
     case 'mv':
-      return isStat(value) || (isParity(value) && [':', '=', '!='].includes(operator))
-        ? undefined
-        : { id: 'notAManaValue', value }
+      return isStat(value) || (isParity(value) && !isOrdering(term)) ? undefined : { id: 'notAManaValue', value }
     case 'power':
     case 'toughness':
     case 'powtou':
     case 'loyalty':
       return isStat(value) ? undefined : { id: 'notANumber', value }
-    case 'rarity':
-      return parseRarities(value) === null ? { id: 'notARarity', value } : undefined
+    case 'rarity': {
+      const rarities = parseRarities(value)
+      return rarities && (rarities.length === 1 || !isOrdering(term)) ? undefined : { id: 'notARarity', value }
+    }
+    case 'number':
+      return value && (isNumber(value) || !isOrdering(term)) ? undefined : { id: 'notANumber', value }
+    case 'date':
+      return DATE.test(value) ? undefined : { id: 'notADate', value }
+    case 'price':
+    case 'prints':
+    case 'sets':
+      return isNumber(value) ? undefined : { id: 'notANumber', value }
     case 'format':
+    case 'banned':
+    case 'restricted':
       return parseFormat(value) === null ? { id: 'notAFormat', value } : undefined
     case 'owned':
       return isNumber(value) ? undefined : { id: 'notAQuantity', value }
     case 'is':
-      return value === 'owned' ? undefined : { id: 'onlyIsOwned' }
+      return PROPERTIES.includes(value.toLowerCase() as Property) ? undefined : { id: 'notAnIs', value }
     case 'include':
       return value === 'extras' ? undefined : { id: 'onlyIncludeExtras' }
     default:
@@ -268,6 +354,9 @@ export const parseStat = (value: string): Stat | null => {
 const isStat = (value: string) => value === '*' || isNumber(value) || parseStat(value) !== null
 
 const isParity = (value: string) => ['even', 'odd'].includes(value.toLowerCase())
+
+/** A number of colors, or "m" for all cards with several colors. */
+export const isColorCount = (value: string) => /^(\d|m|multicolor|multicolored)$/i.test(value)
 
 /** Returns letters in WUBRG order, an empty string for colorless, or null when invalid. */
 export function parseColors(value: string): string | null {

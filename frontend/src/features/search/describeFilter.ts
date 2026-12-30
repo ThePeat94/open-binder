@@ -2,7 +2,9 @@ import { CARD_TYPE_LABEL, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../f
 import type { SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
 import {
+  isColorCount,
   type Operator,
+  type Property,
   parseColors,
   parseFormat,
   parseRarities,
@@ -28,7 +30,7 @@ export const nameOf = ({ text, mana }: FilterLabel) => [text, ...mana.map((symbo
 /** What one part of the search means, in the words of the filters. */
 export function describeFilter(term: Term, sets: SetInfo[] = []): FilterLabel {
   const { kind, negated, value } = term
-  if (kind === 'is') return { text: negated ? t.missing : t.owned, mana: [] }
+  if (kind === 'is' && value.toLowerCase() === 'owned') return { text: negated ? t.missing : t.owned, mana: [] }
   if (kind === 'collection' && negated) return { text: t.notInCollection(value), mana: [] }
   const text = describe(term, sets)
   return {
@@ -59,10 +61,16 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
     case 'text':
       return t.withText(value)
     case 'color':
+      if (isColorCount(value)) return describeColorCount(operator, value)
       if (operator === '=') return t.exactly
       return operator === ':' || operator === '>=' ? t.color : `${t.color} ${SIGN[operator]}`
     case 'identity':
+      if (isColorCount(value)) return `${t.commander}: ${describeColorCount(operator, value)}`
       return operator === ':' || operator === '<=' ? t.commander : `${t.commander} ${SIGN[operator]}`
+    case 'mana':
+      return `${t.cost} ${SIGN[operator === ':' ? '>=' : operator]} ${value.toUpperCase()}`
+    case 'devotion':
+      return `${t.devotion} ${SIGN[operator === ':' ? '>=' : operator]} ${value.toUpperCase()}`
     case 'fulltext':
       return t.withFullText(value)
     case 'mv':
@@ -71,16 +79,33 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
     case 'powtou':
     case 'loyalty':
       return describeStat(kind, operator, value)
-    case 'rarity':
-      return (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
+    case 'rarity': {
+      const rarities = (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
+      return operator === ':' || operator === '=' ? rarities : `${t.rarity} ${SIGN[operator]} ${rarities}`
+    }
     case 'set':
       return parseSets(value)
         .map((set) => sets.find(({ code }) => code === set.toLowerCase())?.name ?? `${t.set} ${set}`)
         .join(t.or)
-    case 'format': {
-      const format = parseFormat(value)
-      return `${t.legalIn} ${format ? FORMAT_LABEL[format] : value}`
-    }
+    case 'format':
+      return `${t.legalIn} ${nameOfFormat(value)}`
+    case 'banned':
+      return `${t.bannedIn} ${nameOfFormat(value)}`
+    case 'restricted':
+      return `${t.restrictedIn} ${nameOfFormat(value)}`
+    case 'artist':
+      return t.illustratedBy(value)
+    case 'number':
+      return `${t.numberInSet} ${SIGN[operator]} ${value}`
+    case 'date':
+      return `${t.released} ${SIGN[operator]} ${value}`
+    case 'price':
+      return `${t.price} ${SIGN[operator]} ${t.euros(value)}`
+    case 'prints':
+    case 'sets':
+      return `${t[kind]} ${SIGN[operator]} ${value}`
+    case 'is':
+      return t.properties[value.toLowerCase() as Exclude<Property, 'owned'>]
     case 'include':
       return t.extras
     case 'owned':
@@ -92,6 +117,17 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
     default:
       return value
   }
+}
+
+function describeColorCount(operator: Operator, value: string): string {
+  const isExact = operator === ':' || operator === '='
+  if (/\d/.test(value)) return isExact ? t.colors(value) : `${SIGN[operator]} ${t.colors(value)}`
+  return operator === '!=' || operator === '<' ? t.without(t.multicolored) : t.multicolored
+}
+
+function nameOfFormat(value: string): string {
+  const format = parseFormat(value)
+  return format ? FORMAT_LABEL[format] : value
 }
 
 function describeStat(stat: Stat, operator: Operator, value: string): string {
@@ -107,6 +143,6 @@ function describeType(value: string): string {
 }
 
 function readMana(value: string): Mana[] {
-  const letters = parseColors(value) || 'C'
-  return MANA.filter((mana) => letters.includes(mana))
+  const letters = parseColors(value)
+  return letters === null ? [] : MANA.filter((mana) => (letters || 'C').includes(mana))
 }

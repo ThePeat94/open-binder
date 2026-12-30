@@ -127,6 +127,9 @@ it('leaves alone what a filter cannot show', () => {
   expect(readManaValue('mv:even mv<pow')).toEqual([0, 10])
   expect(writeManaValue('mv!=3 mv:even mv<5', [0, 6])).toBe('mv!=3 mv:even mv<=6')
   expect(readOwnership('is:owned or bolt')).toBe('all')
+  expect(readColors('c:m id:2')).toEqual({ colors: [], colorless: false, mode: 'includes' })
+  expect(writeRarities('r>=r r!=c r:u', ['common'], false)).toBe('r>=r r!=c r:common')
+  expect(writeOwnership('is:foil -is:owned', 'owned')).toBe('is:foil is:owned')
 })
 
 it('lists alternatives as one filter, but names stay in the search field', () => {

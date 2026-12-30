@@ -1,6 +1,7 @@
 package cards_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -115,6 +116,37 @@ func TestCondition(t *testing.T) {
 		"s!=lea t!=creature":               {bolt, ring},
 		"c!=r":                             {elf, delver, limDul, ring},
 		"id!=c":                            {elf, delver, bolt, limDul},
+		"c:m":                              {elf},
+		"c!=multicolor":                    {delver, bolt, limDul, ring},
+		"id<m":                             {delver, bolt, limDul, ring},
+		"c=2":                              {elf},
+		"c:1":                              {delver, bolt, limDul},
+		"id>=1 id<2":                       {delver, bolt, limDul},
+		"c!=0":                             {elf, delver, bolt, limDul},
+		"c:7":                              {},
+		"id<=prismari id>c":                {delver, bolt},
+		"id<=chaos -id:c":                  {elf, delver, bolt, limDul},
+		"r>=r":                             {limDul},
+		"r<u":                              {bolt},
+		"r>c r<=uncommon":                  {elf, delver, bolt, ring},
+		"r!=c,u":                           {limDul},
+		"-r!=mythic":                       {limDul},
+		"edition:lea":                      {bolt},
+		"banned:legacy":                    {ring},
+		"restricted=Vintage":               {ring},
+		"-banned:legacy r:u":               {elf, delver, bolt},
+		"eur>1 eur<2":                      {ring},
+		"eur=0.89 or eur:6.2":              {bolt, limDul},
+		"-eur<100":                         {bolt},
+		"a:moeller":                        {bolt},
+		"-a:moeller":                       {elf, delver, limDul, ring},
+		"prints=2":                         {bolt},
+		"prints<2 sets:1 -paperprints:2":   {elf, delver, limDul, ring},
+		"papersets>1":                      {bolt},
+		"is:spell -is:permanent":           {bolt},
+		"is:historic":                      {limDul, ring},
+		"is:Foil not:nonfoil":              {},
+		"t>creature c:r":                   {elf, bolt},
 	} {
 		if names := find(t, db, "name", search, false); !slices.Equal(names, want) {
 			t.Errorf("%q: got %q, want %q", search, names, want)
@@ -225,6 +257,123 @@ func TestConditionForStats(t *testing.T) {
 	}
 }
 
+func TestConditionForManaCosts(t *testing.T) {
+	db := storetest.New(t)
+	card := func(cost, typeLine string) cards.ScryfallCard {
+		return cardtest.New(func(card *cards.ScryfallCard) { card.Name, card.ManaCost, card.TypeLine = cost, cost, typeLine })
+	}
+	const none = "no cost"
+	land := card("", "Land")
+	land.Name = none
+	cardtest.Insert(t, db, card("{0}", "Artifact"), card("{2}{W}{W}", "Creature"), card("{12}", "Artifact"),
+		card("{X}{R}", "Instant"), card("{W/U}{W/U}", "Enchantment"), card("{2/R}{R/P}", "Creature"),
+		card("{G/U/P}{G}", "Planeswalker"), card("{1}{B} // {3}{B}{B}", "Creature // Sorcery"), land)
+	for search, want := range map[string][]string{
+		"m:ww":                 {"{2}{W}{W}"},
+		"m:2":                  {"{12}", "{1}{B} // {3}{B}{B}", "{2}{W}{W}"},
+		"mana:12":              {"{12}"},
+		"m:{1}{2}{W}":          {},
+		"m=W2w":                {"{2}{W}{W}"},
+		"m=ww":                 {},
+		"m>ww":                 {"{2}{W}{W}"},
+		"m>2ww":                {},
+		"m<3WW":                {"{0}", "{2}{W}{W}"},
+		"m<=2ww m!=0":          {"{2}{W}{W}"},
+		"m<2ww":                {"{0}"},
+		"m=0":                  {"{0}"},
+		"m:{u/w}":              {"{W/U}{W/U}"},
+		"m={U/W}{w/u}":         {"{W/U}{W/U}"},
+		"m:w":                  {"{2}{W}{W}"},
+		"m:{r/p}":              {"{2/R}{R/P}"},
+		"m:{2/r} -m:r":         {"{2/R}{R/P}"},
+		"m:{u/g/p}":            {"{G/U/P}{G}"},
+		"m:xr":                 {"{X}{R}"},
+		"m:1b or m=3bb":        {"{1}{B} // {3}{B}{B}"},
+		"m:4b":                 {},
+		"-m>=0":                {none},
+		"m:999999999999":       {},
+		"devotion:ww":          {"{2}{W}{W}", "{W/U}{W/U}"},
+		"devotion:{u/w}":       {"{2}{W}{W}", "{G/U/P}{G}", "{W/U}{W/U}"},
+		"devotion=r":           {},
+		"devotion=rr":          {"{2/R}{R/P}"},
+		"devotion>b":           {},
+		"devotion:{g/u}{g/u}":  {"{G/U/P}{G}", "{W/U}{W/U}"},
+		"devotion<g t:land":    {none},
+		"devotion!=g mv=1 m:x": {},
+	} {
+		expect(t, search, find(t, db, "name", search, false), want)
+	}
+}
+
+func TestConditionForPrintings(t *testing.T) {
+	db := storetest.New(t)
+	card := func(set, number, day, artist string, finishes ...string) cards.ScryfallCard {
+		return cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.Set, card.CollectorNumber, card.ReleasedAt, card.Artist = "Wall", set, number, day, &artist
+			card.Finishes = finishes
+		})
+	}
+	cardtest.Insert(t, db, card("old", "5", "1994-06-01", "Véronique Meignaud", "nonfoil"),
+		card("mid", "12a", "2015-07-17", "Jason A. Engle", "nonfoil", "foil"),
+		card("new", "GR8", "2015-11-13", "田中", "foil"), card("fut", "100", "9000-01-02", "Phil & Kaja Foglio", "etched"),
+		cardtest.New(func(card *cards.ScryfallCard) { card.Set, card.ReleasedAt = "one", "2020-02-02" }))
+	for search, want := range map[string][]string{
+		"wall cn:5":                     {"old"},
+		"wall cn:12A":                   {"mid"},
+		"wall cn:12":                    {},
+		"wall cn!=gr8 number!=5":        {"fut", "mid"},
+		"wall cn>5":                     {"fut", "mid", "new"},
+		"wall cn>=12 cn<100":            {"mid"},
+		"date:2015":                     {"mid", "new"},
+		"year:2015 date!=2015-07":       {"new"},
+		"date:2015-07-17":               {"mid"},
+		"year<=1994":                    {"old"},
+		"year<2015":                     {"old"},
+		"date>=2015-08 year<2020":       {"new"},
+		"date>2015-07-17 date<one":      {"new"},
+		"date>2015 date<=ONE":           {"one"},
+		"year>2015 date<now":            {"one"},
+		"date>today":                    {"fut"},
+		"date>none or date!=none":       {},
+		`a:"veronique"`:                 {"old"},
+		`artist:"jason a engle"`:        {"mid"},
+		"a:中":                           {"new"},
+		"a:foglio a:phil":               {"fut"},
+		"is:foil":                       {"mid", "new", "one"},
+		"is:foil is:nonfoil":            {"mid", "one"},
+		"wall not:foil":                 {"fut", "old"},
+		"is:etched":                     {"fut"},
+		"wall sets=4":                   {"fut", "mid", "new", "old"},
+		"prints!=4":                     {"one"},
+		"prints>1e99 or sets>=1 cn:gr8": {"new"},
+	} {
+		expect(t, search, find(t, db, "set_code", search, false), want)
+	}
+}
+
+func TestConditionForProperties(t *testing.T) {
+	db := storetest.New(t)
+	types := map[string][3]bool{
+		"Creature — Elf":                     {true, true, false},
+		"Legendary Land":                     {true, false, true},
+		"Sorcery // Land":                    {true, true, false},
+		"Land // Legendary Creature — Demon": {true, false, true},
+		"Land — Town // Instant — Adventure": {true, true, false},
+		"Enchantment — Saga":                 {true, true, true},
+		"Instant":                            {false, true, false},
+		"Token Artifact — Clue":              {true, false, true},
+		"Scheme":                             {false, false, false},
+	}
+	for typeLine := range types {
+		cardtest.Insert(t, db, cardtest.New(func(card *cards.ScryfallCard) { card.Name, card.TypeLine = typeLine, typeLine }))
+	}
+	for index, search := range []string{"is:permanent", "is:SPELL", "is:historic"} {
+		want := slices.Sorted(maps.Keys(types))
+		want = slices.DeleteFunc(want, func(typeLine string) bool { return !types[typeLine][index] })
+		expect(t, search, find(t, db, "type_line", search, false), want)
+	}
+}
+
 func TestConditionForEachFormat(t *testing.T) {
 	db := storetest.New(t)
 	for _, format := range cards.Formats {
@@ -260,6 +409,8 @@ func TestConditionForOwnData(t *testing.T) {
 		{"owned:3", true, []string{"lea"}},
 		{"owned>1", false, []string{"clu", "lea"}},
 		{"owned=0", false, []string{"arb", "blc", "isd"}},
+		{"owned!=0", false, []string{"clu", "lea", "tsp"}},
+		{"owned!=3", true, []string{"arb", "blc", "clu", "isd", "tsp"}},
 		{"owned<3", true, []string{"arb", "blc", "clu", "isd", "tsp"}},
 		{"owned<=1 owned>=1", false, []string{"tsp"}},
 		{"owned>=2.5", true, []string{"lea"}},

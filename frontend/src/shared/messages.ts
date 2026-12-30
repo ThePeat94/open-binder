@@ -75,15 +75,20 @@ const en = {
     `“${card}” does not fit the color identity of the ${leader}: ${listColors('en', colors)}.`,
 
   unknownField: ({ key }: { key: string }) => `“${key}” is not a search field.`,
-  notAColor: ({ value }: Typed) => `“${value}” is not a color. Use w, u, b, r, g or c.`,
+  notAColor: ({ value }: Typed) => `“${value}” is not a color. Use w, u, b, r, g, c or m.`,
+  notAManaCost: ({ value }: Typed) => `“${value}” is not a mana cost. Write it like 2WW or {2}{W/U}.`,
+  notADevotion: ({ value }: Typed) => `“${value}” is not a devotion. Write it like UU or {U/B}{U/B}.`,
   notAManaValue: ({ value }: Typed) => `“${value}” is not a mana value.`,
   notANumber: ({ value }: Typed) => `“${value}” is not a number.`,
+  notADate: ({ value }: Typed) => `“${value}” is not a date. Write it like 2025 or 2025-08-01.`,
   notARarity: ({ value }: Typed) => `“${value}” is not a rarity.`,
   notAFormat: ({ value }: Typed) => `“${value}” is not a format.`,
   notAQuantity: ({ value }: Typed) => `“${value}” is not a quantity.`,
   loneBracket: 'There is no “(” for this “)”.',
   tooManyTerms: 'This search has too many parts or brackets.',
-  onlyIsOwned: 'Only is:owned is possible.',
+  notAnIs: ({ value }: Typed) =>
+    `“is:${value}” is not available here. Possible are owned, foil, nonfoil, etched, permanent, spell and historic.`,
+  onlyEquals: ({ key }: { key: string }) => `“${key}” only works with “:” or “=”.`,
   onlyIncludeExtras: 'Only include:extras is possible.',
 }
 
@@ -157,15 +162,20 @@ const de: Catalog = {
     `„${card}“ passt nicht zur Farbidentität des ${leader}s: ${listColors('de', colors)}.`,
 
   unknownField: ({ key }) => `„${key}“ ist kein Suchfeld.`,
-  notAColor: ({ value }) => `„${value}“ ist keine Farbe. Nutze w, u, b, r, g oder c.`,
+  notAColor: ({ value }) => `„${value}“ ist keine Farbe. Nutze w, u, b, r, g, c oder m.`,
+  notAManaCost: ({ value }) => `„${value}“ sind keine Manakosten. Schreib sie wie 2WW oder {2}{W/U}.`,
+  notADevotion: ({ value }) => `„${value}“ ist keine Hingabe. Schreib sie wie UU oder {U/B}{U/B}.`,
   notAManaValue: ({ value }) => `„${value}“ ist kein Manawert.`,
   notANumber: ({ value }) => `„${value}“ ist keine Zahl.`,
+  notADate: ({ value }) => `„${value}“ ist kein Datum. Schreib es wie 2025 oder 2025-08-01.`,
   notARarity: ({ value }) => `„${value}“ ist keine Seltenheit.`,
   notAFormat: ({ value }) => `„${value}“ ist kein Format.`,
   notAQuantity: ({ value }) => `„${value}“ ist keine Anzahl.`,
   loneBracket: 'Zu dieser „)“ fehlt die „(“.',
   tooManyTerms: 'Diese Suche hat zu viele Teile oder Klammern.',
-  onlyIsOwned: 'Möglich ist nur is:owned.',
+  notAnIs: ({ value }) =>
+    `„is:${value}“ gibt es hier nicht. Möglich sind owned, foil, nonfoil, etched, permanent, spell und historic.`,
+  onlyEquals: ({ key }) => `„${key}“ geht nur mit „:“ oder „=“.`,
   onlyIncludeExtras: 'Möglich ist nur include:extras.',
 }
 

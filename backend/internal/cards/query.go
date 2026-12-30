@@ -34,6 +34,8 @@ const (
 	kindFullText   Kind = "fulltext"
 	kindColor      Kind = "color"
 	kindIdentity   Kind = "identity"
+	kindManaCost   Kind = "mana"
+	kindDevotion   Kind = "devotion"
 	kindManaValue  Kind = "mv"
 	kindPower      Kind = "power"
 	kindToughness  Kind = "toughness"
@@ -42,6 +44,14 @@ const (
 	kindRarity     Kind = "rarity"
 	kindSet        Kind = "set"
 	kindFormat     Kind = "format"
+	kindBanned     Kind = "banned"
+	kindRestricted Kind = "restricted"
+	kindArtist     Kind = "artist"
+	kindNumber     Kind = "number"
+	kindDate       Kind = "date"
+	kindPrice      Kind = "price"
+	kindPrints     Kind = "prints"
+	kindSets       Kind = "sets"
 	kindInclude    Kind = "include"
 	kindIs         Kind = "is"
 	kindOwned      Kind = "owned"
@@ -57,14 +67,24 @@ var kinds = map[string]Kind{
 	"fulloracle": kindFullText, "fo": kindFullText,
 	"color": kindColor, "c": kindColor,
 	"identity": kindIdentity, "id": kindIdentity, "ci": kindIdentity,
+	"mana": kindManaCost, "m": kindManaCost,
+	"devotion":  kindDevotion,
 	"manavalue": kindManaValue, "mv": kindManaValue, "cmc": kindManaValue,
 	"power": kindPower, "pow": kindPower,
 	"toughness": kindToughness, "tou": kindToughness,
 	"powtou": kindPowTou, "pt": kindPowTou,
 	"loyalty": kindLoyalty, "loy": kindLoyalty,
 	"rarity": kindRarity, "r": kindRarity,
-	"set": kindSet, "s": kindSet, "e": kindSet,
+	"set": kindSet, "s": kindSet, "edition": kindSet, "e": kindSet,
 	"format": kindFormat, "f": kindFormat,
+	"banned":     kindBanned,
+	"restricted": kindRestricted,
+	"artist":     kindArtist, "a": kindArtist,
+	"number": kindNumber, "cn": kindNumber,
+	"date": kindDate, "year": kindDate,
+	"eur":    kindPrice,
+	"prints": kindPrints, "paperprints": kindPrints,
+	"sets": kindSets, "papersets": kindSets,
 	"include": kindInclude,
 	"is":      kindIs, "not": kindIs,
 	"owned": kindOwned,
@@ -74,7 +94,8 @@ var kinds = map[string]Kind{
 
 // comparedKinds are the kinds with values that can be larger or smaller. For the others, != is the same as a minus.
 var comparedKinds = []Kind{
-	kindColor, kindIdentity, kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty, kindOwned,
+	kindColor, kindIdentity, kindManaCost, kindDevotion, kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty,
+	kindRarity, kindNumber, kindDate, kindPrice, kindPrints, kindSets, kindOwned,
 }
 
 var colorNames = map[string]string{
@@ -83,6 +104,8 @@ var colorNames = map[string]string{
 	"orzhov": "WB", "izzet": "UR", "golgari": "BG", "boros": "WR", "simic": "UG",
 	"esper": "WUB", "grixis": "UBR", "jund": "BRG", "naya": "WRG", "bant": "WUG",
 	"abzan": "WBG", "jeskai": "WUR", "sultai": "UBG", "mardu": "WBR", "temur": "URG",
+	"silverquill": "WB", "prismari": "UR", "witherbloom": "BG", "lorehold": "WR", "quandrix": "UG",
+	"chaos": "UBRG", "aggression": "WBRG", "altruism": "WURG", "growth": "WUBG", "artifice": "WUBR",
 }
 
 var rarityLetters = map[string]string{"c": "common", "u": "uncommon", "r": "rare", "m": "mythic"}
@@ -90,15 +113,21 @@ var rarityLetters = map[string]string{"c": "common", "u": "uncommon", "r": "rare
 var (
 	tokenPattern = regexp.MustCompile(
 		`(-?)([()])|(-?)(?:(!)|([a-zA-Z]+)(<=|>=|!=|[:=<>]))?("(?:\\.|[^"\\])*"?|[^\s\v\pZ\x{feff}"()]+)`)
-	escapedPattern = regexp.MustCompile(`\\(.)`)
-	numberPattern  = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
+	escapedPattern    = regexp.MustCompile(`\\(.)`)
+	numberPattern     = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
+	colorCountPattern = regexp.MustCompile(`^(?i:\d|m|multicolor|multicolored)$`)
+	datePattern       = regexp.MustCompile(`^(\d{4}(-\d{2}(-\d{2})?)?|now|today|[a-z0-9]{2,6})$`)
 )
 
 // Anybody may send a search, so one alone must not keep the database busy.
 const (
-	maxTerms = 100
-	maxDepth = 10
+	maxTerms    = 100
+	maxDepth    = 10
+	costlyTerms = 10
 )
+
+// costlyKinds go through all cards once more, so one of them counts like costlyTerms others.
+var costlyKinds = []Kind{kindManaCost, kindDevotion, kindArtist, kindPrints, kindSets}
 
 // ParseQuery answers the whole text as one group. It has a problem when nobody can tell what belongs together. The
 // rules are the same as in frontend/src/shared/query.ts, see examples/queries.json.
@@ -118,8 +147,12 @@ func ParseQuery(search string) Term {
 		case strings.EqualFold(token[0], "or"):
 			inner.Alternatives = append(inner.Alternatives, nil)
 		default:
+			term := readTerm(token)
 			terms++
-			inner.add(readTerm(token))
+			if slices.Contains(costlyKinds, term.Kind) {
+				terms += costlyTerms - 1
+			}
+			inner.add(term)
 		}
 		if terms > maxTerms || len(groups)-1 > maxDepth {
 			problem = cmp.Or(problem, new(apperr.NewMessage("tooManyTerms", nil)))
@@ -176,10 +209,14 @@ func readTerm(token []string) Term {
 	if strings.EqualFold(key, "not") {
 		term.IsNegated = !term.IsNegated
 	}
-	if operator == "!=" && !slices.Contains(comparedKinds, term.Kind) {
-		term.IsNegated, term.Operator = !term.IsNegated, "="
-	}
 	term.Problem = term.findProblem()
+	if !slices.Contains(comparedKinds, term.Kind) {
+		if operator == "!=" {
+			term.IsNegated, term.Operator = !term.IsNegated, "="
+		} else if strings.ContainsAny(operator, "<>") {
+			term.Problem = new(apperr.NewMessage("onlyEquals", apperr.Params{"key": key}))
+		}
+	}
 	return term
 }
 
@@ -189,25 +226,43 @@ func (t Term) findProblem() *apperr.Message {
 	case kindColor, kindIdentity:
 		id = "notAColor"
 		_, isValid = ParseColors(t.Value)
+		isValid = isValid || colorCountPattern.MatchString(t.Value)
+	case kindManaCost:
+		id = "notAManaCost"
+		_, isValid = parseManaCost(t.Value)
+	case kindDevotion:
+		id = "notADevotion"
+		_, _, isValid = parseDevotion(t.Value)
 	case kindManaValue:
 		id = "notAManaValue"
-		isValid = t.isStat() || t.isParity() && slices.Contains([]string{":", "=", "!="}, t.Operator)
+		isValid = t.isStat() || t.isParity() && !strings.ContainsAny(t.Operator, "<>")
 	case kindPower, kindToughness, kindPowTou, kindLoyalty:
 		id = "notANumber"
 		isValid = t.isStat()
 	case kindRarity:
 		id = "notARarity"
-		_, isValid = ParseRarities(t.Value)
-	case kindFormat:
+		rarities, _ := ParseRarities(t.Value)
+		isValid = len(rarities) == 1 || len(rarities) > 1 && !strings.ContainsAny(t.Operator, "<>")
+	case kindNumber:
+		id = "notANumber"
+		_, isNumber := parseNumber(t.Value)
+		isValid = t.Value != "" && (isNumber || !strings.ContainsAny(t.Operator, "<>"))
+	case kindDate:
+		id = "notADate"
+		isValid = datePattern.MatchString(strings.ToLower(t.Value))
+	case kindPrice, kindPrints, kindSets:
+		id = "notANumber"
+		_, isValid = parseNumber(t.Value)
+	case kindFormat, kindBanned, kindRestricted:
 		id = "notAFormat"
 		_, isValid = ParseFormat(t.Value)
 	case kindOwned:
 		id = "notAQuantity"
 		_, isValid = parseNumber(t.Value)
 	case kindIs:
-		if t.Value != "owned" {
-			return new(apperr.NewMessage("onlyIsOwned", nil))
-		}
+		id = "notAnIs"
+		value := strings.ToLower(t.Value)
+		isValid = value == "owned" || properties[value] != ""
 	case kindInclude:
 		if t.Value != "extras" {
 			return new(apperr.NewMessage("onlyIncludeExtras", nil))

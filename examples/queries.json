@@ -44,6 +44,32 @@
     { "query": "pow>tou pt:7 powtou!=PT", "terms": ["power>tou", "powtou:7", "powtou!=PT"] },
     { "query": "loy=3 loyalty>mv manavalue<power", "terms": ["loyalty=3", "loyalty>mv", "mv<power"] },
     { "query": "mv:even -mv=Odd mv!=odd", "terms": ["mv:even", "-mv=Odd", "mv!=odd"] },
+    {
+      "query": "m:2WW mana={2/w}{U/P} m!=0 devotion:{u/b}{U/B} DEVOTION>=rr",
+      "terms": ["mana:2WW", "mana={2/w}{U/P}", "mana!=0", "devotion:{u/b}{U/B}", "devotion>=rr"]
+    },
+    { "query": "c:m id=Multicolor c>=2 id:0", "terms": ["color:m", "identity=Multicolor", "color>=2", "identity:0"] },
+    { "query": "r>=r r!=c,u rarity<Mythic", "terms": ["rarity>=r", "rarity!=c,u", "rarity<Mythic"] },
+    {
+      "query": "a:\"john avon\" artist!=proce edition:lea",
+      "terms": ["artist:john avon", "-artist=proce", "set:lea"]
+    },
+    {
+      "query": "cn:12a number>50 cn!=★ banned:EDH -restricted=vintage",
+      "terms": ["number:12a", "number>50", "number!=★", "banned:EDH", "-restricted=vintage"]
+    },
+    {
+      "query": "date:2025 year>=2025-08 date<2025-08-01 date>ori date!=Now",
+      "terms": ["date:2025", "date>=2025-08", "date<2025-08-01", "date>ori", "date!=Now"]
+    },
+    {
+      "query": "eur<.5 prints=1 paperprints>2 sets:3 papersets!=1",
+      "terms": ["price<.5", "prints=1", "prints>2", "sets:3", "sets!=1"]
+    },
+    {
+      "query": "is:Foil not:etched -is:nonfoil is!=spell is:permanent is:historic",
+      "terms": ["is:Foil", "-is:etched", "-is:nonfoil", "-is=spell", "is:permanent", "is:historic"]
+    },
     { "query": "a ) b", "terms": ["name:a", "name:b"], "problem": { "id": "loneBracket" } },
     { "query": "colour:red", "terms": ["unknown:red"], "problem": { "id": "unknownField", "key": "colour" } },
     { "query": "c:pink", "terms": ["color:pink"], "problem": { "id": "notAColor", "value": "pink" } },
@@ -56,16 +82,33 @@
     { "query": "r:c,", "terms": ["rarity:c,"], "problem": { "id": "notARarity", "value": "c," } },
     { "query": "f:extended", "terms": ["format:extended"], "problem": { "id": "notAFormat", "value": "extended" } },
     { "query": "owned:many", "terms": ["owned:many"], "problem": { "id": "notAQuantity", "value": "many" } },
-    { "query": "is:foil", "terms": ["is:foil"], "problem": { "id": "onlyIsOwned" } },
+    { "query": "c:10", "terms": ["color:10"], "problem": { "id": "notAColor", "value": "10" } },
+    { "query": "m:2/w", "terms": ["mana:2/w"], "problem": { "id": "notAManaCost", "value": "2/w" } },
+    { "query": "m:{q}", "terms": ["mana:{q}"], "problem": { "id": "notAManaCost", "value": "{q}" } },
+    { "query": "devotion:ub", "terms": ["devotion:ub"], "problem": { "id": "notADevotion", "value": "ub" } },
+    { "query": "devotion:3", "terms": ["devotion:3"], "problem": { "id": "notADevotion", "value": "3" } },
+    { "query": "r>c,u", "terms": ["rarity>c,u"], "problem": { "id": "notARarity", "value": "c,u" } },
+    { "query": "cn>12a", "terms": ["number>12a"], "problem": { "id": "notANumber", "value": "12a" } },
+    { "query": "cn:\"\"", "terms": ["number:"], "problem": { "id": "notANumber", "value": "" } },
+    { "query": "date:2025-8", "terms": ["date:2025-8"], "problem": { "id": "notADate", "value": "2025-8" } },
+    { "query": "year:\"\"", "terms": ["date:"], "problem": { "id": "notADate", "value": "" } },
+    { "query": "eur>cheap", "terms": ["price>cheap"], "problem": { "id": "notANumber", "value": "cheap" } },
+    { "query": "prints:all", "terms": ["prints:all"], "problem": { "id": "notANumber", "value": "all" } },
+    { "query": "banned:chess", "terms": ["banned:chess"], "problem": { "id": "notAFormat", "value": "chess" } },
+    { "query": "T>=elf", "terms": ["type>=elf"], "problem": { "id": "onlyEquals", "key": "T" } },
+    { "query": "is:promo", "terms": ["is:promo"], "problem": { "id": "notAnIs", "value": "promo" } },
     { "query": "include:tokens", "terms": ["include:tokens"], "problem": { "id": "onlyIncludeExtras" } }
   ],
-  "limits": { "terms": 100, "depth": 10 },
+  "limits": { "a ": 100, "(": 10, "a:avon ": 10, "m:r (b) or -prints>2 ": 4 },
   "colors": [
     { "value": "gr", "letters": "RG" },
     { "value": "Izzet", "letters": "UR" },
     { "value": "c", "letters": "" },
     { "value": "GRUBW", "letters": "WUBRG" },
     { "value": "rr", "letters": "R" },
+    { "value": "Quandrix", "letters": "UG" },
+    { "value": "artifice", "letters": "WUBR" },
+    { "value": "m", "letters": null },
     { "value": "x", "letters": null },
     { "value": "", "letters": null }
   ],
