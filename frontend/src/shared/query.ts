@@ -6,9 +6,14 @@ type TermKind =
   | 'exact'
   | 'type'
   | 'text'
+  | 'fulltext'
   | 'color'
   | 'identity'
   | 'mv'
+  | 'power'
+  | 'toughness'
+  | 'powtou'
+  | 'loyalty'
   | 'rarity'
   | 'set'
   | 'format'
@@ -52,13 +57,24 @@ const KEYS: Record<string, TermKind> = {
   t: 'type',
   oracle: 'text',
   o: 'text',
+  fulloracle: 'fulltext',
+  fo: 'fulltext',
   color: 'color',
   c: 'color',
   identity: 'identity',
   id: 'identity',
   ci: 'identity',
+  manavalue: 'mv',
   mv: 'mv',
   cmc: 'mv',
+  power: 'power',
+  pow: 'power',
+  toughness: 'toughness',
+  tou: 'toughness',
+  powtou: 'powtou',
+  pt: 'powtou',
+  loyalty: 'loyalty',
+  loy: 'loyalty',
   rarity: 'rarity',
   r: 'rarity',
   set: 'set',
@@ -75,10 +91,14 @@ const KEYS: Record<string, TermKind> = {
 }
 
 /** The kinds with values that can be larger or smaller. For the others, != is the same as a minus. */
-const COMPARED: Term['kind'][] = ['color', 'identity', 'mv', 'owned']
+const COMPARED: Term['kind'][] = ['color', 'identity', 'mv', 'power', 'toughness', 'powtou', 'loyalty', 'owned']
 
-const SHORT_KEY: Record<Exclude<TermKind, 'exact'>, string> = {
-  name: 'name',
+/** The numbers on a card, which can also be compared with each other. */
+const STATS = ['mv', 'power', 'toughness', 'powtou', 'loyalty'] as const
+export type Stat = (typeof STATS)[number]
+
+/** The kinds that the filters write. */
+const SHORT_KEY = {
   type: 't',
   text: 'o',
   color: 'c',
@@ -92,7 +112,7 @@ const SHORT_KEY: Record<Exclude<TermKind, 'exact'>, string> = {
   owned: 'owned',
   tag: 'tag',
   collection: 'in',
-}
+} satisfies Partial<Record<TermKind, string>>
 
 const COLOR_NAMES: Record<string, string> = {
   white: 'W',
@@ -207,19 +227,26 @@ const withoutGaps = (alternatives: Term[][]): Term[][] =>
     )
     .filter((terms) => terms.length > 0)
 
-function findProblem({ kind, value }: Term): Message | undefined {
+function findProblem({ kind, operator, value }: Term): Message | undefined {
   switch (kind) {
     case 'color':
     case 'identity':
       return parseColors(value) === null ? { id: 'notAColor', value } : undefined
     case 'mv':
-      return Number.isNaN(Number(value)) ? { id: 'notAManaValue', value } : undefined
+      return isStat(value) || (isParity(value) && [':', '=', '!='].includes(operator))
+        ? undefined
+        : { id: 'notAManaValue', value }
+    case 'power':
+    case 'toughness':
+    case 'powtou':
+    case 'loyalty':
+      return isStat(value) ? undefined : { id: 'notANumber', value }
     case 'rarity':
       return parseRarities(value) === null ? { id: 'notARarity', value } : undefined
     case 'format':
       return parseFormat(value) === null ? { id: 'notAFormat', value } : undefined
     case 'owned':
-      return Number.isNaN(Number(value)) ? { id: 'notAQuantity', value } : undefined
+      return isNumber(value) ? undefined : { id: 'notAQuantity', value }
     case 'is':
       return value === 'owned' ? undefined : { id: 'onlyIsOwned' }
     case 'include':
@@ -228,6 +255,19 @@ function findProblem({ kind, value }: Term): Message | undefined {
       return undefined
   }
 }
+
+export const isNumber = (value: string) => /^\s*([+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?)?\s*$/i.test(value)
+
+/** Another number on the card, as in pow>tou. */
+export const parseStat = (value: string): Stat | null => {
+  const kind = KEYS[value.toLowerCase()]
+  return STATS.find((stat) => stat === kind) ?? null
+}
+
+/** The star in the power of a card counts as 0. */
+const isStat = (value: string) => value === '*' || isNumber(value) || parseStat(value) !== null
+
+const isParity = (value: string) => ['even', 'odd'].includes(value.toLowerCase())
 
 /** Returns letters in WUBRG order, an empty string for colorless, or null when invalid. */
 export function parseColors(value: string): string | null {

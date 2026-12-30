@@ -106,8 +106,9 @@ All card data and personal data is in one PostgreSQL database.
 - **Piles** are cards that a device adds together. It makes up an ID and sends them with `PUT /api/piles/{id}`. The
   program stores the cards and the ID in one transaction, and a known ID adds nothing. So a device that got no answer can
   send the same pile again. `DELETE` takes out these cards, also only once. The IDs are deleted after a year.
-- **Prepared columns:** the price of a card, its number and its rank among the printings of the same card are columns
-  that are worked out when a card is stored. Searches then only compare them.
+- **Prepared columns:** the price of a card, its number, its power and toughness as numbers, its rules text without
+  reminders and its rank among the printings of the same card are columns that are worked out when a card is stored.
+  Searches then only compare them.
 - **Card updates** first go into a second table and are refused if they have fewer than half as many cards as before.
   Cards in a collection or a deck stay, even if Scryfall drops them.
 - **Prices** are one row per printing with a packed list of changes for each finish: days since the last change and the

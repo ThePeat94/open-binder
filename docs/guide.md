@@ -120,6 +120,9 @@ If you open a card on the page of a collection, it is added to that collection.
 - `or` finds cards for which one side is true, and brackets keep parts together: `c:r (t:goblin or t:elf)`. A minus also
   works before brackets. The filters do not show such a group, but it stands above the results, where you can remove it.
   What you choose in a filter then applies to the whole group.
+- `o:"draw a card"` searches the rules text without the reminders in brackets, `fo:` with them. `~` stands for the name
+  of the card and for “this creature”, “this land” and so on: `o:"~ enters tapped"`.
+- `pow`, `tou`, `loy` and `mv` compare numbers, also with each other: `pow>tou`. A `*` counts as 0.
 - `!fire` finds only cards with exactly this name, also when it is on one side of a card, like “Fire // Ice”. A name of
   several words needs quotes: `!"lightning bolt"`.
 

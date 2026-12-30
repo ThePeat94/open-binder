@@ -91,3 +91,28 @@ func TestBindersFollowTheNewUsualOrder(t *testing.T) {
 		t.Errorf("got %s, want %s", settings, want)
 	}
 }
+
+func TestCardsFromBeforeGetTheTextForTheSearch(t *testing.T) {
+	db, address := openOld(t, 6)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO cards (id, oracle_id, name, search_name, search_flavor, is_extra, set_code, set_name, collector_number,
+		  number, released_at, set_day, rarity, mana_cost, cmc, type_line, oracle_text, power, colors, color_identity,
+		  finishes, legalities, illustration_id, look, has_image, is_english, is_plain)
+		VALUES ('goyf', '', 'Goyf', '', '', false, '', '', '', 1, '', '', '', '', 1, '', 'Goyf grows. (Really.)', '1+*', 0, 0,
+		  '{}', '{}', '', '', true, true, true)`); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := store.Open(t.Context(), address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var text string
+	var power float64
+	if err := pool.QueryRow(t.Context(), "SELECT rules_text, power_value FROM cards").Scan(&text, &power); err != nil {
+		t.Fatal(err)
+	}
+	if text != "Goyf grows.\n~ grows." || power != 1 {
+		t.Errorf("got %q and %v", text, power)
+	}
+}

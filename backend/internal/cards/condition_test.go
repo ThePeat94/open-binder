@@ -147,6 +147,84 @@ func TestConditionForExactNames(t *testing.T) {
 	}
 }
 
+func TestConditionForTheRulesText(t *testing.T) {
+	db := storetest.New(t)
+	card := func(name, typeLine, text string) cards.ScryfallCard {
+		return cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.TypeLine, card.OracleText = name, typeLine, text
+		})
+	}
+	const garden, tower, krenko, archlich, siren, shock = "Garden", "Tower", "Krenko, Boss", "Acererak the Archlich",
+		"Siren // Lullaby", "Shock"
+	cardtest.Insert(t, db,
+		card(garden, "Land", "({T}: Add {G}.)\nGarden enters tapped."),
+		card(tower, "Land", "This land enters tapped.\n{T}: Add {C}."),
+		card(krenko, "Legendary Creature — Goblin", "Haste (This creature can attack this turn.)\nWhenever Krenko attacks, draw a card."),
+		card(archlich, "Legendary Creature — Zombie", "When Acererak enters, venture."),
+		card(shock, "Instant", "Shock deals 2 damage. (This spell costs {R} until end of turn.)"),
+		cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name = siren
+			card.CardFaces = []cards.ScryfallFace{
+				{Name: "Siren", OracleText: "Siren enters tapped."}, {Name: "Lullaby", OracleText: "Exile Lullaby this way."},
+			}
+		}),
+	)
+	for search, want := range map[string][]string{
+		`o:"~ enters tapped"`:         {garden, siren, tower},
+		`o:"this land enters tapped"`: {tower},
+		`o:"garden enters"`:           {garden},
+		`o:"~ enters"`:                {archlich, garden, siren, tower},
+		`o:"whenever ~ attacks"`:      {krenko},
+		`o:"exile ~ this way"`:        {siren},
+		`o:"this turn"`:               {},
+		`fo:"this turn"`:              {krenko},
+		`o:"add {G}"`:                 {},
+		`fo:"add {G}"`:                {garden},
+		`fo:"~ deals"`:                {shock},
+		`o:"until end" or o:"draw"`:   {krenko},
+		`-o:~`:                        {},
+		`t:land -fo:"({T}"`:           {tower},
+	} {
+		expect(t, search, find(t, db, "name", search, false), want)
+	}
+}
+
+func TestConditionForStats(t *testing.T) {
+	db := storetest.New(t)
+	creature := func(power, toughness string) cards.ScryfallCard {
+		return cardtest.New(func(card *cards.ScryfallCard) {
+			card.Name, card.Power, card.Toughness, card.CMC = power+"/"+toughness, &power, &toughness, new(3.0)
+		})
+	}
+	cardtest.Insert(t, db, creature("3", "2"), creature("*", "1+*"), creature("-1", "7-*"), creature("+2", "2"),
+		creature("2.5", "3.5"), creature("?", ".5"), cardtest.Named("Rock"),
+		cardtest.New(func(card *cards.ScryfallCard) { card.Name, card.Loyalty = "Jace", new("3") }),
+		cardtest.New(func(card *cards.ScryfallCard) { card.Name, card.Loyalty = "Nissa", new("X") }))
+	for search, want := range map[string][]string{
+		"pow>=2.5":          {"2.5/3.5", "3/2"},
+		"power:*":           {"*/1+*", "?/.5"},
+		"pow=0":             {"*/1+*", "?/.5"},
+		"pow<0":             {"-1/7-*"},
+		"tou:1":             {"*/1+*"},
+		"toughness>6":       {"-1/7-*"},
+		"pow>tou":           {"3/2"},
+		"pow=toughness":     {"+2/2"},
+		"pt=5":              {"3/2"},
+		"powtou:6 pow>1":    {"2.5/3.5"},
+		"pow=mv":            {"3/2"},
+		"mv<=power":         {"3/2"},
+		"pow!=3 tou=2":      {"+2/2"},
+		"-pow=3 -tou>0":     {"Jace", "Nissa", "Rock"},
+		"-pow<9":            {"Jace", "Nissa", "Rock"},
+		"loy=3":             {"Jace"},
+		"loyalty<mv":        {"Nissa"},
+		"-(loy=3 or pow>0)": {"*/1+*", "-1/7-*", "?/.5", "Nissa", "Rock"},
+		"loy>1e99 or pow=3": {"3/2"},
+	} {
+		expect(t, search, find(t, db, "name", search, false), want)
+	}
+}
+
 func TestConditionForEachFormat(t *testing.T) {
 	db := storetest.New(t)
 	for _, format := range cards.Formats {

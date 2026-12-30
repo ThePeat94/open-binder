@@ -31,9 +31,14 @@ const (
 	kindExactName  Kind = "exact"
 	kindType       Kind = "type"
 	kindText       Kind = "text"
+	kindFullText   Kind = "fulltext"
 	kindColor      Kind = "color"
 	kindIdentity   Kind = "identity"
 	kindManaValue  Kind = "mv"
+	kindPower      Kind = "power"
+	kindToughness  Kind = "toughness"
+	kindPowTou     Kind = "powtou"
+	kindLoyalty    Kind = "loyalty"
 	kindRarity     Kind = "rarity"
 	kindSet        Kind = "set"
 	kindFormat     Kind = "format"
@@ -49,9 +54,14 @@ var kinds = map[string]Kind{
 	"name": kindName, "n": kindName,
 	"type": kindType, "t": kindType,
 	"oracle": kindText, "o": kindText,
+	"fulloracle": kindFullText, "fo": kindFullText,
 	"color": kindColor, "c": kindColor,
 	"identity": kindIdentity, "id": kindIdentity, "ci": kindIdentity,
-	"mv": kindManaValue, "cmc": kindManaValue,
+	"manavalue": kindManaValue, "mv": kindManaValue, "cmc": kindManaValue,
+	"power": kindPower, "pow": kindPower,
+	"toughness": kindToughness, "tou": kindToughness,
+	"powtou": kindPowTou, "pt": kindPowTou,
+	"loyalty": kindLoyalty, "loy": kindLoyalty,
 	"rarity": kindRarity, "r": kindRarity,
 	"set": kindSet, "s": kindSet, "e": kindSet,
 	"format": kindFormat, "f": kindFormat,
@@ -63,7 +73,9 @@ var kinds = map[string]Kind{
 }
 
 // comparedKinds are the kinds with values that can be larger or smaller. For the others, != is the same as a minus.
-var comparedKinds = []Kind{kindColor, kindIdentity, kindManaValue, kindOwned}
+var comparedKinds = []Kind{
+	kindColor, kindIdentity, kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty, kindOwned,
+}
 
 var colorNames = map[string]string{
 	"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G", "colorless": "", "c": "",
@@ -179,7 +191,10 @@ func (t Term) findProblem() *apperr.Message {
 		_, isValid = ParseColors(t.Value)
 	case kindManaValue:
 		id = "notAManaValue"
-		_, isValid = parseNumber(t.Value)
+		isValid = t.isStat() || t.isParity() && slices.Contains([]string{":", "=", "!="}, t.Operator)
+	case kindPower, kindToughness, kindPowTou, kindLoyalty:
+		id = "notANumber"
+		isValid = t.isStat()
 	case kindRarity:
 		id = "notARarity"
 		_, isValid = ParseRarities(t.Value)
@@ -202,6 +217,16 @@ func (t Term) findProblem() *apperr.Message {
 		return nil
 	}
 	return new(apperr.NewMessage(id, apperr.Params{"value": t.Value}))
+}
+
+// isStat accepts numbers, "*" and other numbers on the card, as in pow>tou.
+func (t Term) isStat() bool {
+	_, isNumber := parseStat(t.Value)
+	return isNumber || stats[kinds[strings.ToLower(t.Value)]] != ""
+}
+
+func (t Term) isParity() bool {
+	return slices.Contains([]string{"even", "odd"}, strings.ToLower(t.Value))
 }
 
 // ParseColors answers letters in the order WUBRG, and none for colorless.
@@ -252,6 +277,14 @@ func ParseFormat(value string) (string, bool) {
 		return "commander", true
 	}
 	return lower, slices.Contains(Formats, lower)
+}
+
+// parseStat counts "*" as 0, like the columns with these numbers.
+func parseStat(value string) (float64, bool) {
+	if value == "*" {
+		return 0, true
+	}
+	return parseNumber(value)
 }
 
 func parseNumber(value string) (float64, bool) {

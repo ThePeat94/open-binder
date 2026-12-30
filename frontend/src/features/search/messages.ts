@@ -41,6 +41,16 @@ export const t = defineMessages({
     inCollection: (collection: string) => `In “${collection}”`,
     notInCollection: (collection: string) => `Not in “${collection}”`,
     withText: (text: string) => `Text “${text}”`,
+    withFullText: (text: string) => `Full text “${text}”`,
+    stats: {
+      mv: 'Mana value',
+      power: 'Power',
+      toughness: 'Toughness',
+      powtou: 'Power + toughness',
+      loyalty: 'Loyalty',
+    },
+    even: 'even',
+    odd: 'odd',
     tag: 'Tag',
     extras: 'Tokens and extras',
 
@@ -112,6 +122,16 @@ export const t = defineMessages({
     inCollection: (collection) => `In „${collection}“`,
     notInCollection: (collection) => `Nicht in „${collection}“`,
     withText: (text) => `Text „${text}“`,
+    withFullText: (text) => `Ganzer Text „${text}“`,
+    stats: {
+      mv: 'Manawert',
+      power: 'Stärke',
+      toughness: 'Widerstandskraft',
+      powtou: 'Stärke + Widerstandskraft',
+      loyalty: 'Loyalität',
+    },
+    even: 'gerade',
+    odd: 'ungerade',
     tag: 'Tag',
     extras: 'Tokens und Extras',
 

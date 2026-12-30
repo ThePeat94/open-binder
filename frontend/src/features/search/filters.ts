@@ -3,6 +3,7 @@ import type { CardType } from '../../shared/decks.ts'
 import {
   addTerms,
   findTerms,
+  isNumber,
   type NewTerm,
   parseColors,
   parseFormat,
@@ -43,7 +44,8 @@ export function writeColors(query: string, { colors, colorless, mode }: ColorFil
   return addTerms(cleared, 'color', [{ operator: mode === 'exactly' ? '=' : ':', value }])
 }
 
-const manaValueTerms = (query: string) => findTerms(query, 'mv').filter(({ operator }) => operator !== '!=')
+const manaValueTerms = (query: string) =>
+  findTerms(query, 'mv').filter(({ operator, value }) => operator !== '!=' && isNumber(value))
 
 export function readManaValue(query: string): [number, number] {
   let min = 0

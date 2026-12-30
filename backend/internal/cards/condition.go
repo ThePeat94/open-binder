@@ -78,12 +78,13 @@ func (c *conditions) anyOf(alternatives [][]Term) string {
 
 // convert answers an empty string for a term that does not limit the search.
 func (c *conditions) convert(term Term) string {
-	if term.Problem != nil {
+	if term.Kind == kindGroup {
+		return c.anyOf(term.Alternatives)
+	}
+	if term.Problem != nil || term.Value == "" && !slices.Contains(comparedKinds, term.Kind) {
 		return ""
 	}
 	switch term.Kind {
-	case kindGroup:
-		return c.anyOf(term.Alternatives)
 	case kindInclude:
 		c.scope.WithExtras = true
 	case kindName:
@@ -102,14 +103,19 @@ func (c *conditions) convert(term Term) string {
 	case kindType:
 		return c.anyType(term.Value)
 	case kindText:
-		return fmt.Sprintf("(cards.oracle_text ILIKE %s)", c.add(contains(term.Value)))
+		return fmt.Sprintf("(cards.rules_text ILIKE %s)", c.add(contains(term.Value)))
+	case kindFullText:
+		column := "cards.oracle_text"
+		if strings.Contains(term.Value, "~") {
+			column = "cards.rules_text"
+		}
+		return fmt.Sprintf("(%s ILIKE %s)", column, c.add(contains(term.Value)))
 	case kindColor:
 		return c.compareColors("cards.colors", term, ">=")
 	case kindIdentity:
 		return c.compareColors("cards.color_identity", term, "<=")
-	case kindManaValue:
-		value, _ := parseNumber(term.Value)
-		return fmt.Sprintf("(cards.cmc %s %s)", operatorOf(term, "="), c.add(value))
+	case kindManaValue, kindPower, kindToughness, kindPowTou, kindLoyalty:
+		return c.compareStats(term)
 	case kindRarity:
 		rarities, _ := ParseRarities(term.Value)
 		return fmt.Sprintf("(cards.rarity = ANY (%s))", c.add(rarities))
@@ -205,6 +211,32 @@ func compareMasks(mask int, operator string, wanted int) bool {
 		return mask != wanted
 	}
 	return mask == wanted
+}
+
+// stats are the numbers on a card, which can also be compared with each other.
+var stats = map[Kind]string{
+	kindManaValue: "cards.cmc",
+	kindPower:     "cards.power_value",
+	kindToughness: "cards.toughness_value",
+	kindPowTou:    "(cards.power_value + cards.toughness_value)",
+	kindLoyalty:   "cards.loyalty_value",
+}
+
+func (c *conditions) compareStats(term Term) string {
+	operator := operatorOf(term, "=")
+	switch strings.ToLower(term.Value) {
+	case "even":
+		return fmt.Sprintf("(cards.cmc::numeric %% 2 %s 0)", operator)
+	case "odd":
+		return fmt.Sprintf("(cards.cmc::numeric %% 2 %s 1)", operator)
+	}
+	value := stats[kinds[strings.ToLower(term.Value)]]
+	if value == "" {
+		number, _ := parseStat(term.Value)
+		value = c.add(number) + "::float8"
+	}
+	// Without the number the card does not match, and with a minus it does.
+	return fmt.Sprintf("((%s %s %s) IS TRUE)", stats[term.Kind], operator, value)
 }
 
 func (c *conditions) owned(operator string, quantity float64) string {

@@ -124,7 +124,8 @@ describe('types', () => {
 it('leaves alone what a filter cannot show', () => {
   expect(writeColors('c!=r c<=wu', { ...readColors('c!=r c<=wu'), colors: ['G'] })).toBe('c!=r c<=wu c:g')
   expect(readManaValue('mv!=3')).toEqual([0, 10])
-  expect(writeManaValue('mv!=3 mv<5', [0, 6])).toBe('mv!=3 mv<=6')
+  expect(readManaValue('mv:even mv<pow')).toEqual([0, 10])
+  expect(writeManaValue('mv!=3 mv:even mv<5', [0, 6])).toBe('mv!=3 mv:even mv<=6')
   expect(readOwnership('is:owned or bolt')).toBe('all')
 })
 

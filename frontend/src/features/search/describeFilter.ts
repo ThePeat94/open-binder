@@ -1,7 +1,16 @@
 import { CARD_TYPE_LABEL, FORMAT_LABEL, MANA_LABEL, RARITY_LABEL } from '../../format.ts'
 import type { SetInfo } from '../../shared/api.ts'
 import { MANA, type Mana } from '../../shared/decks.ts'
-import { type Operator, parseColors, parseFormat, parseRarities, parseSets, type Term } from '../../shared/query.ts'
+import {
+  type Operator,
+  parseColors,
+  parseFormat,
+  parseRarities,
+  parseSets,
+  parseStat,
+  type Stat,
+  type Term,
+} from '../../shared/query.ts'
 import { hasEffect, MAIN_TYPES } from './filters.ts'
 import { t } from './messages.ts'
 
@@ -54,8 +63,14 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
       return operator === ':' || operator === '>=' ? t.color : `${t.color} ${SIGN[operator]}`
     case 'identity':
       return operator === ':' || operator === '<=' ? t.commander : `${t.commander} ${SIGN[operator]}`
+    case 'fulltext':
+      return t.withFullText(value)
     case 'mv':
-      return `${t.manaValue} ${SIGN[operator]} ${value}`
+    case 'power':
+    case 'toughness':
+    case 'powtou':
+    case 'loyalty':
+      return describeStat(kind, operator, value)
     case 'rarity':
       return (parseRarities(value) ?? []).map((rarity) => RARITY_LABEL[rarity]).join(t.or)
     case 'set':
@@ -77,6 +92,13 @@ function describe({ kind, operator, value, alternatives }: Term, sets: SetInfo[]
     default:
       return value
   }
+}
+
+function describeStat(stat: Stat, operator: Operator, value: string): string {
+  const other = parseStat(value)
+  const parity = ({ even: t.even, odd: t.odd } as Record<string, string>)[value.toLowerCase()]
+  if (parity) return `${t.stats[stat]} ${operator === '!=' ? '≠ ' : ''}${parity}`
+  return `${t.stats[stat]} ${SIGN[operator]} ${other ? t.stats[other] : value}`
 }
 
 function describeType(value: string): string {
