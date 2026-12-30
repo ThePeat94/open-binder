@@ -1,0 +1,41 @@
+.name {
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  font-size: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setUp {
+  margin-left: 8px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 21px;
+  }
+}
+
+.drawer {
+  height: 50dvh;
+  border-radius: 16px 16px 0 0;
+  background: var(--raised);
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 35%);
+
+  header {
+    background: var(--raised);
+  }
+}
+
+.title {
+  font-weight: 700;
+  font-size: 20px;
+  font-family: var(--heading-font);
+}

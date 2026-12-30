@@ -1,0 +1,25 @@
+.bar {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 4px 12px 10px;
+
+  > :disabled {
+    background: none;
+  }
+}
+
+.place {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+
+  > output {
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+  }
+}

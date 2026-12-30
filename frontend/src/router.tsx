@@ -84,6 +84,15 @@ const collectionRoute = createRoute({
   component: lazyRouteComponent(() => import('./features/collections/CollectionPage.tsx'), 'CollectionPage'),
 })
 
+const binderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/collections/$collectionId/binder',
+  remountDeps: ({ params }) => params,
+  validateSearch: z.object({ card }),
+  search: { middlewares: [stripSearchParams({ card: '' })] },
+  component: lazyRouteComponent(() => import('./features/binder/BinderPage.tsx'), 'BinderPage'),
+})
+
 const tagsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/collections/tags',
@@ -171,6 +180,7 @@ export const router = createRouter({
     scanRoute,
     collectionsRoute,
     collectionRoute,
+    binderRoute,
     tagsRoute,
     decksRoute,
     deckRoute,

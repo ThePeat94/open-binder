@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { type App, createApp } from './app.ts'
 import { SAMPLE_CARDS } from './cards.ts'
 import { createCertificate } from './certificate.ts'
@@ -101,4 +101,11 @@ export const goTo = (page: Page, area: string) => areas(page).getByRole('link', 
 export async function goToSets(page: Page, isMobile: boolean) {
   await goTo(page, isMobile ? 'Cards' : 'Sets')
   if (isMobile) await page.getByRole('radiogroup', { name: 'Cards' }).getByText('Sets').click()
+}
+
+export async function swipe(place: Locator, distance: number) {
+  const at = (clientX: number) => ({ touches: [{ identifier: 1, clientX, clientY: 300 }] })
+  await place.dispatchEvent('touchstart', at(200))
+  await place.dispatchEvent('touchmove', at(200 + distance))
+  await place.dispatchEvent('touchend', { touches: [] })
 }

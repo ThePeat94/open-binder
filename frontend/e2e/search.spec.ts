@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { scryfallCard } from './cards.ts'
-import { expect, inMain, panel, search, test } from './fixtures.ts'
+import { expect, inMain, panel, search, swipe, test } from './fixtures.ts'
 import { answerInParts } from './upstream.ts'
 
 test('finds cards with the search syntax and keeps the search in the link', async ({ page }) => {
@@ -188,13 +188,7 @@ test('adds a card from the table', async ({ page }) => {
 test.describe('a card on the phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'wide screens show it beside the page')
 
-  const swipe = async (page: Page, distance: number) => {
-    const picture = panel(page).locator('[data-swipe]')
-    const at = (clientX: number) => ({ touches: [{ identifier: 1, clientX, clientY: 300 }] })
-    await picture.dispatchEvent('touchstart', at(200))
-    await picture.dispatchEvent('touchmove', at(200 + distance))
-    await picture.dispatchEvent('touchend', { touches: [] })
-  }
+  const swipePicture = (page: Page, distance: number) => swipe(panel(page).locator('[data-swipe]'), distance)
 
   test('covers the page, follows the finger and closes with the back button', async ({ page }) => {
     await page.goto('/sets')
@@ -205,13 +199,13 @@ test.describe('a card on the phone', () => {
     const covering = page.evaluate(() => document.elementFromPoint(200, 20)?.closest('section')?.ariaLabel)
     expect(await covering).toBe('Card details')
 
-    await swipe(page, -30)
+    await swipePicture(page, -30)
     await expect(panel(page).getByRole('heading', { name: 'Bloodbraid Elf' })).toBeVisible()
-    await swipe(page, -120)
+    await swipePicture(page, -120)
     await expect(panel(page).getByRole('heading', { name: /Delver of Secrets/ })).toBeVisible()
-    await swipe(page, -120)
+    await swipePicture(page, -120)
     await expect(panel(page).getByRole('heading', { name: 'Lightning Bolt' })).toBeVisible()
-    await swipe(page, 120)
+    await swipePicture(page, 120)
     await expect(panel(page).getByRole('heading', { name: /Delver of Secrets/ })).toBeVisible()
 
     await page.goBack()

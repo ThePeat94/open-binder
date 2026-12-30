@@ -1,5 +1,5 @@
 import { Box, Button, Text } from '@mantine/core'
-import { IconChartLine } from '@tabler/icons-react'
+import { IconChartLine, IconNotebook } from '@tabler/icons-react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -105,6 +105,21 @@ export function CollectionPage() {
                 summary={
                   <span className={classes.tools}>
                     <SelectButton {...selection} />
+                    {collection && id !== UNSORTED && (
+                      <Button
+                        size="xs"
+                        px={{ base: 8, sm: 10 }}
+                        variant="subtle"
+                        color="gray"
+                        aria-label={t.binder}
+                        renderRoot={(props) => (
+                          <Link {...props} to="/collections/$collectionId/binder" params={{ collectionId }} />
+                        )}
+                      >
+                        <IconNotebook size={20} />
+                        <span className={classes.binder}>{t.binder}</span>
+                      </Button>
+                    )}
                     <Button
                       size="xs"
                       px={{ base: 8, sm: 10 }}

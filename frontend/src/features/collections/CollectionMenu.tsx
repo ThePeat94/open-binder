@@ -1,5 +1,14 @@
 import { ActionIcon, Menu } from '@mantine/core'
-import { IconDots, IconFileExport, IconPencil, IconPin, IconPinnedOff, IconTrash } from '@tabler/icons-react'
+import {
+  IconDots,
+  IconFileExport,
+  IconNotebook,
+  IconPencil,
+  IconPin,
+  IconPinnedOff,
+  IconTrash,
+} from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useUpdateCollection } from '../../api/collections.ts'
 import { collectionName } from '../../format.ts'
@@ -33,6 +42,14 @@ export function CollectionMenu({ collection, className, onDeleted }: Props) {
         <Menu.Dropdown>
           {own && (
             <>
+              <Menu.Item
+                leftSection={<IconNotebook size={16} />}
+                renderRoot={(props) => (
+                  <Link {...props} to="/collections/$collectionId/binder" params={{ collectionId: String(own.id) }} />
+                )}
+              >
+                {t.binder}
+              </Menu.Item>
               <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => setDialog('edit')}>
                 {t.edit}
               </Menu.Item>

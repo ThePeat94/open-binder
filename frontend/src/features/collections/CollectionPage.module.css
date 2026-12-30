@@ -13,6 +13,14 @@
   }
 }
 
+.binder {
+  margin-left: 6px;
+
+  @media (max-width: 24em) {
+    display: none;
+  }
+}
+
 .value {
   max-width: 900px;
   margin-bottom: 20px;

@@ -4,6 +4,10 @@
   gap: 8px 20px;
   align-items: center;
   margin-bottom: 14px;
+
+  @media (max-width: 48em) {
+    column-gap: 8px;
+  }
 }
 
 .sort {

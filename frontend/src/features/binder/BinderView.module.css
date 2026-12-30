@@ -1,0 +1,38 @@
+.binder {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--app-shell-header-offset, 0px));
+  padding-bottom: env(safe-area-inset-bottom);
+
+  /* The settings cover the lower half of a phone. The binder shows every change above them. */
+  [data-covered] > & {
+    height: calc(50dvh - var(--app-shell-header-offset, 0px));
+
+    > :not(.table) {
+      display: none;
+    }
+  }
+}
+
+.table {
+  display: grid;
+  flex: 1;
+  place-content: safe center;
+  position: relative;
+  z-index: 1;
+  /* A turning page comes nearer, so it is higher than the binder. */
+  overflow-x: clip;
+  min-height: 0;
+  margin: 0 8px;
+  padding-bottom: 12px;
+  touch-action: pan-y pinch-zoom;
+
+  @media (min-width: 62em) {
+    margin: 4px 24px 0;
+  }
+
+  /* A phone that lies on its side. */
+  @media (max-height: 500px) {
+    overflow-y: auto;
+  }
+}

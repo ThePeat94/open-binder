@@ -1,0 +1,55 @@
+.part {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+
+  > legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-weight: 700;
+    font-size: 16px;
+    font-family: var(--heading-font);
+  }
+}
+
+.usual {
+  display: grid;
+  grid-template-rows: 26px auto;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+  padding: 3px 0;
+  font-weight: 700;
+
+  svg {
+    fill: currentcolor;
+    opacity: 0.6;
+  }
+}
+
+.steppers {
+  display: grid;
+  gap: 8px;
+
+  > div {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.order {
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  gap: 8px;
+  align-items: end;
+}
+
+.switches {
+  display: grid;
+  gap: 16px;
+}
