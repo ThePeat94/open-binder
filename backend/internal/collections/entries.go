@@ -15,7 +15,7 @@ const (
 		WHEN 'foil' THEN cards.eur_foil WHEN 'etched' THEN cards.eur_etched ELSE cards.eur END`
 	// entryValue has a decimal type, so that sums do not end in 0.0000000001.
 	entryValue   = "entries.quantity * (" + entryPrice + ")::numeric"
-	entryColumns = "entries.id, " + copyColumns + ", collections.name, " + entryPrice
+	entryColumns = "entries.id, " + copyColumns + ", collections.name, " + entryPrice + ", entries.to_sort"
 	entryTables  = `entries JOIN collections ON collections.id = entries.collection_id
 		JOIN cards ON cards.id = entries.card_id`
 )
@@ -27,6 +27,8 @@ type Entry struct {
 	Copy
 	CollectionName string   `json:"collectionName"`
 	Price          *float64 `json:"price"`
+	// ToSort is how many of the copies still have to go to their place in the binder.
+	ToSort int `json:"toSort"`
 }
 
 // EntryPatch changes only the fields that are set.
@@ -187,7 +189,7 @@ func UpdateEntry(ctx context.Context, db store.DB, id int, patch EntryPatch) (*E
 		if patch.Copies != nil && *patch.Copies < current.Quantity {
 			err = changeSome(ctx, tx, current.Copy, changed, *patch.Copies)
 		} else {
-			err = changeAll(ctx, tx, id, changed)
+			err = changeAll(ctx, tx, current, changed)
 		}
 		if err != nil {
 			return err
@@ -227,26 +229,40 @@ func changeSome(ctx context.Context, tx pgx.Tx, current, changed Copy, quantity 
 	}
 	current.Quantity, changed.Quantity = quantity, quantity
 	taken, _ := stock.take(current)
-	stock.put(DatedCopy{Copy: changed, AddedAt: taken.AddedAt})
+	target := taken.movedTo(changed.CollectionID)
+	target.Copy = changed
+	stock.put(target)
 	return stock.write(ctx, tx)
 }
 
-func changeAll(ctx context.Context, tx pgx.Tx, id int, changed Copy) error {
-	isCollection, err := readKnown[int](ctx, tx, "SELECT id FROM collections")
+// changeAll keeps the ID of the entry.
+func changeAll(ctx context.Context, tx pgx.Tx, current *Entry, changed Copy) error {
+	sheets, err := readSheets(ctx, tx)
 	if err != nil {
 		return err
 	}
-	if !isCollection[changed.CollectionID] {
+	if _, exists := sheets[changed.CollectionID]; !exists {
 		return errCollectionGone
 	}
-	kind := []any{changed.CollectionID, changed.CardID, changed.Finish, changed.Language, changed.Condition, id}
-	var joined int
-	err = tx.QueryRow(ctx, "DELETE FROM entries WHERE "+isKind+" AND id <> $6 RETURNING quantity", kind...).Scan(&joined)
+	target := DatedCopy{Copy: changed, ToSort: current.ToSort}
+	if changed.CollectionID != current.CollectionID {
+		target.ToSort = changed.Quantity
+	} else if changed.Quantity < current.Quantity {
+		target.ToSort = max(current.ToSort-(current.Quantity-changed.Quantity), 0)
+	}
+	if sheets[changed.CollectionID] == 0 {
+		target.ToSort = 0
+	}
+	kind := []any{changed.CollectionID, changed.CardID, changed.Finish, changed.Language, changed.Condition, current.ID}
+	var joined, joinedToSort int
+	err = tx.QueryRow(ctx, "DELETE FROM entries WHERE "+isKind+" AND id <> $6 RETURNING quantity, to_sort", kind...).
+		Scan(&joined, &joinedToSort)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		UPDATE entries SET collection_id = $1, card_id = $2, finish = $3, language = $4, condition = $5, quantity = $7
-		WHERE id = $6`, append(kind, changed.Quantity+joined)...)
+		UPDATE entries SET collection_id = $1, card_id = $2, finish = $3, language = $4, condition = $5, quantity = $7,
+		  to_sort = $8
+		WHERE id = $6`, append(kind, changed.Quantity+joined, target.ToSort+joinedToSort)...)
 	return err
 }

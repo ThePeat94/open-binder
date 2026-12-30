@@ -37,6 +37,10 @@ type BinderSettings struct {
 	EmptyPages bool `json:"emptyPages"`
 }
 
+// binderSheets is zero for a collection whose binder is not set up.
+const binderSheets = `coalesce(
+	(SELECT (settings ->> 'sheets')::integer FROM binders WHERE collection_id = collections.id), 0)`
+
 type BinderOrder struct {
 	By   string `json:"by"`
 	Desc bool   `json:"desc"`

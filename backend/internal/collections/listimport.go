@@ -315,7 +315,7 @@ func (p *importPlan) place(ctx context.Context, db store.DB, rows []listRow, to 
 		if row.addedAt.IsZero() {
 			row.addedAt = now
 		}
-		p.copies = append(p.copies, DatedCopy{copy, store.Time{Time: row.addedAt}})
+		p.copies = append(p.copies, DatedCopy{Copy: copy, AddedAt: store.Time{Time: row.addedAt}})
 	}
 	slices.SortStableFunc(p.copies, func(a, b DatedCopy) int { return a.AddedAt.Compare(b.AddedAt.Time) })
 	return nil

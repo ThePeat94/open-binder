@@ -77,13 +77,14 @@ func TestCollectionRoutes(t *testing.T) {
 	s := newShelf(t)
 	s.expect("POST", "/api/collections", `{"name": "  Box ", "extra": 1}`, 201,
 		`{"id":1,"name":"Box","color":"teal","note":"","pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,`+
-			`"lastAddedAt":null,"binderSheets":0,"cover":null}`)
+			`"lastAddedAt":null,"binderSheets":0,"toSort":0,"cover":null}`)
 	s.expect("PATCH", "/api/collections/1", `{"note": " hi ", "pinned": true, "coverCardId": "BOLT", "color": "pink"}`,
 		204, "")
 	s.expect("PATCH", "/api/collections/1", `{"name": "Box 2"}`, 204, "")
 	list := `[{"id":1,"name":"Box 2","color":"pink","note":"hi","pinned":true,"coverCardId":%s,"cards":0,"prints":0,` +
-		`"value":0,"lastAddedAt":null,"binderSheets":0,"cover":%s},{"id":0,"name":"Unsorted","color":"gray","note":"",` +
-		`"pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,"cover":null}]`
+		`"value":0,"lastAddedAt":null,"binderSheets":0,"toSort":0,"cover":%s},{"id":0,"name":"Unsorted","color":"gray",` +
+		`"note":"","pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,` +
+		`"toSort":0,"cover":null}]`
 	s.expect("GET", "/api/collections", "", 200, fmt.Sprintf(list, `"BOLT"`,
 		`{"cardId":"BOLT","name":"Lightning Bolt","artist":"Christopher Moeller",`+
 			`"image":"https://cards.scryfall.io/display/BOLT.webp","colors":["R"]}`))
@@ -105,7 +106,7 @@ func TestCollectionRoutes(t *testing.T) {
 func TestChoosingACover(t *testing.T) {
 	s := newShelf(t)
 	s.expect("POST", "/api/collections", `{"name": "Box"}`, 201, `{"id":1,"name":"Box","color":"teal","note":"",`+
-		`"pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,`+
+		`"pinned":false,"coverCardId":null,"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,"toSort":0,`+
 		`"cover":null}`)
 	coverIs := func(want string) {
 		s.Helper()
@@ -139,7 +140,7 @@ func TestCollectionRoutesRefuseInvalidInput(t *testing.T) {
 		`{"name": "a", "color": ""}`, `{"name": "a\u0000"}`)
 	s.expect("POST", "/api/collections", `{"name": "`+strings.Repeat("\U0001F600", 80)+`"}`, 201,
 		`{"id":1,"name":"`+strings.Repeat("\U0001F600", 80)+`","color":"teal","note":"","pinned":false,"coverCardId":null,`+
-			`"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,"cover":null}`)
+			`"cards":0,"prints":0,"value":0,"lastAddedAt":null,"binderSheets":0,"toSort":0,"cover":null}`)
 	s.refuses("PATCH", "/api/collections/1", `{"name": null}`, `{"name": ""}`, `{"note": null}`, `{"pinned": "yes"}`,
 		`{"coverCardId": 1}`, `{"note": "`+strings.Repeat("x", 2001)+`"}`)
 	s.refuses("PATCH", "/api/collections/x", "{}")

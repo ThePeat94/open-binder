@@ -37,13 +37,25 @@ func PlainCopy(cardID string) Copy {
 type DatedCopy struct {
 	Copy
 	AddedAt store.Time `json:"addedAt"`
+	// ToSort is how many of the copies still have to go to their place in the binder.
+	ToSort int `json:"toSort,omitempty"`
 }
 
-// Move takes copies to another collection. They keep their date, unless AddedAt has the one from before.
+// Move takes copies to another collection. They keep their date. For moving them back, AddedAt and ToSort have what was
+// there before.
 type Move struct {
 	Copy
 	To      int         `json:"to"`
 	AddedAt *store.Time `json:"addedAt"`
+	ToSort  int         `json:"toSort,omitempty"`
+}
+
+// movedTo answers the copies in another collection, where they still have to go to their place.
+func (c DatedCopy) movedTo(collection int) DatedCopy {
+	if c.CollectionID != collection {
+		c.CollectionID, c.ToSort = collection, c.Quantity
+	}
+	return c
 }
 
 func inCollection(copies []DatedCopy, id int) []DatedCopy {
@@ -99,7 +111,7 @@ func addCopies(ctx context.Context, tx pgx.Tx, copies []Copy) error {
 		if err := stock.assertCollections(copy); err != nil {
 			return err
 		}
-		stock.put(DatedCopy{Copy: copy, AddedAt: now})
+		stock.put(DatedCopy{Copy: copy, AddedAt: now, ToSort: copy.Quantity})
 	}
 	return stock.write(ctx, tx)
 }
@@ -195,20 +207,33 @@ func moveCopies(ctx context.Context, tx pgx.Tx, moves []Move) ([]Move, error) {
 		if !ok {
 			continue
 		}
-		moved = append(moved, Move{Copy: taken.Copy, To: move.To, AddedAt: &taken.AddedAt})
-		target := taken
-		target.CollectionID = move.To
+		moved = append(moved, Move{Copy: taken.Copy, To: move.To, AddedAt: &taken.AddedAt, ToSort: taken.ToSort})
+		target := taken.movedTo(move.To)
 		if move.AddedAt != nil {
-			target.AddedAt = *move.AddedAt
+			target.AddedAt, target.ToSort = *move.AddedAt, move.ToSort
 		}
 		stock.put(target)
 	}
 	return moved, stock.write(ctx, tx)
 }
 
+// MarkSorted notes that copies have come to their place in the binder, or that they are not there yet.
+func MarkSorted(ctx context.Context, db store.DB, copies []Copy, isSorted bool) error {
+	return store.Change(ctx, db, func(tx pgx.Tx) error {
+		stock, err := readStock(ctx, tx, copies)
+		if err != nil {
+			return err
+		}
+		for _, copy := range copies {
+			stock.markSorted(copy, isSorted)
+		}
+		return stock.write(ctx, tx)
+	})
+}
+
 func readCopies(ctx context.Context, tx pgx.Tx, collection int) ([]DatedCopy, error) {
-	rows, err := tx.Query(ctx,
-		"SELECT "+copyColumns+", entries.added_at FROM entries WHERE collection_id = $1 ORDER BY id", collection)
+	rows, err := tx.Query(ctx, "SELECT "+copyColumns+`, entries.added_at, entries.to_sort FROM entries
+		WHERE collection_id = $1 ORDER BY id`, collection)
 	if err != nil {
 		return nil, err
 	}

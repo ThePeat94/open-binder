@@ -31,6 +31,8 @@ type Collection struct {
 	LastAddedAt *store.Time `json:"lastAddedAt"`
 	// BinderSheets is how many a real binder of the user has, zero when the user has not told.
 	BinderSheets int `json:"binderSheets"`
+	// ToSort is how many cards still have to go to their place in this binder.
+	ToSort int `json:"toSort"`
 	// Cover is nil without cards.
 	Cover *cards.Cover `json:"cover"`
 }
@@ -71,7 +73,7 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 		  coalesce(sum(`+entryValue+`), 0)::float8, max(entries.added_at),
 		  coalesce(collections.cover_card_id,
 		    (array_agg(entries.card_id ORDER BY `+entryPrice+` DESC NULLS LAST, entries.id))[1], ''),
-		  coalesce((SELECT (settings ->> 'sheets')::integer FROM binders WHERE collection_id = collections.id), 0)
+		  `+binderSheets+`, coalesce(sum(entries.to_sort), 0)
 		FROM collections
 		LEFT JOIN entries ON entries.collection_id = collections.id
 		LEFT JOIN cards ON cards.id = entries.card_id
@@ -86,7 +88,10 @@ func read(ctx context.Context, db store.DB, condition string, args ...any) ([]Co
 		var c Collection
 		var coverID string
 		err := row.Scan(&c.ID, &c.Name, &c.Color, &c.Note, &c.Pinned, &c.CoverCardID, &c.Cards, &c.Prints, &c.Value,
-			&c.LastAddedAt, &coverID, &c.BinderSheets)
+			&c.LastAddedAt, &coverID, &c.BinderSheets, &c.ToSort)
+		if c.BinderSheets == 0 {
+			c.ToSort = 0
+		}
 		coverIDs = append(coverIDs, coverID)
 		return c, err
 	})
@@ -230,7 +235,7 @@ func Restore(ctx context.Context, db store.DB, deleted Deleted) error {
 		}
 		moves := make([]Move, len(deleted.Copies))
 		for index, copy := range inCollection(deleted.Copies, Unsorted) {
-			moves[index] = Move{Copy: copy.Copy, To: id, AddedAt: &copy.AddedAt}
+			moves[index] = Move{Copy: copy.Copy, To: id, AddedAt: &copy.AddedAt, ToSort: copy.ToSort}
 		}
 		_, err = moveCopies(ctx, tx, moves)
 		return err

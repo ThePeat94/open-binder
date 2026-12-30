@@ -8,14 +8,16 @@ import (
 func TestEntryRoutes(t *testing.T) {
 	s := newShelf(t)
 	s.expect("POST", "/api/entries", `{"cardId": "BOLT"}`, 201, `{"id":1,"collectionId":0,"cardId":"BOLT",`+
-		`"finish":"nonfoil","language":"en","condition":"near_mint","quantity":1,"collectionName":"Unsorted","price":0.89}`)
+		`"finish":"nonfoil","language":"en","condition":"near_mint","quantity":1,"collectionName":"Unsorted","price":0.89,`+
+		`"toSort":0}`)
 	s.send("POST", "/api/collections", `{"name": "Box"}`)
 	s.expect("POST", "/api/entries",
 		`{"cardId": "BOLT", "finish": "foil", "language": "de", "condition": "mint", "quantity": 3}`, 201,
 		`{"id":2,"collectionId":1,"cardId":"BOLT","finish":"foil","language":"de","condition":"mint","quantity":3,`+
-			`"collectionName":"Box","price":1.4}`)
+			`"collectionName":"Box","price":1.4,"toSort":0}`)
 	s.expect("PATCH", "/api/entries/2", `{"collectionId": 0, "copies": 1}`, 200, `{"id":2,"collectionId":1,`+
-		`"cardId":"BOLT","finish":"foil","language":"de","condition":"mint","quantity":2,"collectionName":"Box","price":1.4}`)
+		`"cardId":"BOLT","finish":"foil","language":"de","condition":"mint","quantity":2,"collectionName":"Box","price":1.4,`+
+		`"toSort":0}`)
 	s.expect("PATCH", "/api/entries/3", `{"quantity": 0}`, 200, "null")
 	s.expect("POST", "/api/entries/remove", `{"copies": [{"collectionId": 0, "cardId": "BOLT"}]}`, 200,
 		`[{"collectionId":0,"cardId":"BOLT","finish":"nonfoil","language":"en","condition":"near_mint","quantity":1,`+
@@ -38,6 +40,34 @@ func TestEntryRoutes(t *testing.T) {
 	if !strings.HasPrefix(page, `{"total":1,"cards":2,"value":2.8,"sort":"color","groups":{"R":2},"entries":[{`) {
 		t.Errorf("got the entries %s", page)
 	}
+}
+
+func TestSortingRoutes(t *testing.T) {
+	s := newShelf(t)
+	s.send("POST", "/api/collections", `{"name": "Binder"}`)
+	s.expect("PUT", "/api/collections/1/binder", `{"columns": 3, "rows": 3, "sheets": 20, "newPages": true,
+		"eachCopy": false, "order": [{"by": "set", "desc": false}]}`, 204, "")
+	copies := func(quantity string) string {
+		return `"copies": [{"collectionId": 1, "cardId": "BOLT", "quantity": ` + quantity + `}]`
+	}
+	s.expect("POST", "/api/entries/add", `{`+copies("3")+`}`, 204, "")
+	s.expect("POST", "/api/entries/sorted", `{`+copies("2")+`, "isSorted": true}`, 204, "")
+	s.expect("POST", "/api/entries/sorted", `{`+copies("1")+`, "isSorted": false}`, 204, "")
+	if page := s.send("GET", "/api/entries", "").Body.String(); !strings.Contains(page, `"toSort":2`) {
+		t.Errorf("got the entries %s", page)
+	}
+	removed := `[{"collectionId":1,"cardId":"BOLT","finish":"nonfoil","language":"en","condition":"near_mint",` +
+		`"quantity":3,"addedAt":"now","toSort":2}]`
+	s.expect("POST", "/api/entries/remove", `{`+copies("3")+`}`, 200, removed)
+	s.expect("POST", "/api/entries/restore",
+		`{"copies": `+strings.Replace(removed, "now", "2020-01-01T00:00:00Z", 1)+`}`, 204, "")
+	moved := s.send("POST", "/api/entries/move", `{"moves": [{"collectionId": 1, "cardId": "BOLT", "quantity": 3, "to": 0}]}`)
+	if !strings.Contains(moved.Body.String(), `"toSort":2`) {
+		t.Errorf("got the moves %s", moved.Body)
+	}
+	s.refuses("POST", "/api/entries/sorted", `{`+copies("1")+`}`, `{"isSorted": true}`,
+		`{"isSorted": true, "copies": [{"cardId": "BOLT"}]}`)
+	s.refuses("POST", "/api/entries/restore", strings.Replace(`{"copies": `+removed+`}`, `"toSort":2`, `"toSort":-1`, 1))
 }
 
 func TestEntryRoutesRefuseInvalidInput(t *testing.T) {

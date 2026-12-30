@@ -19,6 +19,7 @@ func (s *server) entryRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/entries/remove", s.handle(s.removeCopies))
 	mux.Handle("POST /api/entries/restore", s.handle(s.restoreCopies))
 	mux.Handle("POST /api/entries/move", s.handle(s.moveCopies))
+	mux.Handle("POST /api/entries/sorted", s.handle(s.markSorted))
 	mux.Handle("PATCH /api/entries/{id}", s.handle(s.updateEntry))
 }
 
@@ -156,12 +157,15 @@ func (s *server) removeCopies(w http.ResponseWriter, r *http.Request) error {
 type datedCopyInput struct {
 	copyInput
 	AddedAt field[store.Time] `json:"addedAt"`
+	ToSort  field[int]        `json:"toSort"`
 }
 
-func (i *datedCopyInput) IsValid() bool { return i.isPlaced() && i.AddedAt.isSet }
+func (i *datedCopyInput) IsValid() bool {
+	return i.isPlaced() && i.AddedAt.isSet && isBetween(i.ToSort, 0, math.MaxInt32)
+}
 
 func (i *datedCopyInput) copy() collections.DatedCopy {
-	return collections.DatedCopy{Copy: i.copyInput.copy(), AddedAt: i.AddedAt.value}
+	return collections.DatedCopy{Copy: i.copyInput.copy(), AddedAt: i.AddedAt.value, ToSort: i.ToSort.value}
 }
 
 type datedCopiesInput struct {
@@ -196,9 +200,12 @@ type moveInput struct {
 	copyInput
 	moveAllInput
 	AddedAt field[store.Time] `json:"addedAt"`
+	ToSort  field[int]        `json:"toSort"`
 }
 
-func (i *moveInput) IsValid() bool { return i.isPlaced() && i.To.isSet }
+func (i *moveInput) IsValid() bool {
+	return i.isPlaced() && i.To.isSet && isBetween(i.ToSort, 0, math.MaxInt32)
+}
 
 type movesInput struct {
 	Moves field[[]moveInput] `json:"moves"`
@@ -215,13 +222,33 @@ func (s *server) moveCopies(w http.ResponseWriter, r *http.Request) error {
 	}
 	moves := make([]collections.Move, len(body.Moves.value))
 	for index, move := range body.Moves.value {
-		moves[index] = collections.Move{Copy: move.copy(), To: int(move.To.value), AddedAt: move.AddedAt.pointer()}
+		moves[index] = collections.Move{
+			Copy: move.copy(), To: int(move.To.value), AddedAt: move.AddedAt.pointer(), ToSort: move.ToSort.value,
+		}
 	}
 	moved, err := collections.MoveCopies(r.Context(), s.DB, moves)
 	if err != nil {
 		return err
 	}
 	return send(w, http.StatusOK, moved)
+}
+
+type sortedInput struct {
+	copiesInput
+	IsSorted field[bool] `json:"isSorted"`
+}
+
+func (i *sortedInput) IsValid() bool { return i.copiesInput.IsValid() && i.IsSorted.isSet }
+
+func (s *server) markSorted(w http.ResponseWriter, r *http.Request) error {
+	var body sortedInput
+	if err := read(r, maxListBody, &body); err != nil {
+		return err
+	}
+	if err := collections.MarkSorted(r.Context(), s.DB, body.copies(), body.IsSorted.value); err != nil {
+		return err
+	}
+	return sendNothing(w)
 }
 
 type entryPatch struct {
