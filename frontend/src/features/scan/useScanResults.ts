@@ -29,6 +29,8 @@ import {
 } from './rows.ts'
 import type { Question } from './scanner.ts'
 import { updateSession, useSession } from './session.ts'
+import { type ValueSound, valueSoundAfterReading, valueSoundOf } from './sounds/choice.ts'
+import { useSounds } from './sounds/useSounds.ts'
 import { useLocalNames } from './useLocalNames.ts'
 
 const FOUND_VIBRATION = 60
@@ -52,6 +54,12 @@ export function useScanResults() {
   const remove = (gone: SessionRow[]) => changeRows((all) => removeRows(all, gone))
   const putBack = (gone: SessionRow[]) => changeRows((all) => putBackRows(all, gone))
   const addCopies = useAddCopies()
+  const sounds = useSounds()
+  const count = (toRowAmong: (others: SessionRow[]) => SessionRow) => {
+    const [row] = changeRows((all) => addScan(all, toRowAmong(all)))
+    sounds.play('scan')
+    if (row) sounds.ring(valueSoundOf(row))
+  }
 
   const improve = (found: FoundCard, { finish }: CopyKind, others: SessionRow[]) =>
     improveGuess(
@@ -75,28 +83,33 @@ export function useScanResults() {
       lastCardAt.current = performance.now()
       if (answered) close(answered)
       kinds.current.set(id, kind)
-      changeRows((all) => addScan(all, toRow(improve(card, kind, all), kind, { id, isReading: true })))
+      count((all) => toRow(improve(card, kind, all), kind, { id, isReading: true }))
     },
     onRead(id: number, card: FoundCard) {
       const before = kinds.current.get(id) ?? kind
       kinds.current.delete(id)
+      let sound: ValueSound | null = null
       changeRows((all) => {
         const chosen = all.find((row) => row.id === id)?.chosen
         const wanted = { ...before, ...chosen }
         const others = all.filter((row) => row.id !== id)
         const found = { ...improve(card, wanted, others), language: chosen?.language ?? card.language }
-        return finishReading(all, toRow(found, wanted, { id }))
+        const read = toRow(found, wanted, { id })
+        sound = valueSoundAfterReading(all, read)
+        return finishReading(all, read)
       })
+      sounds.ring(sound)
     },
     onForget: (id: number) => changeRows((all) => forgetScan(all, id)),
     onQuestion(question: Question) {
       navigator.vibrate?.(QUESTION_VIBRATION)
+      sounds.play('question')
       updateSession((session) => ({ questions: [...session.questions, question] }))
     },
     close,
     answer(question: Question, candidate: ScanCandidate) {
       close(question)
-      changeRows((all) => addScan(all, toRow(improve(decide(candidate, question.texts), kind, all), kind)))
+      count((all) => toRow(improve(decide(candidate, question.texts), kind, all), kind))
     },
     /** For the bars over the camera image, which move up with every new card. */
     meant: (row: SessionRow) => rowMeant(rows, row, performance.now() - lastCardAt.current),
