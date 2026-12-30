@@ -26,9 +26,10 @@ shows the real card pictures.
   of guessing the card.
 - **Organize your collection** in binders and boxes with colors, covers, notes and tags. Sort them by color, type or set,
   and move, tag or copy many cards in one go.
+- **Leaf through your binders** on the screen, with as many pockets per page and in the same order as the real ones.
 - **Watch it grow:** the number of cards and their value over time, for everything or for one binder, and the price of
   every printing, recorded once a day.
-- **Complete sets.** The app shows what you own from every set and which cards are missing.
+- **Complete sets.** The app shows what you own from every set and which cards are missing, also as a binder with gaps.
 - **Bring your cards along** from ManaBox, Moxfield, Archidekt and other apps. Binders become collections, importing the
   same file again adds only what is missing, and one tap takes it back. Export as CSV.
 - **Search** all 111,000 printings with Scryfall syntax (`t:goblin c:r mv<=2`) or with filters. Both edit the same text,
@@ -36,6 +37,8 @@ shows the real card pictures.
 - **Build decks on the side,** from any card, whether you own it or not: rule checks per format, statistics, and lists
   from Arena, Moxfield and MTGO. If you want, the app compares them with your collection and lists what is missing.
 - **Install it** on the phone as an app.
+
+![A collection as an open binder with three by three pockets per page, while a page is turned](docs/images/binder.webp)
 
 <table>
   <tr>
