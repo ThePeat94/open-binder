@@ -91,11 +91,11 @@ func serve(ctx context.Context, cfg config.Config, args []string) error {
 
 	// This ctx also ends when a server fails, so the jobs have to use it too.
 	servers, ctx := errgroup.WithContext(ctx)
-	importer := cards.NewImporter(ctx, db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
-	artworks := scan.NewArtworks(ctx, db, client, pictureRetryDelay)
+	importer := cards.NewImporter(ctx, log, db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
+	artworks := scan.NewArtworks(ctx, log, db, client, pictureRetryDelay)
 	dependencies := httpapi.Dependencies{
 		Version: version, Log: log, DB: db, AccessKey: accessKey, IsHosted: *isHosted,
-		Importer: importer, Backfill: prices.NewBackfill(ctx, db, client), Artworks: artworks,
+		Importer: importer, Backfill: prices.NewBackfill(ctx, log, db, client), Artworks: artworks,
 		LocalNames: cards.NewLocalNames(db, client),
 	}
 	servers.Go(func() error {

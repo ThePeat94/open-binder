@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,7 +28,7 @@ func TestArtworksNeedCardDataFirst(t *testing.T) {
 	}
 	ctx, stop := context.WithCancel(t.Context())
 	stop()
-	handler := New(Dependencies{Artworks: scan.NewArtworks(ctx, db, http.DefaultClient, 0)})
+	handler := New(Dependencies{Artworks: scan.NewArtworks(ctx, slog.New(slog.DiscardHandler), db, http.DefaultClient, 0)})
 
 	want := `{"state":"idle","percent":0,"error":null,"artworks":0,"hashed":0,"skipped":0,"needsCardData":true}`
 	if got := visit(handler, "/api/scan/artworks"); got.Code != http.StatusOK || got.Body.String() != want {

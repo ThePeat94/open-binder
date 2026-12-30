@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,7 +19,7 @@ func TestPriceRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := httpapi.New(httpapi.Dependencies{DB: db, Backfill: prices.NewBackfill(t.Context(), db, client)})
+	handler := httpapi.New(httpapi.Dependencies{DB: db, Backfill: prices.NewBackfill(t.Context(), slog.New(slog.DiscardHandler), db, client)})
 	const (
 		invalid  = `{"error":{"id":"invalidInput"}}`
 		noMovers = `{"from":null,"to":null,"gains":[],"losses":[]}`

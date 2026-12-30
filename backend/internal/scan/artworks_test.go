@@ -2,6 +2,7 @@ package scan
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"testing"
@@ -15,7 +16,7 @@ import (
 )
 
 func newArtworks(t *testing.T, db *pgxpool.Pool, pictures *fakePictures) *Artworks {
-	return NewArtworks(t.Context(), db, &http.Client{Transport: pictures}, 0)
+	return NewArtworks(t.Context(), slog.New(slog.DiscardHandler), db, &http.Client{Transport: pictures}, 0)
 }
 
 func runToEnd(artworks *Artworks) {

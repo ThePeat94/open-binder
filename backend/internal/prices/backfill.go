@@ -2,6 +2,7 @@ package prices
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"net/http"
 	"slices"
@@ -23,11 +24,12 @@ type Backfill struct {
 	percent atomic.Int64
 }
 
-func NewBackfill(lifetime context.Context, db *pgxpool.Pool, client *http.Client) *Backfill {
+func NewBackfill(lifetime context.Context, log *slog.Logger, db *pgxpool.Pool, client *http.Client) *Backfill {
+	mtgjson := download.Service{Name: "MTGJSON", Client: client}
 	return &Backfill{
 		db:      db,
-		mtgjson: download.Service{Name: "MTGJSON", Client: client},
-		runner:  job.Runner{Lifetime: lifetime},
+		mtgjson: mtgjson,
+		runner:  job.Runner{Name: "prices", Log: log, Describe: mtgjson.Describe, Lifetime: lifetime},
 	}
 }
 
@@ -62,26 +64,24 @@ func (b *Backfill) Status(ctx context.Context) (BackfillStatus, error) {
 }
 
 func (b *Backfill) Start() {
-	b.runner.Start(func(ctx context.Context) *apperr.Message {
+	b.runner.Start(func(ctx context.Context) (int, error) {
 		b.percent.Store(0)
-		if err := b.load(ctx); err != nil {
-			return b.mtgjson.Describe(err)
-		}
-		return nil
+		return b.load(ctx)
 	})
 }
 
-func (b *Backfill) load(ctx context.Context) error {
+// load answers how many cards got prices.
+func (b *Backfill) load(ctx context.Context) (int, error) {
 	recorded, err := readRecordedDays(ctx, b.db)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if len(recorded.own) == 0 {
-		return apperr.BadRequest("loadCardsFirst", nil)
+		return 0, apperr.BadRequest("loadCardsFirst", nil)
 	}
 	scryfallIDs, err := b.loadScryfallIDs(ctx)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	file, err := b.mtgjson.Open(ctx, pricesURL, func(received, size int64) {
 		if size > 0 {
@@ -89,7 +89,7 @@ func (b *Backfill) load(ctx context.Context) error {
 		}
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer file.Close()
 
@@ -103,9 +103,9 @@ func (b *Backfill) load(ctx context.Context) error {
 		return fill.add(ctx, id, prices)
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
-	return fill.finish(ctx)
+	return len(fill.done), fill.finish(ctx)
 }
 
 func (b *Backfill) loadScryfallIDs(ctx context.Context) (map[string]string, error) {

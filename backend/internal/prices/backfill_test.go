@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -98,7 +99,7 @@ func (f backfillFixture) newBackfill(identifiers string, allPrices []byte) *pric
 	if err != nil {
 		f.Fatal(err)
 	}
-	return prices.NewBackfill(f.Context(), f.db, client)
+	return prices.NewBackfill(f.Context(), slog.New(slog.DiscardHandler), f.db, client)
 }
 
 func (f backfillFixture) statusOf(backfill *prices.Backfill) prices.BackfillStatus {

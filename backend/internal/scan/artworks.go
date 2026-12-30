@@ -3,6 +3,7 @@ package scan
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -53,12 +54,15 @@ type Status struct {
 }
 
 // NewArtworks works until lifetime ends. It waits retryDelay before it asks again for a picture.
-func NewArtworks(lifetime context.Context, db *pgxpool.Pool, client *http.Client, retryDelay time.Duration) *Artworks {
+func NewArtworks(
+	lifetime context.Context, log *slog.Logger, db *pgxpool.Pool, client *http.Client, retryDelay time.Duration,
+) *Artworks {
 	pictures := *client
 	pictures.CheckRedirect = func(*http.Request, []*http.Request) error { return errors.New("the picture has moved") }
+	scryfall := download.Service{Name: "Scryfall", Client: &pictures}
 	return &Artworks{
-		db: db, scryfall: download.Service{Name: "Scryfall", Client: &pictures}, retryDelay: retryDelay,
-		runner: job.Runner{Lifetime: lifetime},
+		db: db, scryfall: scryfall, retryDelay: retryDelay,
+		runner: job.Runner{Name: "pictures", Log: log, Describe: scryfall.Describe, Lifetime: lifetime},
 	}
 }
 
@@ -120,27 +124,25 @@ func (a *Artworks) Resume(ctx context.Context) error {
 	return nil
 }
 
-func (a *Artworks) run(ctx context.Context) *apperr.Message {
-	err := a.loadPictures(ctx)
+func (a *Artworks) run(ctx context.Context) (int, error) {
+	count, err := a.loadPictures(ctx)
 	a.mu.Lock()
 	a.running = nil
 	a.mu.Unlock()
-	if err == nil || ctx.Err() != nil {
-		return nil
-	}
-	return a.scryfall.Describe(err)
+	return count, err
 }
 
-func (a *Artworks) loadPictures(ctx context.Context) error {
+// loadPictures answers how many pictures the scanner knows now that it did not know before.
+func (a *Artworks) loadPictures(ctx context.Context) (int, error) {
 	pending, err := a.prepare(ctx)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	downloads, stop := context.WithCancel(ctx)
 	defer stop()
 	var batch []hashedArtwork
 	var failed error
-	failuresInARow := 0
+	count, failuresInARow := 0, 0
 	for artwork := range a.hashAll(downloads, pending) {
 		switch {
 		case failed != nil:
@@ -154,6 +156,7 @@ func (a *Artworks) loadPictures(ctx context.Context) error {
 			}
 		default:
 			failuresInARow = 0
+			count++
 			if batch = append(batch, artwork); len(batch) == saveEvery {
 				failed = a.save(ctx, batch)
 				batch = nil
@@ -163,7 +166,7 @@ func (a *Artworks) loadPictures(ctx context.Context) error {
 			stop()
 		}
 	}
-	return errors.Join(failed, a.save(ctx, batch))
+	return count, errors.Join(failed, a.save(ctx, batch))
 }
 
 // prepare answers the artworks without a hash, the newest cards first.

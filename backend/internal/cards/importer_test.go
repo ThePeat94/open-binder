@@ -5,6 +5,8 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -79,13 +81,19 @@ func (f *fakeScryfall) expectRequests(t *testing.T, want int32) {
 
 func newImporter(t *testing.T, db *pgxpool.Pool, scryfall http.Handler) *cards.Importer {
 	t.Helper()
+	return newLoggingImporter(t, io.Discard, db, scryfall)
+}
+
+func newLoggingImporter(t *testing.T, lines io.Writer, db *pgxpool.Pool, scryfall http.Handler) *cards.Importer {
+	t.Helper()
 	upstream := httptest.NewServer(scryfall)
 	t.Cleanup(upstream.Close)
 	client, err := download.NewClient(upstream.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return cards.NewImporter(t.Context(), db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
+	log := slog.New(slog.NewTextHandler(lines, nil))
+	return cards.NewImporter(t.Context(), log, db, client, func(ctx context.Context) error { return prices.Record(ctx, db) })
 }
 
 func statusOf(t *testing.T, importer *cards.Importer) cards.ImportStatus {
@@ -400,29 +408,40 @@ func TestRefreshLoadsIncompleteCardsAgain(t *testing.T) {
 
 	scryfall := newScryfall(today, card)
 	scryfall.status = http.StatusServiceUnavailable
-	importer := newImporter(t, db, scryfall)
-	if err := importer.Refresh(t.Context()); err == nil || !strings.Contains(err.Error(), "503") {
-		t.Errorf("got %v", err)
+	var lines strings.Builder
+	importer := newLoggingImporter(t, &lines, db, scryfall)
+	expectLog := func(want string) {
+		t.Helper()
+		if got := lines.String(); (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("got the log %q, want %q", got, want)
+		}
+		lines.Reset()
 	}
+	refresh(t, importer)
 	expectRows(t, db, "SELECT flavor_name FROM cards", "")
+	expectLog("503")
 
 	scryfall.status = http.StatusOK
 	refresh(t, importer)
 	expectRows(t, db, "SELECT flavor_name FROM cards", "Newfound Adventure")
 	scryfall.expectRequests(t, 5)
+	expectLog(`msg="job finished" job=cards count=1`)
 	refresh(t, importer)
 	scryfall.expectRequests(t, 5)
+	expectLog("")
 }
 
-func TestRefreshIsSilent(t *testing.T) {
+func TestOnlyTheLogShowsAFailedRefresh(t *testing.T) {
 	db := storetest.New(t)
 	cardtest.Insert(t, db, cardtest.Sample()...)
 	setMeta(t, db, "cards_updated_at", yesterday)
-	importer := newImporter(t, db, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	var lines strings.Builder
+	importer := newLoggingImporter(t, &lines, db, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic(http.ErrAbortHandler)
 	}))
-	if err := importer.Refresh(t.Context()); err == nil {
-		t.Error("the refresh does not say that it failed")
+	refresh(t, importer)
+	if !strings.Contains(lines.String(), "job failed") {
+		t.Errorf("got the log %q", lines.String())
 	}
 	if status := statusOf(t, importer); status.State != job.Idle || status.Error != nil {
 		t.Errorf("got %s, %v after a refresh", status.State, status.Error)

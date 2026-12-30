@@ -3,7 +3,9 @@ package job
 
 import (
 	"context"
+	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/ThePeat94/open-binder/internal/apperr"
 )
@@ -18,6 +20,11 @@ const (
 
 // Runner does one piece of work at a time.
 type Runner struct {
+	// Name is what the log calls the work.
+	Name string
+	Log  *slog.Logger
+	// Describe turns an error into what the person gets to read. For silent work, it has to answer nil.
+	Describe func(err error) *apperr.Message
 	// Lifetime ends running work when the program stops.
 	Lifetime context.Context
 
@@ -26,9 +33,11 @@ type Runner struct {
 	failed *apperr.Message
 }
 
-// Start begins the work unless some is running already. The answer closes when the running work has ended. A message from
-// the work is what the person gets to read, so silent work has to answer nil.
-func (r *Runner) Start(work func(ctx context.Context) *apperr.Message) <-chan struct{} {
+// Work answers how much was new, for example how many cards.
+type Work func(ctx context.Context) (count int, err error)
+
+// Start begins the work unless some is running already. The answer closes when the running work has ended.
+func (r *Runner) Start(work Work) <-chan struct{} {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.ended != nil {
@@ -37,13 +46,33 @@ func (r *Runner) Start(work func(ctx context.Context) *apperr.Message) <-chan st
 	ended := make(chan struct{})
 	r.ended, r.failed = ended, nil
 	go func() {
-		failed := work(r.Lifetime)
+		begin := time.Now()
+		count, err := work(r.Lifetime)
+		var failed *apperr.Message
+		// When the program stops, the work has not failed.
+		if r.Lifetime.Err() == nil {
+			r.report(count, err, time.Since(begin))
+			if err != nil {
+				failed = r.Describe(err)
+			}
+		}
 		r.mu.Lock()
 		r.ended, r.failed = nil, failed
 		r.mu.Unlock()
 		close(ended)
 	}()
 	return ended
+}
+
+// report keeps quiet when nothing was new, because the app looks for news every hour.
+func (r *Runner) report(count int, err error, took time.Duration) {
+	took = took.Round(time.Millisecond)
+	switch {
+	case err != nil:
+		r.Log.Warn("job failed", "job", r.Name, "duration", took, "error", err)
+	case count > 0:
+		r.Log.Info("job finished", "job", r.Name, "count", count, "duration", took)
+	}
 }
 
 // State answers why the latest work failed when it did.
